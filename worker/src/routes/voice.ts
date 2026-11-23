@@ -240,6 +240,13 @@ async function pushToTalk(
       );
     }
     if (err instanceof ProviderError) {
+      // Groq ka status dekh kar saaf message: ye 'AI sewa band' jaisa dhundhla message nahi.
+      if (err.status === 429) {
+        throw new ApiError("rate_limited", "आवाज़ की सेवा अभी व्यस्त है। थोड़ी देर बाद फिर बोलें।");
+      }
+      if (err.status === 400 || err.status === 413 || err.status === 415) {
+        throw invalid("आवाज़ साफ़ नहीं सुनाई दी। दोबारा साफ़ बोलकर देखें।");
+      }
       throw new ApiError("provider_unavailable");
     }
     throw err;
