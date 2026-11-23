@@ -7,6 +7,7 @@
 // Provider ka error pehle JSON mein jaata hai, stream tab shuru hoti hai jab reply aane lage.
 // Tool loop Phase 3 mein aayega.
 
+import { detectAutoRole } from "../providers/intent";
 import { getBearerToken, verifySupabaseUser, type AuthUser } from "../auth";
 import { assertBudget } from "../budget";
 import { assertSecretsPresent, loadConfig, type Config, type Env } from "../env";
@@ -483,7 +484,10 @@ async function handleUserChat(
     }
   }
 
-  const messages = buildMessages(userCtx.language, body.mode, priorMessages, body.message);
+  // Mode "general" (default) ho to role apne-aap pehchana jaata hai. Chip se chuna role wahi rehta hai.
+  const mode =
+    body.mode === "general" ? await detectAutoRole(env, body.message, request.signal) : body.mode;
+  const messages = buildMessages(userCtx.language, mode, priorMessages, body.message);
   const inputEstimate = estimateInput(messages);
 
   // 4. Daily token quota
@@ -533,7 +537,9 @@ async function handleGuestChat(
   // Guest ka message limit pehle lagta hai, taaki limit ke baad koi kaam na ho.
   await reserveGuestMessage(env, guest);
 
-  const messages = buildMessages(GUEST_LANGUAGE, body.mode, body.history, body.message);
+  const mode =
+    body.mode === "general" ? await detectAutoRole(env, body.message, request.signal) : body.mode;
+  const messages = buildMessages(GUEST_LANGUAGE, mode, body.history, body.message);
   const inputEstimate = estimateInput(messages);
 
   return runChat({

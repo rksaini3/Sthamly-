@@ -189,7 +189,14 @@ async function createProject(
     isFreePlan: ctx.plan.plan === "free",
   });
 
-  const planned = await planProject(env, prompt, request.signal);
+  // Planner ka provider error user ke liye saaf "सेवा उपलब्ध नहीं" banta hai, internal error nahi.
+  let planned: Awaited<ReturnType<typeof planProject>>;
+  try {
+    planned = await planProject(env, prompt, request.signal);
+  } catch (err) {
+    if (err instanceof ProviderError) throw new ApiError("provider_unavailable");
+    throw err;
+  }
 
   await db
     .insert(
@@ -198,7 +205,7 @@ async function createProject(
         user_id: ctx.userId,
         request_id: `${ctx.userId}:project_plan:${crypto.randomUUID()}`,
         feature: "project_plan",
-        provider: "gemini",
+        provider: "groq",
         model: planned.model,
         input_tokens: planned.inputTokens,
         output_tokens: planned.outputTokens,
