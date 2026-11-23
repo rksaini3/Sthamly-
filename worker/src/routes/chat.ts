@@ -14,9 +14,13 @@ import { assertSecretsPresent, loadConfig, type Config, type Env } from "../env"
 import { ApiError, toErrorResponse } from "../errors";
 import { identifyGuest, reserveGuestMessage, type GuestIdentity } from "../guest";
 import { assertWithinDailyQuota, loadUserContext, type UserContext } from "../plan";
+import { planProject, type Plan } from "../orchestrator/planner";
+import { runProjectNow, type StepOutcome } from "./project";
+import { CREATE_TEXT_MODEL, type CreateKind } from "../creators";
 import { routeChat } from "../providers/router";
 import { estimateCostInr, type ChatMessage } from "../providers/types";
 import { createSseResponse } from "../sse";
+import { signedDownloadUrl } from "../storage";
 import { createSupabase, type SupabaseClient } from "../supabase";
 
 // ---- Limits ----
@@ -449,6 +453,141 @@ async function runChat(run: ChatRun): Promise<Response> {
   return response;
 }
 
+// Planner ka fallback: error aaye to user ka sawal chat mein hi jaata hai.
+async function planOrChat(env: Env, message: string, signal: AbortSignal, traceId: string): Promise<Plan> {
+  try {
+    return (await planProject(env, message, signal)).plan;
+  } catch {
+    console.error(JSON.stringify({ event: "planner_failed", request_id: traceId }));
+    return { route: "chat", role: "general", steps: [] };
+  }
+}
+
+const KIND_LABEL: Record<CreateKind, string> = {
+  image: "तस्वीर",
+  slides: "स्लाइड्स",
+  website: "वेबसाइट",
+  document: "दस्तावेज़",
+};
+
+interface ReadyFile {
+  id: string;
+  kind: CreateKind;
+  title: string;
+  mime_type: string | null;
+  size_bytes: number | null;
+  download_url: string;
+}
+
+// Jo kaam ready hue, unke signed download link (1 ghanta chalte hain).
+async function readyFiles(env: Env, outcomes: readonly StepOutcome[]): Promise<ReadyFile[]> {
+  const files: ReadyFile[] = [];
+  for (const o of outcomes) {
+    if (o.status !== "ready" || o.fileId === null || o.storagePath === null) continue;
+    files.push({
+      id: o.fileId,
+      kind: o.kind,
+      title: o.title,
+      mime_type: o.mimeType,
+      size_bytes: o.sizeBytes,
+      download_url: await signedDownloadUrl(env, o.storagePath),
+    });
+  }
+  return files;
+}
+
+// Saved jawab mein link nahi jaate (link 1 ghante mein expire hote hain). Sirf kaam ka saar.
+function summaryText(outcomes: readonly StepOutcome[], allDone: boolean): string {
+  const header = allDone ? "आपका काम तैयार है:" : "काम पूरा नहीं हो सका। जितना बना, वो नीचे है:";
+  const lines = outcomes.map((o) =>
+    o.status === "ready"
+      ? `✅ ${KIND_LABEL[o.kind]}: ${o.title}`
+      : `❌ ${KIND_LABEL[o.kind]}: नहीं बन सका (${o.errorCode ?? "त्रुटि"})`,
+  );
+  return [header, ...lines].join("\n");
+}
+
+// Orchestrator ka rasta: kaam chalao, file banao, aur chat mein saar aur download link do.
+async function handleCreateRoute(
+  request: Request,
+  env: Env,
+  config: Config,
+  db: SupabaseClient,
+  user: AuthUser,
+  userCtx: UserContext,
+  body: ChatBody,
+  plan: Plan,
+  traceId: string,
+  execCtx: ExecutionContext,
+): Promise<Response> {
+  // Conversation: history on ho to naya ya wahi jo user ne bheja (ownership pehle check ho chuki hai).
+  const conversationId = userCtx.historyEnabled
+    ? (body.conversationId ?? (await createConversation(db, user.id, body.message)))
+    : null;
+
+  const response = createSseResponse(async (send) => {
+    await send({ event: "delta", data: { text: "योजना बन गई। काम शुरू कर रहा हूँ…\n" } });
+
+    const run = await runProjectNow(env, config, db, userCtx, body.message, plan, request.signal, execCtx);
+    const summary = summaryText(run.outcomes, run.status === "done");
+    const files = await readyFiles(env, run.outcomes);
+
+    const links =
+      files.length === 0
+        ? ""
+        : "\n\nडाउनलोड लिंक (1 घंटे तक चलेंगे):\n" +
+          files.map((f) => `${KIND_LABEL[f.kind]} – ${f.title}: ${f.download_url}`).join("\n");
+    await send({ event: "delta", data: { text: `\n${summary}${links}` } });
+
+    if (conversationId !== null) {
+      execCtx.waitUntil(
+        saveTurn(db, {
+          conversationId,
+          traceId,
+          userMessage: body.message,
+          reply: summary,
+          provider: "groq",
+          model: CREATE_TEXT_MODEL,
+          inputTokens: 0,
+          outputTokens: 0,
+          finishReason: "stop",
+        }).catch(logFailure("save_turn_failed", traceId)),
+      );
+    }
+
+    // Idempotency ke liye ek usage row: same Idempotency-Key par dobara kaam nahi chalega.
+    const usageRequestId = `${user.id}:${readIdempotencyKey(request) ?? traceId}`;
+    execCtx.waitUntil(
+      recordUsage(db, {
+        userId: user.id,
+        usageRequestId,
+        provider: "groq",
+        model: CREATE_TEXT_MODEL,
+        inputTokens: 0,
+        outputTokens: 0,
+        costInr: 0,
+      }).catch(logFailure("usage_write_failed", traceId)),
+    );
+
+    await send({
+      event: "done",
+      data: {
+        request_id: traceId,
+        provider: "groq",
+        model: CREATE_TEXT_MODEL,
+        input_tokens: 0,
+        output_tokens: 0,
+        finish_reason: "stop",
+      },
+    });
+  }, traceId);
+
+  if (conversationId !== null) {
+    response.headers.set("X-Conversation-Id", conversationId);
+  }
+  return response;
+}
+
 // Logged-in user ka poora flow.
 async function handleUserChat(
   request: Request,
@@ -484,9 +623,15 @@ async function handleUserChat(
     }
   }
 
-  // Mode "general" (default) ho to role apne-aap pehchana jaata hai. Chip se chuna role wahi rehta hai.
-  const mode =
-    body.mode === "general" ? await detectAutoRole(env, body.message, request.signal) : body.mode;
+  // Orchestrator: planner tay karta hai ki ye baatcheet hai ya kuch banana hai.
+  const plan = await planOrChat(env, body.message, request.signal, traceId);
+
+  if (plan.route === "create") {
+    return handleCreateRoute(request, env, config, db, user, userCtx, body, plan, traceId, execCtx);
+  }
+
+  // Mode "general" (default) ho to planner ka role lete hain. Chip se chuna role wahi rehta hai.
+  const mode = body.mode === "general" ? plan.role : body.mode;
   const messages = buildMessages(userCtx.language, mode, priorMessages, body.message);
   const inputEstimate = estimateInput(messages);
 
