@@ -26,7 +26,7 @@ ALLOWED_ORIGINS = "http://localhost:5173,https://localhost,https://sthamly.com,h
 IMAGE_MODEL = "@cf/black-forest-labs/flux-1-schnell"
 # TODO: live voice model ka sahi naam yahan daalein (abhi placeholder hai, isliye live voice band rahega).
 LIVE_MODEL = "NOT-SET-YET"
-DAILY_BUDGET_INR = "200"
+DAILY_BUDGET_INR = "100000" # TESTING: budget limit badhai gayi. Production se pehle 200 par wapas karein.
 LIVE_MAX_SECONDS_PER_SESSION = "900"
 
 [[kv_namespaces]]

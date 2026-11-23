@@ -34,7 +34,7 @@ const DEFAULT_EDIT = "इस तस्वीर को बेहतर बना
 // lekin budget ginti ke liye chhota estimate rakha hai.
 const ASK_COST_INR_ESTIMATE = 0.5;
 const ASK_FEATURE = "vision";
-const ASK_DAILY_LIMIT = 30;
+const ASK_DAILY_LIMIT = 100000; // TESTING: limit hati di gayi hai. Production se pehle 30 par wapas karein.
 const ASK_SLOT_TTL_SECONDS = 2 * 24 * 60 * 60;
 const ASK_SLOT_PREFIX = "visq";
 const DEFAULT_QUESTION = "इस तस्वीर में क्या है? विस्तार से बताओ।";
