@@ -67,6 +67,8 @@ export class GroqChatProvider implements ChatProvider {
     if (!res.ok || !res.body) {
       // 5xx aur 429 retry layak hain. Baaki 4xx (galat request, safety) nahi.
       const retryable = res.status >= 500 || res.status === 429;
+      // DIAGNOSTIC: sirf status aur model. Body, key ya prompt kabhi nahi.
+      console.error(JSON.stringify({ event: "groq_chat_http_error", model: this.model, status: res.status }));
       // Response body yahan read nahi hoti: usme key ya prompt ka hissa ho sakta hai.
       await res.body?.cancel().catch(() => {});
       throw new ProviderError("groq", res.status, retryable);
