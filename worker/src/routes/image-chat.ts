@@ -91,6 +91,22 @@ function errorDetail(err: unknown): string {
   return "non-error";
 }
 
+// Kis kadam par kya galat hua: "ask" (OpenRouter vision) ya "edit" (Cloudflare). Provider ka naam aur status bhi.
+function logStageFailure(stage: "ask" | "edit", err: unknown, traceId: string): void {
+  const provider = err instanceof ProviderError ? err.provider : null;
+  const status = err instanceof ProviderError ? err.status : null;
+  console.error(
+    JSON.stringify({
+      event: "image_chat_stage_failed",
+      stage,
+      provider,
+      status,
+      detail: errorDetail(err),
+      request_id: traceId,
+    }),
+  );
+}
+
 function utcDay(): string {
   return new Date().toISOString().slice(0, 10);
 }
@@ -291,6 +307,7 @@ async function askImage(
     return json({ file: null, download_url: null, text: answer.text, request_id: traceId }, 200);
   } catch (err) {
     await releaseAskSlot(env, ctx.userId);
+    logStageFailure("ask", err, traceId);
     if (err instanceof ProviderError) throw new ApiError("provider_unavailable");
     throw err;
   }
@@ -373,6 +390,7 @@ async function editImage(
     );
   } catch (err) {
     await markFailed(db, row.id);
+    logStageFailure("edit", err, traceId);
     if (err instanceof ProviderError) {
       throw new ApiError("provider_unavailable");
     }
