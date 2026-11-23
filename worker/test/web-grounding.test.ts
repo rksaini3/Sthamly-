@@ -1,6 +1,6 @@
-// Sthamly AI Worker: live search ka trigger, jawab ka parse, aur messages mein jodna.
+// Sthamly AI Worker: live search ka trigger, Tavily jawab ka parse, aur messages mein jodna.
 import { describe, expect, it } from "vitest";
-import { needsLiveInfo, parseLiveAnswer, withLiveContext } from "../src/providers/web-grounding";
+import { needsLiveInfo, parseTavilyAnswer, withLiveContext } from "../src/providers/web-grounding";
 
 describe("needsLiveInfo", () => {
   it("train, hotel aur price wale sawal live maange jaate hain", () => {
@@ -14,47 +14,40 @@ describe("needsLiveInfo", () => {
   });
 });
 
-describe("parseLiveAnswer", () => {
-  it("model_output ka text aur url_citation sources nikalta hai", () => {
+describe("parseTavilyAnswer", () => {
+  it("answer aur results ke sources nikalta hai, duplicate link ek baar", () => {
     const body = {
-      steps: [
-        { type: "google_search_call", arguments: { queries: ["x"] } },
-        {
-          type: "model_output",
-          content: [
-            {
-              type: "text",
-              text: "12877 गरीब रथ सुबह 05:40 पर निकलती है।",
-              annotations: [
-                { type: "url_citation", url: "https://example.com/train", title: "Train info" },
-                { type: "url_citation", url: "https://example.com/train", title: "dup" },
-              ],
-            },
-          ],
-        },
+      answer: "12877 गरीब रथ सुबह 05:40 पर निकलती है।",
+      results: [
+        { title: "Train info", url: "https://example.com/train", content: "गरीब रथ का समय" },
+        { title: "dup", url: "https://example.com/train", content: "दोहराव" },
       ],
     };
-    const out = parseLiveAnswer(body);
+    const out = parseTavilyAnswer(body);
     expect(out?.text).toContain("गरीब रथ");
     expect(out?.sources).toEqual([{ title: "Train info", url: "https://example.com/train" }]);
   });
 
+  it("answer na ho to results ke snippets se text banta hai", () => {
+    const body = {
+      answer: null,
+      results: [{ title: "Hotel", url: "https://example.com/h", content: "होटल ₹900 से शुरू" }],
+    };
+    expect(parseTavilyAnswer(body)?.text).toContain("₹900");
+  });
+
   it("khaali ya ajeeb jawab par null", () => {
-    expect(parseLiveAnswer({})).toBeNull();
-    expect(parseLiveAnswer({ steps: [{ type: "model_output", content: [] }] })).toBeNull();
-    expect(parseLiveAnswer("text")).toBeNull();
+    expect(parseTavilyAnswer({})).toBeNull();
+    expect(parseTavilyAnswer({ answer: "", results: [] })).toBeNull();
+    expect(parseTavilyAnswer("text")).toBeNull();
   });
 
   it("javascript: wale link source mein nahi jaate", () => {
     const body = {
-      steps: [
-        {
-          type: "model_output",
-          content: { type: "text", text: "जवाब", annotations: [{ type: "url_citation", url: "javascript:alert(1)" }] },
-        },
-      ],
+      answer: "जवाब",
+      results: [{ title: "x", url: "javascript:alert(1)", content: "y" }],
     };
-    expect(parseLiveAnswer(body)?.sources).toEqual([]);
+    expect(parseTavilyAnswer(body)?.sources).toEqual([]);
   });
 });
 
