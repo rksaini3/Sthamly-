@@ -133,10 +133,11 @@ function deckError(): ApiError {
   return new ApiError("provider_unavailable", "प्रेज़ेंटेशन नहीं बन सका। दोबारा कोशिश करें।");
 }
 
-function parseSlide(value: unknown): DeckSlide {
-  if (!isRecord(value)) throw deckError();
+// Ek kharaab slide poori presentation ko nahi todti: woh chhod di jaati hai.
+function parseSlide(value: unknown): DeckSlide | null {
+  if (!isRecord(value)) return null;
   const heading = takeText(value.heading, 120);
-  if (heading === null) throw deckError();
+  if (heading === null) return null;
 
   const bullets = Array.isArray(value.bullets)
     ? value.bullets
@@ -166,9 +167,14 @@ export function parseDeck(raw: string): Deck {
     throw deckError();
   }
 
+  const slides = parsed.slides
+    .map(parseSlide)
+    .filter((s): s is DeckSlide => s !== null);
+  if (slides.length < MIN_SLIDES) throw deckError();
+
   return {
     title: takeText(parsed.title, MAX_TITLE_CHARS) ?? "प्रेज़ेंटेशन",
-    slides: parsed.slides.map(parseSlide),
+    slides,
   };
 }
 

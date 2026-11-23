@@ -51,6 +51,8 @@ const IDEMPOTENCY_RE = /^[A-Za-z0-9_-]{8,128}$/;
 
 const MAX_BODY_BYTES = 16 * 1024;
 const TITLE_FROM_PROMPT_CHARS = 40;
+// Slide HTML mein base64 images ka kul budget (chars). Bucket limit 16 MB, HTML 15 MB tak, bache hue ke liye.
+const SLIDE_EMBED_BUDGET_CHARS = 12 * 1024 * 1024;
 
 // Kharcha (rupees, estimate). Vendor price se verify karke badlein.
 export const COST_INR = {
@@ -248,6 +250,7 @@ async function produceSlides(
   // Slide images: har slide ke liye ek. Image fail ho to us slide mein image nahi, deck nahi rukta.
   const images: Array<string | null> = [];
   let imagesMade = 0;
+  let embeddedChars = 0;
 
   for (const slide of deck.slides) {
     if (signal.aborted) throw new ApiError("internal");
@@ -264,7 +267,14 @@ async function produceSlides(
         prompt: slideImagePrompt(imagePrompt),
         signal,
       });
-      images.push(`data:${img.mimeType};base64,${bytesToBase64(img.bytes)}`);
+      const uri = `data:${img.mimeType};base64,${bytesToBase64(img.bytes)}`;
+      // HTML ki kul size limit ke andar rakho: zyada badi image is slide mein nahi jaayegi.
+      if (embeddedChars + uri.length > SLIDE_EMBED_BUDGET_CHARS) {
+        images.push(null);
+        continue;
+      }
+      embeddedChars += uri.length;
+      images.push(uri);
       imagesMade += 1;
     } catch {
       images.push(null);
