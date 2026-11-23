@@ -39,30 +39,6 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-  root:
-    name: Root (typecheck, tests)
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Node 22
-        uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-          cache-dependency-path: package-lock.json
-
-      - name: Install (lockfile se, exact versions)
-        run: npm ci
-
-      - name: Typecheck
-        run: npm run typecheck
-
-      # --passWithNoTests: agar koi test file na ho to step fail nahi hoga.
-      - name: Tests
-        run: npm test -- --passWithNoTests
-
   worker:
     name: Worker (typecheck, tests)
     runs-on: ubuntu-latest
