@@ -1139,9 +1139,9 @@ export function ChatPage() {
           </div>
         )}
 
-        {/* Mode chips sirf khali home par: chalti baatcheet mein jagah bachti hai (mode wahi rehta hai). */}
         {isMember && <ExpertFab getToken={getAccessToken} />}
 
+        {/* Mode chips sirf khali home par: chalti baatcheet mein jagah bachti hai (mode wahi rehta hai). */}
         {!loadingMessages && messages.length === 0 && prefs.role === "user" && (
           <ModeChips mode={mode} onChange={setMode} disabled={sending} />
         )}
