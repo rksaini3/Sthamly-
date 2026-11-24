@@ -457,7 +457,7 @@
     z-index: 30;
     width: min(290px, 86vw);
     transform: translateX(-100%);
-    transition: transform 0.2s ease;
+    transition: transform 0.12s ease;
     padding-top: calc(10px + env(safe-area-inset-top, 0px));
     padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
     box-shadow: 4px 0 24px var(--scrim);
@@ -475,7 +475,7 @@
     background: var(--scrim);
     opacity: 0;
     pointer-events: none;
-    transition: opacity 0.2s ease;
+    transition: opacity 0.12s ease;
   }
 
   .cs-scrim.open {

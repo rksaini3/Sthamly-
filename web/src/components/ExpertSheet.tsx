@@ -1,59 +1,40 @@
-// Sthamly AI web: "एक्सपर्ट चुनें" bottom sheet. 3 se 5 cards, fir consent, fir call ya WhatsApp.
-// Data baahar se aata hai (backend abhi nahi hai): isliye yahan koi sample data nahi.
-// Consent ka vaada: baatcheet ka saar sirf chune gaye expert ko jaata hai, kisi aur ko nahi.
+// Sthamly AI web: "एक्सपर्ट चुनें" bottom sheet. Parent ise mount/unmount karta hai, isliye har khulne par state taaza.
+// 3 tak chunav, fir consent, fir call ya WhatsApp. Consent ka vaada: saar sirf chune gaye expert ko jaata hai.
+// Number na ho to us channel ka button band aur saaf likha hua.
 
 import { useEffect, useRef, useState } from "react";
+import type { ExpertView } from "../api/client";
+import { contactHref, type ContactChannel } from "../lib/contact";
 
-export interface Expert {
-  id: string;
-  name: string;
-  photoUrl?: string;
-  verified: boolean;
-  specialty: string;
-  rating: number;
-  ratingCount: number;
-  avgReplyMinutes: number;
-  feeEstimate: string;
-}
-
-export type ContactChannel = "call" | "whatsapp";
+export type ExpertStatus = "loading" | "ready" | "unavailable";
 
 interface ExpertSheetProps {
-  open: boolean;
-  experts: Expert[];
+  experts: ExpertView[];
+  status: ExpertStatus;
   onClose: () => void;
-  onConfirm: (chosen: Expert[], channel: ContactChannel) => void;
+  onConfirm: (chosen: ExpertView[], channel: ContactChannel) => void;
 }
 
 const MAX_PICK = 3;
 
-export function ExpertSheet({ open, experts, onClose, onConfirm }: ExpertSheetProps) {
+export function ExpertSheet({ experts, status, onClose, onConfirm }: ExpertSheetProps) {
   const [picked, setPicked] = useState<string[]>([]);
   const [step, setStep] = useState<"pick" | "consent">("pick");
   const [agreed, setAgreed] = useState(false);
   const sheetRef = useRef<HTMLDivElement | null>(null);
 
-  // Band hote hi reset, aur khulte hi sheet par focus (screen reader ke liye).
   useEffect(() => {
-    if (!open) return;
-    setPicked([]);
-    setStep("pick");
-    setAgreed(false);
     sheetRef.current?.focus();
-  }, [open]);
-
-  useEffect(() => {
-    if (!open) return;
     function onKey(e: KeyboardEvent) {
       if (e.key === "Escape") onClose();
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
-
-  if (!open) return null;
+  }, [onClose]);
 
   const chosen = experts.filter((e) => picked.includes(e.id));
+  const callable = chosen.filter((e) => contactHref(e, "call") !== null);
+  const whatsable = chosen.filter((e) => contactHref(e, "whatsapp") !== null);
 
   function toggle(id: string) {
     setPicked((prev) => {
@@ -79,7 +60,13 @@ export function ExpertSheet({ open, experts, onClose, onConfirm }: ExpertSheetPr
           {step === "pick" ? "एक्सपर्ट चुनें" : "सहमति"}
         </h2>
 
-        {step === "pick" && (
+        {step === "pick" && status === "loading" && <p className="muted">एक्सपर्ट देखे जा रहे हैं…</p>}
+
+        {step === "pick" && status === "unavailable" && (
+          <p>अभी कोई एक्सपर्ट उपलब्ध नहीं है। थोड़ी देर बाद फिर देखें।</p>
+        )}
+
+        {step === "pick" && status === "ready" && (
           <>
             <p className="muted small">{MAX_PICK} तक चुन सकते हैं।</p>
             <ul className="expert-list">
@@ -95,7 +82,7 @@ export function ExpertSheet({ open, experts, onClose, onConfirm }: ExpertSheetPr
                       onClick={() => toggle(ex.id)}
                     >
                       <span className="expert-avatar" aria-hidden="true">
-                        {ex.photoUrl ? <img src={ex.photoUrl} alt="" /> : ex.name.charAt(0)}
+                        {ex.photoUrl !== null ? <img src={ex.photoUrl} alt="" /> : ex.name.charAt(0)}
                       </span>
                       <span className="expert-info">
                         <span className="expert-name">
@@ -108,9 +95,7 @@ export function ExpertSheet({ open, experts, onClose, onConfirm }: ExpertSheetPr
                         </span>
                         <span className="small">अनुमानित फ़ीस: {ex.feeEstimate}</span>
                       </span>
-                      <span className="expert-check" aria-hidden="true">
-                        {on ? "चुना गया" : "चुनें"}
-                      </span>
+                      <span className="expert-check">{on ? "चुना गया" : "चुनें"}</span>
                     </button>
                   </li>
                 );
@@ -135,13 +120,14 @@ export function ExpertSheet({ open, experts, onClose, onConfirm }: ExpertSheetPr
         {step === "consent" && (
           <>
             <p>आपकी बातचीत का सार सिर्फ़ इन्हीं को भेजा जाएगा।</p>
-            <p className="muted small">
-              चुने गए: {chosen.map((c) => c.name).join(", ")}। किसी और को कुछ नहीं जाएगा।
-            </p>
+            <p className="muted small">चुने गए: {chosen.map((c) => c.name).join(", ")}। किसी और को कुछ नहीं जाएगा।</p>
             <label className="expert-consent">
               <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
               <span>मैं सहमत हूँ</span>
             </label>
+            {callable.length === 0 && whatsable.length === 0 && (
+              <p className="small">इनमें से किसी का संपर्क नंबर अभी उपलब्ध नहीं है।</p>
+            )}
             <div className="expert-actions">
               <button type="button" className="btn-ghost" onClick={() => setStep("pick")}>
                 वापस
@@ -149,16 +135,16 @@ export function ExpertSheet({ open, experts, onClose, onConfirm }: ExpertSheetPr
               <button
                 type="button"
                 className="btn-primary"
-                disabled={!agreed}
-                onClick={() => onConfirm(chosen, "call")}
+                disabled={!agreed || callable.length === 0}
+                onClick={() => onConfirm(callable, "call")}
               >
                 कॉल करें
               </button>
               <button
                 type="button"
                 className="btn-primary"
-                disabled={!agreed}
-                onClick={() => onConfirm(chosen, "whatsapp")}
+                disabled={!agreed || whatsable.length === 0}
+                onClick={() => onConfirm(whatsable, "whatsapp")}
               >
                 WhatsApp पर
               </button>

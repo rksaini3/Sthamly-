@@ -24,6 +24,7 @@ import {
 } from "../api/client";
 import { PushToTalkButton } from "../voice/PushToTalkButton";
 import { ErrorPanel } from "../components/ErrorPanel";
+import { ExpertFab } from "../components/ExpertFab";
 import { PartnerHome, type PartnerAction } from "../components/PartnerHome";
 import {
   autoRetryDelay,
@@ -1139,6 +1140,8 @@ export function ChatPage() {
         )}
 
         {/* Mode chips sirf khali home par: chalti baatcheet mein jagah bachti hai (mode wahi rehta hai). */}
+        {isMember && <ExpertFab getToken={getAccessToken} />}
+
         {!loadingMessages && messages.length === 0 && prefs.role === "user" && (
           <ModeChips mode={mode} onChange={setMode} disabled={sending} />
         )}
