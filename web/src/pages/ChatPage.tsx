@@ -203,6 +203,8 @@ export function ChatPage() {
   const [editNext, setEditNext] = useState(false);
   // Jo AI ki tasveer full-screen dekhi ja rahi hai.
   const [viewing, setViewing] = useState<{ src: string; alt: string } | null>(null);
+  // Saved chat khuli, par usmein ek bhi sandesh nahi mila: saaf batana, khaali home jaisa nahi dikhana.
+  const [convoEmpty, setConvoEmpty] = useState(false);
 
   // Chal rahi request ka controller. Stop, chat badalne aur screen band hone par abort hota hai.
   const abortRef = useRef<AbortController | null>(null);
@@ -337,6 +339,7 @@ export function ChatPage() {
       loadedIdRef.current = null;
       setMessages([]);
       setLoadingMessages(false);
+      setConvoEmpty(false);
       return;
     }
 
@@ -366,7 +369,9 @@ export function ChatPage() {
         const res = await listMessages(token, activeId, ctrl.signal);
         if (ctrl.signal.aborted) return;
         loadedIdRef.current = activeId;
-        setMessages(res.messages.filter((m) => m.role !== "system").map(toDisplay));
+        const shown = res.messages.filter((m) => m.role !== "system").map(toDisplay);
+        setMessages(shown);
+        setConvoEmpty(shown.length === 0);
       } catch (err) {
         if (isAbort(err)) return;
         setMessages([]);
@@ -949,6 +954,11 @@ export function ChatPage() {
 
         <section className="chat-messages" aria-live="polite">
           {loadingMessages && <p className="muted">बातचीत लोड हो रही है…</p>}
+          {!loadingMessages && convoEmpty && messages.length === 0 && (
+            <p className="muted small" role="status">
+              इस बातचीत में अभी कोई संदेश सेव नहीं है। नीचे लिखकर बात जारी रखें।
+            </p>
+          )}
 
           {!loadingMessages && messages.length === 0 && (
             prefs.role === "partner" ? (
