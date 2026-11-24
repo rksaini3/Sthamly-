@@ -5,7 +5,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { applyPrefs, readPrefs, writePrefs, type Prefs, type TextSize } from "../lib/prefs";
+import { applyPrefs, readPrefs, writePrefs, type Prefs } from "../lib/prefs";
 import { useAuth } from "../auth/AuthProvider";
 import {
   ApiClientError,
@@ -21,12 +21,6 @@ const LANGUAGE_OPTIONS: Array<{ value: ProfileView["language"]; label: string }>
   { value: "hi", label: "हिंदी" },
   { value: "hinglish", label: "Hinglish" },
   { value: "en", label: "English" },
-];
-
-const TEXT_SIZE_OPTIONS: Array<{ value: TextSize; label: string }> = [
-  { value: "normal", label: "सामान्य" },
-  { value: "large", label: "बड़े" },
-  { value: "xlarge", label: "बहुत बड़े" },
 ];
 
 function errorText(err: unknown): string {
@@ -287,21 +281,6 @@ export function SettingsPage() {
 
           <section className="card" aria-labelledby="look-title">
             <h2 id="look-title">दिखावट और मोड</h2>
-
-            <p className="small muted">अक्षर का आकार</p>
-            <div className="a11y-row" role="group" aria-label="अक्षर का आकार">
-              {TEXT_SIZE_OPTIONS.map((opt) => (
-                <button
-                  key={opt.value}
-                  type="button"
-                  className="btn-ghost a11y-btn"
-                  aria-pressed={prefs.textSize === opt.value}
-                  onClick={() => changePrefs({ ...prefs, textSize: opt.value })}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
 
             <label className="toggle">
               <input
