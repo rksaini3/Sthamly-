@@ -126,9 +126,10 @@ async function readProfile(db: SupabaseClient, userId: string): Promise<ProfileR
 
   let rows = await db.select<ProfileRow>("profiles", query);
   if (!rows[0]) {
+    // id aur user_id dono: purane table mein id hi auth user ki id hai (NOT NULL), naye mein user_id.
     await db.insert<ProfileRow>(
       "profiles",
-      { user_id: userId },
+      { id: userId, user_id: userId },
       { onConflict: "user_id", conflict: "ignore" },
     );
     rows = await db.select<ProfileRow>("profiles", query);
