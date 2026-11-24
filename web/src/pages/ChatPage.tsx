@@ -23,6 +23,17 @@ import {
   type StoredMessage,
 } from "../api/client";
 import { PushToTalkButton } from "../voice/PushToTalkButton";
+import { ErrorPanel } from "../components/ErrorPanel";
+import { PartnerHome, type PartnerAction } from "../components/PartnerHome";
+import {
+  autoRetryDelay,
+  friendlyFromApi,
+  friendlyFromMic,
+  isNetworkError,
+  type FriendlyError,
+} from "../lib/friendlyError";
+import { enqueue, readOutbox, removeFromOutbox } from "../lib/outbox";
+import { applyPrefs, readPrefs, writePrefs, type Prefs, type TextSize } from "../lib/prefs";
 import { ChatSidebar } from "../components/ChatSidebar";
 import {
   isSupportedLanguage,
@@ -86,6 +97,13 @@ interface GuestUsage {
 function isAbort(err: unknown): boolean {
   return err instanceof DOMException && err.name === "AbortError";
 }
+
+const TEXT_SIZES: TextSize[] = ["normal", "large", "xlarge"];
+const TEXT_SIZE_LABEL: Record<TextSize, string> = {
+  normal: "सामान्य अक्षर",
+  large: "बड़े अक्षर",
+  xlarge: "बहुत बड़े अक्षर",
+};
 
 function errorText(err: unknown): string {
   if (err instanceof ApiClientError) return err.message;
@@ -168,7 +186,15 @@ export function ChatPage() {
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [loadingMessages, setLoadingMessages] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // Saaf error panel (friendlyError) aur purana chhota error. setError dono ko saaf karta hai.
+  const [errorInfo, setErrorInfo] = useState<FriendlyError | null>(null);
+  const [error, setErrorRaw] = useState<string | null>(null);
+  function setError(value: string | null): void {
+    setErrorInfo(null);
+    setErrorRaw(value);
+  }
+  // Bada akshar aur partner mode: device par yaad rehta hai.
+  const [prefs, setPrefs] = useState<Prefs>(() => readPrefs());
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [guestUsed, setGuestUsed] = useState<number>(() => readGuestCount());
   // Profile dobara load karne ke liye: badalne par profile effect phir chalta hai.
@@ -192,11 +218,47 @@ export function ChatPage() {
   const endRef = useRef<HTMLDivElement | null>(null);
   // Composer ka textarea: user ka sawal badalne ke liye usi par focus jaata hai.
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  // Aakhri bheja sawal (dobara bhejne ke liye), auto retry ki ginti, aur messages ka latest version.
+  const lastSendRef = useRef<{ text: string; base: DisplayMessage[] } | null>(null);
+  const retryCountRef = useRef(0);
+  const messagesRef = useRef<DisplayMessage[]>(messages);
+  messagesRef.current = messages;
+  const flushRef = useRef<() => void>(() => undefined);
+  flushRef.current = flushOutbox;
+
+  // Prefs ko document par lagao aur yaad rakho.
+  useEffect(() => {
+    applyPrefs(prefs);
+    writePrefs(prefs);
+  }, [prefs]);
+
+  // Saaf error par thodi der baad apne-aap dobara (sirf 503 / seva vyast jaisi dikkat par).
+  useEffect(() => {
+    if (errorInfo === null || !errorInfo.autoRetry) return;
+    const delay = autoRetryDelay(retryCountRef.current);
+    if (delay === null) return;
+    const id = window.setTimeout(() => {
+      retryCountRef.current += 1;
+      handleRetry();
+    }, delay);
+    return () => window.clearTimeout(id);
+  }, [errorInfo]);
+
+  // Net wapas aaya ya login hone par: outbox ke sandesh jaate hain.
+  useEffect(() => {
+    const onOnline = (): void => flushRef.current();
+    window.addEventListener("online", onOnline);
+    return () => window.removeEventListener("online", onOnline);
+  }, []);
 
   const guestLeft = Math.max(0, GUEST_MESSAGES_PER_DAY - guestUsed);
   const guestBlocked = isGuest && guestLeft === 0;
   // Guest hamesha tayyar. Login user ke liye profile load hona zaroori hai.
   const ready = isGuest || (isMember && profile !== null);
+  // Login user ki profile aate hi outbox ka pehla sandesh (agar pehle se pada hai).
+  useEffect(() => {
+    if (ready && isMember) flushRef.current();
+  }, [ready, isMember]);
   const canSend =
     ready && !guestBlocked && (input.trim().length > 0 || attachment !== null) && !sending;
   // "दोबारा बनाएँ" abhi sirf wahin, jahan chat server par save nahi hoti (guest, ya history band).
@@ -372,6 +434,48 @@ export function ChatPage() {
   function handleRetryProfile(): void {
     setError(null);
     setProfileRetry((n) => n + 1);
+  }
+
+  // Mic ki dikkat: code ho to saaf panel (chitra wali madad bhi), warna seedha message.
+  function handleMicError(message: string, code?: string): void {
+    if (code === undefined) {
+      setError(message);
+      return;
+    }
+    setErrorInfo(friendlyFromMic(code));
+    setErrorRaw(null);
+  }
+
+  // Dobara bhejna: aakhri sawal, usi jagah se.
+  function handleRetry(): void {
+    const last = lastSendRef.current;
+    if (last === null || sending) return;
+    void handleSend({ text: last.text, base: last.base });
+  }
+
+  // Outbox ka pehla sandesh bhejta hai. Ek baar mein ek. Net na ho to kuch nahi karta.
+  function flushOutbox(): void {
+    if (!isMember || !ready || sending || guestBlocked) return;
+    if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+    const [first] = readOutbox();
+    if (first === undefined) return;
+    removeFromOutbox(first.id);
+    // Net ke waqt wala bubble hata do: handleSend naya banayega (dobara nahi dikhega).
+    const base = [...messagesRef.current];
+    for (let i = base.length - 1; i >= 0; i -= 1) {
+      const m = base[i];
+      if (m !== undefined && m.role === "user" && m.content === first.text) {
+        base.splice(i, 1);
+        break;
+      }
+    }
+    void handleSend({ text: first.text, base });
+  }
+
+  // Partner ke card: sawal composer mein bharta hai, partner khud badal kar bhejta hai.
+  function handlePartnerAction(_action: PartnerAction, prefill: string): void {
+    if (prefill.length > 0) setInput(prefill);
+    textareaRef.current?.focus();
   }
 
   // Mic se mila text input mein jaata hai, user dekh kar bheje.
@@ -580,6 +684,9 @@ export function ChatPage() {
     const userKey = crypto.randomUUID();
     const assistantKey = crypto.randomUUID();
     const source: DisplayMessage[] = override ? override.base : messages;
+    // Naya sawal bheja to auto retry ginti reset; dobara bhejna (override) mein nahi.
+    if (!override) retryCountRef.current = 0;
+    lastSendRef.current = { text, base: source };
 
     // Pichhli baatein bhejni hain? Guest ke liye hamesha (server yaad nahi rakhta).
     // Login user ke liye sirf tab jab history band ho (warna server DB se leta hai).
@@ -651,11 +758,18 @@ export function ChatPage() {
       } else {
         // Error: khaali jawab hata do, sawal input mein wapas, taaki dobara bhej sake.
         // Dobara banane mein input ko nahi chhedte, user ka likha draft bachta hai.
-        setError(errorText(err));
-        if (!override) setInput(text);
+        // Net nahi: sawal outbox mein surakshit, bubble dikhta rahe; jud te hi apne-aap jaayega.
+        const queued = isMember && isNetworkError(err);
+        if (queued) {
+          enqueue({ text, conversationId: activeId, mode });
+        } else if (!override) {
+          setInput(text);
+        }
+        setErrorInfo(friendlyFromApi(err));
+        setErrorRaw(null);
         setMessages((prev) =>
           prev.flatMap((m) => {
-            if (m.key === userKey) return [];
+            if (m.key === userKey) return queued ? [m] : [];
             if (m.key !== assistantKey) return [m];
             if (m.content.length === 0) return [];
             return [{ ...m, pending: false }];
@@ -844,21 +958,60 @@ export function ChatPage() {
           {loadingMessages && <p className="muted">बातचीत लोड हो रही है…</p>}
 
           {!loadingMessages && messages.length === 0 && (
-            <div className="empty-state home-calm">
-              <span className="home-orb" aria-hidden="true" />
-              <h2>{greetingNow()}</h2>
-              <p>अपना सवाल हिंदी या Hinglish में लिखें।</p>
-              {isGuest && (
-                <p className="small">मेहमान के रूप में आज {GUEST_MESSAGES_PER_DAY} संदेश मुफ़्त हैं।</p>
-              )}
-              {!guestBlocked && (
-                <Suggestions
-                  mode={mode}
-                  onPick={(text) => setInput(text)}
-                  disabled={!ready || sending}
-                />
-              )}
-            </div>
+            prefs.role === "partner" ? (
+              <PartnerHome
+                onAction={handlePartnerAction}
+                onExit={() => setPrefs({ ...prefs, role: "user" })}
+              />
+            ) : (
+              <div className="empty-state home-calm">
+                {isMember ? (
+                  <PushToTalkButton
+                    variant="orb"
+                    getToken={() => getAccessToken()}
+                    onTranscript={handleTranscript}
+                    onError={handleMicError}
+                    disabled={!ready || sending}
+                  />
+                ) : (
+                  <span className="home-orb" aria-hidden="true" />
+                )}
+                <h2>{greetingNow()}</h2>
+                <p>अपना सवाल हिंदी या Hinglish में लिखें।</p>
+                {isGuest && (
+                  <p className="small">मेहमान के रूप में आज {GUEST_MESSAGES_PER_DAY} संदेश मुफ़्त हैं।</p>
+                )}
+                {!guestBlocked && (
+                  <Suggestions
+                    mode={mode}
+                    onPick={(text) => setInput(text)}
+                    disabled={!ready || sending}
+                  />
+                )}
+                <div className="a11y-row" role="group" aria-label="अक्षर का आकार">
+                  {TEXT_SIZES.map((size) => (
+                    <button
+                      key={size}
+                      type="button"
+                      className="btn-ghost a11y-btn"
+                      aria-pressed={prefs.textSize === size}
+                      onClick={() => setPrefs({ ...prefs, textSize: size })}
+                    >
+                      {TEXT_SIZE_LABEL[size]}
+                    </button>
+                  ))}
+                </div>
+                {isMember && (
+                  <button
+                    type="button"
+                    className="btn-ghost a11y-btn"
+                    onClick={() => setPrefs({ ...prefs, role: "partner" })}
+                  >
+                    पार्टनर मोड (CSC / वकील)
+                  </button>
+                )}
+              </div>
+            )
           )}
 
           {messages.map((m) => (
@@ -950,7 +1103,16 @@ export function ChatPage() {
           </section>
         )}
 
-        {error !== null && (
+        {errorInfo !== null && (
+          <ErrorPanel
+            info={errorInfo}
+            onRetry={errorInfo.canRetry ? handleRetry : undefined}
+            onLogin={() => navigate("/login")}
+            onTypeInstead={() => textareaRef.current?.focus()}
+            onDismiss={() => setError(null)}
+          />
+        )}
+        {errorInfo === null && error !== null && (
           <div className="chat-error chat-error-row" role="alert" style={{ margin: "0 16px 8px" }}>
             <div className="chat-error-body">
               <p style={{ margin: 0 }}>{error}</p>
@@ -977,7 +1139,7 @@ export function ChatPage() {
         )}
 
         {/* Mode chips sirf khali home par: chalti baatcheet mein jagah bachti hai (mode wahi rehta hai). */}
-        {!loadingMessages && messages.length === 0 && (
+        {!loadingMessages && messages.length === 0 && prefs.role === "user" && (
           <ModeChips mode={mode} onChange={setMode} disabled={sending} />
         )}
 
@@ -1011,7 +1173,7 @@ export function ChatPage() {
                   <PushToTalkButton
                     getToken={() => getAccessToken()}
                     onTranscript={handleTranscript}
-                    onError={(message: string) => setError(message)}
+                    onError={handleMicError}
                     disabled={!ready || sending}
                   />
                 </span>

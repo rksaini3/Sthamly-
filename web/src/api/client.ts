@@ -35,7 +35,7 @@ const FALLBACK_MESSAGE: Record<ErrorCode, string> = {
 };
 
 // Network ही नहीं पहुंचा (इंटरनेट, API का पता, CORS): असली वजह छिपाने के बजाय साफ़ बताएं।
-const NETWORK_MESSAGE = "सर्वर से संपर्क नहीं हो पाया। इंटरनेट जांचें या थोड़ी देर बाद दोबारा कोशिश करें।";
+export const NETWORK_MESSAGE = "सर्वर से संपर्क नहीं हो पाया। इंटरनेट जांचें या थोड़ी देर बाद दोबारा कोशिश करें।";
 
 export class ApiClientError extends Error {
   readonly code: ErrorCode;
