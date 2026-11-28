@@ -11,6 +11,8 @@ const UI = {
   composerPlaceholder: { hi: "अपना सवाल लिखें…", hinglish: "Apna sawal likhein…", en: "Type your question…" },
   qrSoon: { hi: "QR जल्द आ रहा है", hinglish: "QR jald aa raha hai", en: "QR coming soon" },
   creditsLeft: { hi: "बचे क्रेडिट", hinglish: "Bache credits", en: "Credits left" },
+  creditsLeftShort: { hi: "बचे", hinglish: "Bache", en: "Left" },
+  creditsUsed: { hi: "खर्च", hinglish: "Kharch", en: "Used" },
   planFree: { hi: "फ्री प्लान", hinglish: "Free plan", en: "Free plan" },
   planBasic: { hi: "बेसिक प्लान", hinglish: "Basic plan", en: "Basic plan" },
   planPro: { hi: "प्रो प्लान", hinglish: "Pro plan", en: "Pro plan" },
