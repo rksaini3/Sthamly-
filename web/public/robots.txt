@@ -1,0 +1,18 @@
+# Sthamly AI: search engines ke liye niyam.
+# Public pages: /chat, /create, /plans (sitemap mein).
+# Login, private aur user-specific pages search mein nahi jaane chahiye.
+
+User-agent: *
+Allow: /chat$
+Allow: /create
+Allow: /plans
+Disallow: /chat/
+Disallow: /login
+Disallow: /usage
+Disallow: /settings
+Disallow: /gallery
+Disallow: /notebook
+Disallow: /qr
+Disallow: /api/
+
+Sitemap: https://www.sthamly.com/sitemap.xml
