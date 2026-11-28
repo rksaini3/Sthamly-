@@ -6,6 +6,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
+import { useFeatureOn } from "../lib/features";
 import type { ConversationSummary } from "../api/client";
 import { LANGUAGE_OPTIONS, findLanguage } from "../lib/languages";
 import "./ChatSidebar.css";
@@ -114,6 +115,9 @@ function Icon({ children }: { children: ReactNode }) {
 }
 
 export function ChatSidebar(p: ChatSidebarProps) {
+  const galleryOn = useFeatureOn("gallery");
+  const qrOn = useFeatureOn("qr_refer");
+  const notebookOn = useFeatureOn("notebook");
   const { open, onClose } = p;
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -267,16 +271,17 @@ export function ChatSidebar(p: ChatSidebarProps) {
             <span>बनाएँ</span>
           </Link>
 
-          {/* Kaam ki cheezein: pehle "जल्द" hain, page baad mein jude ga. */}
-          <button type="button" className="cs-nav-btn" disabled title="जल्द आएगा">
+          {notebookOn && (
+          <Link to="/notebook" className="cs-nav-btn" onClick={onClose}>
             <Icon>
               <path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6.5A2.5 2.5 0 0 0 4 19.5z" />
               <path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20" />
             </Icon>
             <span>मेरी नोटबुक</span>
-            <span className="cs-soon">जल्द</span>
-          </button>
+          </Link>
+          )}
 
+          {galleryOn && (
           <Link to="/gallery" className="cs-nav-btn" onClick={onClose}>
             <Icon>
               <rect x="3" y="3" width="18" height="18" rx="3" />
@@ -285,6 +290,7 @@ export function ChatSidebar(p: ChatSidebarProps) {
             </Icon>
             <span>मेरी गैलरी</span>
           </Link>
+          )}
 
           <button type="button" className="cs-nav-btn" disabled title="जल्द आएगा">
             <Icon>
@@ -449,7 +455,7 @@ export function ChatSidebar(p: ChatSidebarProps) {
                   </Link>
                 )}
 
-                {p.isMember && (
+                {p.isMember && qrOn && (
                   <Link
                     to="/qr"
                     role="menuitem"
