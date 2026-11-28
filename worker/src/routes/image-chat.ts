@@ -8,6 +8,7 @@
 
 import { authenticate } from "../auth";
 import { assertBudget } from "../budget";
+import { assertCredits, CREDITS_IMAGE, spendCredits } from "../credits";
 import { assertSecretsPresent, loadConfig, type Config, type Env } from "../env";
 import { ApiError, toErrorResponse } from "../errors";
 import { loadUserContext, type UserContext } from "../plan";
@@ -342,6 +343,9 @@ async function editImage(
     );
   }
 
+  // Credits: tasveer edit / background hatana CREDITS_IMAGE (10) lega. Kharcha sirf safal hone par (neeche).
+  await assertCredits(db, ctx.userId, CREDITS_IMAGE);
+
   await assertBudget(env, db, config, {
     feature: "image",
     isFreePlan: ctx.plan.plan === "free",
@@ -364,6 +368,9 @@ async function editImage(
     });
 
     await markReady(db, row.id, stored.path, stored.mimeType, stored.sizeBytes);
+
+    // Tasveer ban gayi: ab kharcha. Ref request id hai, to dobara chalne par bhi ek hi baar katega.
+    await spendCredits(db, ctx.userId, CREDITS_IMAGE, `imgedit:${requestId}`);
 
     execCtx.waitUntil(
       recordEditUsage(db, { userId: ctx.userId, requestId }).catch(() => {
