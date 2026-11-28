@@ -15,7 +15,7 @@ import "./HomeTopBar.css";
 interface HomeTopBarProps {
   onOpenMenu: () => void;
   onNewChat: () => void;
-  // QR scanner kholne ke liye. Na mile to button band rehta hai.
+  // QR scanner kholne ke liye. Na mile to button chhupa rehta hai (feature band hai).
   onOpenScanner?: () => void;
 }
 
@@ -79,21 +79,22 @@ export function HomeTopBar({ onOpenMenu, onNewChat, onOpenScanner }: HomeTopBarP
           <span className="htb-pill-upgrade">{t(lang, "upgrade")}</span>
         </Link>
 
-        <button
-          type="button"
-          className="htb-icon-btn"
-          onClick={onOpenScanner}
-          disabled={!onOpenScanner}
-          title="QR स्कैन करें"
-          aria-label="QR स्कैन करें"
-        >
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
-            <rect x="3" y="3" width="7" height="7" rx="1" />
-            <rect x="14" y="3" width="7" height="7" rx="1" />
-            <rect x="3" y="14" width="7" height="7" rx="1" />
-            <path d="M14 14h3v3h-3zM20 14v3M14 20h3M20 20h1" />
-          </svg>
-        </button>
+        {onOpenScanner && (
+          <button
+            type="button"
+            className="htb-icon-btn"
+            onClick={onOpenScanner}
+            title="QR स्कैन करें"
+            aria-label="QR स्कैन करें"
+          >
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="7" height="7" rx="1" />
+              <rect x="14" y="3" width="7" height="7" rx="1" />
+              <rect x="3" y="14" width="7" height="7" rx="1" />
+              <path d="M14 14h3v3h-3zM20 14v3M14 20h3M20 20h1" />
+            </svg>
+          </button>
+        )}
 
         <button
           type="button"
