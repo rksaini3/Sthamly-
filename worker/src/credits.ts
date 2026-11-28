@@ -85,6 +85,16 @@ export async function spendCredits(
   return row?.ok === true;
 }
 
+// Ab tak kitna kharch hua (sab 'spend' events ka jod). Header mein dikhane ke liye.
+// Amount spend par manfi hota hai, isliye absolute value jodte hain.
+export async function getSpentTotal(db: SupabaseClient, userId: string): Promise<number> {
+  const rows = await db.select<{ amount: number }>(
+    "credit_events",
+    `user_id=eq.${userId}&kind=eq.spend&select=amount`,
+  );
+  return rows.reduce((sum, r) => sum + Math.abs(r.amount), 0);
+}
+
 // Plan ke monthly credits, database (plans table) se. Row na ho to 0.
 export async function monthlyCreditsFor(db: SupabaseClient, plan: string): Promise<number> {
   const rows = await db.select<{ monthly_credits: number }>(
