@@ -6,7 +6,9 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { applyPrefs, readPrefs, writePrefs, type Prefs, type ThemeChoice } from "../lib/prefs";
-import { LANGUAGE_OPTIONS, isSupportedLanguage } from "../lib/languages";
+import { LANGUAGE_OPTIONS } from "../lib/languages";
+import { isLangChoice } from "../lib/lang";
+import { useLang } from "../lib/langContext";
 import { useAuth } from "../auth/AuthProvider";
 import {
   ApiClientError,
@@ -44,6 +46,7 @@ function downloadBlob(blob: Blob, filename: string): void {
 
 export function SettingsPage() {
   const { getAccessToken, user } = useAuth();
+  const { choice: langChoice, setChoice } = useLang();
 
   const [profile, setProfile] = useState<ProfileView | null>(null);
   const [name, setName] = useState("");
@@ -121,11 +124,11 @@ export function SettingsPage() {
     void applyPatch({ display_name: trimmed.length === 0 ? null : trimmed }, "नाम सहेज लिया गया।");
   }
 
-  // Sirf chalu bhashaayein server par jaati hain. Baaki (जल्द) par koi kaam nahi.
+  // Bhasha chunav: auto ya khud chuni hui bhasha. Chat ki bhasha isi se chalti hai.
   function handleLanguage(code: string): void {
-    if (!isSupportedLanguage(code)) return;
-    if (profile?.language === code) return;
-    void applyPatch({ language: code }, "भाषा बदल गई।");
+    if (!isLangChoice(code)) return;
+    setChoice(code);
+    setNotice("भाषा बदल गई।");
   }
 
   function handleTheme(value: ThemeChoice): void {
@@ -279,7 +282,7 @@ export function SettingsPage() {
                     type="radio"
                     name="language"
                     value={opt.code}
-                    checked={profile.language === opt.code}
+                    checked={langChoice === opt.code}
                     disabled={!opt.supported}
                     onChange={() => handleLanguage(opt.code)}
                   />
