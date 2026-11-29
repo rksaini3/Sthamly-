@@ -11,7 +11,6 @@ import {
   type ChangeEvent,
   type ReactNode,
 } from "react";
-import { Link } from "react-router-dom";
 import "./ChatControls.css";
 import "./ComposerPlus.css";
 import type { Attachment } from "../lib/attachment";
@@ -170,12 +169,6 @@ export const ComposerPlus = forwardRef<ComposerPlusHandle, ComposerPlusProps>(fu
             <span className="cp-label">PDF या फ़ाइल चुनें</span>
           </button>
 
-          <Link to="/create" role="menuitem" className="cp-item" onClick={() => setOpen(false)}>
-            <Icon>
-              <path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8" />
-            </Icon>
-            <span className="cp-label">बनाएँ (स्लाइड, वेबसाइट, दस्तावेज़)</span>
-          </Link>
 
           <div className="cp-sep" aria-hidden="true" />
           {isGuest && <p className="cp-note">फ़ोटो और PDF के लिए लॉग-इन करें।</p>}
