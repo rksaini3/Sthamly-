@@ -7,16 +7,23 @@
 // Shabd bhasha ke hisaab se (useLang). Card dabane par parent ko tool dete hain.
 
 import { useState } from "react";
+import { PushToTalkButton } from "../voice/PushToTalkButton";
 import { useLang } from "../lib/langContext";
 import { t } from "../lib/uiText";
 import { HOME_CATEGORIES, HOME_TOOLS, type HomeCategoryId, type HomeIconName, type HomeTool } from "../lib/homeTools";
 import "./HomeWorkspace.css";
 import "./HomeToolPanel.css";
+import "./HomeVoice.css";
 
 interface HomeToolPanelProps {
   active: HomeCategoryId;
   onChangeCategory: (id: HomeCategoryId) => void;
   onPickTool: (tool: HomeTool) => void;
+  // "Bolkar" tab: bola hua text seedha bheja jaata hai (zero-prompt).
+  onSpeak?: (text: string) => void;
+  getToken?: () => Promise<string | null>;
+  onMicError?: (message: string, code?: string) => void;
+  voiceDisabled?: boolean;
 }
 
 // Har card ka credit badge. Abhi sab cards par 2 credit.
@@ -73,12 +80,32 @@ function DemoPair({ id }: { id: string }) {
   );
 }
 
-export function HomeToolPanel({ active, onChangeCategory, onPickTool }: HomeToolPanelProps) {
+export function HomeToolPanel({
+  active,
+  onChangeCategory,
+  onPickTool,
+  onSpeak,
+  getToken,
+  onMicError,
+  voiceDisabled = false,
+}: HomeToolPanelProps) {
   const { lang } = useLang();
   const tools = HOME_TOOLS[active];
 
   return (
     <section className="htp" aria-label={t(lang, "toolsAria")}>
+      {active === "voice" ? (
+        <div className="htp-voice">
+          <PushToTalkButton
+            variant="orb"
+            getToken={getToken ?? (() => Promise.resolve(null))}
+            onTranscript={(text) => onSpeak?.(text)}
+            onError={onMicError ?? (() => undefined)}
+            disabled={voiceDisabled || !onSpeak}
+          />
+          <p className="htp-voice-hint">बोलिए, Sthamly अपने-आप काम कर देगा</p>
+        </div>
+      ) : (
       <div className="htp-grid" role="list">
         {tools.map((tool) => (
           <button
@@ -100,6 +127,7 @@ export function HomeToolPanel({ active, onChangeCategory, onPickTool }: HomeTool
           </button>
         ))}
       </div>
+      )}
 
       {active === "legal" && <p className="htp-disclaimer">{LEGAL_DISCLAIMER[lang]}</p>}
 
