@@ -1182,7 +1182,16 @@ export function ChatPage() {
         )}
 
         <form className="composer-form" onSubmit={handleSubmit} style={zeroPromptHome ? { display: "none" } : undefined}>
-          <div className="composer-box">
+          <div
+            className="composer-box"
+            onClick={(e) => {
+              // Dabe ke kisi bhi hisse par (box ke khaali area par) click ho to input par focus jaaye,
+              // taaki keyboard khule aur input upar aa jaaye. Buttons aur chip ke click apni jagah chalte hain.
+              const t = e.target as HTMLElement;
+              if (t.closest("button, a, input, textarea, select, label")) return;
+              textareaRef.current?.focus();
+            }}
+          >
             {attachment !== null && (
               <ComposerChip attachment={attachment} onClear={clearAttachment} />
             )}
