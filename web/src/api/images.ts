@@ -4,7 +4,7 @@
 // Web kabhi Supabase storage ko seedha nahi chhoota. Sab Worker ke zariye.
 // Worker ke error codes wahi hain jo api/client.ts mein hain: unknown code 'internal' ban jaata hai.
 
-const API_BASE = (import.meta.env.VITE_API_BASE ?? "").replace(/\/+$/, "");
+import { API_BASE } from "../lib/apiBase";
 
 const ERROR_CODES = [
   "unauthenticated",
