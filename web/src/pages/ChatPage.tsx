@@ -71,6 +71,7 @@ const GUEST_USAGE_KEY = "sthamly_guest_usage";
 
 // Home ki category chune to chat ka mode bhi wahi. Seller ke liye alag mode nahi, to 'दुकान' jaisa.
 const HOME_CATEGORY_MODE: Record<HomeCategoryId, ModeKey> = {
+  voice: "general",
   seller: "shop",
   general: "general",
   shop: "shop",
@@ -205,7 +206,7 @@ export function ChatPage() {
   // Bhasha: chunav (auto ya khud) aur abhi ki bhasha. Auto mein har message se badalti hai.
   const { choice: langChoice, lang, setChoice, observe } = useLang();
   // Home ki category (tabs) aur usse judaa mode (सामान्य, दुकान, …). Server ko mode bhejte hain.
-  const [homeCategory, setHomeCategory] = useState<HomeCategoryId>("general");
+  const [homeCategory, setHomeCategory] = useState<HomeCategoryId>("voice");
   // Tasveer wala card chuna gaya hai: composer dikhta rahe taaki user photo le/bheje.
   const [photoToolPending, setPhotoToolPending] = useState(false);
   const [mode, setMode] = useState<ModeKey>("general");
@@ -510,7 +511,7 @@ export function ChatPage() {
 
   // Seller aur Dukaan tabs par chatbox nahi: card dabane par seedha bhejta hai (Zero-Prompt).
   const zeroPromptHome =
-    messages.length === 0 && (homeCategory === "seller" || homeCategory === "shop") && !photoToolPending;
+    messages.length === 0 && (homeCategory === "voice" || homeCategory === "seller" || homeCategory === "shop") && !photoToolPending;
 
   // Partner ke card: sawal composer mein bharta hai, partner khud badal kar bhejta hai.
   function handlePartnerAction(_action: PartnerAction, prefill: string): void {
@@ -1178,6 +1179,10 @@ export function ChatPage() {
             active={homeCategory}
             onChangeCategory={handleChangeCategory}
             onPickTool={handlePickTool}
+            onSpeak={(text) => void handleSend({ text, base: [] })}
+            getToken={() => getAccessToken()}
+            onMicError={handleMicError}
+            voiceDisabled={!isMember || sending || !ready}
           />
         )}
 
