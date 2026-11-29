@@ -1,16 +1,18 @@
-/* Sthamly AI web: poori screen ki ooonchai. Pehle 100dvh, phir main.tsx ka --app-h (browser ki asli visible ooonchai).
-   Isse Chrome custom tab aur system navigation patti ke saath bhi neeche ka input box dikhta hai. */
+/* Sthamly AI web: app ki poori ooonchai. 100svh = browser ki sabse chhoti dikhne wali screen
+   (toolbar aur neeche ki system patti dono ke saath). Isliye app hamesha screen ke andar rehta hai,
+   aur chat ka neeche wala input box (composer) fotoo chunne ke baad bhi dikhta hai.
+   Purane browser 100svh nahi samajhte, unke liye 100dvh aur 100% fallback hain. */
 
 html,
 body {
   height: 100%;
   height: 100dvh;
-  height: var(--app-h, 100dvh);
+  height: 100svh;
 }
 
 #root {
   height: 100%;
   height: 100dvh;
-  height: var(--app-h, 100dvh);
+  height: 100svh;
   box-sizing: border-box;
 }
