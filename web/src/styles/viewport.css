@@ -1,6 +1,6 @@
-/* Sthamly AI web: app ki ooonchai. --app-h (main.tsx mein set hota hai) = browser ki abhi dikhne wali ooonchai.
-   Keyboard khulne par ye ghat jaati hai, isliye input box keyboard ke upar hi rehta hai.
-   Fallback: 100dvh. */
+/* Sthamly AI web: app ki ooonchai. --app-h (main.tsx) = browser ki abhi dikhne wali ooonchai, keyboard ke saath ghatti hai.
+   Chat screen par (html.chat-lock) poora page fix rehta hai: scroll nahi hota, isliye input nahi khiskta.
+   Baaki pages par normal scroll chalta hai. */
 
 html,
 body {
@@ -14,4 +14,13 @@ body {
   height: 100dvh;
   height: var(--app-h, 100dvh);
   box-sizing: border-box;
+}
+
+html.chat-lock,
+html.chat-lock body {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
 }
