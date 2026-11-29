@@ -2,6 +2,7 @@
 // Raw provider error, prompt aur image kabhi log ya client tak nahi jaate.
 
 import type { Env } from "../env";
+import { ProviderError } from "./types";
 import { askAboutPdf } from "./gemini-document";
 import type { InputImage } from "./gemini-image";
 import { askImageWithOpenRouter, SYSTEM_HI } from "./openrouter-vision";
@@ -35,7 +36,9 @@ export async function askImageAnswer(
   } catch (err) {
     // Client ne band kiya to fallback nahi.
     if (opts.signal.aborted) throw err;
-    console.error(JSON.stringify({ event: "vision_gemini_failed" }));
+    console.error(
+      JSON.stringify({ event: "vision_gemini_failed", status: err instanceof ProviderError ? err.status : null }),
+    );
   }
 
   const answer = await askImageWithOpenRouter(env, { question: opts.question, image: opts.image });
