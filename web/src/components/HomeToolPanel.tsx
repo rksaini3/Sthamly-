@@ -1,4 +1,4 @@
-// Sthamly AI web: ChatGPT jaisa khula home. Beech mein rol ke sujhaav tairte hain (koi box nahi).
+// Sthamly AI web: khula home. Beech mein rol ke sujhaav 2 x 2 cards mein dikhte hain.
 // Composer ke ठीक ऊपर rol ke tabs: user ke chune hue rol + "+ रोल" (sheet khulti hai).
 // "बोलकर" tab sirf tab dikhta hai jab showVoice = true (flag "voice" chalu ho).
 // Legal tab par chhota disclaimer dikhta hai. Shabd bhasha ke hisaab se (useLang).
@@ -112,18 +112,19 @@ export function HomeToolPanel({
       ) : (
         <div className="hf-stage">
           <p className="hf-greet">{greeting(HOME_CATEGORIES.find((c) => c.id === active), lang)}</p>
-          <div className="hf-chips" role="list">
+          <div className="hf-grid" role="list">
             {tools.map((tool) => (
               <button
                 key={tool.id}
                 type="button"
                 role="listitem"
-                className="hf-chip"
+                className="hf-card"
                 onClick={() => onPickTool(tool)}
               >
-                <span className="hf-chip-icon"><ToolIcon name={tool.icon} /></span>
-                <span className="hf-chip-title">{tool.title[lang]}</span>
-                <span className="hf-chip-credit"><BoltIcon />{CARD_CREDITS}</span>
+                <span className="hf-card-icon"><ToolIcon name={tool.icon} /></span>
+                <span className="hf-card-title">{tool.title[lang]}</span>
+                <span className="hf-card-hint">{tool.hint[lang]}</span>
+                <span className="hf-card-credit"><BoltIcon />{CARD_CREDITS}</span>
               </button>
             ))}
           </div>
@@ -131,7 +132,8 @@ export function HomeToolPanel({
         </div>
       )}
 
-      <div className="hf-tabs" role="tablist" aria-label={t(lang, "categoriesAria")}>
+      <div className="hf-tabbar">
+        <div className="hf-tabs" role="tablist" aria-label={t(lang, "categoriesAria")}>
         {tabs.map((cat) => {
           const selected = cat.id === active;
           return (
@@ -147,14 +149,15 @@ export function HomeToolPanel({
             </button>
           );
         })}
-        <button
-          type="button"
-          className="hf-tab hf-tab-add"
-          aria-label={ADD_ROLE_ARIA[lang]}
-          onClick={() => setPickerOpen(true)}
-        >
-          {ADD_ROLE[lang]}
-        </button>
+        </div>
+          <button
+            type="button"
+            className="hf-tab hf-tab-add"
+            aria-label={ADD_ROLE_ARIA[lang]}
+            onClick={() => setPickerOpen(true)}
+          >
+            {ADD_ROLE[lang]}
+          </button>
       </div>
 
       {pickerOpen && (
