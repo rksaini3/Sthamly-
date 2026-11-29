@@ -10,7 +10,12 @@ export type PluginId =
   | "change"
   | "units"
   | "pricechange"
-  | "interest";
+  | "interest"
+  | "commission"
+  | "daybook"
+  | "qtyprice"
+  | "packs"
+  | "original";
 
 export interface PluginInfo {
   id: PluginId;
@@ -74,6 +79,36 @@ export const PLUGINS: PluginInfo[] = [
     title: "उधार का ब्याज",
     hint: "महीने के ब्याज से कुल रकम",
     example: "₹10,000 उधार, 2% महीना, 3 महीने: ब्याज ₹600, कुल ₹10,600",
+  },
+  {
+    id: "commission",
+    title: "कमीशन / दलाली",
+    hint: "कमीशन काटकर हाथ में कितना",
+    example: "₹5000 की बिक्री पर 2% कमीशन: ₹100, हाथ में ₹4900",
+  },
+  {
+    id: "daybook",
+    title: "दिन का हिसाब",
+    hint: "आज की बिक्री में से खर्च घटाएँ",
+    example: "बिक्री ₹8500, खर्च ₹1200: बचत ₹7300",
+  },
+  {
+    id: "qtyprice",
+    title: "वज़न के हिसाब से दाम",
+    hint: "किलो के भाव से ग्राम का दाम",
+    example: "₹60 किलो का भाव, 250 ग्राम: ₹15",
+  },
+  {
+    id: "packs",
+    title: "कौन सा पैक सस्ता",
+    hint: "दो पैक का प्रति किलो दाम",
+    example: "1 किलो ₹80 बनाम 500 ग्राम ₹45 (₹90/किलो): 1 किलो सस्ता",
+  },
+  {
+    id: "original",
+    title: "असली दाम",
+    hint: "छूट के बाद के दाम से पुराना दाम",
+    example: "₹450 में मिला, 10% छूट के बाद: असली दाम ₹500",
   },
 ];
 
@@ -227,4 +262,38 @@ export function calcInterest(
 ): { interest: number; total: number } {
   const interest = Math.round(principal * (monthlyPct / 100) * months * 100) / 100;
   return { interest, total: Math.round((principal + interest) * 100) / 100 };
+}
+
+// Kamishan: bikri par kitna kata aur haath mein kitna bacha.
+export function calcCommission(amount: number, pct: number): { commission: number; net: number } {
+  const commission = Math.round(amount * (pct / 100) * 100) / 100;
+  return { commission, net: Math.round((amount - commission) * 100) / 100 };
+}
+
+// Din ka hisaab: bikri mein se kharcha ghatao. Minus ho to ghaata.
+export function calcDayBook(sales: number, expenses: number): { net: number } {
+  return { net: Math.round((sales - expenses) * 100) / 100 };
+}
+
+// Kilo ke bhaav se gram ka daam.
+export function calcQtyPrice(pricePerKg: number, grams: number): number {
+  return Math.round(pricePerKg * (grams / 1000) * 100) / 100;
+}
+
+// Do pack ka prati kilo daam. Jo kam ho, woh sasta.
+export function comparePacks(
+  a: { grams: number; price: number },
+  b: { grams: number; price: number },
+): { perKgA: number; perKgB: number; cheaper: "a" | "b" | "same" } | null {
+  if (a.grams <= 0 || b.grams <= 0 || a.price <= 0 || b.price <= 0) return null;
+  const perKgA = Math.round((a.price / a.grams) * 1000 * 100) / 100;
+  const perKgB = Math.round((b.price / b.grams) * 1000 * 100) / 100;
+  const cheaper = perKgA === perKgB ? "same" : perKgA < perKgB ? "a" : "b";
+  return { perKgA, perKgB, cheaper };
+}
+
+// Chhoot ke baad ka daam se asli (chhoot se pehle) daam.
+export function calcOriginalPrice(finalPrice: number, pct: number): number | null {
+  if (pct < 0 || pct >= 100) return null;
+  return Math.round((finalPrice / (1 - pct / 100)) * 100) / 100;
 }
