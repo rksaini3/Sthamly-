@@ -1,0 +1,19 @@
+/* Sthamly AI web: "बोलकर" tab. Beech mein bada orb (mic), neeche chhota hint. */
+
+.htp-voice {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 24px 16px;
+  text-align: center;
+}
+
+.htp-voice-hint {
+  margin: 0;
+  font-size: 15px;
+  color: var(--muted);
+}
