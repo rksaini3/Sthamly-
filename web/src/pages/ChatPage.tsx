@@ -59,6 +59,7 @@ import {
   imageToAttachment,
   type Attachment,
 } from "../lib/attachment";
+import { GenProgress } from "../components/GenProgress";
 
 const CONVERSATION_PAGE = 30;
 const HISTORY_LIMIT = 20;
@@ -82,6 +83,9 @@ interface DisplayMessage {
   image?: string;
   // Banne ke dauran dikhne wali status line (sirf pending sandesh mein).
   status?: string;
+  // Pending sandesh ka shuru hone ka samay aur andaaza (ms). Progress % isi se banta hai.
+  startedAt?: number;
+  estimateMs?: number;
 }
 
 // Role (mode) ke hisaab se tasveer aur PDF ke prompt mein chhota sandarbh.
@@ -582,7 +586,15 @@ export function ChatPage() {
     setMessages((prev) => [
       ...prev,
       { key: userKey, role: "user", content: label, attachment: shown },
-      { key: assistantKey, role: "assistant", content: "", pending: true, status },
+      {
+        key: assistantKey,
+        role: "assistant",
+        content: "",
+        pending: true,
+        status,
+        startedAt: Date.now(),
+        estimateMs: drawing ? 40_000 : att.kind === "pdf" ? 30_000 : 15_000,
+      },
     ]);
 
     // Stop dabane par ye controller request ko rokta hai (abortRef se handleStop yahi band karta hai).
@@ -987,10 +999,7 @@ export function ChatPage() {
                 />
               )}
               {m.pending && m.status !== undefined ? (
-                <div className="gen-status" role="status">
-                  <span className="gen-bar" aria-hidden="true" />
-                  <span>{m.status}</span>
-                </div>
+                <GenProgress status={m.status} startedAt={m.startedAt} estimateMs={m.estimateMs} />
               ) : (
                 <div className={m.role === "assistant" ? "bubble-text bubble-md" : "bubble-text"}>
                   {m.role === "assistant" ? <Markdown text={m.content} /> : m.content}
