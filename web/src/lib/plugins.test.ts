@@ -1,6 +1,17 @@
 // Plugin ke hisaab ki jaanch.
 import { describe, expect, it } from "vitest";
-import { calcDiscount, calcGst, calcMargin, parseEnabled, PLUGINS } from "./plugins";
+import {
+  calcBill,
+  calcChange,
+  calcDiscount,
+  calcGst,
+  calcInterest,
+  calcMargin,
+  calcPriceChange,
+  convertUnit,
+  parseEnabled,
+  PLUGINS,
+} from "./plugins";
 
 describe("calcGst", () => {
   it("bina tax ki rakam par tax jodta hai", () => {
@@ -45,5 +56,33 @@ describe("parseEnabled", () => {
     const r = parseEnabled(JSON.stringify({ gst: false, margin: "yes" }));
     expect(r.gst).toBe(false);
     expect(r.margin).toBe(true);
+  });
+});
+
+describe("naye tools", () => {
+  it("bill ka kul aur lines", () => {
+    expect(calcBill([{ qty: 2, price: 50 }, { qty: 1, price: 25.5 }])).toEqual({ total: 125.5, lines: 2 });
+    expect(calcBill([{ qty: 0, price: 50 }])).toEqual({ total: 0, lines: 0 });
+  });
+
+  it("chhutte paise: wapas ya aur chahiye", () => {
+    expect(calcChange(235, 500)).toEqual({ change: 265, short: 0 });
+    expect(calcChange(235, 200)).toEqual({ change: 0, short: 35 });
+  });
+
+  it("unit badalna, galat jodi par null", () => {
+    expect(convertUnit(1, "kg", "g")).toBe(1000);
+    expect(convertUnit(500, "ml", "l")).toBe(0.5);
+    expect(convertUnit(1, "dozen", "piece")).toBe(12);
+    expect(convertUnit(1, "kg", "ml")).toBeNull();
+  });
+
+  it("daam mein badlaav", () => {
+    expect(calcPriceChange(100, 120)).toEqual({ diff: 20, pct: 20 });
+    expect(calcPriceChange(0, 5)).toEqual({ diff: 5, pct: 0 });
+  });
+
+  it("udhaar ka byaaj", () => {
+    expect(calcInterest(10000, 2, 3)).toEqual({ interest: 600, total: 10600 });
   });
 });
