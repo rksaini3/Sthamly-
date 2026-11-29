@@ -31,3 +31,10 @@
 .pl-primary:disabled { opacity: 0.4; }
 .pl-link { display: block; }
 .pl-note { margin: 0; font-size: 14px; color: var(--muted); }
+
+.pl-example {
+  margin: 4px 14px 10px;
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.5;
+}
