@@ -1,7 +1,7 @@
 // Sthamly AI web: notebook API client. Sab calls Worker /api/notebook par jaati hain.
 // Token zaroori hai. Feature band ho to ya koi galti ho to Hindi message milta hai, Supabase seedha nahi chhua jaata.
 
-const API_BASE = (import.meta.env.VITE_API_BASE ?? "").replace(/\/+$/, "");
+import { API_BASE } from "../lib/apiBase";
 
 export interface Note {
   id: string;
