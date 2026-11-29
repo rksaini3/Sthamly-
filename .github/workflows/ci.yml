@@ -1,9 +1,9 @@
 # Sthamly AI: CI (Blueprint 3.0, section 11)
 # Har pull request aur main par chalta hai. main protected hai: sab jobs pass hona zaroori hai.
-# Jobs: secret scan, root (typecheck, tests), Worker typecheck aur tests, web typecheck, build aur tests.
+# Jobs: secret scan, Worker typecheck aur tests, web typecheck, build aur tests.
 # Deploy is file mein nahi hai: Worker aur web dono ka deploy apne platform (Cloudflare, Vercel) se hota hai.
 #
-# Zaroori: har package folder (root, web, worker) ka package-lock.json repo mein commit hona chahiye,
+# Zaroori: har package folder (web, worker) ka package-lock.json repo mein commit hona chahiye,
 # warna npm ci fail hoga.
 # Worker ka npm ci --legacy-peer-deps isliye hai ki wrangler aur @cloudflare/workers-types ka peer version mel nahi khaata.
 # Ye flag sirf CI command mein hai, worker/.npmrc mein nahi, taaki Cloudflare build (jo use nahi padhta) fail na ho.
@@ -38,30 +38,6 @@ jobs:
         uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-  root:
-    name: Root (typecheck, tests)
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Node 22
-        uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-          cache-dependency-path: package-lock.json
-
-      - name: Install (lockfile se, exact versions)
-        run: npm ci
-
-      - name: Typecheck
-        run: npm run typecheck
-
-      # --passWithNoTests: agar koi test file na ho to step fail nahi hoga.
-      - name: Tests
-        run: npm test -- --passWithNoTests
 
   worker:
     name: Worker (typecheck, tests)
