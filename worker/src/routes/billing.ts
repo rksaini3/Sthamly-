@@ -15,7 +15,7 @@ import type { Env } from "../env";
 import { ApiError, toErrorResponse } from "../errors";
 import { createSupabase, type SupabaseClient } from "../supabase";
 import { isPaidTier, PAID_TIERS, TIER_TO_DB_PLAN, type PaidTier } from "../tiers";
-import { getBalance, grantPlanCredits, grantTopupCredits, monthlyCreditsFor } from "../credits";
+import { getBalance, getSpentTotal, grantPlanCredits, grantTopupCredits, monthlyCreditsFor } from "../credits";
 import { isTopupId, TOPUP_PACKS, type TopupId } from "../topups";
 
 // Ye events billing cycle ki shuruaat par credits dete hain (pehli baar aur har renewal par).
@@ -420,12 +420,13 @@ export async function handleStatus(request: Request, env: Env, user: AuthUser): 
   const row = rows[0];
   const live = row !== undefined && (row.status === "active" || row.status === "past_due");
   const balance = await getBalance(db, user.id);
+  const used = await getSpentTotal(db, user.id);
 
   return json({
     plan: live ? row.plan : "free",
     subscription_status: row ? row.status : "none",
     current_period_end: row?.current_period_end ?? null,
-    credits: balance ?? { plan: 0, topup: 0, total: 0 },
+    credits: { ...(balance ?? { plan: 0, topup: 0, total: 0 }), used },
     quick_try_available: !live,
   });
 }
