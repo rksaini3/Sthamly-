@@ -98,9 +98,7 @@ function AppRoutes() {
         path="/gallery"
         element={
           <RequireAuth>
-            <FeatureGate name="gallery">
-              <GalleryPage />
-            </FeatureGate>
+            <GalleryPage />
           </RequireAuth>
         }
       />
@@ -108,9 +106,7 @@ function AppRoutes() {
         path="/notebook"
         element={
           <RequireAuth>
-            <FeatureGate name="notebook">
-              <NotebookPage />
-            </FeatureGate>
+            <NotebookPage />
           </RequireAuth>
         }
       />
