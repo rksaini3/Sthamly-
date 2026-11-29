@@ -11,6 +11,7 @@ import App from "./App";
 import "./styles.css";
 import "./styles/access.css";
 import "./styles/themes.css";
+import "./styles/viewport.css";
 import { applyPrefs, readPrefs } from "./lib/prefs";
 import { LangProvider } from "./lib/langContext";
 
