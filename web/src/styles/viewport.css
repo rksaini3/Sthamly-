@@ -1,7 +1,7 @@
 /* Sthamly AI web: screen ki ooonchai aur layout.
    --app-h (main.tsx) = browser ki abhi dikhne wali ooonchai. Keyboard ke saath ghatti hai.
-   Chat screen (html.chat-lock) par poora page fix rehta hai, aur neeche ka composer hamesha screen ke andar.
-   Home ke cards (.htp) bachi hui jagah mein scroll hote hain, taaki composer dhakel na sakein. */
+   Chat screen (html.chat-lock) par poora page fix rehta hai, aur composer hamesha screen ke andar.
+   Home par cards upar scroll hote hain, aur category tabs theek composer ke upar, usi ke saath chalte hain. */
 
 html,
 body {
@@ -37,15 +37,7 @@ html.chat-lock body {
   flex: 1 1 0;
 }
 
-/* Home ke cards: bachi hui jagah mein, andar se scroll. Composer kabhi neeche nahi dhakelta. */
-.chat-main > .htp {
-  flex: 1 1 0;
-  min-height: 0;
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
-}
-
-/* Home screen par (cards dikhne par) khaali chat area ki jagah bilkul na le. */
+/* Home screen par khaali chat area jagah na le. */
 .chat-main:has(> .htp) > .chat-messages {
   flex: 0 0 0;
   min-height: 0;
@@ -53,11 +45,28 @@ html.chat-lock body {
   overflow: hidden;
 }
 
-/* Category tabs (सेलर, सामान्य, दुकान...) hamesha cards ke neeche, composer ke upar dikhein. */
+/* Home panel: cards upar scroll karte hain, aur tabs theek neeche (composer ke ठीक ऊपर). */
+.chat-main > .htp {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.chat-main > .htp > .htp-grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.chat-main > .htp > .htp-tabs,
+.chat-main > .htp > .htp-disclaimer {
+  flex: 0 0 auto;
+}
+
 .chat-main > .htp > .htp-tabs {
-  position: sticky;
-  bottom: 0;
-  z-index: 1;
   background: var(--bg);
   padding-bottom: 8px;
 }
