@@ -1,17 +1,32 @@
 // Sthamly AI web: tool cards aur category tabs. Dono composer ke upar tairte hain.
 // Order: pehle 4 cards (upar), phir tabs (sabse neeche, input box ke ठीक ऊपर).
+// Har card ke daayen taraf: Before -> After demo aur 2 credit ka badge.
+// Demo ki tasveeren web/public/demo/<tool-id>-before.jpg aur <tool-id>-after.jpg mein rakhein.
+// Tasveer na ho to demo chhup jaata hai, card bina demo ke bhi theek dikhta hai.
+// Legal tab par chhota disclaimer dikhta hai.
 // Shabd bhasha ke hisaab se (useLang). Card dabane par parent ko tool dete hain.
 
+import { useState } from "react";
 import { useLang } from "../lib/langContext";
 import { t } from "../lib/uiText";
 import { HOME_CATEGORIES, HOME_TOOLS, type HomeCategoryId, type HomeIconName, type HomeTool } from "../lib/homeTools";
 import "./HomeWorkspace.css";
+import "./HomeToolPanel.css";
 
 interface HomeToolPanelProps {
   active: HomeCategoryId;
   onChangeCategory: (id: HomeCategoryId) => void;
   onPickTool: (tool: HomeTool) => void;
 }
+
+// Har card ka credit badge. Abhi sab cards par 2 credit.
+const CARD_CREDITS = 2;
+
+const LEGAL_DISCLAIMER = {
+  hi: "यह सिर्फ़ जानकारी के लिए है, कानूनी सलाह नहीं। ज़रूरत हो तो वकील से मिलें।",
+  hinglish: "Yeh sirf jaankari ke liye hai, kaanooni salaah nahi. Zaroorat ho to vakil se milein.",
+  en: "For information only, not legal advice. Consult a lawyer if needed.",
+} as const;
 
 function ToolIcon({ name }: { name: HomeIconName }) {
   const common = { width: 18, height: 18, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
@@ -25,6 +40,37 @@ function ToolIcon({ name }: { name: HomeIconName }) {
     case "chart":
       return <svg {...common}><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></svg>;
   }
+}
+
+// Credit ke saath chhota bijli (bolt) icon. Emoji nahi, SVG.
+function BoltIcon() {
+  return (
+    <svg width={12} height={12} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z" />
+    </svg>
+  );
+}
+
+function ArrowIcon() {
+  return (
+    <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M5 12h14M13 6l6 6-6 6" />
+    </svg>
+  );
+}
+
+// Before -> After demo. Tasveer load na ho to poora demo chhup jaata hai.
+function DemoPair({ id }: { id: string }) {
+  const [broken, setBroken] = useState(false);
+  if (broken) return null;
+  const hide = () => setBroken(true);
+  return (
+    <span className="htp-demo" aria-hidden="true">
+      <img src={`/demo/${id}-before.jpg`} alt="" loading="lazy" onError={hide} />
+      <span className="htp-demo-arrow"><ArrowIcon /></span>
+      <img src={`/demo/${id}-after.jpg`} alt="" loading="lazy" onError={hide} />
+    </span>
+  );
 }
 
 export function HomeToolPanel({ active, onChangeCategory, onPickTool }: HomeToolPanelProps) {
@@ -42,12 +88,20 @@ export function HomeToolPanel({ active, onChangeCategory, onPickTool }: HomeTool
             className="htp-card"
             onClick={() => onPickTool(tool)}
           >
-            <span className="htp-card-icon"><ToolIcon name={tool.icon} /></span>
-            <span className="htp-card-title">{tool.title[lang]}</span>
-            <span className="htp-card-hint">{tool.hint[lang]}</span>
+            <span className="htp-card-main">
+              <span className="htp-card-icon"><ToolIcon name={tool.icon} /></span>
+              <span className="htp-card-title">{tool.title[lang]}</span>
+              <span className="htp-card-hint">{tool.hint[lang]}</span>
+            </span>
+            <span className="htp-card-side">
+              <DemoPair id={tool.id} />
+              <span className="htp-credit"><BoltIcon />{CARD_CREDITS}</span>
+            </span>
           </button>
         ))}
       </div>
+
+      {active === "legal" && <p className="htp-disclaimer">{LEGAL_DISCLAIMER[lang]}</p>}
 
       <div className="htp-tabs" role="tablist" aria-label={t(lang, "categoriesAria")}>
         {HOME_CATEGORIES.map((cat) => {
