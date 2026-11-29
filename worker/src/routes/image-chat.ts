@@ -16,7 +16,7 @@ import { cleanImagePrompt } from "../providers/image";
 import type { InputImage } from "../providers/gemini-image";
 import { removeBackgroundWithCloudflare } from "../providers/cf-image";
 import { CF_EDIT_MODEL, editImageWithCloudflare } from "../providers/cf-image-edit";
-import { askImageWithOpenRouter } from "../providers/openrouter-vision";
+import { askImageAnswer } from "../providers/vision-ask";
 import { classifyImageRequest, type ImageDecision, type ResolvedIntent } from "../providers/intent";
 import { ProviderError } from "../providers/types";
 import { signedDownloadUrl, uploadObject } from "../storage";
@@ -261,6 +261,7 @@ async function recordAskUsage(
   db: SupabaseClient,
   userId: string,
   traceId: string,
+  provider: string,
   model: string,
 ): Promise<void> {
   await db.insert(
@@ -269,7 +270,7 @@ async function recordAskUsage(
       user_id: userId,
       request_id: `${userId}:vision:${traceId}`,
       feature: ASK_FEATURE,
-      provider: "openrouter",
+      provider,
       model,
       input_tokens: 0,
       output_tokens: 0,
@@ -289,6 +290,7 @@ async function askImage(
   question: string,
   traceId: string,
   execCtx: ExecutionContext,
+  signal: AbortSignal,
 ): Promise<Response> {
   await takeAskSlot(env, ctx.userId);
   try {
@@ -297,10 +299,10 @@ async function askImage(
       isFreePlan: ctx.plan.plan === "free",
     });
 
-    const answer = await askImageWithOpenRouter(env, { question, image });
+    const answer = await askImageAnswer(env, { question, image, signal });
 
     execCtx.waitUntil(
-      recordAskUsage(db, ctx.userId, traceId, answer.model).catch(() => {
+      recordAskUsage(db, ctx.userId, traceId, answer.provider, answer.model).catch(() => {
         console.error(JSON.stringify({ event: "vision_usage_write_failed", request_id: traceId }));
       }),
     );
@@ -426,7 +428,7 @@ async function runImageChat(
       : { intent: body.intent, imagePrompt: null };
 
   if (decision.intent === "ask") {
-    return askImage(env, config, db, ctx, body.image, question, traceId, execCtx);
+    return askImage(env, config, db, ctx, body.image, question, traceId, execCtx, request.signal);
   }
   return editImage(
     env,

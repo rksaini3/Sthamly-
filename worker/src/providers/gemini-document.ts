@@ -15,6 +15,8 @@ interface AskOptions {
   prompt: string;
   // Base64 PDF bytes, bina "data:" prefix ke.
   pdfBase64: string;
+  // File ka mime. Default PDF. Tasveer ke liye image/jpeg, image/png ya image/webp.
+  mimeType?: "application/pdf" | "image/jpeg" | "image/png" | "image/webp";
   signal: AbortSignal;
 }
 
@@ -62,7 +64,7 @@ export async function askAboutPdf(env: Env, opts: AskOptions): Promise<string> {
         contents: [
           {
             parts: [
-              { inline_data: { mime_type: "application/pdf", data: opts.pdfBase64 } },
+              { inline_data: { mime_type: opts.mimeType ?? "application/pdf", data: opts.pdfBase64 } },
               { text: opts.prompt },
             ],
           },

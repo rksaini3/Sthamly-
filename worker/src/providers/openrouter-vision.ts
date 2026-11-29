@@ -22,7 +22,7 @@ const REQUEST_TIMEOUT_MS = 45_000;
 const MAX_TOKENS = 800;
 const MAX_ANSWER_CHARS = 4000;
 
-const SYSTEM_HI =
+export const SYSTEM_HI =
   "तुम Sthamly AI हो। तस्वीर को ध्यान से देखकर सवाल का जवाब दो। " +
   "जवाब सरल हिंदी या Hinglish में दो। तस्वीर में जो दिख रहा है या लिखा है, वही बताओ, अंदाज़े से कुछ मत जोड़ो। " +
   "अगर कुछ साफ़ न दिखे तो साफ़ लिख दो। जवाब सीधा रखो, ज़रूरत हो तो बिंदुओं में लिखो। " +
