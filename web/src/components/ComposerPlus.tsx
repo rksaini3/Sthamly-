@@ -90,6 +90,12 @@ export function ComposerChip({ attachment, onClear }: ComposerChipProps) {
   );
 }
 
+// "+" aur menu ke button par dabane se textarea ka focus nahi jaata, taaki keyboard na band ho
+// aur layout na hile. (ChatGPT jaisa: keyboard upar ho ya neeche, tap pehli baar mein chalta hai.)
+function keepComposerFocus(e: { preventDefault: () => void }): void {
+  e.preventDefault();
+}
+
 export const ComposerPlus = forwardRef<ComposerPlusHandle, ComposerPlusProps>(function ComposerPlus(
   { modeLabel, disabled = false, onFile, isGuest = false },
   ref,
@@ -140,7 +146,7 @@ export const ComposerPlus = forwardRef<ComposerPlusHandle, ComposerPlusProps>(fu
     <div className="cp-wrap" ref={wrapRef}>
       {open && (
         <div className="cp-menu" role="menu" aria-label="और विकल्प">
-          <button type="button" role="menuitem" className="cp-item" onClick={() => pick("photo")}>
+          <button type="button" role="menuitem" className="cp-item" onPointerDown={keepComposerFocus} onClick={() => pick("photo")}>
             <Icon>
               <rect x="3" y="3" width="18" height="18" rx="3" />
               <circle cx="9" cy="9" r="2" />
@@ -149,7 +155,7 @@ export const ComposerPlus = forwardRef<ComposerPlusHandle, ComposerPlusProps>(fu
             <span className="cp-label">फ़ोटो चुनें</span>
           </button>
 
-          <button type="button" role="menuitem" className="cp-item" onClick={() => pick("camera")}>
+          <button type="button" role="menuitem" className="cp-item" onPointerDown={keepComposerFocus} onClick={() => pick("camera")}>
             <Icon>
               <path d="M4 7h3l2-3h6l2 3h3v12H4z" />
               <circle cx="12" cy="13" r="4" />
@@ -157,7 +163,7 @@ export const ComposerPlus = forwardRef<ComposerPlusHandle, ComposerPlusProps>(fu
             <span className="cp-label">कैमरा</span>
           </button>
 
-          <button type="button" role="menuitem" className="cp-item" onClick={() => pick("file")}>
+          <button type="button" role="menuitem" className="cp-item" onPointerDown={keepComposerFocus} onClick={() => pick("file")}>
             <Icon>
               <path d="M21 12.8 12.2 21.6a5.5 5.5 0 0 1-7.8-7.8l8.8-8.8a3.7 3.7 0 0 1 5.2 5.2L9.6 19" />
             </Icon>
@@ -180,6 +186,7 @@ export const ComposerPlus = forwardRef<ComposerPlusHandle, ComposerPlusProps>(fu
       <button
         type="button"
         className="cp-plus"
+        onPointerDown={keepComposerFocus}
         onClick={() => setOpen((v) => !v)}
         disabled={disabled}
         aria-haspopup="menu"
