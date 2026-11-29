@@ -39,6 +39,7 @@ import { useLang } from "../lib/langContext";
 import { t } from "../lib/uiText";
 import { findMode, type ModeKey } from "../lib/modes";
 import { MessageActions } from "../components/MessageActions";
+import { CopyButton } from "../components/CopyButton";
 import { Markdown } from "../components/Markdown";
 import { HomeTopBar } from "../components/HomeTopBar";
 import { HomeToolPanel } from "../components/HomeToolPanel";
@@ -51,6 +52,7 @@ import { CREDITS_CHAT, CREDITS_IMAGE, hasCredits } from "../lib/credits";
 import type { ComposerPlusHandle } from "../components/ComposerPlus";
 import { QrScanner } from "../components/QrScanner";
 import { useFeatureOn, useFeatureState } from "../lib/features";
+import "../components/UserBubble.css";
 import "../components/ChatJump.css";
 import { askDocument } from "../api/documentChat";
 import {
@@ -1082,6 +1084,7 @@ export function ChatPage() {
               )}
               {m.role === "user" && !m.pending && (
                 <div className="msg-actions" role="group" aria-label="सवाल के विकल्प">
+                  <CopyButton text={m.content} />
                   <button
                     type="button"
                     className="msg-action"
