@@ -1,15 +1,16 @@
-/* Sthamly AI web: mobile browser (Chrome custom tab, address bar wali) mein poori screen ki ooonchai.
-   100vh par browser ka toolbar gina nahi jaata, isliye neeche ka input box bahar reh jaata tha.
-   100dvh hamesha dikhne wali asli screen ke hisaab se hota hai. Purani ooonchai fallback ke roop mein rehti hai. */
+/* Sthamly AI web: poori screen ki ooonchai. Pehle 100dvh, phir main.tsx ka --app-h (browser ki asli visible ooonchai).
+   Isse Chrome custom tab aur system navigation patti ke saath bhi neeche ka input box dikhta hai. */
 
 html,
 body {
   height: 100%;
   height: 100dvh;
+  height: var(--app-h, 100dvh);
 }
 
 #root {
   height: 100%;
   height: 100dvh;
+  height: var(--app-h, 100dvh);
   box-sizing: border-box;
 }
