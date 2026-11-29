@@ -8,6 +8,7 @@ import type { Env } from "../env";
 import { ApiError } from "../errors";
 import type { BudgetDecision } from "../budget";
 import type { SupabaseClient } from "../supabase";
+import { planRank } from "../tiers";
 import { GeminiChatProvider } from "./gemini";
 import { GroqChatProvider } from "./groq";
 import {
@@ -29,9 +30,6 @@ const BREAKER_DEGRADED_SECONDS = 180;
 // ---- Retry ----
 const RETRY_DELAY_MIN_MS = 300;
 const RETRY_DELAY_MAX_MS = 900;
-
-// ---- Plan order: model_registry.min_plan isi se compare hota hai ----
-const PLAN_ORDER: readonly string[] = ["free", "plus", "pro"];
 
 // model_registry ki row (snake_case)
 interface ModelRow {
@@ -62,8 +60,9 @@ function toEntry(row: ModelRow): ModelEntry {
 
 // User ke plan se allowed, enabled models.
 async function eligibleModels(db: SupabaseClient, planName: string): Promise<ModelEntry[]> {
-  const userRank = PLAN_ORDER.indexOf(planName);
-  if (userRank === -1) throw new ApiError("internal");
+  // Plan ka rank tiers.ts se (super bhi shamil). Ajnaat naam par chat band nahi, free maana jaata hai.
+  const known = planRank(planName);
+  const userRank = known === -1 ? planRank("free") : known;
 
   const rows = await db.select<ModelRow>(
     "model_registry",
@@ -72,7 +71,7 @@ async function eligibleModels(db: SupabaseClient, planName: string): Promise<Mod
 
   return rows
     .map(toEntry)
-    .filter((m) => m.enabled && PLAN_ORDER.indexOf(m.minPlan) <= userRank);
+    .filter((m) => m.enabled && planRank(m.minPlan) <= userRank);
 }
 
 // ---- Circuit breaker helpers (KV) ----
