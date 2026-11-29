@@ -198,6 +198,7 @@ export function PluginsPage() {
                   <span />
                 </button>
               </div>
+              {on && <p className="pl-example">उदाहरण: {p.example}</p>}
               {on && isOpen && p.id === "gst" && <GstTool />}
               {on && isOpen && p.id === "margin" && <MarginTool />}
               {on && isOpen && p.id === "reminder" && <ReminderTool />}

@@ -7,13 +7,35 @@ export interface PluginInfo {
   id: PluginId;
   title: string;
   hint: string;
+  // Ek chhota asli udaharan, taaki dikhe ki kya kaam aata hai.
+  example: string;
 }
 
 export const PLUGINS: PluginInfo[] = [
-  { id: "gst", title: "GST कैलकुलेटर", hint: "टैक्स जोड़ें या निकालें" },
-  { id: "margin", title: "मार्जिन और छूट", hint: "मुनाफ़ा, मार्जिन और छूट के बाद दाम" },
-  { id: "reminder", title: "रिमाइंडर", hint: "किसी समय पर याद दिलाएँ" },
-  { id: "notes", title: "नोट्स", hint: "अपने नोट्स खोलें" },
+  {
+    id: "gst",
+    title: "GST कैलकुलेटर",
+    hint: "टैक्स जोड़ें या निकालें",
+    example: "₹1000 के माल पर 18% GST जोड़ें तो कुल ₹1180; ₹1180 में से टैक्स निकालें तो ₹1000 और ₹90 + ₹90",
+  },
+  {
+    id: "margin",
+    title: "मार्जिन और छूट",
+    hint: "मुनाफ़ा, मार्जिन और छूट के बाद दाम",
+    example: "₹80 में लिया, ₹100 में बेचा: मुनाफ़ा ₹20, मार्जिन 20%; 10% छूट पर ₹90",
+  },
+  {
+    id: "reminder",
+    title: "रिमाइंडर",
+    hint: "किसी समय पर याद दिलाएँ",
+    example: "कल सुबह 9 बजे मंडी का आज का भाव चैट में आ जाएगा (लॉग-इन ज़रूरी)",
+  },
+  {
+    id: "notes",
+    title: "नोट्स",
+    hint: "अपने नोट्स खोलें",
+    example: "दुकान का हिसाब या ज़रूरी बातें लिखकर रखें, वो नोटबुक में मिलेंगी",
+  },
 ];
 
 export const PLUGINS_KEY = "sthamly_plugins_v1";
