@@ -6,7 +6,7 @@ import type { SupportedLanguage } from "./languages";
 
 type Localized = Record<SupportedLanguage, string>;
 
-export type HomeCategoryId = "seller" | "general" | "shop" | "creator" | "study" | "legal";
+export type HomeCategoryId = "voice" | "seller" | "general" | "shop" | "creator" | "study" | "legal";
 
 export interface HomeCategory {
   id: HomeCategoryId;
@@ -27,6 +27,7 @@ export interface HomeTool {
 }
 
 export const HOME_CATEGORIES: HomeCategory[] = [
+  { id: "voice", label: { hi: "बोलकर", hinglish: "Bolkar", en: "Voice" } },
   { id: "seller", label: { hi: "सेलर", hinglish: "Seller", en: "Seller" } },
   { id: "general", label: { hi: "सामान्य", hinglish: "Samanya", en: "General" } },
   { id: "shop", label: { hi: "दुकान", hinglish: "Dukaan", en: "Shop" } },
@@ -36,6 +37,7 @@ export const HOME_CATEGORIES: HomeCategory[] = [
 ];
 
 export const HOME_TOOLS: Record<HomeCategoryId, HomeTool[]> = {
+  voice: [],
   seller: [
     {
       id: "seller_green_screen",
