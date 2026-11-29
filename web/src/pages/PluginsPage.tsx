@@ -10,6 +10,14 @@ import {
   calcDiscount,
   calcGst,
   calcMargin,
+  calcBill,
+  calcChange,
+  calcInterest,
+  calcPriceChange,
+  convertUnit,
+  UNIT_KEYS,
+  UNIT_LABEL,
+  type UnitKey,
   PLUGINS,
   readEnabled,
   writeEnabled,
@@ -91,6 +99,140 @@ function MarginTool() {
       <dl className="pl-result">
         <dt>छूट के बाद</dt><dd>₹{d.final}</dd>
         <dt>बचत</dt><dd>₹{d.saved}</dd>
+      </dl>
+    </div>
+  );
+}
+
+function BillTool() {
+  const [rows, setRows] = useState<{ qty: string; price: string }[]>([{ qty: "1", price: "100" }]);
+  const { total, lines } = calcBill(rows.map((r) => ({ qty: num(r.qty), price: num(r.price) })));
+  function update(i: number, key: "qty" | "price", v: string) {
+    setRows((prev) => prev.map((r, j) => (j === i ? { ...r, [key]: v } : r)));
+  }
+  return (
+    <div className="pl-body">
+      {rows.map((r, i) => (
+        <div className="pl-row" key={i}>
+          <label className="pl-label">मात्रा
+            <input inputMode="decimal" value={r.qty} onChange={(e) => update(i, "qty", e.target.value)} />
+          </label>
+          <label className="pl-label">दाम (₹)
+            <input inputMode="decimal" value={r.price} onChange={(e) => update(i, "price", e.target.value)} />
+          </label>
+          {rows.length > 1 && (
+            <button type="button" className="pl-link-btn" onClick={() => setRows((p) => p.filter((_, j) => j !== i))}>हटाएँ</button>
+          )}
+        </div>
+      ))}
+      <button type="button" className="pl-link-btn" onClick={() => setRows((p) => [...p, { qty: "1", price: "" }])}>+ सामान जोड़ें</button>
+      <dl className="pl-result">
+        <dt>सामान की लाइनें</dt><dd>{lines}</dd>
+        <dt>कुल बिल</dt><dd><strong>₹{total}</strong></dd>
+      </dl>
+    </div>
+  );
+}
+
+function ChangeTool() {
+  const [total, setTotal] = useState("235");
+  const [paid, setPaid] = useState("500");
+  const r = calcChange(num(total), num(paid));
+  return (
+    <div className="pl-body">
+      <div className="pl-row">
+        <label className="pl-label">बिल (₹)
+          <input inputMode="decimal" value={total} onChange={(e) => setTotal(e.target.value)} />
+        </label>
+        <label className="pl-label">ग्राहक ने दिए (₹)
+          <input inputMode="decimal" value={paid} onChange={(e) => setPaid(e.target.value)} />
+        </label>
+      </div>
+      <dl className="pl-result">
+        {r.short > 0 ? (
+          <><dt>और चाहिए</dt><dd>₹{r.short}</dd></>
+        ) : (
+          <><dt>वापस करें</dt><dd><strong>₹{r.change}</strong></dd></>
+        )}
+      </dl>
+    </div>
+  );
+}
+
+function UnitTool() {
+  const [value, setValue] = useState("1");
+  const [from, setFrom] = useState<UnitKey>("kg");
+  const [to, setTo] = useState<UnitKey>("g");
+  const out = convertUnit(num(value), from, to);
+  return (
+    <div className="pl-body">
+      <div className="pl-row">
+        <label className="pl-label">मात्रा
+          <input inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} />
+        </label>
+        <label className="pl-label">से
+          <select value={from} onChange={(e) => setFrom(e.target.value as UnitKey)}>
+            {UNIT_KEYS.map((k) => <option key={k} value={k}>{UNIT_LABEL[k]}</option>)}
+          </select>
+        </label>
+        <label className="pl-label">में
+          <select value={to} onChange={(e) => setTo(e.target.value as UnitKey)}>
+            {UNIT_KEYS.map((k) => <option key={k} value={k}>{UNIT_LABEL[k]}</option>)}
+          </select>
+        </label>
+      </div>
+      <dl className="pl-result">
+        <dt>नतीजा</dt>
+        <dd>{out === null ? "ये इकाइयाँ आपस में नहीं बदलतीं" : <strong>{out} {UNIT_LABEL[to]}</strong>}</dd>
+      </dl>
+    </div>
+  );
+}
+
+function PriceChangeTool() {
+  const [oldP, setOldP] = useState("100");
+  const [newP, setNewP] = useState("120");
+  const r = calcPriceChange(num(oldP), num(newP));
+  const sign = r.diff > 0 ? "+" : "";
+  return (
+    <div className="pl-body">
+      <div className="pl-row">
+        <label className="pl-label">पुराना दाम (₹)
+          <input inputMode="decimal" value={oldP} onChange={(e) => setOldP(e.target.value)} />
+        </label>
+        <label className="pl-label">नया दाम (₹)
+          <input inputMode="decimal" value={newP} onChange={(e) => setNewP(e.target.value)} />
+        </label>
+      </div>
+      <dl className="pl-result">
+        <dt>बदलाव</dt>
+        <dd><strong>{sign}₹{r.diff} ({sign}{r.pct}%)</strong></dd>
+      </dl>
+    </div>
+  );
+}
+
+function InterestTool() {
+  const [principal, setPrincipal] = useState("10000");
+  const [monthly, setMonthly] = useState("2");
+  const [months, setMonths] = useState("3");
+  const r = calcInterest(num(principal), num(monthly), num(months));
+  return (
+    <div className="pl-body">
+      <div className="pl-row">
+        <label className="pl-label">उधार की रकम (₹)
+          <input inputMode="decimal" value={principal} onChange={(e) => setPrincipal(e.target.value)} />
+        </label>
+        <label className="pl-label">ब्याज (% महीना)
+          <input inputMode="decimal" value={monthly} onChange={(e) => setMonthly(e.target.value)} />
+        </label>
+        <label className="pl-label">महीने
+          <input inputMode="decimal" value={months} onChange={(e) => setMonths(e.target.value)} />
+        </label>
+      </div>
+      <dl className="pl-result">
+        <dt>ब्याज</dt><dd>₹{r.interest}</dd>
+        <dt>कुल वापसी</dt><dd><strong>₹{r.total}</strong></dd>
       </dl>
     </div>
   );
@@ -201,6 +343,11 @@ export function PluginsPage() {
               {on && <p className="pl-example">उदाहरण: {p.example}</p>}
               {on && isOpen && p.id === "gst" && <GstTool />}
               {on && isOpen && p.id === "margin" && <MarginTool />}
+              {on && isOpen && p.id === "bill" && <BillTool />}
+              {on && isOpen && p.id === "change" && <ChangeTool />}
+              {on && isOpen && p.id === "units" && <UnitTool />}
+              {on && isOpen && p.id === "pricechange" && <PriceChangeTool />}
+              {on && isOpen && p.id === "interest" && <InterestTool />}
               {on && isOpen && p.id === "reminder" && <ReminderTool />}
               {on && isOpen && p.id === "notes" && (
                 <div className="pl-body">

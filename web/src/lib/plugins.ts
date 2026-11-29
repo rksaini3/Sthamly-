@@ -1,7 +1,16 @@
 // Sthamly AI web: अंदर के प्लगइन. Sab hisaab seedha code mein hota hai (AI nahi), isliye tez aur sahi.
 // Plugin on/off user ki pasand hai: localStorage mein (is device par).
 
-export type PluginId = "gst" | "margin" | "reminder" | "notes";
+export type PluginId =
+  | "gst"
+  | "margin"
+  | "reminder"
+  | "notes"
+  | "bill"
+  | "change"
+  | "units"
+  | "pricechange"
+  | "interest";
 
 export interface PluginInfo {
   id: PluginId;
@@ -35,6 +44,36 @@ export const PLUGINS: PluginInfo[] = [
     title: "नोट्स",
     hint: "अपने नोट्स खोलें",
     example: "दुकान का हिसाब या ज़रूरी बातें लिखकर रखें, वो नोटबुक में मिलेंगी",
+  },
+  {
+    id: "bill",
+    title: "बिल जोड़ें",
+    hint: "कई सामान का कुल बिल",
+    example: "2 किलो ₹50 और 1 किलो ₹25.5: कुल बिल ₹125.5",
+  },
+  {
+    id: "change",
+    title: "छुट्टे पैसे",
+    hint: "कितने पैसे वापस करने हैं",
+    example: "बिल ₹235, ग्राहक ने ₹500 दिए: ₹265 वापस करें",
+  },
+  {
+    id: "units",
+    title: "इकाई बदलें",
+    hint: "किलो-ग्राम, लीटर-मिली, दर्जन-नग",
+    example: "1 किलो = 1000 ग्राम; 1 दर्जन = 12 नग",
+  },
+  {
+    id: "pricechange",
+    title: "भाव में बदलाव",
+    hint: "दाम कितना बढ़ा या घटा",
+    example: "₹100 का दाम ₹120 हुआ: +₹20 (+20%)",
+  },
+  {
+    id: "interest",
+    title: "उधार का ब्याज",
+    hint: "महीने के ब्याज से कुल रकम",
+    example: "₹10,000 उधार, 2% महीना, 3 महीने: ब्याज ₹600, कुल ₹10,600",
   },
 ];
 
@@ -123,4 +162,69 @@ export function calcMargin(cost: number, sell: number): MarginResult {
 export function calcDiscount(price: number, discountPct: number): { final: number; saved: number } {
   const saved = price * (discountPct / 100);
   return { final: Math.round((price - saved) * 100) / 100, saved: Math.round(saved * 100) / 100 };
+}
+
+export interface BillItem {
+  qty: number;
+  price: number;
+}
+
+// Sab saamaan ka kul. Jis line mein mātra ya daam 0 ho, woh ginti mein nahi.
+export function calcBill(items: BillItem[]): { total: number; lines: number } {
+  const valid = items.filter((i) => i.qty > 0 && i.price > 0);
+  const total = valid.reduce((sum, i) => sum + i.qty * i.price, 0);
+  return { total: Math.round(total * 100) / 100, lines: valid.length };
+}
+
+// Bill se zyada diya to wapas, kam diya to aur chahiye.
+export function calcChange(total: number, paid: number): { change: number; short: number } {
+  const diff = Math.round((paid - total) * 100) / 100;
+  return { change: diff > 0 ? diff : 0, short: diff < 0 ? -diff : 0 };
+}
+
+export type UnitKey = "kg" | "g" | "l" | "ml" | "dozen" | "piece";
+
+export const UNIT_KEYS: UnitKey[] = ["kg", "g", "l", "ml", "dozen", "piece"];
+
+export const UNIT_LABEL: Record<UnitKey, string> = {
+  kg: "किलो",
+  g: "ग्राम",
+  l: "लीटर",
+  ml: "मिली",
+  dozen: "दर्जन",
+  piece: "नग",
+};
+
+// Har unit ka group aur base (g, ml, nag) se factor. Sirf same group ki unit badlti hain.
+const UNIT_INFO: Record<UnitKey, { group: "weight" | "volume" | "count"; factor: number }> = {
+  kg: { group: "weight", factor: 1000 },
+  g: { group: "weight", factor: 1 },
+  l: { group: "volume", factor: 1000 },
+  ml: { group: "volume", factor: 1 },
+  dozen: { group: "count", factor: 12 },
+  piece: { group: "count", factor: 1 },
+};
+
+export function convertUnit(value: number, from: UnitKey, to: UnitKey): number | null {
+  const a = UNIT_INFO[from];
+  const b = UNIT_INFO[to];
+  if (a.group !== b.group) return null;
+  return Math.round((value * a.factor * 10000) / b.factor) / 10000;
+}
+
+// Purana daam se naya daam tak: kitna fark aur kitne % badla.
+export function calcPriceChange(oldPrice: number, newPrice: number): { diff: number; pct: number } {
+  const diff = Math.round((newPrice - oldPrice) * 100) / 100;
+  const pct = oldPrice === 0 ? 0 : Math.round(((newPrice - oldPrice) / oldPrice) * 1000) / 10;
+  return { diff, pct };
+}
+
+// Udhaar ka saada (simple) byaaj: mahine ke hisaab se.
+export function calcInterest(
+  principal: number,
+  monthlyPct: number,
+  months: number,
+): { interest: number; total: number } {
+  const interest = Math.round(principal * (monthlyPct / 100) * months * 100) / 100;
+  return { interest, total: Math.round((principal + interest) * 100) / 100 };
 }
