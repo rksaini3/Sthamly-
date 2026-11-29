@@ -50,7 +50,7 @@ import { editImageInChat, type ImageIntent } from "../api/imageChat";
 import { CREDITS_CHAT, CREDITS_IMAGE, hasCredits } from "../lib/credits";
 import type { ComposerPlusHandle } from "../components/ComposerPlus";
 import { QrScanner } from "../components/QrScanner";
-import { useFeatureOn } from "../lib/features";
+import { useFeatureOn, useFeatureState } from "../lib/features";
 import "../components/ChatJump.css";
 import { askDocument } from "../api/documentChat";
 import {
@@ -217,6 +217,10 @@ export function ChatPage() {
   const composerRef = useRef<ComposerPlusHandle | null>(null);
   const [scannerOpen, setScannerOpen] = useState(false);
   const scannerOn = useFeatureOn("qr_scanner");
+  // "बोलकर" tab: flag "voice" chalu ho tabhi dikhe. Loading ya band hone par "general" dikhe.
+  const voiceState = useFeatureState("voice");
+  const voiceVisible = voiceState === "on";
+  const activeCategory: HomeCategoryId = homeCategory === "voice" && !voiceVisible ? "general" : homeCategory;
   // Jo AI ki tasveer full-screen dekhi ja rahi hai.
   const [viewing, setViewing] = useState<{ src: string; alt: string } | null>(null);
   // Saved chat khuli, par usmein ek bhi sandesh nahi mila: saaf batana, khaali home jaisa nahi dikhana.
@@ -238,6 +242,13 @@ export function ChatPage() {
     document.documentElement.classList.add("chat-lock");
     return () => document.documentElement.classList.remove("chat-lock");
   }, []);
+
+  // "बोलकर" tab: bola hua sawal seedha bheja jaata hai (input box mein nahi jaata, koi der nahi).
+  function handleVoiceSend(text: string): void {
+    const clean = text.trim();
+    if (clean.length === 0) return;
+    void handleSend({ text: clean, base: [] });
+  }
 
   // Likhte hue textarea apne-aap lamba hota hai (ChatGPT jaisa), ~200px ke baad andar scroll.
   useEffect(() => {
@@ -511,7 +522,7 @@ export function ChatPage() {
 
   // Seller aur Dukaan tabs par chatbox nahi: card dabane par seedha bhejta hai (Zero-Prompt).
   const zeroPromptHome =
-    messages.length === 0 && (homeCategory === "voice" || homeCategory === "seller" || homeCategory === "shop") && !photoToolPending;
+    messages.length === 0 && (activeCategory === "voice" || activeCategory === "seller" || activeCategory === "shop") && !photoToolPending;
 
   // Partner ke card: sawal composer mein bharta hai, partner khud badal kar bhejta hai.
   function handlePartnerAction(_action: PartnerAction, prefill: string): void {
@@ -1176,10 +1187,11 @@ export function ChatPage() {
 
         {!loadingMessages && messages.length === 0 && prefs.role === "user" && !guestBlocked && (
           <HomeToolPanel
-            active={homeCategory}
+            active={activeCategory}
+            showVoice={voiceVisible}
             onChangeCategory={handleChangeCategory}
             onPickTool={handlePickTool}
-            onSpeak={(text) => void handleSend({ text, base: [] })}
+            onSpeak={handleVoiceSend}
             getToken={() => getAccessToken()}
             onMicError={handleMicError}
             voiceDisabled={!isMember || sending || !ready}
