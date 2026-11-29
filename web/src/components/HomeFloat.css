@@ -1,4 +1,5 @@
-/* Sthamly AI web: ChatGPT jaisa khula home. Sujhaav tairte hain (koi box nahi), neeche rol ke tabs. */
+/* Sthamly AI web: ChatGPT jaisa khula home. Sujhaav bina box ke, ek ke neeche ek, thoda idhar-udhar.
+   Neeche rol ke tabs seedhe composer ke upar, composer ke baayein kinare se shuru. */
 
 .hf {
   display: flex;
@@ -13,7 +14,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 18px;
+  gap: 20px;
   padding: 24px 16px;
   overflow-y: auto;
   text-align: center;
@@ -26,18 +27,21 @@
   color: var(--text);
 }
 
+/* Sujhaav ek column mein, har ek ke beech barabar jagah. Zigzag se "tairta" feel, bina takraae. */
 .hf-chips {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 10px 12px;
-  max-width: 460px;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: 440px;
 }
 
 .hf-chip {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  max-width: 100%;
   padding: 9px 14px;
   border: 1px solid var(--border);
   border-radius: 999px;
@@ -48,35 +52,46 @@
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
 }
 
-/* Thoda idhar-udhar, taaki tairta hua lage. */
-.hf-chip-up {
-  transform: translateY(-4px);
+.hf-chip:nth-child(3n + 2) {
+  align-self: flex-start;
+  margin-left: 10%;
 }
 
-.hf-chip-down {
-  transform: translateY(6px);
+.hf-chip:nth-child(3n) {
+  align-self: flex-end;
+  margin-right: 10%;
 }
 
 .hf-chip-icon {
   display: inline-flex;
+  flex-shrink: 0;
   color: var(--accent-strong);
+}
+
+.hf-chip-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .hf-chip-credit {
   display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
   gap: 3px;
   font-size: 12px;
   color: var(--muted);
 }
 
+/* Tabs: composer ke ठीक ऊपर, baayein kinare se shuru. Composer ki upar wali line hat jaati hai. */
 .hf-tabs {
   flex: 0 0 auto;
   display: flex;
-  justify-content: center;
-  gap: 6px;
+  align-items: center;
+  gap: 4px;
   overflow-x: auto;
-  padding: 6px 12px 8px;
+  padding: 6px 16px 2px;
   scrollbar-width: none;
 }
 
@@ -87,7 +102,7 @@
 .hf-tab {
   flex: 0 0 auto;
   padding: 6px 12px;
-  border: none;
+  border: 1px solid transparent;
   border-radius: 999px;
   background: transparent;
   color: var(--muted);
@@ -103,12 +118,17 @@
 }
 
 .hf-tab-add {
-  border: 1px dashed var(--border);
+  border-color: var(--border);
+  color: var(--text);
+}
+
+.hf + .composer-form {
+  border-top: none;
+  padding-top: 6px;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hf-chip-up,
-  .hf-chip-down {
-    transform: none;
+  .hf-chip {
+    transition: none;
   }
 }
