@@ -27,7 +27,7 @@ export interface HomeTool {
 }
 
 export const HOME_CATEGORIES: HomeCategory[] = [
-  { id: "seller", label: { hi: "Seller", hinglish: "Seller", en: "Seller" } },
+  { id: "seller", label: { hi: "सेलर", hinglish: "Seller", en: "Seller" } },
   { id: "general", label: { hi: "सामान्य", hinglish: "Samanya", en: "General" } },
   { id: "shop", label: { hi: "दुकान", hinglish: "Dukaan", en: "Shop" } },
   { id: "creator", label: { hi: "क्रिएटर", hinglish: "Creator", en: "Creator" } },
@@ -39,7 +39,7 @@ export const HOME_TOOLS: Record<HomeCategoryId, HomeTool[]> = {
   seller: [
     {
       id: "seller_green_screen",
-      title: { hi: "ग्रीन स्क्रीन साफ़ करें", hinglish: "Green screen saaf karein", en: "Clean green screen" },
+      title: { hi: "सफ़ेद बैकग्राउंड", hinglish: "Safed background", en: "White background" },
       hint: { hi: "फ़ोटो का बैकग्राउंड साफ़ और सफ़ेद", hinglish: "Photo ka background saaf aur safed", en: "Clean white background for your photo" },
       prompt: { hi: "इस फ़ोटो का ग्रीन स्क्रीन साफ़ करके सफ़ेद बैकग्राउंड बनाओ। ", hinglish: "Is photo ka green screen saaf karke safed background banao. ", en: "Remove the green screen from this photo and make a clean white background. " },
       photo: true,
@@ -55,9 +55,9 @@ export const HOME_TOOLS: Record<HomeCategoryId, HomeTool[]> = {
     },
     {
       id: "seller_use_case",
-      title: { hi: "उपयोग वाली फ़ोटो", hinglish: "Use-case photo", en: "Use-case photo" },
+      title: { hi: "लाइफ़स्टाइल फ़ोटो", hinglish: "Lifestyle photo", en: "Lifestyle photo" },
       hint: { hi: "प्रोडक्ट इस्तेमाल होते हुए दिखाएं", hinglish: "Product istemaal hote hue dikhayein", en: "Show the product in real use" },
-      prompt: { hi: "इस प्रोडक्ट के इस्तेमाल वाली फ़ोटो बनाओ। ", hinglish: "Is product ke istemaal wali photo banao. ", en: "Create a use-case photo of this product. " },
+      prompt: { hi: "इस प्रोडक्ट की लाइफ़स्टाइल फ़ोटो बनाओ। ", hinglish: "Is product ki lifestyle photo banao. ", en: "Create a lifestyle photo of this product. " },
       photo: true,
       icon: "image",
     },
@@ -102,16 +102,16 @@ export const HOME_TOOLS: Record<HomeCategoryId, HomeTool[]> = {
   shop: [
     {
       id: "shop_board",
-      title: { hi: "दुकान का बोर्ड", hinglish: "Dukaan ka board", en: "Shop board" },
+      title: { hi: "ऑफ़र पोस्टर", hinglish: "Offer poster", en: "Offer poster" },
       hint: { hi: "बोर्ड या पोस्टर का टेक्स्ट", hinglish: "Board ya poster ka text", en: "Text for a board or poster" },
-      prompt: { hi: "मेरी दुकान के लिए बोर्ड का टेक्स्ट बनाओ: ", hinglish: "Meri dukaan ke liye board ka text banao: ", en: "Write board text for my shop: " },
+      prompt: { hi: "मेरी दुकान के लिए ऑफ़र पोस्टर का टेक्स्ट बनाओ: ", hinglish: "Meri dukaan ke liye offer poster ka text banao: ", en: "Write offer poster text for my shop: " },
       icon: "image",
     },
     {
       id: "shop_bill",
-      title: { hi: "बिल का टेक्स्ट", hinglish: "Bill ka text", en: "Bill text" },
-      hint: { hi: "ग्राहक के लिए बिल की लाइनें", hinglish: "Customer ke liye bill ki lines", en: "Bill lines for a customer" },
-      prompt: { hi: "इन सामानों का बिल बनाओ: ", hinglish: "In samaan ka bill banao: ", en: "Make a bill for these items: " },
+      title: { hi: "WhatsApp पेमेंट रिमाइंडर", hinglish: "WhatsApp payment reminder", en: "WhatsApp payment reminder" },
+      hint: { hi: "बकाया पेमेंट की याद दिलाने वाला मैसेज", hinglish: "Baaki payment ki yaad dilane wala message", en: "A polite message for pending payment" },
+      prompt: { hi: "ग्राहक को WhatsApp पर बकाया पेमेंट की विनम्र याद दिलाने वाला मैसेज लिखो: ", hinglish: "Customer ko WhatsApp par baaki payment ki vinamra yaad dilane wala message likho: ", en: "Write a polite WhatsApp message reminding the customer of the pending payment: " },
       icon: "doc",
     },
     {
@@ -161,6 +161,13 @@ export const HOME_TOOLS: Record<HomeCategoryId, HomeTool[]> = {
   ],
   study: [
     {
+      id: "stu_photo",
+      title: { hi: "फ़ोटो से सवाल हल करें", hinglish: "Photo se sawal hal karein", en: "Solve a question from photo" },
+      hint: { hi: "किताब का सवाल हल करें", hinglish: "Kitaab ka sawal hal karein", en: "Solve a question from a book" },
+      prompt: { hi: "इस सवाल को हल करके समझाओ। ", hinglish: "Is sawal ko hal karke samjhao. ", en: "Solve this question and explain. " },
+      icon: "image",
+    },
+    {
       id: "stu_explain",
       title: { hi: "आसान समझाओ", hinglish: "Aasan samjhao", en: "Explain simply" },
       hint: { hi: "कठिन टॉपिक सरल भाषा में", hinglish: "Kathin topic saral bhasha mein", en: "A hard topic in simple words" },
@@ -181,20 +188,13 @@ export const HOME_TOOLS: Record<HomeCategoryId, HomeTool[]> = {
       prompt: { hi: "इस टॉपिक पर 5 सवाल बनाओ: ", hinglish: "Is topic par 5 sawal banao: ", en: "Make 5 questions on this topic: " },
       icon: "chart",
     },
-    {
-      id: "stu_photo",
-      title: { hi: "सवाल की फ़ोटो", hinglish: "Sawal ki photo", en: "Question from photo" },
-      hint: { hi: "किताब का सवाल हल करें", hinglish: "Kitaab ka sawal hal karein", en: "Solve a question from a book" },
-      prompt: { hi: "इस सवाल को हल करके समझाओ। ", hinglish: "Is sawal ko hal karke samjhao. ", en: "Solve this question and explain. " },
-      icon: "image",
-    },
   ],
   legal: [
     {
       id: "leg_notice",
-      title: { hi: "नोटिस ड्राफ़्ट", hinglish: "Notice draft", en: "Notice draft" },
-      hint: { hi: "नोटिस का शुरुआती मसौदा", hinglish: "Notice ka shuruaati masauda", en: "A first draft of a notice" },
-      prompt: { hi: "इस मामले के लिए नोटिस का ड्राफ़्ट बनाओ: ", hinglish: "Is mamle ke liye notice ka draft banao: ", en: "Draft a notice for this matter: " },
+      title: { hi: "शिकायत पत्र / एप्लीकेशन", hinglish: "Shikayat patra / application", en: "Complaint letter / application" },
+      hint: { hi: "सही फ़ॉर्मेट में शिकायत या आवेदन", hinglish: "Sahi format mein shikayat ya aavedan", en: "A complaint or application in the right format" },
+      prompt: { hi: "इस मामले के लिए शिकायत पत्र या एप्लीकेशन का ड्राफ़्ट बनाओ: ", hinglish: "Is mamle ke liye shikayat patra ya application ka draft banao: ", en: "Draft a complaint letter or application for this matter: " },
       icon: "doc",
     },
     {
