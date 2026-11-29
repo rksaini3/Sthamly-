@@ -8,7 +8,8 @@ import { ProviderError } from "./types";
 
 const GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 const ASK_TIMEOUT_MS = 90_000;
-const MAX_OUTPUT_TOKENS = 2048;
+// Thinking wale Gemini models ke liye kaafi jagah, taaki jawab khaali na aaye.
+const MAX_OUTPUT_TOKENS = 8192;
 
 interface AskOptions {
   model: string;
@@ -25,22 +26,36 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+// Kisi field ki string value, nahi to null. Log mein sirf yahi code jaata hai, content nahi.
+function codeField(obj: unknown, key: string): string | null {
+  if (!isRecord(obj)) return null;
+  const value = obj[key];
+  return typeof value === "string" ? value : null;
+}
+
 // Response: candidates[0].content.parts[].text. Pehla candidate hi lete hain.
+// Thought parts (model ki andar ki soch) jawab mein nahi jaate. Khaali ya block hone par code log hota hai.
 function extractText(body: unknown): string {
   if (!isRecord(body) || !Array.isArray(body.candidates)) {
+    const block = codeField(isRecord(body) ? body.promptFeedback : undefined, "blockReason");
+    console.error(JSON.stringify({ event: "gemini_document_no_candidates", block_reason: block }));
     throw new ProviderError("gemini", null, false);
   }
   const first: unknown = body.candidates[0];
   if (!isRecord(first) || !isRecord(first.content) || !Array.isArray(first.content.parts)) {
+    console.error(JSON.stringify({ event: "gemini_document_no_content", finish: codeField(first, "finishReason") }));
     throw new ProviderError("gemini", null, false);
   }
 
   const texts: string[] = [];
   for (const part of first.content.parts) {
-    if (isRecord(part) && typeof part.text === "string") texts.push(part.text);
+    if (isRecord(part) && part.thought !== true && typeof part.text === "string") texts.push(part.text);
   }
   const joined = texts.join("").trim();
-  if (joined.length === 0) throw new ProviderError("gemini", null, false);
+  if (joined.length === 0) {
+    console.error(JSON.stringify({ event: "gemini_document_empty", finish: codeField(first, "finishReason") }));
+    throw new ProviderError("gemini", null, false);
+  }
   return joined;
 }
 
@@ -84,6 +99,8 @@ export async function askAboutPdf(env: Env, opts: AskOptions): Promise<string> {
 
   if (!res.ok) {
     const retryable = res.status >= 500 || res.status === 429;
+    // Sirf status code log hota hai. Error body mein prompt ya PDF ka hissa ho sakta hai.
+    console.error(JSON.stringify({ event: "gemini_document_http", status: res.status }));
     await res.body?.cancel().catch(() => {});
     throw new ProviderError("gemini", res.status, retryable);
   }
@@ -92,6 +109,7 @@ export async function askAboutPdf(env: Env, opts: AskOptions): Promise<string> {
   try {
     body = await res.json();
   } catch {
+    console.error(JSON.stringify({ event: "gemini_document_bad_json", status: res.status }));
     throw new ProviderError("gemini", res.status, false);
   }
 

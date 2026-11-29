@@ -165,7 +165,9 @@ async function answerFromPdf(
   } catch (err) {
     // Client ne band kiya to fallback nahi.
     if (signal.aborted) throw err;
-    console.error(JSON.stringify({ event: "pdf_gemini_failed" }));
+    console.error(
+      JSON.stringify({ event: "pdf_gemini_failed", status: err instanceof ProviderError ? err.status : null }),
+    );
   }
 
   const pdfText = await pdfToText(env, pdfBase64);
