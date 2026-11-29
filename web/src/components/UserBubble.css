@@ -1,0 +1,22 @@
+/* Sthamly AI web: aapka sawal chhota bubble, daayen taraf (Google/ChatGPT jaisa).
+   Pehle ye poori chaurai le leta tha. Ab sirf utni jagah jitna text ho, zyada se zyada 80%. */
+
+.bubble.user {
+  width: fit-content;
+  max-width: min(80%, 560px);
+  margin: 8px 16px 8px auto;
+  padding: 10px 14px;
+  border-radius: 18px 18px 4px 18px;
+}
+
+.bubble.user .bubble-text {
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+/* Sawal ke neeche: "कॉपी" aur "बदलें" daayen taraf, chhote. */
+.bubble.user .msg-actions {
+  justify-content: flex-end;
+  gap: 4px;
+  margin-top: 4px;
+}
