@@ -18,6 +18,11 @@ import {
   UNIT_KEYS,
   UNIT_LABEL,
   type UnitKey,
+  calcCommission,
+  calcDayBook,
+  calcOriginalPrice,
+  calcQtyPrice,
+  comparePacks,
   PLUGINS,
   readEnabled,
   writeEnabled,
@@ -238,6 +243,131 @@ function InterestTool() {
   );
 }
 
+function CommissionTool() {
+  const [amount, setAmount] = useState("5000");
+  const [pct, setPct] = useState("2");
+  const r = calcCommission(num(amount), num(pct));
+  return (
+    <div className="pl-body">
+      <div className="pl-row">
+        <label className="pl-label">बिक्री (₹)
+          <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
+        </label>
+        <label className="pl-label">कमीशन (%)
+          <input inputMode="decimal" value={pct} onChange={(e) => setPct(e.target.value)} />
+        </label>
+      </div>
+      <dl className="pl-result">
+        <dt>कमीशन</dt><dd>₹{r.commission}</dd>
+        <dt>हाथ में</dt><dd><strong>₹{r.net}</strong></dd>
+      </dl>
+    </div>
+  );
+}
+
+function DayBookTool() {
+  const [sales, setSales] = useState("8500");
+  const [expenses, setExpenses] = useState("1200");
+  const r = calcDayBook(num(sales), num(expenses));
+  return (
+    <div className="pl-body">
+      <div className="pl-row">
+        <label className="pl-label">आज की बिक्री (₹)
+          <input inputMode="decimal" value={sales} onChange={(e) => setSales(e.target.value)} />
+        </label>
+        <label className="pl-label">आज का खर्च (₹)
+          <input inputMode="decimal" value={expenses} onChange={(e) => setExpenses(e.target.value)} />
+        </label>
+      </div>
+      <dl className="pl-result">
+        <dt>{r.net >= 0 ? "बचत" : "घाटा"}</dt><dd><strong>₹{Math.abs(r.net)}</strong></dd>
+      </dl>
+    </div>
+  );
+}
+
+function QtyPriceTool() {
+  const [perKg, setPerKg] = useState("60");
+  const [grams, setGrams] = useState("250");
+  const price = calcQtyPrice(num(perKg), num(grams));
+  return (
+    <div className="pl-body">
+      <div className="pl-row">
+        <label className="pl-label">भाव (₹ प्रति किलो)
+          <input inputMode="decimal" value={perKg} onChange={(e) => setPerKg(e.target.value)} />
+        </label>
+        <label className="pl-label">वज़न (ग्राम)
+          <input inputMode="decimal" value={grams} onChange={(e) => setGrams(e.target.value)} />
+        </label>
+      </div>
+      <dl className="pl-result">
+        <dt>दाम</dt><dd><strong>₹{price}</strong></dd>
+      </dl>
+    </div>
+  );
+}
+
+function PackCompareTool() {
+  const [gA, setGA] = useState("1000");
+  const [pA, setPA] = useState("80");
+  const [gB, setGB] = useState("500");
+  const [pB, setPB] = useState("45");
+  const r = comparePacks({ grams: num(gA), price: num(pA) }, { grams: num(gB), price: num(pB) });
+  return (
+    <div className="pl-body">
+      <div className="pl-row">
+        <label className="pl-label">पैक A वज़न (ग्राम)
+          <input inputMode="decimal" value={gA} onChange={(e) => setGA(e.target.value)} />
+        </label>
+        <label className="pl-label">पैक A दाम (₹)
+          <input inputMode="decimal" value={pA} onChange={(e) => setPA(e.target.value)} />
+        </label>
+      </div>
+      <div className="pl-row">
+        <label className="pl-label">पैक B वज़न (ग्राम)
+          <input inputMode="decimal" value={gB} onChange={(e) => setGB(e.target.value)} />
+        </label>
+        <label className="pl-label">पैक B दाम (₹)
+          <input inputMode="decimal" value={pB} onChange={(e) => setPB(e.target.value)} />
+        </label>
+      </div>
+      <dl className="pl-result">
+        {r === null ? (
+          <><dt>नतीजा</dt><dd>वज़न और दाम भरें</dd></>
+        ) : (
+          <>
+            <dt>पैक A</dt><dd>₹{r.perKgA} प्रति किलो</dd>
+            <dt>पैक B</dt><dd>₹{r.perKgB} प्रति किलो</dd>
+            <dt>सस्ता</dt><dd><strong>{r.cheaper === "same" ? "दोनों बराबर" : r.cheaper === "a" ? "पैक A" : "पैक B"}</strong></dd>
+          </>
+        )}
+      </dl>
+    </div>
+  );
+}
+
+function OriginalPriceTool() {
+  const [finalP, setFinalP] = useState("450");
+  const [pct, setPct] = useState("10");
+  const orig = calcOriginalPrice(num(finalP), num(pct));
+  return (
+    <div className="pl-body">
+      <div className="pl-row">
+        <label className="pl-label">छूट के बाद मिला (₹)
+          <input inputMode="decimal" value={finalP} onChange={(e) => setFinalP(e.target.value)} />
+        </label>
+        <label className="pl-label">छूट (%)
+          <input inputMode="decimal" value={pct} onChange={(e) => setPct(e.target.value)} />
+        </label>
+      </div>
+      <dl className="pl-result">
+        <dt>असली दाम</dt>
+        <dd>{orig === null ? "छूट 100% से कम रखें" : <strong>₹{orig}</strong>}</dd>
+      </dl>
+    </div>
+  );
+}
+
 function ReminderTool() {
   const { status, getAccessToken } = useAuth();
   const [text, setText] = useState("");
@@ -348,6 +478,11 @@ export function PluginsPage() {
               {on && isOpen && p.id === "units" && <UnitTool />}
               {on && isOpen && p.id === "pricechange" && <PriceChangeTool />}
               {on && isOpen && p.id === "interest" && <InterestTool />}
+              {on && isOpen && p.id === "commission" && <CommissionTool />}
+              {on && isOpen && p.id === "daybook" && <DayBookTool />}
+              {on && isOpen && p.id === "qtyprice" && <QtyPriceTool />}
+              {on && isOpen && p.id === "packs" && <PackCompareTool />}
+              {on && isOpen && p.id === "original" && <OriginalPriceTool />}
               {on && isOpen && p.id === "reminder" && <ReminderTool />}
               {on && isOpen && p.id === "notes" && (
                 <div className="pl-body">

@@ -11,6 +11,11 @@ import {
   convertUnit,
   parseEnabled,
   PLUGINS,
+  calcCommission,
+  calcDayBook,
+  calcOriginalPrice,
+  calcQtyPrice,
+  comparePacks,
 } from "./plugins";
 
 describe("calcGst", () => {
@@ -84,5 +89,34 @@ describe("naye tools", () => {
 
   it("udhaar ka byaaj", () => {
     expect(calcInterest(10000, 2, 3)).toEqual({ interest: 600, total: 10600 });
+  });
+});
+
+describe("dukan ke tools", () => {
+  it("kamishan", () => {
+    expect(calcCommission(5000, 2)).toEqual({ commission: 100, net: 4900 });
+  });
+
+  it("din ka hisaab, ghaata bhi", () => {
+    expect(calcDayBook(8500, 1200)).toEqual({ net: 7300 });
+    expect(calcDayBook(500, 800)).toEqual({ net: -300 });
+  });
+
+  it("vazan ke hisaab se daam", () => {
+    expect(calcQtyPrice(60, 250)).toBe(15);
+  });
+
+  it("sasta pack", () => {
+    expect(comparePacks({ grams: 1000, price: 80 }, { grams: 500, price: 45 })).toEqual({
+      perKgA: 80,
+      perKgB: 90,
+      cheaper: "a",
+    });
+    expect(comparePacks({ grams: 0, price: 80 }, { grams: 500, price: 45 })).toBeNull();
+  });
+
+  it("asli daam chhoot se pehle", () => {
+    expect(calcOriginalPrice(450, 10)).toBe(500);
+    expect(calcOriginalPrice(450, 100)).toBeNull();
   });
 });
