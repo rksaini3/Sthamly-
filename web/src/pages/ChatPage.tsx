@@ -46,7 +46,6 @@ import {
   writeGuestLanguage,
 } from "../lib/languages";
 import { findMode, type ModeKey } from "../lib/modes";
-import { ModeChips } from "../components/ModeBar";
 import { MessageActions } from "../components/MessageActions";
 import { Markdown } from "../components/Markdown";
 import "../components/HomeCalm.css";
@@ -952,7 +951,13 @@ export function ChatPage() {
               <div className="home-calm">
                 <HomeToolPanel
                   active={activeCategory}
-                  onChangeCategory={setHomeCategory}
+                  onChangeCategory={(id) => {
+                    setHomeCategory(id);
+                    // Rol ka tab hi chat ka mode hai (ek hi patti, dohra nahi).
+                    if (id === "general" || id === "shop" || id === "study" || id === "legal" || id === "creator") {
+                      setMode(id);
+                    }
+                  }}
                   onPickTool={handlePickTool}
                   onSpeak={handleTranscript}
                   getToken={() => getAccessToken()}
@@ -1091,11 +1096,6 @@ export function ChatPage() {
               ✕
             </button>
           </div>
-        )}
-
-        {/* Mode chips sirf khali home par: chalti baatcheet mein jagah bachti hai (mode wahi rehta hai). */}
-        {!loadingMessages && messages.length === 0 && prefs.role === "user" && (
-          <ModeChips mode={mode} onChange={setMode} disabled={sending} />
         )}
 
         <form className="composer-form" onSubmit={handleSubmit}>
