@@ -7,6 +7,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useFeatureOn } from "../lib/features";
+import { feedbackHref, supportHref } from "../lib/support";
 import type { ConversationSummary } from "../api/client";
 import { LANGUAGE_OPTIONS, findLanguage } from "../lib/languages";
 import "./ChatSidebar.css";
@@ -264,13 +265,6 @@ export function ChatSidebar(p: ChatSidebarProps) {
             <span>नई बातचीत</span>
           </button>
 
-          <Link to="/create" className="cs-nav-btn" onClick={onClose}>
-            <Icon>
-              <path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8" />
-            </Icon>
-            <span>बनाएँ</span>
-          </Link>
-
           {notebookOn && (
           <Link to="/notebook" className="cs-nav-btn" onClick={onClose}>
             <Icon>
@@ -291,6 +285,50 @@ export function ChatSidebar(p: ChatSidebarProps) {
             <span>मेरी गैलरी</span>
           </Link>
           )}
+
+          {(() => {
+            const help = supportHref();
+            return help === null ? (
+              <button type="button" className="cs-nav-btn" disabled title="जल्द आएगा">
+                <Icon>
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.5V14" />
+                  <path d="M12 17.5h.01" />
+                </Icon>
+                <span>सहायता</span>
+                <span className="cs-soon">जल्द</span>
+              </button>
+            ) : (
+              <a className="cs-nav-btn" href={help} target="_blank" rel="noreferrer" onClick={onClose}>
+                <Icon>
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.5V14" />
+                  <path d="M12 17.5h.01" />
+                </Icon>
+                <span>सहायता</span>
+              </a>
+            );
+          })()}
+
+          {(() => {
+            const feedback = feedbackHref();
+            return feedback === null ? (
+              <button type="button" className="cs-nav-btn" disabled title="जल्द आएगा">
+                <Icon>
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                </Icon>
+                <span>फ़ीडबैक</span>
+                <span className="cs-soon">जल्द</span>
+              </button>
+            ) : (
+              <a className="cs-nav-btn" href={feedback} onClick={onClose}>
+                <Icon>
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                </Icon>
+                <span>फ़ीडबैक</span>
+              </a>
+            );
+          })()}
 
           <button type="button" className="cs-nav-btn" disabled title="जल्द आएगा">
             <Icon>
