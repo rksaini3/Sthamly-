@@ -1,0 +1,114 @@
+/* Sthamly AI web: ChatGPT jaisa khula home. Sujhaav tairte hain (koi box nahi), neeche rol ke tabs. */
+
+.hf {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.hf-stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 24px 16px;
+  overflow-y: auto;
+  text-align: center;
+}
+
+.hf-greet {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.hf-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px 12px;
+  max-width: 460px;
+}
+
+.hf-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+}
+
+/* Thoda idhar-udhar, taaki tairta hua lage. */
+.hf-chip-up {
+  transform: translateY(-4px);
+}
+
+.hf-chip-down {
+  transform: translateY(6px);
+}
+
+.hf-chip-icon {
+  display: inline-flex;
+  color: var(--accent-strong);
+}
+
+.hf-chip-credit {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.hf-tabs {
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 6px 12px 8px;
+  scrollbar-width: none;
+}
+
+.hf-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.hf-tab {
+  flex: 0 0 auto;
+  padding: 6px 12px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.hf-tab-active {
+  background: var(--accent-bg);
+  color: var(--accent-strong);
+  font-weight: 600;
+}
+
+.hf-tab-add {
+  border: 1px dashed var(--border);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hf-chip-up,
+  .hf-chip-down {
+    transform: none;
+  }
+}
