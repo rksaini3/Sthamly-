@@ -1,6 +1,6 @@
 // Sthamly AI Worker: POST /api/document-chat/ask (chat mein PDF bhejo, sawal ya summary lo)
 // Sirf login user. Body: { pdf: "data:application/pdf;base64,...", prompt: string }.
-// Order: login -> body check -> prompt check -> daily limit (KV) -> budget -> PDF text (Cloudflare) -> jawab (Groq) -> usage -> text.
+// Order: login -> body check -> prompt check -> daily limit (KV) -> budget -> jawab (Gemini; fail ho to Cloudflare text + Groq) -> usage -> text.
 // Nakaam hone par slot wapas aata hai. Raw provider error, prompt aur PDF bytes kabhi log ya client tak nahi jaate.
 
 import { authenticate } from "../auth";
@@ -9,14 +9,20 @@ import { assertSecretsPresent, loadConfig, type Env } from "../env";
 import { ApiError, toErrorResponse } from "../errors";
 import { loadUserContext } from "../plan";
 import { pdfToText } from "../providers/cf-document";
+import { askAboutPdf } from "../providers/gemini-document";
 import { askGroqText } from "../providers/groq-text";
 import { cleanImagePrompt } from "../providers/image";
 import { ProviderError } from "../providers/types";
 import { createSupabase, type SupabaseClient } from "../supabase";
 
 const ROUTE = "/api/document-chat/ask";
-// Groq text model (PDF ke text par jawab). Groq ki list mein model naam badle to yahin badlein.
-const GROQ_TEXT_MODEL = "llama-3.3-70b-versatile";
+// Pehla raasta: Gemini seedha PDF padhta hai (scan aur table bhi). Model model_registry ke saath milta hai.
+const GEMINI_DOC_MODEL = "gemini-3.8-flash";
+// Doosra raasta (Gemini fail ho to): Groq text model. llama-3.3-70b-versatile 16 Aug 2026 ko band ho gaya.
+const GROQ_TEXT_MODEL = "openai/gpt-oss-120b";
+const DOC_SYSTEM =
+  "तुम एक सहायक हो। PDF के आधार पर ही जवाब दो। जवाब सरल हिंदी या Hinglish में दो। " +
+  "अगर जवाब PDF में नहीं है तो साफ़ लिख दो।";
 // Model ko bheja jaane wala PDF text ka upper limit (characters).
 const PDF_TEXT_CHARS = 24000;
 // PDF ka kharcha rupees mein (estimate). Verify karke update karein.
@@ -112,21 +118,66 @@ async function releaseSlot(env: Env, userId: string): Promise<void> {
   }
 }
 
-async function recordUsage(db: SupabaseClient, userId: string, requestId: string): Promise<void> {
+async function recordUsage(
+  db: SupabaseClient,
+  userId: string,
+  requestId: string,
+  provider: string,
+  model: string,
+): Promise<void> {
   await db.insert(
     "usage_logs",
     {
       user_id: userId,
       request_id: requestId,
       feature: DOCUMENT_FEATURE,
-      provider: "groq",
-      model: GROQ_TEXT_MODEL,
+      provider,
+      model,
       input_tokens: 0,
       output_tokens: 0,
       estimated_cost_inr: Number(DOCUMENT_COST_INR_ESTIMATE.toFixed(4)),
     },
     { onConflict: "request_id", conflict: "ignore" },
   );
+}
+
+interface DocAnswer {
+  text: string;
+  provider: "gemini" | "groq";
+  model: string;
+}
+
+// PDF par jawab. Gemini pehle; fail ho to PDF se text (Cloudflare) aur phir Groq.
+async function answerFromPdf(
+  env: Env,
+  pdfBase64: string,
+  prompt: string,
+  signal: AbortSignal,
+): Promise<DocAnswer> {
+  try {
+    const text = await askAboutPdf(env, {
+      model: GEMINI_DOC_MODEL,
+      prompt: `${DOC_SYSTEM}\n\n${prompt}`,
+      pdfBase64,
+      signal,
+    });
+    return { text, provider: "gemini", model: GEMINI_DOC_MODEL };
+  } catch (err) {
+    // Client ne band kiya to fallback nahi.
+    if (signal.aborted) throw err;
+    console.error(JSON.stringify({ event: "pdf_gemini_failed" }));
+  }
+
+  const pdfText = await pdfToText(env, pdfBase64);
+  const clipped = Array.from(pdfText).slice(0, PDF_TEXT_CHARS).join("");
+  const text = await askGroqText(env, {
+    model: GROQ_TEXT_MODEL,
+    system: DOC_SYSTEM,
+    user: `${prompt}\n\n--- PDF का text ---\n${clipped}`,
+    maxTokens: 2048,
+    signal,
+  });
+  return { text, provider: "groq", model: GROQ_TEXT_MODEL };
 }
 
 export async function handleDocumentChat(
@@ -160,28 +211,15 @@ export async function handleDocumentChat(
         isFreePlan: ctx.plan.plan === "free",
       });
 
-      // Step 1: PDF se text (Cloudflare Workers AI, free). Step 2: text par jawab (Groq, free).
-      const pdfText = await pdfToText(env, body.pdfBase64);
-      const clipped = Array.from(pdfText).slice(0, PDF_TEXT_CHARS).join("");
-
-      const text = await askGroqText(env, {
-        model: GROQ_TEXT_MODEL,
-        system:
-          "तुम एक सहायक हो। नीचे दिए PDF के text के आधार पर ही जवाब दो। जवाब सरल हिंदी या Hinglish में दो। " +
-          "अगर जवाब PDF में नहीं है तो साफ़ लिख दो।",
-        user: `${prompt}\n\n--- PDF का text ---\n${clipped}`,
-        maxTokens: 2048,
-        // Client ne request band ki (Stop) to model ka call bhi band ho.
-        signal: request.signal,
-      });
+      const answer = await answerFromPdf(env, body.pdfBase64, prompt, request.signal);
 
       execCtx.waitUntil(
-        recordUsage(db, user.id, `${user.id}:doc:${traceId}`).catch(() => {
+        recordUsage(db, user.id, `${user.id}:doc:${traceId}`, answer.provider, answer.model).catch(() => {
           console.error(JSON.stringify({ event: "doc_usage_write_failed", request_id: traceId }));
         }),
       );
 
-      return json({ text, request_id: traceId });
+      return json({ text: answer.text, request_id: traceId });
     } catch (err) {
       await releaseSlot(env, user.id);
       if (err instanceof ProviderError) throw new ApiError("provider_unavailable");
