@@ -21,7 +21,7 @@ const WHISPER_MODEL = "whisper-large-v3-turbo";
 // Whisper ki keemat per ghanta (USD). VERIFY vendor pricing se pehle.
 const WHISPER_USD_PER_HOUR = 0.04;
 // Chat route ke saath same. Baad mein config mein ek hi jagah se aayega.
-const USD_TO_INR = 85;
+const USD_TO_INR = 93;
 
 const MAX_CONTROL_BODY_BYTES = 1024;
 const IDEMPOTENCY_RE = /^[A-Za-z0-9_-]{8,128}$/;
@@ -240,7 +240,18 @@ async function pushToTalk(
       );
     }
     if (err instanceof ProviderError) {
-      throw new ApiError("provider_unavailable");
+      // Groq ka status dekh kar saaf message: ye 'AI sewa band' jaisa dhundhla message nahi.
+      if (err.status === 429) {
+        throw new ApiError("rate_limited", "आवाज़ की सेवा अभी व्यस्त है। थोड़ी देर बाद फिर बोलें।");
+      }
+      if (err.status === 400 || err.status === 413 || err.status === 415) {
+        throw invalid("आवाज़ साफ़ नहीं सुनाई दी। दोबारा साफ़ बोलकर देखें।");
+      }
+      // माइक की गड़बड़ी: "AI सेवा बंद" जैसा सामान्य संदेश नहीं, आवाज़ की सही बात।
+      throw new ApiError(
+        "provider_unavailable",
+        "आवाज़ की सेवा अभी उपलब्ध नहीं है। थोड़ी देर बाद फिर बोलें, या टाइप करके पूछें।",
+      );
     }
     throw err;
   }
