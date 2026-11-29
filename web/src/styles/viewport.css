@@ -1,6 +1,7 @@
-/* Sthamly AI web: app ki ooonchai. --app-h (main.tsx) = browser ki abhi dikhne wali ooonchai, keyboard ke saath ghatti hai.
-   Chat screen par (html.chat-lock) poora page fix rehta hai: scroll nahi hota, isliye input nahi khiskta.
-   Baaki pages par normal scroll chalta hai. */
+/* Sthamly AI web: screen ki ooonchai aur layout.
+   --app-h (main.tsx) = browser ki abhi dikhne wali ooonchai. Keyboard ke saath ghatti hai.
+   Chat screen (html.chat-lock) par poora page fix rehta hai, aur neeche ka composer hamesha screen ke andar.
+   Home ke cards (.htp) bachi hui jagah mein scroll hote hain, taaki composer dhakel na sakein. */
 
 html,
 body {
@@ -23,4 +24,31 @@ html.chat-lock body {
   width: 100%;
   overflow: hidden;
   overscroll-behavior: none;
+}
+
+/* Chat ka main column: header, beech ka hissa, aur neeche composer. Beech ka hissa hi sikudta hai. */
+.chat-main {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.chat-main > .chat-messages {
+  min-height: 0;
+  flex: 1 1 0;
+}
+
+/* Home ke cards: bachi hui jagah mein, andar se scroll. Composer kabhi neeche nahi dhakelta. */
+.chat-main > .htp {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Jab home cards dikh rahe hon, khaali chat area ko jagah na mile. */
+.chat-main > .chat-messages:empty {
+  flex: 0 0 0;
+  padding: 0;
+  min-height: 0;
+  overflow: hidden;
 }
