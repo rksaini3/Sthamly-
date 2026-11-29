@@ -220,7 +220,9 @@ export function ChatPage() {
   // "बोलकर" tab: flag "voice" chalu ho tabhi dikhe. Loading ya band hone par "general" dikhe.
   const voiceState = useFeatureState("voice");
   const voiceVisible = voiceState === "on";
-  const activeCategory: HomeCategoryId = homeCategory === "voice" && !voiceVisible ? "general" : homeCategory;
+  // Tabs ka kram: "बोलकर" (agar flag chalu) + user ke chune hue rol. Jo tab khula ho par list mein na ho, to pehla.
+  const tabIds: HomeCategoryId[] = [...(voiceVisible ? (["voice"] as HomeCategoryId[]) : []), ...prefs.roles];
+  const activeCategory: HomeCategoryId = tabIds.includes(homeCategory) ? homeCategory : (tabIds[0] ?? "general");
   // Jo AI ki tasveer full-screen dekhi ja rahi hai.
   const [viewing, setViewing] = useState<{ src: string; alt: string } | null>(null);
   // Saved chat khuli, par usmein ek bhi sandesh nahi mila: saaf batana, khaali home jaisa nahi dikhana.
@@ -1189,6 +1191,8 @@ export function ChatPage() {
           <HomeToolPanel
             active={activeCategory}
             showVoice={voiceVisible}
+            roles={prefs.roles}
+            onSaveRoles={(roles) => setPrefs({ ...prefs, roles })}
             onChangeCategory={handleChangeCategory}
             onPickTool={handlePickTool}
             onSpeak={handleVoiceSend}
@@ -1198,7 +1202,7 @@ export function ChatPage() {
           />
         )}
 
-        <form className="composer-form" onSubmit={handleSubmit} style={zeroPromptHome ? { display: "none" } : undefined}>
+        <form className="composer-form" onSubmit={handleSubmit}>
           <div
             className="composer-box"
             onClick={(e) => {
