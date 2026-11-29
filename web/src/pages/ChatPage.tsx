@@ -51,6 +51,7 @@ import { CREDITS_CHAT, CREDITS_IMAGE, hasCredits } from "../lib/credits";
 import type { ComposerPlusHandle } from "../components/ComposerPlus";
 import { QrScanner } from "../components/QrScanner";
 import { useFeatureOn } from "../lib/features";
+import "../components/ChatJump.css";
 import { askDocument } from "../api/documentChat";
 import {
   fileToAttachment,
@@ -225,8 +226,18 @@ export function ChatPage() {
   // Kaunsi conversation ke messages abhi loaded hain. Naya chat bante hi reload se bachne ke liye.
   const loadedIdRef = useRef<string | null>(null);
   const endRef = useRef<HTMLDivElement | null>(null);
+  // Jawab upar scroll karke padh rahe hon to "नया संदेश" button dikhe.
+  const messagesRef = useRef<HTMLElement | null>(null);
+  const [showJump, setShowJump] = useState(false);
   // Composer ka textarea: user ka sawal badalne ke liye usi par focus jaata hai.
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  // Likhte hue textarea apne-aap lamba hota hai (ChatGPT jaisa), ~200px ke baad andar scroll.
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 200)}px`;
+  }, [input]);
   // Aakhri bheja sawal (dobara bhejne ke liye), auto retry ki ginti, aur messages ka latest version.
   const lastSendRef = useRef<{ text: string; base: DisplayMessage[] } | null>(null);
   const retryCountRef = useRef(0);
@@ -409,6 +420,18 @@ export function ChatPage() {
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages]);
+
+  function handleMessagesScroll(): void {
+    const el = messagesRef.current;
+    if (!el) return;
+    const away = el.scrollHeight - el.scrollTop - el.clientHeight;
+    setShowJump(away > 200);
+  }
+
+  function scrollToBottom(): void {
+    endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    setShowJump(false);
+  }
 
   function handleStop(): void {
     abortRef.current?.abort();
@@ -987,7 +1010,12 @@ export function ChatPage() {
           onOpenScanner={scannerOn ? () => setScannerOpen(true) : undefined}
         />
 
-        <section className="chat-messages" aria-live="polite">
+        <section
+          className="chat-messages"
+          aria-live="polite"
+          ref={messagesRef}
+          onScroll={handleMessagesScroll}
+        >
           {loadingMessages && <p className="muted">बातचीत लोड हो रही है…</p>}
           {!loadingMessages && convoEmpty && messages.length === 0 && (
             <p className="muted small" role="status">
@@ -1071,6 +1099,16 @@ export function ChatPage() {
           ))}
           <div ref={endRef} />
         </section>
+        {showJump && (
+          <button
+            type="button"
+            className="chat-jump"
+            onClick={scrollToBottom}
+            aria-label="नया संदेश"
+          >
+            ↓ नया संदेश
+          </button>
+        )}
 
         {guestBlocked && (
           <section
