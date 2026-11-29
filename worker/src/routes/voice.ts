@@ -17,7 +17,8 @@ import { createSupabase, type SupabaseClient } from "../supabase";
 import { issueLiveToken } from "../voice/live-token";
 
 // Groq Whisper turbo. Speed ke liye. Accuracy ke liye whisper-large-v3 (blueprint 7).
-const WHISPER_MODEL = "whisper-large-v3-turbo";
+// Pehla model chalega. Woh fail ho (provider error) to agla. Input ki galti par fallback nahi.
+const WHISPER_MODELS = ["whisper-large-v3-turbo", "whisper-large-v3"] as const;
 // Whisper ki keemat per ghanta (USD). VERIFY vendor pricing se pehle.
 const WHISPER_USD_PER_HOUR = 0.04;
 // Chat route ke saath same. Baad mein config mein ek hi jagah se aayega.
@@ -222,14 +223,13 @@ async function pushToTalk(
     throw invalid("यह अनुरोध पहले ही हो चुका है।");
   }
 
-  let result: { text: string; durationSeconds: number };
+  let result: { text: string; durationSeconds: number; model: string };
   try {
-    result = await transcribe(env, {
+    result = await transcribeWithFallback(env, {
       audio,
       mimeType,
       language: readLanguageHint(request),
       signal: request.signal,
-      model: WHISPER_MODEL,
     });
   } catch (err) {
     if (err instanceof AudioInputError) {
@@ -269,7 +269,7 @@ async function pushToTalk(
           request_id: usageRequestId,
           feature: "voice_turn",
           provider: "groq",
-          model: WHISPER_MODEL,
+          model: result.model,
           input_tokens: 0,
           output_tokens: 0,
           estimated_cost_inr: Number(costInr.toFixed(4)),
@@ -286,6 +286,30 @@ async function pushToTalk(
     duration_seconds: seconds,
     request_id: traceId,
   });
+}
+
+type TranscribeInput = Parameters<typeof transcribe>[1];
+
+// Models ko order mein try karta hai. Provider error (429, 5xx, network) par agla model.
+// Input ki galti (400/413/415), audio ki galti ya cancel par fallback nahi.
+async function transcribeWithFallback(
+  env: Env,
+  input: Omit<TranscribeInput, "model">,
+): Promise<{ text: string; durationSeconds: number; model: string }> {
+  let lastErr: unknown = null;
+  for (const model of WHISPER_MODELS) {
+    try {
+      const out = await transcribe(env, { ...input, model });
+      return { text: out.text, durationSeconds: out.durationSeconds, model };
+    } catch (err) {
+      const inputProblem =
+        err instanceof ProviderError && (err.status === 400 || err.status === 413 || err.status === 415);
+      if (!(err instanceof ProviderError) || inputProblem) throw err;
+      console.error(JSON.stringify({ event: "voice_model_failed", model, status: err.status }));
+      lastErr = err;
+    }
+  }
+  throw lastErr;
 }
 
 export async function handleVoice(
