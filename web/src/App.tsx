@@ -12,6 +12,7 @@ import { ChatPage } from "./pages/ChatPage";
 // aur chat ka input box jaldi dikhe.
 const LoginPage = lazy(() => import("./pages/LoginPage").then((m) => ({ default: m.LoginPage })));
 const CreatePage = lazy(() => import("./pages/CreatePage").then((m) => ({ default: m.CreatePage })));
+const SchedulePage = lazy(() => import("./pages/SchedulePage").then((m) => ({ default: m.SchedulePage })));
 const PlansPage = lazy(() => import("./pages/PlansPage").then((m) => ({ default: m.PlansPage })));
 const UsagePage = lazy(() => import("./pages/UsagePage").then((m) => ({ default: m.UsagePage })));
 const SettingsPage = lazy(() => import("./pages/SettingsPage").then((m) => ({ default: m.SettingsPage })));
@@ -99,6 +100,16 @@ function AppRoutes() {
         element={
           <RequireAuth>
             <GalleryPage />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/schedule"
+        element={
+          <RequireAuth>
+            <FeatureGate name="schedule">
+              <SchedulePage />
+            </FeatureGate>
           </RequireAuth>
         }
       />

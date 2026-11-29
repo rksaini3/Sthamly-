@@ -120,6 +120,7 @@ export function ChatSidebar(p: ChatSidebarProps) {
   const galleryOn = true;
   const qrOn = useFeatureOn("qr_refer");
   const notebookOn = true;
+  const scheduleOn = useFeatureOn("schedule");
   const { open, onClose } = p;
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -287,15 +288,16 @@ export function ChatSidebar(p: ChatSidebarProps) {
           </Link>
           )}
 
-          <button type="button" className="cs-nav-btn" disabled title="जल्द आएगा">
-            <Icon>
-              <rect x="3" y="4" width="18" height="18" rx="2" />
-              <path d="M16 2v4M8 2v4M3 10h18" />
-              <path d="M12 14v3l2 1" />
-            </Icon>
-            <span>शेड्यूल</span>
-            <span className="cs-soon">जल्द</span>
-          </button>
+          {scheduleOn && (
+            <Link to="/schedule" className="cs-nav-btn" onClick={onClose}>
+              <Icon>
+                <rect x="3" y="4" width="18" height="18" rx="2" />
+                <path d="M16 2v4M8 2v4M3 10h18" />
+                <path d="M12 14v3l2 1" />
+              </Icon>
+              <span>शेड्यूल</span>
+            </Link>
+          )}
 
           {searchOpen && (
             <input
