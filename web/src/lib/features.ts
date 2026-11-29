@@ -6,7 +6,8 @@ import { API_BASE } from "./apiBase";
 import { useEffect, useState } from "react";
 import { useAuth } from "../auth/AuthProvider";
 
-export type FeatureName = "gallery" | "qr_scanner" | "qr_refer" | "notebook" | "schedule";
+// "voice" = "बोलकर" tab (abhi sirf testing ke liye, admin ke liye).
+export type FeatureName = "gallery" | "qr_scanner" | "qr_refer" | "notebook" | "schedule" | "voice";
 export type FeatureState = "loading" | "on" | "off";
 
 const CACHE_MS = 60_000;
