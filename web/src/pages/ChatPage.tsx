@@ -227,7 +227,7 @@ export function ChatPage() {
   const loadedIdRef = useRef<string | null>(null);
   const endRef = useRef<HTMLDivElement | null>(null);
   // Jawab upar scroll karke padh rahe hon to "नया संदेश" button dikhe.
-  const messagesRef = useRef<HTMLElement | null>(null);
+  const chatScrollRef = useRef<HTMLElement | null>(null);
   const [showJump, setShowJump] = useState(false);
   // Composer ka textarea: user ka sawal badalne ke liye usi par focus jaata hai.
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
@@ -422,7 +422,7 @@ export function ChatPage() {
   }, [messages]);
 
   function handleMessagesScroll(): void {
-    const el = messagesRef.current;
+    const el = chatScrollRef.current;
     if (!el) return;
     const away = el.scrollHeight - el.scrollTop - el.clientHeight;
     setShowJump(away > 200);
@@ -1013,7 +1013,7 @@ export function ChatPage() {
         <section
           className="chat-messages"
           aria-live="polite"
-          ref={messagesRef}
+          ref={chatScrollRef}
           onScroll={handleMessagesScroll}
         >
           {loadingMessages && <p className="muted">बातचीत लोड हो रही है…</p>}
