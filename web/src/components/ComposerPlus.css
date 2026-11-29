@@ -25,15 +25,31 @@
 .composer-input {
   flex: 1;
   min-width: 0;
-  max-height: 160px;
+  min-height: 40px;
+  max-height: 200px;
+  overflow-y: auto;
   resize: none;
   border: none;
   outline: none;
+  box-shadow: none;
   background: transparent;
   color: var(--text);
   font: inherit;
+  font-size: 16px;
   line-height: 1.5;
-  padding: 10px 6px;
+  padding: 10px 8px;
+  margin: 0;
+  box-sizing: border-box;
+}
+
+.composer-input:focus,
+.composer-input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.composer-box:focus-within {
+  border-color: var(--muted);
 }
 
 .composer-input::placeholder {
