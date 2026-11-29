@@ -9,7 +9,6 @@
 import { authenticate } from "../auth";
 import { loadConfig, type Env } from "../env";
 import { ApiError, toErrorResponse } from "../errors";
-import { featuresFor } from "../features";
 import { createSupabase, type SupabaseClient } from "../supabase";
 
 const TABLE = "notebook_notes";
@@ -96,11 +95,6 @@ export async function handleNotebook(request: Request, env: Env): Promise<Respon
     loadConfig(env);
     const user = await authenticate(request, env);
     const db = createSupabase(env);
-
-    const features = await featuresFor(db, user.id);
-    if (!features.notebook) {
-      throw invalid("यह सुविधा अभी उपलब्ध नहीं है।");
-    }
 
     const match = PATH_RE.exec(new URL(request.url).pathname);
     if (!match) throw invalid();
