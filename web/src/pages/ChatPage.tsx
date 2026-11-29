@@ -25,6 +25,11 @@ import {
 import { PushToTalkButton } from "../voice/PushToTalkButton";
 import { ErrorPanel } from "../components/ErrorPanel";
 import { PartnerHome, type PartnerAction } from "../components/PartnerHome";
+import { HomeTopBar } from "../components/HomeTopBar";
+import { HomeToolPanel } from "../components/HomeToolPanel";
+import { useLang } from "../lib/langContext";
+import type { HomeCategoryId, HomeTool } from "../lib/homeTools";
+import { useFeatureOn } from "../lib/features";
 import {
   autoRetryDelay,
   friendlyFromApi,
@@ -115,14 +120,6 @@ function titleFrom(text: string): string {
   return Array.from(text.trim()).slice(0, TITLE_CHARS).join("");
 }
 
-// Din ke samay ke hisaab se shuruaati shabd (phone ke local samay se).
-function greetingNow(now: Date = new Date()): string {
-  const h = now.getHours();
-  if (h >= 5 && h < 12) return "सुप्रभात!";
-  if (h >= 17 && h < 21) return "शुभ संध्या!";
-  return "नमस्ते!";
-}
-
 // Aaj ka UTC din, jaise 2026-11-19. Worker ke din se match karta hai.
 function utcDay(): string {
   return new Date().toISOString().slice(0, 10);
@@ -177,6 +174,11 @@ export function ChatPage() {
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [messages, setMessages] = useState<DisplayMessage[]>([]);
   const [input, setInput] = useState("");
+  const { lang: uiLang } = useLang();
+  // "बोलकर" tab sirf tab dikhta hai jab 'voice' flag chalu ho.
+  const voiceOn = useFeatureOn("voice");
+  const [homeCategory, setHomeCategory] = useState<HomeCategoryId>("general");
+  const activeCategory: HomeCategoryId = homeCategory === "voice" && !voiceOn ? "general" : homeCategory;
   const [sending, setSending] = useState(false);
   const [loadingMessages, setLoadingMessages] = useState(false);
   // Saaf error panel (friendlyError) aur purana chhota error. setError dono ko saaf karta hai.
@@ -491,6 +493,12 @@ export function ChatPage() {
   }
 
   // Mic se mila text input mein jaata hai, user dekh kar bheje.
+  // Card dabane par uska shuruaati text input mein aata hai (bhasha ke hisaab se), user use badal sakta hai.
+  function handlePickTool(tool: HomeTool): void {
+    setInput(tool.prompt[uiLang] ?? "");
+    requestAnimationFrame(() => textareaRef.current?.focus());
+  }
+
   function handleTranscript(text: string): void {
     setInput((prev) => (prev.trim().length > 0 ? `${prev.trim()} ${text}` : text));
   }
@@ -921,50 +929,10 @@ export function ChatPage() {
       />
 
       <main className="chat-main">
-        <header className="chat-header">
-          <button
-            type="button"
-            className="btn-ghost menu-btn"
-            onClick={() => setSidebarOpen(true)}
-            aria-label="मेन्यू खोलें"
-          >
-            ☰
-          </button>
-          <h1 className="chat-title">Sthamly AI</h1>
-          <Link to="/create" className="btn-ghost" style={{ textDecoration: "none", fontSize: 13 }}>
-            बनाएँ
-          </Link>
-          {isMember && plan !== null && <span className="plan-badge">{plan.name}</span>}
-          {isGuest && (
-            <span className="plan-badge">
-              {guestBlocked ? "मेहमान" : `मेहमान · ${guestLeft} बचे`}
-            </span>
-          )}
-          <button
-            type="button"
-            className="chat-new-icon"
-            onClick={handleNewChat}
-            disabled={status === "loading"}
-            aria-label="नई बातचीत"
-            title="नई बातचीत"
-          >
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-              focusable="false"
-            >
-              <path d="M12 20h9" />
-              <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
-            </svg>
-          </button>
-        </header>
+        <HomeTopBar
+          onOpenMenu={() => setSidebarOpen(true)}
+          onNewChat={handleNewChat}
+        />
 
         <section className="chat-messages" aria-live="polite">
           {loadingMessages && <p className="muted">बातचीत लोड हो रही है…</p>}
@@ -981,20 +949,19 @@ export function ChatPage() {
                 onExit={() => setPrefs({ ...prefs, role: "user" })}
               />
             ) : (
-              <div className="empty-state home-calm">
-                {isMember ? (
-                  <PushToTalkButton
-                    variant="orb"
-                    getToken={() => getAccessToken()}
-                    onTranscript={handleTranscript}
-                    onError={handleMicError}
-                    disabled={!ready || sending}
-                  />
-                ) : (
-                  <span className="home-orb" aria-hidden="true" />
-                )}
-                <h2>{greetingNow()}</h2>
-                <p>अपना सवाल हिंदी या Hinglish में लिखें।</p>
+              <div className="home-calm">
+                <HomeToolPanel
+                  active={activeCategory}
+                  onChangeCategory={setHomeCategory}
+                  onPickTool={handlePickTool}
+                  onSpeak={handleTranscript}
+                  getToken={() => getAccessToken()}
+                  onMicError={handleMicError}
+                  voiceDisabled={!ready || sending}
+                  showVoice={voiceOn}
+                  roles={prefs.roles}
+                  onSaveRoles={(roles) => setPrefs({ ...prefs, roles })}
+                />
                 {isGuest && (
                   <p className="small">मेहमान के रूप में आज {GUEST_MESSAGES_PER_DAY} संदेश मुफ़्त हैं।</p>
                 )}

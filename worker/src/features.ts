@@ -6,7 +6,7 @@
 
 import type { SupabaseClient } from "./supabase";
 
-export const FEATURE_NAMES = ["gallery", "qr_scanner", "qr_refer", "notebook", "schedule"] as const;
+export const FEATURE_NAMES = ["gallery", "qr_scanner", "qr_refer", "notebook", "schedule", "voice"] as const;
 export type FeatureName = (typeof FEATURE_NAMES)[number];
 export type FeatureMap = Record<FeatureName, boolean>;
 
