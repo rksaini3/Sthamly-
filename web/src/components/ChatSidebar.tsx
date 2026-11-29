@@ -1,6 +1,6 @@
 // Sthamly AI web: chat ki side bar, ChatGPT jaisi structure.
 // Upar: brand, search, naya chat. Beech: pinned, phir date ke hisaab se baatein.
-// Neeche: sirf ek profile card. Plan, bhasha, usage, settings aur logout sab profile menu mein.
+// Neeche: sirf ek profile card. Plan, bhasha, usage, settings, sahayata, feedback aur logout sab profile menu mein.
 // Pin abhi is browser mein save hote hain (localStorage). Server par jaane ka kaam baad mein.
 // Desktop par bayen taraf hamesha khuli. Mobile par overlay: bahar tap ya Esc se band.
 
@@ -286,50 +286,6 @@ export function ChatSidebar(p: ChatSidebarProps) {
           </Link>
           )}
 
-          {(() => {
-            const help = supportHref();
-            return help === null ? (
-              <button type="button" className="cs-nav-btn" disabled title="जल्द आएगा">
-                <Icon>
-                  <circle cx="12" cy="12" r="9" />
-                  <path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.5V14" />
-                  <path d="M12 17.5h.01" />
-                </Icon>
-                <span>सहायता</span>
-                <span className="cs-soon">जल्द</span>
-              </button>
-            ) : (
-              <a className="cs-nav-btn" href={help} target="_blank" rel="noreferrer" onClick={onClose}>
-                <Icon>
-                  <circle cx="12" cy="12" r="9" />
-                  <path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.5V14" />
-                  <path d="M12 17.5h.01" />
-                </Icon>
-                <span>सहायता</span>
-              </a>
-            );
-          })()}
-
-          {(() => {
-            const feedback = feedbackHref();
-            return feedback === null ? (
-              <button type="button" className="cs-nav-btn" disabled title="जल्द आएगा">
-                <Icon>
-                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-                </Icon>
-                <span>फ़ीडबैक</span>
-                <span className="cs-soon">जल्द</span>
-              </button>
-            ) : (
-              <a className="cs-nav-btn" href={feedback} onClick={onClose}>
-                <Icon>
-                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-                </Icon>
-                <span>फ़ीडबैक</span>
-              </a>
-            );
-          })()}
-
           <button type="button" className="cs-nav-btn" disabled title="जल्द आएगा">
             <Icon>
               <rect x="3" y="4" width="18" height="18" rx="2" />
@@ -492,6 +448,50 @@ export function ChatSidebar(p: ChatSidebarProps) {
                     <span className="cs-menu-label">सेटिंग्स</span>
                   </Link>
                 )}
+
+                {(() => {
+                  const help = supportHref();
+                  return help === null ? (
+                    <button type="button" role="menuitem" className="cs-menu-item" disabled title="जल्द आएगा">
+                      <Icon>
+                        <circle cx="12" cy="12" r="9" />
+                        <path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.5V14" />
+                        <path d="M12 17.5h.01" />
+                      </Icon>
+                      <span className="cs-menu-label">सहायता</span>
+                      <span className="cs-soon">जल्द</span>
+                    </button>
+                  ) : (
+                    <a role="menuitem" className="cs-menu-item" href={help} target="_blank" rel="noreferrer" onClick={() => closeMenu()}>
+                      <Icon>
+                        <circle cx="12" cy="12" r="9" />
+                        <path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.5V14" />
+                        <path d="M12 17.5h.01" />
+                      </Icon>
+                      <span className="cs-menu-label">सहायता</span>
+                    </a>
+                  );
+                })()}
+
+                {(() => {
+                  const feedback = feedbackHref();
+                  return feedback === null ? (
+                    <button type="button" role="menuitem" className="cs-menu-item" disabled title="जल्द आएगा">
+                      <Icon>
+                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                      </Icon>
+                      <span className="cs-menu-label">फ़ीडबैक</span>
+                      <span className="cs-soon">जल्द</span>
+                    </button>
+                  ) : (
+                    <a role="menuitem" className="cs-menu-item" href={feedback} onClick={() => closeMenu()}>
+                      <Icon>
+                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                      </Icon>
+                      <span className="cs-menu-label">फ़ीडबैक</span>
+                    </a>
+                  );
+                })()}
 
                 {p.isMember && qrOn && (
                   <Link
