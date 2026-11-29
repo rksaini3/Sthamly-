@@ -113,12 +113,12 @@ export function HomeToolPanel({
         <div className="hf-stage">
           <p className="hf-greet">{greeting(HOME_CATEGORIES.find((c) => c.id === active), lang)}</p>
           <div className="hf-chips" role="list">
-            {tools.map((tool, i) => (
+            {tools.map((tool) => (
               <button
                 key={tool.id}
                 type="button"
                 role="listitem"
-                className={i % 2 === 0 ? "hf-chip hf-chip-up" : "hf-chip hf-chip-down"}
+                className="hf-chip"
                 onClick={() => onPickTool(tool)}
               >
                 <span className="hf-chip-icon"><ToolIcon name={tool.icon} /></span>
