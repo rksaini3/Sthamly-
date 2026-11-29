@@ -1,20 +1,19 @@
-// Sthamly AI web: tool cards aur category tabs. Dono composer ke upar tairte hain.
-// Order: pehle 4 cards (upar), phir tabs (sabse neeche, input box ke ठीक ऊपर).
-// Har card ke daayen taraf: Before -> After demo aur 2 credit ka badge.
-// Demo ki tasveeren web/public/demo/<tool-id>-before.jpg aur <tool-id>-after.jpg mein rakhein.
-// Tasveer na ho to demo chhup jaata hai, card bina demo ke bhi theek dikhta hai.
-// Legal tab par chhota disclaimer dikhta hai.
+// Sthamly AI web: ChatGPT jaisa khula home. Beech mein rol ke sujhaav tairte hain (koi box nahi).
+// Composer ke ठीक ऊपर rol ke tabs: user ke chune hue rol + "+ रोल" (sheet khulti hai).
 // "बोलकर" tab sirf tab dikhta hai jab showVoice = true (flag "voice" chalu ho).
-// Shabd bhasha ke hisaab se (useLang). Card dabane par parent ko tool dete hain.
+// Legal tab par chhota disclaimer dikhta hai. Shabd bhasha ke hisaab se (useLang).
 
 import { useState } from "react";
 import { PushToTalkButton } from "../voice/PushToTalkButton";
 import { useLang } from "../lib/langContext";
 import { t } from "../lib/uiText";
-import { HOME_CATEGORIES, HOME_TOOLS, type HomeCategoryId, type HomeIconName, type HomeTool } from "../lib/homeTools";
+import { HOME_CATEGORIES, HOME_TOOLS, type HomeCategory, type HomeCategoryId, type HomeIconName, type HomeTool } from "../lib/homeTools";
+import type { PickableRole } from "../lib/prefs";
+import { RolePicker } from "./RolePicker";
 import "./HomeWorkspace.css";
 import "./HomeToolPanel.css";
 import "./HomeVoice.css";
+import "./HomeFloat.css";
 
 interface HomeToolPanelProps {
   active: HomeCategoryId;
@@ -27,9 +26,12 @@ interface HomeToolPanelProps {
   voiceDisabled?: boolean;
   // "voice" flag chalu hai? Band ho to "बोलकर" tab nahi dikhega.
   showVoice?: boolean;
+  // User ke chune hue rol (tabs ka kram yahi hai).
+  roles: PickableRole[];
+  onSaveRoles: (roles: PickableRole[]) => void;
 }
 
-// Har card ka credit badge. Abhi sab cards par 2 credit.
+// Har sujhaav ke saath chhota credit. Abhi sab par 2 credit.
 const CARD_CREDITS = 2;
 
 const LEGAL_DISCLAIMER = {
@@ -38,8 +40,11 @@ const LEGAL_DISCLAIMER = {
   en: "For information only, not legal advice. Consult a lawyer if needed.",
 } as const;
 
+const ADD_ROLE = { hi: "+ रोल", hinglish: "+ Rol", en: "+ Roles" } as const;
+const ADD_ROLE_ARIA = { hi: "रोल चुनें", hinglish: "Rol chunein", en: "Choose roles" } as const;
+
 function ToolIcon({ name }: { name: HomeIconName }) {
-  const common = { width: 18, height: 18, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
+  const common = { width: 16, height: 16, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
   switch (name) {
     case "chat":
       return <svg {...common}><path d="M21 12a8 8 0 0 1-11.5 7.2L4 21l1.8-5.2A8 8 0 1 1 21 12z" /></svg>;
@@ -55,32 +60,18 @@ function ToolIcon({ name }: { name: HomeIconName }) {
 // Credit ke saath chhota bijli (bolt) icon. Emoji nahi, SVG.
 function BoltIcon() {
   return (
-    <svg width={12} height={12} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <svg width={11} height={11} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
       <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z" />
     </svg>
   );
 }
 
-function ArrowIcon() {
-  return (
-    <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M5 12h14M13 6l6 6-6 6" />
-    </svg>
-  );
-}
-
-// Before -> After demo. Tasveer load na ho to poora demo chhup jaata hai.
-function DemoPair({ id }: { id: string }) {
-  const [broken, setBroken] = useState(false);
-  if (broken) return null;
-  const hide = () => setBroken(true);
-  return (
-    <span className="htp-demo" aria-hidden="true">
-      <img src={`/demo/${id}-before.jpg`} alt="" loading="lazy" onError={hide} />
-      <span className="htp-demo-arrow"><ArrowIcon /></span>
-      <img src={`/demo/${id}-after.jpg`} alt="" loading="lazy" onError={hide} />
-    </span>
-  );
+// Rol ka naam, bhasha ke hisaab se, tab par dikhne ke liye.
+function greeting(cat: HomeCategory | undefined, lang: keyof typeof ADD_ROLE): string {
+  if (!cat) return "";
+  if (lang === "hi") return `${cat.label.hi} के लिए क्या करें?`;
+  if (lang === "hinglish") return `${cat.label.hinglish} ke liye kya karein?`;
+  return `What to do for ${cat.label.en}?`;
 }
 
 export function HomeToolPanel({
@@ -92,14 +83,21 @@ export function HomeToolPanel({
   onMicError,
   voiceDisabled = false,
   showVoice = false,
+  roles,
+  onSaveRoles,
 }: HomeToolPanelProps) {
   const { lang } = useLang();
+  const [pickerOpen, setPickerOpen] = useState(false);
   const tools = HOME_TOOLS[active];
-  // Band flag wala tab list mein nahi dikhta.
-  const categories = HOME_CATEGORIES.filter((cat) => cat.id !== "voice" || showVoice);
+
+  // Tabs ka kram: pehle "बोलकर" (agar chalu), phir user ke rol.
+  const tabIds: HomeCategoryId[] = [...(showVoice ? (["voice"] as HomeCategoryId[]) : []), ...roles];
+  const tabs = tabIds
+    .map((id) => HOME_CATEGORIES.find((cat) => cat.id === id))
+    .filter((cat): cat is HomeCategory => cat !== undefined);
 
   return (
-    <section className="htp" aria-label={t(lang, "toolsAria")}>
+    <section className="htp hf" aria-label={t(lang, "toolsAria")}>
       {active === "voice" ? (
         <div className="htp-voice">
           <PushToTalkButton
@@ -112,33 +110,29 @@ export function HomeToolPanel({
           <p className="htp-voice-hint">बोलिए, Sthamly अपने-आप काम कर देगा</p>
         </div>
       ) : (
-      <div className="htp-grid" role="list">
-        {tools.map((tool) => (
-          <button
-            key={tool.id}
-            type="button"
-            role="listitem"
-            className="htp-card"
-            onClick={() => onPickTool(tool)}
-          >
-            <span className="htp-card-main">
-              <span className="htp-card-icon"><ToolIcon name={tool.icon} /></span>
-              <span className="htp-card-title">{tool.title[lang]}</span>
-              <span className="htp-card-hint">{tool.hint[lang]}</span>
-            </span>
-            <span className="htp-card-side">
-              <DemoPair id={tool.id} />
-              <span className="htp-credit"><BoltIcon />{CARD_CREDITS}</span>
-            </span>
-          </button>
-        ))}
-      </div>
+        <div className="hf-stage">
+          <p className="hf-greet">{greeting(HOME_CATEGORIES.find((c) => c.id === active), lang)}</p>
+          <div className="hf-chips" role="list">
+            {tools.map((tool, i) => (
+              <button
+                key={tool.id}
+                type="button"
+                role="listitem"
+                className={i % 2 === 0 ? "hf-chip hf-chip-up" : "hf-chip hf-chip-down"}
+                onClick={() => onPickTool(tool)}
+              >
+                <span className="hf-chip-icon"><ToolIcon name={tool.icon} /></span>
+                <span className="hf-chip-title">{tool.title[lang]}</span>
+                <span className="hf-chip-credit"><BoltIcon />{CARD_CREDITS}</span>
+              </button>
+            ))}
+          </div>
+          {active === "legal" && <p className="htp-disclaimer">{LEGAL_DISCLAIMER[lang]}</p>}
+        </div>
       )}
 
-      {active === "legal" && <p className="htp-disclaimer">{LEGAL_DISCLAIMER[lang]}</p>}
-
-      <div className="htp-tabs" role="tablist" aria-label={t(lang, "categoriesAria")}>
-        {categories.map((cat) => {
+      <div className="hf-tabs" role="tablist" aria-label={t(lang, "categoriesAria")}>
+        {tabs.map((cat) => {
           const selected = cat.id === active;
           return (
             <button
@@ -146,14 +140,33 @@ export function HomeToolPanel({
               type="button"
               role="tab"
               aria-selected={selected}
-              className={selected ? "htp-tab htp-tab-active" : "htp-tab"}
+              className={selected ? "hf-tab hf-tab-active" : "hf-tab"}
               onClick={() => onChangeCategory(cat.id)}
             >
               {cat.label[lang]}
             </button>
           );
         })}
+        <button
+          type="button"
+          className="hf-tab hf-tab-add"
+          aria-label={ADD_ROLE_ARIA[lang]}
+          onClick={() => setPickerOpen(true)}
+        >
+          {ADD_ROLE[lang]}
+        </button>
       </div>
+
+      {pickerOpen && (
+        <RolePicker
+          selected={roles}
+          onClose={() => setPickerOpen(false)}
+          onSave={(next) => {
+            onSaveRoles(next);
+            setPickerOpen(false);
+          }}
+        />
+      )}
     </section>
   );
 }
