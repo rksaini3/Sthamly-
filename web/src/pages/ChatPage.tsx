@@ -205,6 +205,8 @@ export function ChatPage() {
   const { choice: langChoice, lang, setChoice, observe } = useLang();
   // Home ki category (tabs) aur usse judaa mode (सामान्य, दुकान, …). Server ko mode bhejte hain.
   const [homeCategory, setHomeCategory] = useState<HomeCategoryId>("general");
+  // Tasveer wala card chuna gaya hai: composer dikhta rahe taaki user photo le/bheje.
+  const [photoToolPending, setPhotoToolPending] = useState(false);
   const [mode, setMode] = useState<ModeKey>("general");
   // Chat mein bhejne ke liye chuni hui tasveer ya PDF (composer ke chip mein dikhti hai).
   const [attachment, setAttachment] = useState<Attachment | null>(null);
@@ -477,7 +479,8 @@ export function ChatPage() {
   }
 
   // Seller aur Dukaan tabs par chatbox nahi: card dabane par seedha bhejta hai (Zero-Prompt).
-  const zeroPromptHome = messages.length === 0 && (homeCategory === "seller" || homeCategory === "shop");
+  const zeroPromptHome =
+    messages.length === 0 && (homeCategory === "seller" || homeCategory === "shop") && !photoToolPending;
 
   // Partner ke card: sawal composer mein bharta hai, partner khud badal kar bhejta hai.
   function handlePartnerAction(_action: PartnerAction, prefill: string): void {
@@ -495,6 +498,7 @@ export function ChatPage() {
     if (starter.length > 0) setInput(starter);
     // Tasveer wala card: "+" ka menu (फ़ोटो / कैमरा) seedha khulta hai, aur agla sandesh edit hoga.
     if (tool.photo) {
+      setPhotoToolPending(true);
       setEditNext(true);
       composerRef.current?.openMenu();
       return;
@@ -512,6 +516,7 @@ export function ChatPage() {
   // Category tab badle: tool cards bhi badlein aur chat ka mode bhi.
   function handleChangeCategory(id: HomeCategoryId): void {
     setHomeCategory(id);
+    setPhotoToolPending(false);
     setMode(HOME_CATEGORY_MODE[id]);
   }
 
