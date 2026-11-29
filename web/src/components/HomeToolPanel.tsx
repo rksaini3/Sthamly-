@@ -4,6 +4,7 @@
 // Demo ki tasveeren web/public/demo/<tool-id>-before.jpg aur <tool-id>-after.jpg mein rakhein.
 // Tasveer na ho to demo chhup jaata hai, card bina demo ke bhi theek dikhta hai.
 // Legal tab par chhota disclaimer dikhta hai.
+// "बोलकर" tab sirf tab dikhta hai jab showVoice = true (flag "voice" chalu ho).
 // Shabd bhasha ke hisaab se (useLang). Card dabane par parent ko tool dete hain.
 
 import { useState } from "react";
@@ -24,6 +25,8 @@ interface HomeToolPanelProps {
   getToken?: () => Promise<string | null>;
   onMicError?: (message: string, code?: string) => void;
   voiceDisabled?: boolean;
+  // "voice" flag chalu hai? Band ho to "बोलकर" tab nahi dikhega.
+  showVoice?: boolean;
 }
 
 // Har card ka credit badge. Abhi sab cards par 2 credit.
@@ -88,9 +91,12 @@ export function HomeToolPanel({
   getToken,
   onMicError,
   voiceDisabled = false,
+  showVoice = false,
 }: HomeToolPanelProps) {
   const { lang } = useLang();
   const tools = HOME_TOOLS[active];
+  // Band flag wala tab list mein nahi dikhta.
+  const categories = HOME_CATEGORIES.filter((cat) => cat.id !== "voice" || showVoice);
 
   return (
     <section className="htp" aria-label={t(lang, "toolsAria")}>
@@ -132,7 +138,7 @@ export function HomeToolPanel({
       {active === "legal" && <p className="htp-disclaimer">{LEGAL_DISCLAIMER[lang]}</p>}
 
       <div className="htp-tabs" role="tablist" aria-label={t(lang, "categoriesAria")}>
-        {HOME_CATEGORIES.map((cat) => {
+        {categories.map((cat) => {
           const selected = cat.id === active;
           return (
             <button
