@@ -15,6 +15,7 @@ import { Link } from "react-router-dom";
 import "./ChatControls.css";
 import "./ComposerPlus.css";
 import type { Attachment } from "../lib/attachment";
+import "./ComposerChip.css";
 
 interface ComposerPlusProps {
   modeLabel: string;
@@ -56,28 +57,31 @@ function Icon({ children }: { children: ReactNode }) {
 
 // Composer ke dabbe ke andar dikhne wali chip: chuni hui tasveer ya PDF.
 export function ComposerChip({ attachment, onClear }: ComposerChipProps) {
-  return (
-    <div className="cp-chip" role="status">
-      {attachment.kind === "image" ? (
-        <img className="cp-chip-thumb" src={attachment.previewUrl} alt="" />
-      ) : (
-        <span className="cp-chip-doc" aria-hidden="true">
-          PDF
-        </span>
-      )}
-      <div className="cp-chip-text">
-        <strong>{attachment.name}</strong>
-        <span>
-          {attachment.kind === "image"
-            ? "सवाल लिखकर भेजें, या बताएँ क्या बदलना है"
-            : "सवाल लिखकर भेजें, AI पढ़कर जवाब देगा"}
-        </span>
+  // ChatGPT jaisa: sirf chhoti tasveer aur kone mein ✕. Fail ka lamba naam (jaise 1795940655...) nahi dikhta.
+  if (attachment.kind === "image") {
+    return (
+      <div className="cp-thumb" role="status">
+        <img className="cp-thumb-img" src={attachment.previewUrl} alt="चुनी हुई फ़ोटो" />
+        <button
+          type="button"
+          className="cp-thumb-x"
+          onClick={onClear}
+          aria-label="चुनी हुई फ़ोटो हटाएँ"
+          title="हटाएँ"
+        >
+          ✕
+        </button>
       </div>
+    );
+  }
+  return (
+    <div className="cp-thumb cp-thumb-doc" role="status">
+      <span className="cp-thumb-pdf" aria-hidden="true">PDF</span>
       <button
         type="button"
-        className="cp-chip-x"
+        className="cp-thumb-x"
         onClick={onClear}
-        aria-label="चुनी हुई चीज़ हटाएँ"
+        aria-label="चुनी हुई फ़ाइल हटाएँ"
         title="हटाएँ"
       >
         ✕
