@@ -247,7 +247,11 @@ async function pushToTalk(
       if (err.status === 400 || err.status === 413 || err.status === 415) {
         throw invalid("आवाज़ साफ़ नहीं सुनाई दी। दोबारा साफ़ बोलकर देखें।");
       }
-      throw new ApiError("provider_unavailable");
+      // माइक की गड़बड़ी: "AI सेवा बंद" जैसा सामान्य संदेश नहीं, आवाज़ की सही बात।
+      throw new ApiError(
+        "provider_unavailable",
+        "आवाज़ की सेवा अभी उपलब्ध नहीं है। थोड़ी देर बाद फिर बोलें, या टाइप करके पूछें।",
+      );
     }
     throw err;
   }
