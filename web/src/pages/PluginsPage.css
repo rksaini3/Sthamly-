@@ -1,0 +1,33 @@
+/* Sthamly AI web: प्लगइन्स page. Phone par ek column, 16px gutter. */
+.pl { max-width: 560px; margin: 0 auto; padding: 16px; color: var(--text); }
+.pl-head { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.pl-head h1 { margin: 0; font-size: 20px; }
+.pl-back { color: var(--muted); text-decoration: none; font-size: 14px; }
+.pl-sub { margin: 0 0 14px; font-size: 14px; color: var(--muted); }
+.pl-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.pl-card { border: 1px solid var(--border); border-radius: 16px; background: var(--surface); padding: 12px 14px; }
+.pl-card-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.pl-title { flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; border: none; background: none; padding: 0; color: var(--text); font: inherit; text-align: left; }
+.pl-title span { font-weight: 600; font-size: 15px; }
+.pl-title small { font-size: 13px; color: var(--muted); }
+.pl-title:disabled { opacity: 0.5; }
+.pl-switch { position: relative; width: 44px; height: 26px; border: none; border-radius: 999px; background: var(--border); flex: 0 0 auto; }
+.pl-switch span { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform 0.15s; }
+.pl-switch.on { background: var(--accent-strong); }
+.pl-switch.on span { transform: translateX(18px); }
+.pl-body { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+.pl-row { display: flex; gap: 10px; }
+.pl-row > .pl-label { flex: 1; }
+.pl-label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+.pl-label input, .pl-label select { font: inherit; font-size: 16px; padding: 9px 10px; border: 1px solid var(--border); border-radius: 10px; background: transparent; color: var(--text); }
+.pl-seg { display: flex; gap: 6px; }
+.pl-seg button { flex: 1; padding: 8px; border: 1px solid var(--border); border-radius: 999px; background: transparent; color: var(--text); font: inherit; font-size: 14px; }
+.pl-seg button.on { background: var(--accent-bg); color: var(--accent-strong); border-color: var(--accent-strong); font-weight: 600; }
+.pl-result { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; margin: 4px 0 0; font-size: 14px; }
+.pl-result dt { color: var(--muted); }
+.pl-result dd { margin: 0; text-align: right; }
+.pl-hr { border: none; border-top: 1px solid var(--border); margin: 6px 0; }
+.pl-primary { padding: 11px; border: none; border-radius: 999px; background: var(--text); color: var(--surface); font: inherit; font-weight: 600; text-align: center; text-decoration: none; }
+.pl-primary:disabled { opacity: 0.4; }
+.pl-link { display: block; }
+.pl-note { margin: 0; font-size: 14px; color: var(--muted); }

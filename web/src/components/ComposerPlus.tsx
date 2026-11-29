@@ -11,6 +11,7 @@ import {
   type ChangeEvent,
   type ReactNode,
 } from "react";
+import { Link } from "react-router-dom";
 import "./ChatControls.css";
 import "./ComposerPlus.css";
 import type { Attachment } from "../lib/attachment";
@@ -169,6 +170,10 @@ export const ComposerPlus = forwardRef<ComposerPlusHandle, ComposerPlusProps>(fu
             <span className="cp-label">PDF या फ़ाइल चुनें</span>
           </button>
 
+
+          <Link to="/plugins" role="menuitem" className="cp-item" onClick={() => setOpen(false)}>
+            <span className="cp-label">प्लगइन्स (GST, मार्जिन, रिमाइंडर)</span>
+          </Link>
 
           <div className="cp-sep" aria-hidden="true" />
           {isGuest && <p className="cp-note">फ़ोटो और PDF के लिए लॉग-इन करें।</p>}
