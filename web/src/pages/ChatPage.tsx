@@ -15,6 +15,7 @@ import {
   listConversations,
   listMessages,
   streamChat,
+  updateProfile,
   type ChatTurn,
   type ConversationSummary,
   type ProfileResponse,
@@ -34,26 +35,20 @@ import {
 import { enqueue, readOutbox, removeFromOutbox } from "../lib/outbox";
 import { applyPrefs, readPrefs, writePrefs, type Prefs } from "../lib/prefs";
 import { ChatSidebar } from "../components/ChatSidebar";
-import { isLangChoice } from "../lib/lang";
-import { useLang } from "../lib/langContext";
-import { t } from "../lib/uiText";
+import {
+  isSupportedLanguage,
+  readGuestLanguage,
+  writeGuestLanguage,
+} from "../lib/languages";
 import { findMode, type ModeKey } from "../lib/modes";
+import { ModeChips } from "../components/ModeBar";
 import { MessageActions } from "../components/MessageActions";
-import { CopyButton } from "../components/CopyButton";
 import { Markdown } from "../components/Markdown";
-import { HomeTopBar } from "../components/HomeTopBar";
-import { HomeToolPanel } from "../components/HomeToolPanel";
-import { type HomeCategoryId, type HomeTool } from "../lib/homeTools";
+import "../components/HomeCalm.css";
 import { ComposerChip, ComposerPlus } from "../components/ComposerPlus";
 import { ImageViewer } from "../components/ImageViewer";
 import { AiImageBlock, UserAttachment, type MessageAttachment } from "../components/ChatMedia";
 import { editImageInChat, type ImageIntent } from "../api/imageChat";
-import { CREDITS_CHAT, CREDITS_IMAGE, hasCredits } from "../lib/credits";
-import type { ComposerPlusHandle } from "../components/ComposerPlus";
-import { QrScanner } from "../components/QrScanner";
-import { useFeatureOn, useFeatureState } from "../lib/features";
-import "../components/UserBubble.css";
-import "../components/ChatJump.css";
 import { askDocument } from "../api/documentChat";
 import {
   fileToAttachment,
@@ -70,17 +65,6 @@ const TITLE_CHARS = 40;
 // Asli limit Worker lagata hai, isliye browser mein counter badalne se limit nahi tootti.
 const GUEST_MESSAGES_PER_DAY = 3;
 const GUEST_USAGE_KEY = "sthamly_guest_usage";
-
-// Home ki category chune to chat ka mode bhi wahi. Seller ke liye alag mode nahi, to 'दुकान' jaisa.
-const HOME_CATEGORY_MODE: Record<HomeCategoryId, ModeKey> = {
-  voice: "general",
-  seller: "shop",
-  general: "general",
-  shop: "shop",
-  creator: "creator",
-  study: "study",
-  legal: "legal",
-};
 
 interface DisplayMessage {
   key: string;
@@ -114,11 +98,6 @@ function isAbort(err: unknown): boolean {
   return err instanceof DOMException && err.name === "AbortError";
 }
 
-// Credits khatam: error dikhane ke bajaye seedha plan page par le jao.
-function isOutOfCredits(err: unknown): boolean {
-  return err instanceof ApiClientError && err.code === "credits_exhausted";
-}
-
 function errorText(err: unknown): string {
   if (err instanceof ApiClientError) return err.message;
   return "कुछ गड़बड़ हो गई। दोबारा कोशिश करें।";
@@ -134,6 +113,14 @@ function toDisplay(m: StoredMessage): DisplayMessage {
 
 function titleFrom(text: string): string {
   return Array.from(text.trim()).slice(0, TITLE_CHARS).join("");
+}
+
+// Din ke samay ke hisaab se shuruaati shabd (phone ke local samay se).
+function greetingNow(now: Date = new Date()): string {
+  const h = now.getHours();
+  if (h >= 5 && h < 12) return "सुप्रभात!";
+  if (h >= 17 && h < 21) return "शुभ संध्या!";
+  return "नमस्ते!";
 }
 
 // Aaj ka UTC din, jaise 2026-11-19. Worker ke din se match karta hai.
@@ -205,26 +192,15 @@ export function ChatPage() {
   const [guestUsed, setGuestUsed] = useState<number>(() => readGuestCount());
   // Profile dobara load karne ke liye: badalne par profile effect phir chalta hai.
   const [profileRetry, setProfileRetry] = useState(0);
-  // Bhasha: chunav (auto ya khud) aur abhi ki bhasha. Auto mein har message se badalti hai.
-  const { choice: langChoice, lang, setChoice, observe } = useLang();
-  // Home ki category (tabs) aur usse judaa mode (सामान्य, दुकान, …). Server ko mode bhejte hain.
-  const [homeCategory, setHomeCategory] = useState<HomeCategoryId>("voice");
-  // Tasveer wala card chuna gaya hai: composer dikhta rahe taaki user photo le/bheje.
-  const [photoToolPending, setPhotoToolPending] = useState(false);
+  // Guest ki bhasha is device par. Login user ki bhasha profile se aati hai.
+  const [guestLang, setGuestLang] = useState<string>(() => readGuestLanguage());
+  const currentLang: string = isMember && profile !== null ? profile.language : guestLang;
+  // Role mode (सामान्य, दुकान, …). Abhi sirf screen par; server ko bhejna agle kadam mein.
   const [mode, setMode] = useState<ModeKey>("general");
   // Chat mein bhejne ke liye chuni hui tasveer ya PDF (composer ke chip mein dikhti hai).
   const [attachment, setAttachment] = useState<Attachment | null>(null);
   // Edit button se chuni tasveer ho to agla sandesh edit hoga.
   const [editNext, setEditNext] = useState(false);
-  const composerRef = useRef<ComposerPlusHandle | null>(null);
-  const [scannerOpen, setScannerOpen] = useState(false);
-  const scannerOn = useFeatureOn("qr_scanner");
-  // "बोलकर" tab: flag "voice" chalu ho tabhi dikhe. Loading ya band hone par "general" dikhe.
-  const voiceState = useFeatureState("voice");
-  const voiceVisible = voiceState === "on";
-  // Tabs ka kram: "बोलकर" (agar flag chalu) + user ke chune hue rol. Jo tab khula ho par list mein na ho, to pehla.
-  const tabIds: HomeCategoryId[] = [...(voiceVisible ? (["voice"] as HomeCategoryId[]) : []), ...prefs.roles];
-  const activeCategory: HomeCategoryId = tabIds.includes(homeCategory) ? homeCategory : (tabIds[0] ?? "general");
   // Jo AI ki tasveer full-screen dekhi ja rahi hai.
   const [viewing, setViewing] = useState<{ src: string; alt: string } | null>(null);
   // Saved chat khuli, par usmein ek bhi sandesh nahi mila: saaf batana, khaali home jaisa nahi dikhana.
@@ -235,32 +211,8 @@ export function ChatPage() {
   // Kaunsi conversation ke messages abhi loaded hain. Naya chat bante hi reload se bachne ke liye.
   const loadedIdRef = useRef<string | null>(null);
   const endRef = useRef<HTMLDivElement | null>(null);
-  // Jawab upar scroll karke padh rahe hon to "नया संदेश" button dikhe.
-  const chatScrollRef = useRef<HTMLElement | null>(null);
-  const [showJump, setShowJump] = useState(false);
   // Composer ka textarea: user ka sawal badalne ke liye usi par focus jaata hai.
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
-  // Chat screen par poora page scroll nahi hota (sirf chat ka hissa). Isse keyboard ya file picker ke
-  // waqt browser pure page ko ghuma kar input ko nahi hilata, aur input apni jagah par rehta hai.
-  useEffect(() => {
-    document.documentElement.classList.add("chat-lock");
-    return () => document.documentElement.classList.remove("chat-lock");
-  }, []);
-
-  // "बोलकर" tab: bola hua sawal seedha bheja jaata hai (input box mein nahi jaata, koi der nahi).
-  function handleVoiceSend(text: string): void {
-    const clean = text.trim();
-    if (clean.length === 0) return;
-    void handleSend({ text: clean, base: [] });
-  }
-
-  // Likhte hue textarea apne-aap lamba hota hai (ChatGPT jaisa), ~200px ke baad andar scroll.
-  useEffect(() => {
-    const el = textareaRef.current;
-    if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, 200)}px`;
-  }, [input]);
   // Aakhri bheja sawal (dobara bhejne ke liye), auto retry ki ginti, aur messages ka latest version.
   const lastSendRef = useRef<{ text: string; base: DisplayMessage[] } | null>(null);
   const retryCountRef = useRef(0);
@@ -331,14 +283,7 @@ export function ChatPage() {
   }, [isGuest]);
 
   // Login badle (login ya logout): pichhli screen ka chat saaf. Guest ki chat login par nahi jaati.
-  // Sirf asli login/logout par saaf karein. Shuruaat mein "loading" se badalne par nahi,
-  // warna jo aap likh rahe hain woh mit jaata hai.
-  const prevAuthRef = useRef<{ status: string; id: string | undefined } | null>(null);
   useEffect(() => {
-    const prev = prevAuthRef.current;
-    prevAuthRef.current = { status, id: user?.id };
-    if (prev === null || prev.status === "loading" || status === "loading") return;
-    if (prev.status === status && prev.id === user?.id) return;
     abortRef.current?.abort();
     loadedIdRef.current = null;
     setMessages([]);
@@ -357,11 +302,18 @@ export function ChatPage() {
     }
 
     const ctrl = new AbortController();
+    // Profile kabhi atakta hai aur koi error nahi aata: 12 second baad ruk kar saaf sandesh + dobara ka button.
+    let timedOut = false;
+    const timer = window.setTimeout(() => {
+      timedOut = true;
+      ctrl.abort();
+    }, 12_000);
 
     (async () => {
       try {
         const token = await authToken();
         const res = await getProfile(token, ctrl.signal);
+        window.clearTimeout(timer);
         if (ctrl.signal.aborted) return;
         setProfile(res.profile);
         setPlan(res.plan);
@@ -376,12 +328,19 @@ export function ChatPage() {
           setNextCursor(null);
         }
       } catch (err) {
-        if (isAbort(err)) return;
+        window.clearTimeout(timer);
+        if (isAbort(err)) {
+          if (timedOut) setError("प्रोफ़ाइल लोड नहीं हुई, नेटवर्क धीमा हो सकता है। फिर से कोशिश करें।");
+          return;
+        }
         setError(errorText(err));
       }
     })();
 
-    return () => ctrl.abort();
+    return () => {
+      window.clearTimeout(timer);
+      ctrl.abort();
+    };
   }, [isMember, user?.id, profileRetry]);
 
   // Route badalne par messages load karna (sirf login user, history on ho to).
@@ -444,26 +403,27 @@ export function ChatPage() {
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages]);
 
-  function handleMessagesScroll(): void {
-    const el = chatScrollRef.current;
-    if (!el) return;
-    const away = el.scrollHeight - el.scrollTop - el.clientHeight;
-    setShowJump(away > 200);
-  }
-
-  function scrollToBottom(): void {
-    endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-    setShowJump(false);
-  }
-
   function handleStop(): void {
     abortRef.current?.abort();
   }
 
-  // Bhasha chunav: auto ya khud chuni hui bhasha. Device par yaad rehta hai (sidebar aur settings dono se).
-  function handleLanguage(code: string): void {
-    if (!isLangChoice(code)) return;
-    setChoice(code);
+  // Bhasha: login user ka profile mein save hota hai. Guest ki pasand is device par.
+  // Abhi sirf hi, hinglish, en server par chalti hain; baaki sirf dikhti hain (sidebar mein 'जल्द').
+  async function handleLanguage(code: string): Promise<void> {
+    if (!isSupportedLanguage(code)) return;
+    if (!isMember) {
+      setGuestLang(code);
+      writeGuestLanguage(code);
+      return;
+    }
+    if (profile !== null && profile.language === code) return;
+    try {
+      const token = await authToken();
+      const res = await updateProfile(token, { language: code });
+      setProfile(res.profile);
+    } catch (err) {
+      setError(errorText(err));
+    }
   }
 
   function handleNewChat(): void {
@@ -524,46 +484,10 @@ export function ChatPage() {
     void handleSend({ text: first.text, base });
   }
 
-  // Seller aur Dukaan tabs par chatbox nahi: card dabane par seedha bhejta hai (Zero-Prompt).
-  const zeroPromptHome =
-    messages.length === 0 && (activeCategory === "voice" || activeCategory === "seller" || activeCategory === "shop") && !photoToolPending;
-
   // Partner ke card: sawal composer mein bharta hai, partner khud badal kar bhejta hai.
   function handlePartnerAction(_action: PartnerAction, prefill: string): void {
     if (prefill.length > 0) setInput(prefill);
     textareaRef.current?.focus();
-  }
-
-  // Home ka tool card: uska shuruaati prompt composer mein jaata hai; user aage likhkar bhejta hai.
-  function handlePickTool(tool: HomeTool): void {
-    const starter = tool.prompt[lang];
-    if (zeroPromptHome && !tool.photo && starter.length > 0) {
-      void handleSend({ text: starter, base: [] });
-      return;
-    }
-    if (starter.length > 0) setInput(starter);
-    // Tasveer wala card: "+" ka menu (फ़ोटो / कैमरा) seedha khulta hai, aur agla sandesh edit hoga.
-    if (tool.photo) {
-      setPhotoToolPending(true);
-      setEditNext(true);
-      composerRef.current?.openMenu();
-      return;
-    }
-    textareaRef.current?.focus();
-  }
-
-  // QR se mila text composer mein jaata hai: user dekh kar bheje, AI us cheez ki jaankari de.
-  function handleScanResult(text: string): void {
-    setScannerOpen(false);
-    setInput(`इस QR की जानकारी दो: ${text}`);
-    textareaRef.current?.focus();
-  }
-
-  // Category tab badle: tool cards bhi badlein aur chat ka mode bhi.
-  function handleChangeCategory(id: HomeCategoryId): void {
-    setHomeCategory(id);
-    setPhotoToolPending(false);
-    setMode(HOME_CATEGORY_MODE[id]);
   }
 
   // Mic se mila text input mein jaata hai, user dekh kar bheje.
@@ -611,14 +535,6 @@ export function ChatPage() {
     // Edit button se chuni tasveer ho to "edit"; warna tasveer ke liye "auto" (server prompt padh kar tay karega).
     const intent: ImageIntent =
       opts.intent ?? (editNext ? "edit" : att.kind === "image" ? "auto" : "ask");
-    // Credits ka pre-check: tasveer edit / background 10, baaki 1. 'ask' (sawal) par kharcha nahi.
-    if (isMember && intent !== "ask") {
-      const needed = intent === "edit" || intent === "remove_bg" ? CREDITS_IMAGE : CREDITS_CHAT;
-      if (!(await hasCredits(await authToken(), needed))) {
-        navigate("/plans");
-        return;
-      }
-    }
     const typed = opts.prompt.trim();
     const label =
       opts.label.trim().length > 0
@@ -705,11 +621,7 @@ export function ChatPage() {
         setAttachment((prev) => prev ?? att);
         return;
       }
-      if (isOutOfCredits(err)) {
-        navigate("/plans");
-      } else {
-        setError(errorText(err));
-      }
+      setError(errorText(err));
       setMessages((prev) => prev.filter((m) => m.key !== userKey && m.key !== assistantKey));
       setInput(opts.restoreText);
       setAttachment((prev) => prev ?? att);
@@ -775,17 +687,9 @@ export function ChatPage() {
 
     const text = (override ? override.text : input).trim();
     if (!text || sending || !ready || guestBlocked) return;
-    // Is message ki bhasha tay karo (auto mein message se, warna jo user ne chuni).
-    const replyLang = observe(text);
 
     if (text.length > MAX_INPUT_CHARS) {
       setError(`संदेश ${MAX_INPUT_CHARS} अक्षर से ज़्यादा नहीं हो सकता।`);
-      return;
-    }
-
-    // Credits kam hon to server tak jaane se pehle plan page.
-    if (isMember && !(await hasCredits(await authToken(), CREDITS_CHAT))) {
-      navigate("/plans");
       return;
     }
 
@@ -834,7 +738,6 @@ export function ChatPage() {
           history: sendHistory ? priorTurns : undefined,
           idempotencyKey: crypto.randomUUID(),
           mode,
-          language: replyLang,
         },
         {
           onDelta: (chunk) => {
@@ -874,12 +777,8 @@ export function ChatPage() {
         } else if (!override) {
           setInput(text);
         }
-        if (isOutOfCredits(err)) {
-          navigate("/plans");
-        } else {
-          setErrorInfo(friendlyFromApi(err));
-          setErrorRaw(null);
-        }
+        setErrorInfo(friendlyFromApi(err));
+        setErrorRaw(null);
         setMessages((prev) =>
           prev.flatMap((m) => {
             if (m.key === userKey) return queued ? [m] : [];
@@ -989,21 +888,16 @@ export function ChatPage() {
 
   // Profile fail ho to "लोड हो रहा है…" par atkaayen nahi, saaf batayen.
   const profileFailed = isMember && profile === null && error !== null;
-  // Input hamesha khula rehta hai: profile aane ka intezaar nahi. Bhejne ka bataan (canSend) ready par nirbhar hai.
   const placeholder = profileFailed
     ? "प्रोफ़ाइल नहीं खुली। ऊपर का संदेश देखें।"
-    : guestBlocked
-      ? "आज के मुफ़्त संदेश खत्म हो गए"
-      : t(lang, "composerPlaceholder");
+    : !ready
+      ? "लोड हो रहा है…"
+      : guestBlocked
+        ? "आज के मुफ़्त संदेश खत्म हो गए"
+        : "अपना सवाल लिखें…";
 
   return (
     <div className="chat-layout">
-      <QrScanner
-        open={scannerOpen}
-        onResult={handleScanResult}
-        onClose={() => setScannerOpen(false)}
-      />
-
       <ChatSidebar
         open={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
@@ -1017,7 +911,7 @@ export function ChatPage() {
         hasMore={nextCursor !== null}
         busy={sending}
         newChatDisabled={status === "loading"}
-        currentLang={langChoice}
+        currentLang={currentLang}
         onLanguage={(code) => void handleLanguage(code)}
         onNewChat={handleNewChat}
         onOpen={openConversation}
@@ -1027,18 +921,52 @@ export function ChatPage() {
       />
 
       <main className="chat-main">
-        <HomeTopBar
-          onOpenMenu={() => setSidebarOpen(true)}
-          onNewChat={handleNewChat}
-          onOpenScanner={scannerOn ? () => setScannerOpen(true) : undefined}
-        />
+        <header className="chat-header">
+          <button
+            type="button"
+            className="btn-ghost menu-btn"
+            onClick={() => setSidebarOpen(true)}
+            aria-label="मेन्यू खोलें"
+          >
+            ☰
+          </button>
+          <h1 className="chat-title">Sthamly AI</h1>
+          <Link to="/create" className="btn-ghost" style={{ textDecoration: "none", fontSize: 13 }}>
+            बनाएँ
+          </Link>
+          {isMember && plan !== null && <span className="plan-badge">{plan.name}</span>}
+          {isGuest && (
+            <span className="plan-badge">
+              {guestBlocked ? "मेहमान" : `मेहमान · ${guestLeft} बचे`}
+            </span>
+          )}
+          <button
+            type="button"
+            className="chat-new-icon"
+            onClick={handleNewChat}
+            disabled={status === "loading"}
+            aria-label="नई बातचीत"
+            title="नई बातचीत"
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path d="M12 20h9" />
+              <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+            </svg>
+          </button>
+        </header>
 
-        <section
-          className="chat-messages"
-          aria-live="polite"
-          ref={chatScrollRef}
-          onScroll={handleMessagesScroll}
-        >
+        <section className="chat-messages" aria-live="polite">
           {loadingMessages && <p className="muted">बातचीत लोड हो रही है…</p>}
           {!loadingMessages && convoEmpty && messages.length === 0 && (
             <p className="muted small" role="status">
@@ -1052,7 +980,26 @@ export function ChatPage() {
                 onAction={handlePartnerAction}
                 onExit={() => setPrefs({ ...prefs, role: "user" })}
               />
-            ) : null
+            ) : (
+              <div className="empty-state home-calm">
+                {isMember ? (
+                  <PushToTalkButton
+                    variant="orb"
+                    getToken={() => getAccessToken()}
+                    onTranscript={handleTranscript}
+                    onError={handleMicError}
+                    disabled={!ready || sending}
+                  />
+                ) : (
+                  <span className="home-orb" aria-hidden="true" />
+                )}
+                <h2>{greetingNow()}</h2>
+                <p>अपना सवाल हिंदी या Hinglish में लिखें।</p>
+                {isGuest && (
+                  <p className="small">मेहमान के रूप में आज {GUEST_MESSAGES_PER_DAY} संदेश मुफ़्त हैं।</p>
+                )}
+              </div>
+            )
           )}
 
           {messages.map((m) => (
@@ -1084,7 +1031,6 @@ export function ChatPage() {
               )}
               {m.role === "user" && !m.pending && (
                 <div className="msg-actions" role="group" aria-label="सवाल के विकल्प">
-                  <CopyButton text={m.content} />
                   <button
                     type="button"
                     className="msg-action"
@@ -1123,16 +1069,6 @@ export function ChatPage() {
           ))}
           <div ref={endRef} />
         </section>
-        {showJump && (
-          <button
-            type="button"
-            className="chat-jump"
-            onClick={scrollToBottom}
-            aria-label="नया संदेश"
-          >
-            ↓ नया संदेश
-          </button>
-        )}
 
         {guestBlocked && (
           <section
@@ -1190,38 +1126,18 @@ export function ChatPage() {
           </div>
         )}
 
-        {!loadingMessages && messages.length === 0 && prefs.role === "user" && !guestBlocked && (
-          <HomeToolPanel
-            active={activeCategory}
-            showVoice={voiceVisible}
-            roles={prefs.roles}
-            onSaveRoles={(roles) => setPrefs({ ...prefs, roles })}
-            onChangeCategory={handleChangeCategory}
-            onPickTool={handlePickTool}
-            onSpeak={handleVoiceSend}
-            getToken={() => getAccessToken()}
-            onMicError={handleMicError}
-            voiceDisabled={!isMember || sending || !ready}
-          />
+        {/* Mode chips sirf khali home par: chalti baatcheet mein jagah bachti hai (mode wahi rehta hai). */}
+        {!loadingMessages && messages.length === 0 && prefs.role === "user" && (
+          <ModeChips mode={mode} onChange={setMode} disabled={sending} />
         )}
 
         <form className="composer-form" onSubmit={handleSubmit}>
-          <div
-            className="composer-box"
-            onClick={(e) => {
-              // Dabe ke kisi bhi hisse par (box ke khaali area par) click ho to input par focus jaaye,
-              // taaki keyboard khule aur input upar aa jaaye. Buttons aur chip ke click apni jagah chalte hain.
-              const t = e.target as HTMLElement;
-              if (t.closest("button, a, input, textarea, select, label")) return;
-              textareaRef.current?.focus();
-            }}
-          >
+          <div className="composer-box">
             {attachment !== null && (
               <ComposerChip attachment={attachment} onClear={clearAttachment} />
             )}
             <div className="composer-row">
               <ComposerPlus
-                ref={composerRef}
                 modeLabel={findMode(mode).label}
                 disabled={sending || !ready || guestBlocked}
                 isGuest={isGuest}
@@ -1236,7 +1152,7 @@ export function ChatPage() {
                 onKeyDown={handleKeyDown}
                 placeholder={placeholder}
                 maxLength={MAX_INPUT_CHARS}
-                disabled={guestBlocked}
+                disabled={!ready || guestBlocked}
                 aria-label="संदेश"
               />
 
