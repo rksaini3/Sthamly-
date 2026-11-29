@@ -2,6 +2,7 @@
 // Flag chalta hai tab: enabled = true, aur user ya to allow list mein ho, ya uska bucket percent se kam ho.
 // Rollback: DB mein enabled = false karna = sab ke liye turant band. Redeploy nahi.
 // Cache: ek isolate mein 60 second. Yani DB badalne ke baad naya asar 1 minute mein dikhega.
+// Galti hone par band rehta hai, lekin log mein 'features_load_failed' likha jaata hai.
 
 import type { SupabaseClient } from "./supabase";
 
@@ -46,7 +47,13 @@ export async function featuresFor(db: SupabaseClient, userId: string | null): Pr
   let rows: FlagRow[];
   try {
     rows = await loadRows(db);
-  } catch {
+  } catch (err) {
+    console.error(
+      JSON.stringify({
+        event: "features_load_failed",
+        error_name: err instanceof Error ? err.name : "unknown",
+      }),
+    );
     return out;
   }
 
