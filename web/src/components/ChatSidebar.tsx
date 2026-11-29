@@ -116,9 +116,10 @@ function Icon({ children }: { children: ReactNode }) {
 }
 
 export function ChatSidebar(p: ChatSidebarProps) {
-  const galleryOn = useFeatureOn("gallery");
+  // Notebook aur gallery sabke liye chalu (flag hata diya gaya).
+  const galleryOn = true;
   const qrOn = useFeatureOn("qr_refer");
-  const notebookOn = useFeatureOn("notebook");
+  const notebookOn = true;
   const { open, onClose } = p;
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
