@@ -476,6 +476,9 @@ export function ChatPage() {
     void handleSend({ text: first.text, base });
   }
 
+  // Seller aur Dukaan tabs par chatbox nahi: card dabane par seedha bhejta hai (Zero-Prompt).
+  const zeroPromptHome = messages.length === 0 && (homeCategory === "seller" || homeCategory === "shop");
+
   // Partner ke card: sawal composer mein bharta hai, partner khud badal kar bhejta hai.
   function handlePartnerAction(_action: PartnerAction, prefill: string): void {
     if (prefill.length > 0) setInput(prefill);
@@ -485,6 +488,10 @@ export function ChatPage() {
   // Home ka tool card: uska shuruaati prompt composer mein jaata hai; user aage likhkar bhejta hai.
   function handlePickTool(tool: HomeTool): void {
     const starter = tool.prompt[lang];
+    if (zeroPromptHome && !tool.photo && starter.length > 0) {
+      void handleSend({ text: starter, base: [] });
+      return;
+    }
     if (starter.length > 0) setInput(starter);
     // Tasveer wala card: "+" ka menu (फ़ोटो / कैमरा) seedha khulta hai, aur agla sandesh edit hoga.
     if (tool.photo) {
@@ -1124,7 +1131,7 @@ export function ChatPage() {
           />
         )}
 
-        <form className="composer-form" onSubmit={handleSubmit}>
+        <form className="composer-form" onSubmit={handleSubmit} style={zeroPromptHome ? { display: "none" } : undefined}>
           <div className="composer-box">
             {attachment !== null && (
               <ComposerChip attachment={attachment} onClear={clearAttachment} />
