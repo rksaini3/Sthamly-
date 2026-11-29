@@ -40,6 +40,8 @@ import { handleUser } from "./routes/user";
 import { handleVoice } from "./routes/voice";
 import { handleFeatures } from "./routes/features";
 import { handleNotebook } from "./routes/notebook";
+import { handleSchedules } from "./routes/schedules";
+import { runDueSchedules } from "./schedules";
 import { createSupabase } from "./supabase";
 
 const ALLOWED_METHODS = "GET, POST, PATCH, DELETE, OPTIONS";
@@ -62,7 +64,8 @@ type Route =
   | "documentChat"
   | "project"
   | "features"
-  | "notebook";
+  | "notebook"
+  | "schedules";
 
 // Request ke Origin ko allowed list se milata hai. Na mile to null.
 function allowedOrigin(request: Request, config: Config): string | null {
@@ -165,6 +168,7 @@ function routeFor(pathname: string): Route | null {
   if (pathname.startsWith("/api/document-chat/")) return "documentChat";
   if (pathname === "/api/features") return "features";
   if (pathname === "/api/notebook" || pathname.startsWith("/api/notebook/")) return "notebook";
+  if (pathname === "/api/schedules" || pathname.startsWith("/api/schedules/")) return "schedules";
   return null;
 }
 
@@ -236,6 +240,9 @@ export default {
         case "notebook":
           response = await handleNotebook(request, env);
           break;
+        case "schedules":
+          response = await handleSchedules(request, env);
+          break;
         default:
           throw new ApiError("invalid_request", "रास्ता नहीं मिला।");
       }
@@ -255,5 +262,15 @@ export default {
 
   async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
     ctx.waitUntil(runBudgetCheck(env));
+    // Shedule: samay aa chuke sawaal ka jawab banakar chat mein save karna.
+    ctx.waitUntil(
+      (async () => {
+        const config = loadConfig(env);
+        const db = createSupabase(env);
+        await runDueSchedules(env, config, db);
+      })().catch((err: unknown) => {
+        console.error(JSON.stringify({ event: "schedule_cron_failed", name: err instanceof Error ? err.name : "unknown" }));
+      }),
+    );
   },
 } satisfies ExportedHandler<Env>;
