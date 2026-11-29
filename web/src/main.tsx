@@ -17,6 +17,18 @@ import { LangProvider } from "./lib/langContext";
 
 applyPrefs(readPrefs());
 
+// Mobile browser (Chrome custom tab, neeche ki system patti) mein asli dikhne wali ooonchai CSS variable --app-h mein.
+// Isse chat ka neeche wala input box hamesha screen ke andar rehta hai.
+function syncAppHeight(): void {
+  const vv = window.visualViewport;
+  const h = vv ? vv.height : window.innerHeight;
+  document.documentElement.style.setProperty("--app-h", `${Math.round(h)}px`);
+}
+syncAppHeight();
+window.addEventListener("resize", syncAppHeight);
+window.visualViewport?.addEventListener("resize", syncAppHeight);
+window.visualViewport?.addEventListener("scroll", syncAppHeight);
+
 const rootElement = document.getElementById("root");
 
 if (!rootElement) {
