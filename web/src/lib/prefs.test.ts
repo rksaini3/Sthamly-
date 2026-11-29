@@ -1,6 +1,6 @@
 // Prefs ke tests: galat ya khaali value par default, partner sirf sahi string par, theme sahi padha jaaye.
 import { describe, expect, it } from "vitest";
-import { DEFAULT_PREFS, parsePrefs } from "./prefs";
+import { DEFAULT_PREFS, DEFAULT_ROLES, parsePrefs } from "./prefs";
 
 describe("parsePrefs", () => {
   it("khaali ho to default", () => {
@@ -16,6 +16,7 @@ describe("parsePrefs", () => {
       role: "partner",
       textSize: "large",
       theme: "dark",
+      roles: DEFAULT_ROLES,
     });
   });
 
@@ -26,5 +27,20 @@ describe("parsePrefs", () => {
   it("theme ki sahi value padhi jaati hai", () => {
     expect(parsePrefs(JSON.stringify({ role: "user", textSize: "normal", theme: "eye_care" })).theme).toBe("eye_care");
     expect(parsePrefs(JSON.stringify({ theme: "system" })).theme).toBe("system");
+  });
+
+  it("chune hue rol sahi padhe jaate hain, galat aur dohraye hue hata diye jaate hain", () => {
+    const raw = JSON.stringify({ roles: ["shop", "nahi", "shop", "legal"] });
+    expect(parsePrefs(raw).roles).toEqual(["shop", "legal"]);
+  });
+
+  it("rol khaali ya galat ho to default rol", () => {
+    expect(parsePrefs(JSON.stringify({ roles: [] })).roles).toEqual(DEFAULT_ROLES);
+    expect(parsePrefs(JSON.stringify({ roles: "seller" })).roles).toEqual(DEFAULT_ROLES);
+  });
+
+  it("chaar se zyada rol nahi, pehle chaar hi", () => {
+    const raw = JSON.stringify({ roles: ["general", "seller", "shop", "creator", "study", "legal"] });
+    expect(parsePrefs(raw).roles).toEqual(["general", "seller", "shop", "creator"]);
   });
 });
