@@ -231,6 +231,13 @@ export function ChatPage() {
   const [showJump, setShowJump] = useState(false);
   // Composer ka textarea: user ka sawal badalne ke liye usi par focus jaata hai.
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  // Chat screen par poora page scroll nahi hota (sirf chat ka hissa). Isse keyboard ya file picker ke
+  // waqt browser pure page ko ghuma kar input ko nahi hilata, aur input apni jagah par rehta hai.
+  useEffect(() => {
+    document.documentElement.classList.add("chat-lock");
+    return () => document.documentElement.classList.remove("chat-lock");
+  }, []);
+
   // Likhte hue textarea apne-aap lamba hota hai (ChatGPT jaisa), ~200px ke baad andar scroll.
   useEffect(() => {
     const el = textareaRef.current;
