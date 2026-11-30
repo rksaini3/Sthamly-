@@ -41,7 +41,10 @@ export interface Env {
   RAZORPAY_WEBHOOK_SECRET?: string;   // Razorpay webhook ka secret (dashboard mein set karein)
   RAZORPAY_PLAN_ID_BASIC?: string;    // Razorpay dashboard mein Basic (₹199) plan ka id (plan_...)
   RAZORPAY_PLAN_ID_PRO?: string;      // Pro (₹499) plan ka id
-  RAZORPAY_PLAN_ID_SUPER?: string;    // Super (₹1,499) plan ka id
+  RAZORPAY_PLAN_ID_SUPER?: string;
+  VAPID_PUBLIC_KEY?: string;          // browser push ki public key (wrangler vars mein)
+  VAPID_PRIVATE_KEY?: string;         // private key (wrangler secret, kabhi repo mein nahi)
+  VAPID_SUBJECT?: string;             // mailto: ya https: contact    // Super (₹1,499) plan ka id
 }
 
 // Parsed, typed config jo baaki code use karega.

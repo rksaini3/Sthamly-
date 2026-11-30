@@ -21,6 +21,8 @@ binding = "AI"
 [vars]
 ENVIRONMENT = "production"
 SUPABASE_URL = "https://fdgzhtuwxtbcodbefbmt.supabase.co"
+VAPID_PUBLIC_KEY = "BAHzutkzlDkYS0vhAt8cnWOrPKJfsqT1M4xs0-pxrh0uKQpqsghI5V2T0G8NUcAnUK2zb1f6Toh2jeQAl4cykaY"
+VAPID_SUBJECT = "mailto:info@sthamly.com"
 ALLOWED_ORIGINS = "http://localhost:5173,https://localhost,https://sthamly.com,https://www.sthamly.com,https://web-ip0tyafb0-rajasaini22086-7683s-projects.vercel.app"
 # Image ka model worker/src/providers/image.ts mein fixed hai. Yahan ki value sirf jaankari ke liye hai.
 IMAGE_MODEL = "@cf/black-forest-labs/flux-1-schnell"

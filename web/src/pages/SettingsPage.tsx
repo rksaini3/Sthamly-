@@ -10,6 +10,7 @@ import { LANGUAGE_OPTIONS } from "../lib/languages";
 import { isLangChoice } from "../lib/lang";
 import { useLang } from "../lib/langContext";
 import { useAuth } from "../auth/AuthProvider";
+import { enablePush, pushSupported } from "../lib/push";
 import {
   ApiClientError,
   getProfile,
@@ -47,6 +48,7 @@ function downloadBlob(blob: Blob, filename: string): void {
 export function SettingsPage() {
   const { getAccessToken, user } = useAuth();
   const { choice: langChoice, setChoice } = useLang();
+  const [pushMsg, setPushMsg] = useState("");
 
   const [profile, setProfile] = useState<ProfileView | null>(null);
   const [name, setName] = useState("");
@@ -291,6 +293,41 @@ export function SettingsPage() {
                 </label>
               ))}
             </fieldset>
+          </section>
+
+          <section className="card" aria-labelledby="push-title">
+            <h2 id="push-title">सूचनाएँ</h2>
+            <p className="muted small">रिमाइंडर तैयार होने पर फ़ोन पर सूचना आएगी।</p>
+            {pushSupported() ? (
+              <button
+                type="button"
+                onClick={async () => {
+                  setPushMsg("…");
+                  try {
+                    const token = await getAccessToken();
+                    if (!token) {
+                      setPushMsg("पहले लॉग-इन करें।");
+                      return;
+                    }
+                    const r = await enablePush(token);
+                    setPushMsg(
+                      r === "on"
+                        ? "सूचनाएँ चालू हैं।"
+                        : r === "denied"
+                          ? "सूचनाओं की अनुमति नहीं दी गई।"
+                          : "यह browser सूचनाएँ सपोर्ट नहीं करता।",
+                    );
+                  } catch {
+                    setPushMsg("सूचनाएँ चालू नहीं हो सकीं। दोबारा कोशिश करें।");
+                  }
+                }}
+              >
+                सूचनाएँ चालू करें
+              </button>
+            ) : (
+              <p className="muted small">इस browser में सूचनाएँ उपलब्ध नहीं हैं।</p>
+            )}
+            {pushMsg && <p className="muted small">{pushMsg}</p>}
           </section>
 
           <section className="card" aria-labelledby="look-title">

@@ -41,6 +41,7 @@ import { handleVoice } from "./routes/voice";
 import { handleFeatures } from "./routes/features";
 import { handleNotebook } from "./routes/notebook";
 import { handleSchedules } from "./routes/schedules";
+import { handlePush } from "./routes/push";
 import { handleMarket } from "./routes/market";
 import { handleExperts } from "./routes/experts";
 import { handleForms } from "./routes/forms";
@@ -71,6 +72,7 @@ type Route =
   | "features"
   | "notebook"
   | "schedules"
+  | "push"
   | "market";
 
 // Request ke Origin ko allowed list se milata hai. Na mile to null.
@@ -175,6 +177,7 @@ function routeFor(pathname: string): Route | null {
   if (pathname === "/api/features") return "features";
   if (pathname === "/api/notebook" || pathname.startsWith("/api/notebook/")) return "notebook";
   if (pathname === "/api/schedules" || pathname.startsWith("/api/schedules/")) return "schedules";
+  if (pathname === "/api/push" || pathname.startsWith("/api/push/")) return "push";
   if (pathname === "/api/market/price") return "market";
   if (pathname === "/api/experts" || pathname.startsWith("/api/experts/")) return "experts";
   if (pathname.startsWith("/api/forms/")) return "forms";
@@ -254,6 +257,9 @@ export default {
           break;
         case "schedules":
           response = await handleSchedules(request, env);
+          break;
+        case "push":
+          response = await handlePush(request, env);
           break;
         case "market":
           response = await handleMarket(request, env);

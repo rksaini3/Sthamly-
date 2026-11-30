@@ -80,3 +80,39 @@ self.addEventListener("fetch", (event) => {
   // Page aur baaki files: pehle network, nahi mile to cache (offline).
   event.respondWith(networkFirst(request));
 });
+
+// Push: server se aayi suchna dikhana. Payload { title, body, url }.
+self.addEventListener("push", (event) => {
+  let data = { title: "Sthamly", body: "", url: "/chat" };
+  try {
+    if (event.data) data = { ...data, ...event.data.json() };
+  } catch {
+    // Galat payload ho to default suchna dikhegi.
+  }
+  event.waitUntil(
+    self.registration.showNotification(data.title, {
+      body: data.body,
+      icon: "/icon-192.png",
+      badge: "/icon-192.png",
+      data: { url: data.url },
+    }),
+  );
+});
+
+// Suchna par dabane se sahi page khule.
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || "/chat";
+  event.waitUntil(
+    (async () => {
+      const all = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      for (const client of all) {
+        if ("focus" in client) {
+          await client.navigate(url).catch(() => {});
+          return client.focus();
+        }
+      }
+      return self.clients.openWindow(url);
+    })(),
+  );
+});
