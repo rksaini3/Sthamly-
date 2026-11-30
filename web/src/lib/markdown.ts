@@ -14,6 +14,7 @@ export type Block =
   | { t: "h"; level: 1 | 2 | 3; c: Inline[] }
   | { t: "ul"; items: Inline[][] }
   | { t: "ol"; items: Inline[][] }
+  | { t: "table"; head: Inline[][]; rows: Inline[][][] }
   | { t: "code"; v: string };
 
 // Sirf http aur https links. javascript: jaise koi bhi aur protocol link nahi banta.
@@ -86,6 +87,20 @@ const HEADING_RE = /^\s{0,3}(#{1,3})\s+(.*)$/;
 const UL_RE = /^\s*[-*•]\s+(.*)$/;
 const OL_RE = /^\s*\d{1,3}[.)]\s+(.*)$/;
 const FENCE_RE = /^\s*```/;
+// Table: 'a | b' line ke baad '--- | ---' separator line.
+const TABLE_SEP_RE = /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/;
+
+function isTableStart(line: string, next: string | undefined): boolean {
+  return line.includes("|") && next !== undefined && TABLE_SEP_RE.test(next) && next.includes("-");
+}
+
+// Cell banant: bahri | hatao, phir '|' par baanto.
+function splitRow(line: string): Inline[][] {
+  let s = line.trim();
+  if (s.startsWith("|")) s = s.slice(1);
+  if (s.endsWith("|")) s = s.slice(0, -1);
+  return s.split("|").map((cell) => parseInline(cell.trim()));
+}
 
 export function parseMarkdown(source: string): Block[] {
   const lines = source.replace(/\r\n?/g, "\n").split("\n");
@@ -110,6 +125,20 @@ export function parseMarkdown(source: string): Block[] {
       }
       i += 1;
       blocks.push({ t: "code", v: body.join("\n") });
+      continue;
+    }
+
+    if (isTableStart(line, lines[i + 1])) {
+      const head = splitRow(line);
+      const rows: Inline[][][] = [];
+      i += 2;
+      while (i < lines.length) {
+        const row = lines[i] ?? "";
+        if (row.trim() === "" || !row.includes("|")) break;
+        rows.push(splitRow(row));
+        i += 1;
+      }
+      blocks.push({ t: "table", head, rows });
       continue;
     }
 
@@ -140,6 +169,7 @@ export function parseMarkdown(source: string): Block[] {
     while (i < lines.length) {
       const l = lines[i] ?? "";
       if (l.trim() === "" || FENCE_RE.test(l) || HEADING_RE.test(l) || UL_RE.test(l) || OL_RE.test(l)) break;
+      if (isTableStart(l, lines[i + 1])) break;
       para.push(l);
       i += 1;
     }

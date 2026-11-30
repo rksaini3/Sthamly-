@@ -57,11 +57,46 @@ describe("withLiveContext", () => {
       { role: "system" as const, content: "base" },
       { role: "user" as const, content: "ट्रेन बताओ" },
     ];
-    const out = withLiveContext(msgs, { text: "12877 रवाना 05:40", sources: [{ title: "T", url: "https://a.b" }] });
+    const out = withLiveContext(msgs, {
+      text: "12877 रवाना 05:40",
+      sources: [{ title: "T", url: "https://a.b" }],
+      results: [],
+    });
     expect(out).toHaveLength(3);
     expect(out[1]?.role).toBe("system");
     expect(out[1]?.content).toContain("12877");
     expect(out[1]?.content).toContain("https://a.b");
     expect(out[2]).toEqual({ role: "user", content: "ट्रेन बताओ" });
+  });
+});
+describe("live search: nateeje aur saaf jawab ka nirdesh", () => {
+  it("parseTavilyAnswer har nateeje ka snippet rakhta hai", () => {
+    const out = parseTavilyAnswer({
+      answer: null,
+      results: [{ title: "Gold", url: "https://goldpricetoday.net.in/", content: "24K ₹12,801 per gram" }],
+    });
+    expect(out?.results).toEqual([
+      { title: "Gold", url: "https://goldpricetoday.net.in/", snippet: "24K ₹12,801 per gram" },
+    ]);
+  });
+
+  it("strict mode: snippets, tareekh aur Markdown link ka nirdesh note mein", () => {
+    const msgs = [
+      { role: "system" as const, content: "base" },
+      { role: "user" as const, content: "आज सोने का भाव" },
+    ];
+    const out = withLiveContext(
+      msgs,
+      {
+        text: "",
+        sources: [],
+        results: [{ title: "Gold", url: "https://www.example.com/x", snippet: "22K ₹11,735" }],
+      },
+      true,
+    );
+    expect(out[1]?.content).toContain("22K ₹11,735");
+    expect(out[1]?.content).toContain("example.com");
+    expect(out[1]?.content).toContain("Markdown table");
+    expect(out[1]?.content).toContain("[नाम](link)");
   });
 });
