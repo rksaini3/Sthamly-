@@ -239,8 +239,6 @@ export interface StreamChatInput {
   mode?: "general" | "shop" | "study" | "legal" | "creator";
   // Bhasha: auto ya chuni hui. Server is hisaab se jawab deta hai.
   language?: "hi" | "hinglish" | "en";
-  // 🔍 Live search: true ho to server Google/Tavily se taaza jaankari laata hai (⚡ extra).
-  liveSearch?: boolean;
 }
 
 export interface LiveSource {
@@ -333,7 +331,6 @@ export async function streamChat(
   if (input.history) payload.history = input.history;
   if (input.mode) payload.mode = input.mode;
   if (input.language) payload.language = input.language;
-  if (input.liveSearch === true) payload.live_search = true;
 
   // Login hai to token, nahi to guest ID. Dono ek saath nahi jaate.
   const identity: Record<string, string> =

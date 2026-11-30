@@ -97,6 +97,7 @@ describe("live search: nateeje aur saaf jawab ka nirdesh", () => {
     expect(out[1]?.content).toContain("22K ₹11,735");
     expect(out[1]?.content).toContain("example.com");
     expect(out[1]?.content).toContain("Markdown table");
-    expect(out[1]?.content).toContain("[नाम](link)");
+    expect(out[1]?.content).toContain("**");
+    expect(out[1]?.content).toContain("स्रोत की सूची");
   });
 });

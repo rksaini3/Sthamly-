@@ -83,8 +83,6 @@ interface ChatBody {
   mode: ChatMode;
   // Bhasha: client har message ke saath bhejta hai (auto ya chuni hui). Na ho to profile/default.
   language: UserContext["language"] | null;
-  // 🔍 user ne live search chuna ho (sirf logged-in user ke liye).
-  liveSearch: boolean;
 }
 
 type Caller =
@@ -224,10 +222,7 @@ async function parseBody(request: Request): Promise<ChatBody> {
     language = languageRaw;
   }
 
-  // Sirf boolean 'true' ho to live search. Baaki sab (undefined, string) ko 'band' maana jaata hai.
-  const liveSearch = parsed.live_search === true;
-
-  return { message, conversationId, history, mode, language, liveSearch };
+  return { message, conversationId, history, mode, language };
 }
 
 // Pehchan: Authorization token ho to user, warna guest. Token galat ho to 'unauthenticated'.
@@ -696,20 +691,15 @@ async function handleUserChat(
   // Mode "general" (default) ho to planner ka role lete hain. Chip se chuna role wahi rehta hai.
   const mode = body.mode === "general" ? plan.role : body.mode;
   let messages = buildMessages(body.language ?? userCtx.language, mode, priorMessages, body.message);
-  // Live search: user ne 🔍 chuna ho to hamesha, warna taaza jaankari wale sawal (train, hotel, kiraya, khabar) par apne aap.
-  // Apne aap wali khoj free hai (jaise pehle thi). 🔍 chune par khoj mile to hi ⚡ extra kategta hai.
-  const liveRequested = body.liveSearch;
+  // Live search: taaza jaankari wale sawal (aaj ka bhaav, train, hotel, khabar) par apne-aap.
+  // Bina koi button ke. Nateeja mile to hi ⚡ extra kategta hai.
+  const liveRequested = needsLiveInfo(body.message);
   let liveFound = false;
   let liveSources: LiveSource[] = [];
-  if (liveRequested || needsLiveInfo(body.message)) {
-    const live = await fetchLiveAnswer(
-      env,
-      body.message,
-      request.signal,
-      liveRequested ? "advanced" : "basic",
-    );
+  if (liveRequested) {
+    const live = await fetchLiveAnswer(env, body.message, request.signal, "advanced");
     if (live !== null) {
-      messages = withLiveContext(messages, live, liveRequested);
+      messages = withLiveContext(messages, live, true);
       liveFound = true;
       liveSources = live.sources;
     }

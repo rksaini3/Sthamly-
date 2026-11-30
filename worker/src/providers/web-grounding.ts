@@ -34,7 +34,7 @@ export type SearchDepth = "basic" | "advanced";
 
 // Ye sawal taaza jaankari maangta hai ya nahi. Galat positive ka nuksaan sirf thoda extra time hai.
 const LIVE_PATTERN =
-  /ट्रेन|train|रेल|टिकट|ticket|pnr|होटल|hotel|किराया|किराए|fare|flight|फ्लाइट|फ़्लाइट|मौसम|weather|ख़बर|खबर|\bnews\b|\bscore\b|स्कोर|भाव|कीमत|कितने का|\bprice\b|\brate\b|आज का|आज की|आज के|aaj ka|aaj ki|kal subah|कल सुबह|\blive\b|लाइव|\blatest\b|ताज़ा|ताजा/i;
+  /ट्रेन|train|रेल|टिकट|ticket|pnr|होटल|hotel|किराया|किराए|fare|flight|फ्लाइट|फ़्लाइट|मौसम|weather|ख़बर|खबर|\bnews\b|\bscore\b|स्कोर|भाव|कीमत|कितने का|\bprice\b|\brate\b|आज का|आज की|आज के|aaj ka|aaj ki|kal subah|कल सुबह|\blive\b|लाइव|\blatest\b|ताज़ा|ताजा|सोना|सोने|चांदी|चाँदी|gold|silver|मंडी|मंडी भाव/i;
 
 export function needsLiveInfo(message: string): boolean {
   return LIVE_PATTERN.test(message);
@@ -161,12 +161,14 @@ export function withLiveContext(messages: ChatMessage[], live: LiveAnswer, stric
     const note =
       `आज की तारीख ${todayIst()} है (भारत का समय)। नीचे वेब खोज के नतीजे हैं:\n\n${items}\n\n` +
       (live.text !== "" ? `खोज का सार: ${live.text}\n\n` : "") +
-      "इन नतीजों से सीधा, साफ़ जवाब दो:\n" +
-      "- नतीजों में से आंकड़े (दाम, दर, तारीख) निकालकर लिखो। कई आंकड़े हों तो Markdown table बनाओ।\n" +
-      "- सिर्फ़ वही आंकड़े लो जो आज या हाल के हों। पुराने आंकड़े पर साफ़ लिखो कि वह किस तारीख का है।\n" +
-      "- अगर पक्का आंकड़ा न मिले तो साफ़ कहो कि ताज़ा आंकड़ा नहीं मिला, और सुझाव दो कि स्थानीय सुनार या बाज़ार से पुष्टि करें।\n" +
-      "- आख़िर में 'स्रोत' की सूची दो, हर स्रोत Markdown link में: [नाम](link)। नंगे URL मत लिखो।\n" +
-      "- जवाब छोटा और सीधा रखो।";
+      "इन नतीजों से जवाब बनाओ। ढांचा ऐसा रखो:\n" +
+      "1. पहली लाइन: सीधा जवाब, मुख्य आंकड़ा **बोल्ड** में। जैसे: **आज 24 कैरेट सोना ₹12,801 प्रति ग्राम है।**\n" +
+      "2. फिर अगर कई आंकड़े हों (कैरेट, शहर, वज़न) तो Markdown table: | ... | ... | और दोनों तरफ़ पाइप।\n" +
+      "3. फिर 'ध्यान दें' के 2-3 छोटे बिंदु (जैसे मेकिंग चार्ज, GST, शहर के हिसाब से फ़र्क)।\n" +
+      "- सिर्फ़ वही आंकड़े लो जो आज या हाल के हों। पुराने आंकड़े की तारीख साफ़ लिखो।\n" +
+      "- पक्का आंकड़ा न मिले तो एक लाइन में साफ़ कहो कि ताज़ा भाव नहीं मिला, और स्थानीय सुनार से पुष्टि का सुझाव दो।\n" +
+      "- स्रोत की सूची या links जवाब में मत लिखो। स्रोत ऐप अलग से दिखाता है।\n" +
+      "- सरल हिंदी या हिंग्लिश में लिखो, जैसा सवाल पूछा गया। अनावश्यक भूमिका मत लिखो।";
     return [...messages.slice(0, last), { role: "system", content: note }, messages[last]!];
   }
 

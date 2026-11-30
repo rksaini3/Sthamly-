@@ -208,8 +208,6 @@ export function ChatPage() {
   const currentLang: string = isMember && profile !== null ? profile.language : guestLang;
   // Role mode (सामान्य, दुकान, …). Abhi sirf screen par; server ko bhejna agle kadam mein.
   const [mode, setMode] = useState<ModeKey>("general");
-  // 🔍 Live search chalu hai? Chalu ho to har sawal ke saath server ko 'live_search' jaata hai.
-  const [liveOn, setLiveOn] = useState(false);
   // Chat mein bhejne ke liye chuni hui tasveer ya PDF (composer ke chip mein dikhti hai).
   const [attachment, setAttachment] = useState<Attachment | null>(null);
   // Edit button se chuni tasveer ho to agla sandesh edit hoga.
@@ -765,7 +763,6 @@ export function ChatPage() {
           history: sendHistory ? priorTurns : undefined,
           idempotencyKey: crypto.randomUUID(),
           mode,
-          liveSearch: isMember && liveOn,
         },
         {
           onDelta: (chunk) => {
@@ -1153,18 +1150,6 @@ export function ChatPage() {
                 aria-label="संदेश"
               />
 
-              {isMember && (
-                <button
-                  type="button"
-                  className={liveOn ? "composer-live on" : "composer-live"}
-                  aria-pressed={liveOn}
-                  onClick={() => setLiveOn((v) => !v)}
-                  disabled={sending || !ready}
-                  title="लाइव सर्च: ताज़ा जानकारी के लिए (हर सवाल पर ⚡2)"
-                >
-                  🔍 लाइव
-                </button>
-              )}
               {isMember && (
                 <span className="composer-mic">
                   <PushToTalkButton
