@@ -7,6 +7,16 @@ import { useAuth } from "../auth/AuthProvider";
 import { createSchedule } from "../api/schedules";
 import { findMarketPrice, type MarketResult } from "../api/market";
 import { GST_ITEMS, GST_SOURCE_NOTE, searchGst } from "../lib/gstRates";
+import {
+  buildUdhaarMessage,
+  DUE_LABEL,
+  TONE_LABEL,
+  validateUdhaar,
+  whatsappLink,
+  type DueChoice,
+  type Tone,
+} from "../lib/udhaarMessage";
+import { BottomSheet } from "../components/BottomSheet";
 import { useFeatureOn } from "../lib/features";
 import { readPrefs, type PickableRole } from "../lib/prefs";
 import {
@@ -371,6 +381,79 @@ function OriginalPriceTool() {
   );
 }
 
+function UdhaarSheet({ onClose }: { onClose: () => void }) {
+  const [name, setName] = useState("");
+  const [amount, setAmount] = useState("");
+  const [phone, setPhone] = useState("");
+  const [due, setDue] = useState<DueChoice>("tomorrow");
+  const [tone, setTone] = useState<Tone>("normal");
+  const [message, setMessage] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+
+  function onBuild(e: FormEvent) {
+    e.preventDefault();
+    const problem = validateUdhaar(name, num(amount));
+    if (problem) {
+      setErr(problem);
+      setMessage(null);
+      return;
+    }
+    setErr(null);
+    setMessage(buildUdhaarMessage({ name: name.trim(), amount: num(amount), due: DUE_LABEL[due], tone }));
+  }
+
+  return (
+    <BottomSheet title="उधार का रिमाइंडर" onClose={onClose}>
+      <form className="pl-body" onSubmit={onBuild}>
+        <label className="pl-label">ग्राहक का नाम
+          <input value={name} maxLength={40} onChange={(e) => setName(e.target.value)} />
+        </label>
+        <label className="pl-label">बकाया राशि (₹)
+          <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
+        </label>
+        <div className="pl-seg" role="group" aria-label="कब तक">
+          {(["today", "tomorrow", "in3"] as DueChoice[]).map((d) => (
+            <button key={d} type="button" aria-pressed={due === d} className={due === d ? "on" : ""} onClick={() => setDue(d)}>
+              {DUE_LABEL[d]}
+            </button>
+          ))}
+        </div>
+        <div className="pl-seg" role="group" aria-label="लहजा">
+          {(["polite", "normal", "strict"] as Tone[]).map((t) => (
+            <button key={t} type="button" aria-pressed={tone === t} className={tone === t ? "on" : ""} onClick={() => setTone(t)}>
+              {TONE_LABEL[t]}
+            </button>
+          ))}
+        </div>
+        <label className="pl-label">WhatsApp नंबर (वैकल्पिक)
+          <input inputMode="tel" value={phone} maxLength={15} onChange={(e) => setPhone(e.target.value)} />
+        </label>
+        <button type="submit" className="pl-primary">संदेश बनाएँ</button>
+        {err && <p className="pl-note" role="alert">{err}</p>}
+        {message && (
+          <div className="pl-answer">
+            <p>{message}</p>
+            <a className="pl-primary pl-link" href={whatsappLink(message, phone)} target="_blank" rel="noopener noreferrer">
+              WhatsApp पर भेजें
+            </a>
+          </div>
+        )}
+      </form>
+    </BottomSheet>
+  );
+}
+
+function UdhaarTool() {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="pl-body">
+      <p className="pl-note">नाम, बकाया रकम और समय डालें। संदेश तैयार होगा, फिर WhatsApp पर भेजें।</p>
+      <button type="button" className="pl-primary" onClick={() => setOpen(true)}>नया संदेश बनाएँ</button>
+      {open && <UdhaarSheet onClose={() => setOpen(false)} />}
+    </div>
+  );
+}
+
 function GstRateTool() {
   const [q, setQ] = useState("");
   const results = q.trim().length >= 2 ? searchGst(q) : [];
@@ -592,6 +675,7 @@ export function PluginsPage() {
               {on && isOpen && p.id === "packs" && <PackCompareTool />}
               {on && isOpen && p.id === "original" && <OriginalPriceTool />}
               {on && isOpen && p.id === "gstrate" && <GstRateTool />}
+              {on && isOpen && p.id === "udhaar" && <UdhaarTool />}
               {on && isOpen && p.id === "market" && <MarketTool />}
               {on && isOpen && p.id === "reminder" && <ReminderTool />}
               {on && isOpen && p.id === "notes" && (
