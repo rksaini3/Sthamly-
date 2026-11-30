@@ -6,6 +6,11 @@ User-agent: *
 Allow: /chat$
 Allow: /create
 Allow: /plans
+Allow: /terms
+Allow: /privacy
+Allow: /refund
+Allow: /contact
+Allow: /delete-account
 Disallow: /chat/
 Disallow: /login
 Disallow: /usage
