@@ -94,6 +94,7 @@ function AppRoutes() {
       <Route path="/privacy" element={<PolicyPage kind="privacy" />} />
       <Route path="/refund" element={<PolicyPage kind="refund" />} />
       <Route path="/contact" element={<PolicyPage kind="contact" />} />
+      <Route path="/delete-account" element={<PolicyPage kind="delete" />} />
 
       <Route
         path="/usage"
