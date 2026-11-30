@@ -7,7 +7,27 @@ import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { Link } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
+import { normalizeIndianMobile, shopWhatsappLink } from "../lib/shopWhatsappQr";
 import "./QrPage.css";
+
+// दुकान का नंबर: सिर्फ़ इसी उपकरण पर याद रहता है (सुविधा के लिए), सर्वर पर नहीं जाता।
+const SHOP_KEY = "sthamly.shopWhatsapp";
+
+function readShopNumber(): string {
+  try {
+    return localStorage.getItem(SHOP_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+function saveShopNumber(value: string): void {
+  try {
+    localStorage.setItem(SHOP_KEY, value);
+  } catch {
+    // Storage band ho to bas yaad nahi rahega; page par kaam chalta rahega.
+  }
+}
 
 // User id ke pehle 8 akshar (dash hataakar): chhota, yaad rakhne layak, aur har user ke liye alag.
 export function referralCodeFor(userId: string): string {
@@ -22,6 +42,12 @@ export function QrPage() {
   const { user } = useAuth();
   const [dataUrl, setDataUrl] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [shopInput, setShopInput] = useState<string>(readShopNumber);
+  const [shopMsg, setShopMsg] = useState("");
+  const [shopDataUrl, setShopDataUrl] = useState<string | null>(null);
+
+  const shopDigits = normalizeIndianMobile(shopInput);
+  const shopLink = shopDigits !== null ? shopWhatsappLink(shopDigits, shopMsg) : "";
 
   const code = user ? referralCodeFor(user.id) : "";
   const link = user ? referralLinkFor(window.location.origin, code) : "";
@@ -40,6 +66,24 @@ export function QrPage() {
       cancelled = true;
     };
   }, [link]);
+
+  useEffect(() => {
+    if (!shopLink) {
+      setShopDataUrl(null);
+      return;
+    }
+    let cancelled = false;
+    QRCode.toDataURL(shopLink, { width: 320, margin: 2, color: { dark: "#000000", light: "#ffffff" } })
+      .then((url) => {
+        if (!cancelled) setShopDataUrl(url);
+      })
+      .catch(() => {
+        if (!cancelled) setShopDataUrl(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [shopLink]);
 
   async function copyLink(): Promise<void> {
     try {
@@ -94,6 +138,48 @@ export function QrPage() {
             WhatsApp पर शेयर करें
           </a>
         </div>
+
+        <section className="qr-card qr-shop" aria-labelledby="qr-shop-title">
+          <h2 id="qr-shop-title" className="qr-shop-title">दुकान का WhatsApp QR (पोस्टर के लिए)</h2>
+          <p className="qr-note">स्कैन करते ही ग्राहक की WhatsApp चैट आपके नंबर पर खुलती है।</p>
+          <label className="qr-shop-field">
+            आपका WhatsApp नंबर
+            <input
+              className="qr-link"
+              inputMode="tel"
+              maxLength={16}
+              value={shopInput}
+              placeholder="जैसे 9876543210"
+              onChange={(e) => {
+                setShopInput(e.target.value);
+                saveShopNumber(e.target.value);
+              }}
+            />
+          </label>
+          {shopInput.trim() !== "" && shopDigits === null && (
+            <p className="qr-note" role="alert">नंबर 10 अंकों का भारतीय मोबाइल होना चाहिए।</p>
+          )}
+          <label className="qr-shop-field">
+            ग्राहक को पहला संदेश (वैकल्पिक)
+            <input
+              className="qr-link"
+              maxLength={120}
+              value={shopMsg}
+              placeholder="जैसे नमस्ते, ऑफ़र के बारे में पूछना है"
+              onChange={(e) => setShopMsg(e.target.value)}
+            />
+          </label>
+          {shopDataUrl && (
+            <>
+              <img className="qr-img" src={shopDataUrl} alt="आपकी दुकान का WhatsApp QR कोड" width={260} height={260} />
+              <div className="qr-actions">
+                <a className="qr-btn qr-btn-primary" href={shopDataUrl} download="sthamly-shop-whatsapp-qr.png">
+                  दुकान का QR डाउनलोड करें
+                </a>
+              </div>
+            </>
+          )}
+        </section>
 
         <p className="qr-note">
           जो लोग इस QR से या लिंक से आएँगे, उनका हिसाब बाद में जुड़ेगा। अभी QR और लिंक सिर्फ़ शेयर के लिए है।

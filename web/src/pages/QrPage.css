@@ -136,3 +136,21 @@
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
+/* दुकान का WhatsApp QR (पोस्टर के लिए) */
+.qr-shop {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.qr-shop-title {
+  margin: 0;
+  font-size: 18px;
+}
+
+.qr-shop-field {
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+  color: var(--muted);
+}
