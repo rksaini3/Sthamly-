@@ -9,6 +9,7 @@ export function PolicyLinks() {
       <Link to="/privacy">गोपनीयता</Link>
       <Link to="/refund">रिफंड</Link>
       <Link to="/delete-account">खाता हटाएँ</Link>
+      <Link to="/faq">सवाल-जवाब</Link>
       <Link to="/contact">संपर्क</Link>
       <Link to="/plans">प्लान</Link>
     </nav>

@@ -80,6 +80,12 @@ export const PAGES = {
     indexable: true,
     path: "/delete-account",
   },
+  faq: {
+    title: "अक्सर पूछे सवाल · Sthamly",
+    description: "Sthamly के सवाल-जवाब: ऐप कैसे शुरू करें, फ़ोटो और लिस्टिंग, भुगतान, रिफ़ंड, डेटा और खाता हटाने की जानकारी।",
+    indexable: true,
+    path: "/faq",
+  },
   notFound: {
     title: "पेज नहीं मिला · Sthamly",
     description: "यह पेज नहीं मिला। Sthamly के मुख्य पेज पर जाएँ।",
@@ -104,6 +110,7 @@ export function pageForPath(pathname: string): PageDef {
   if (p === "/refund") return PAGES.refund;
   if (p === "/contact") return PAGES.contact;
   if (p === "/delete-account") return PAGES.deleteAccount;
+  if (p === "/faq") return PAGES.faq;
   if (PRIVATE_EXACT.includes(p)) return PAGES.private;
   return PAGES.notFound;
 }
