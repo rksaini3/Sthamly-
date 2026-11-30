@@ -17,6 +17,7 @@ import {
   streamChat,
   updateProfile,
   type ChatTurn,
+  type LiveSource,
   type ConversationSummary,
   type ProfileResponse,
   type ProfileView,
@@ -49,6 +50,7 @@ import { findMode, type ModeKey } from "../lib/modes";
 import { MessageActions } from "../components/MessageActions";
 import { Markdown } from "../components/Markdown";
 import "../components/HomeCalm.css";
+import { LiveSources } from "../components/LiveSources";
 import { ComposerChip, ComposerPlus } from "../components/ComposerPlus";
 import { ImageViewer } from "../components/ImageViewer";
 import { AiImageBlock, UserAttachment, type MessageAttachment } from "../components/ChatMedia";
@@ -86,6 +88,10 @@ interface DisplayMessage {
   // Pending sandesh ka shuru hone ka samay aur andaaza (ms). Progress % isi se banta hai.
   startedAt?: number;
   estimateMs?: number;
+  // 🔍 Live search: maanga gaya tha? mila? aur kaun se स्रोत.
+  liveRequested?: boolean;
+  liveFound?: boolean;
+  sources?: LiveSource[];
 }
 
 // Role (mode) ke hisaab se tasveer aur PDF ke prompt mein chhota sandarbh.
@@ -202,6 +208,8 @@ export function ChatPage() {
   const currentLang: string = isMember && profile !== null ? profile.language : guestLang;
   // Role mode (सामान्य, दुकान, …). Abhi sirf screen par; server ko bhejna agle kadam mein.
   const [mode, setMode] = useState<ModeKey>("general");
+  // 🔍 Live search chalu hai? Chalu ho to har sawal ke saath server ko 'live_search' jaata hai.
+  const [liveOn, setLiveOn] = useState(false);
   // Chat mein bhejne ke liye chuni hui tasveer ya PDF (composer ke chip mein dikhti hai).
   const [attachment, setAttachment] = useState<Attachment | null>(null);
   // Edit button se chuni tasveer ho to agla sandesh edit hoga.
@@ -757,6 +765,7 @@ export function ChatPage() {
           history: sendHistory ? priorTurns : undefined,
           idempotencyKey: crypto.randomUUID(),
           mode,
+          liveSearch: isMember && liveOn,
         },
         {
           onDelta: (chunk) => {
@@ -765,6 +774,15 @@ export function ChatPage() {
             );
           },
           onDone: () => undefined,
+          onLive: (info) => {
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.key === assistantKey
+                  ? { ...m, liveRequested: true, liveFound: info.found, sources: info.sources }
+                  : m,
+              ),
+            );
+          },
         },
         controller.signal,
       );
@@ -1010,6 +1028,9 @@ export function ChatPage() {
                   )}
                 </div>
               )}
+              {m.role === "assistant" && m.liveRequested === true && !m.pending && (
+                <LiveSources found={m.liveFound === true} sources={m.sources ?? []} />
+              )}
               {m.role === "user" && !m.pending && (
                 <div className="msg-actions" role="group" aria-label="सवाल के विकल्प">
                   <button
@@ -1132,6 +1153,18 @@ export function ChatPage() {
                 aria-label="संदेश"
               />
 
+              {isMember && (
+                <button
+                  type="button"
+                  className={liveOn ? "composer-live on" : "composer-live"}
+                  aria-pressed={liveOn}
+                  onClick={() => setLiveOn((v) => !v)}
+                  disabled={sending || !ready}
+                  title="लाइव सर्च: ताज़ा जानकारी के लिए (हर सवाल पर ⚡2)"
+                >
+                  🔍 लाइव
+                </button>
+              )}
               {isMember && (
                 <span className="composer-mic">
                   <PushToTalkButton

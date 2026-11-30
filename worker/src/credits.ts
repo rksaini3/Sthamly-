@@ -8,6 +8,8 @@ import type { SupabaseClient } from "./supabase";
 
 // Ek cheez ki kimat credits mein. Ye Sthamly ki price table se match karti hain.
 export const CREDITS_CHAT = 1;
+// Live search (🔍) ka alag charge: jab khoj sach mein chali aur jawab mila, tab. Kul ⚡2.
+export const CREDITS_LIVE_EXTRA = 1;
 export const CREDITS_IMAGE = 10;
 // Naye user ko ek hi baar, sirf trial ke liye.
 export const TRIAL_CREDITS = 40;
