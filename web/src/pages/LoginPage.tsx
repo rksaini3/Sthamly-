@@ -268,8 +268,8 @@ export function LoginPage() {
             </p>
           </>
         )}
+        <PolicyLinks />
       </section>
-      <PolicyLinks />
     </main>
   );
 }
