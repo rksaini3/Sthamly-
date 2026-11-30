@@ -53,3 +53,22 @@
   flex-wrap: wrap;
   margin: 0 0 12px;
 }
+
+.pl-answer {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.pl-sources {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+}
+
+.pl-sources a {
+  color: var(--accent, #6b5cff);
+  word-break: break-all;
+}
