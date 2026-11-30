@@ -17,95 +17,113 @@ export type PluginId =
   | "packs"
   | "original";
 
+import type { PickableRole } from "./prefs";
+
 export interface PluginInfo {
   id: PluginId;
   title: string;
   hint: string;
   // Ek chhota asli udaharan, taaki dikhe ki kya kaam aata hai.
   example: string;
+  // Kin rolon mein yeh tool dikhta hai.
+  roles: PickableRole[];
 }
 
 export const PLUGINS: PluginInfo[] = [
   {
     id: "gst",
+    roles: ["shop", "seller"],
     title: "GST कैलकुलेटर",
     hint: "टैक्स जोड़ें या निकालें",
     example: "₹1000 के माल पर 18% GST जोड़ें तो कुल ₹1180; ₹1180 में से टैक्स निकालें तो ₹1000 और ₹90 + ₹90",
   },
   {
     id: "margin",
+    roles: ["shop", "seller"],
     title: "मार्जिन और छूट",
     hint: "मुनाफ़ा, मार्जिन और छूट के बाद दाम",
     example: "₹80 में लिया, ₹100 में बेचा: मुनाफ़ा ₹20, मार्जिन 20%; 10% छूट पर ₹90",
   },
   {
     id: "reminder",
+    roles: ["general", "seller", "shop", "study", "legal", "creator"],
     title: "रिमाइंडर",
     hint: "किसी समय पर याद दिलाएँ",
     example: "कल सुबह 9 बजे मंडी का आज का भाव चैट में आ जाएगा (लॉग-इन ज़रूरी)",
   },
   {
     id: "notes",
+    roles: ["general", "seller", "shop", "study", "legal", "creator"],
     title: "नोट्स",
     hint: "अपने नोट्स खोलें",
     example: "दुकान का हिसाब या ज़रूरी बातें लिखकर रखें, वो नोटबुक में मिलेंगी",
   },
   {
     id: "bill",
+    roles: ["shop"],
     title: "बिल जोड़ें",
     hint: "कई सामान का कुल बिल",
     example: "2 किलो ₹50 और 1 किलो ₹25.5: कुल बिल ₹125.5",
   },
   {
     id: "change",
+    roles: ["shop"],
     title: "छुट्टे पैसे",
     hint: "कितने पैसे वापस करने हैं",
     example: "बिल ₹235, ग्राहक ने ₹500 दिए: ₹265 वापस करें",
   },
   {
     id: "units",
+    roles: ["shop"],
     title: "इकाई बदलें",
     hint: "किलो-ग्राम, लीटर-मिली, दर्जन-नग",
     example: "1 किलो = 1000 ग्राम; 1 दर्जन = 12 नग",
   },
   {
     id: "pricechange",
+    roles: ["shop", "seller"],
     title: "भाव में बदलाव",
     hint: "दाम कितना बढ़ा या घटा",
     example: "₹100 का दाम ₹120 हुआ: +₹20 (+20%)",
   },
   {
     id: "interest",
+    roles: ["shop", "general"],
     title: "उधार का ब्याज",
     hint: "महीने के ब्याज से कुल रकम",
     example: "₹10,000 उधार, 2% महीना, 3 महीने: ब्याज ₹600, कुल ₹10,600",
   },
   {
     id: "commission",
+    roles: ["seller", "shop"],
     title: "कमीशन / दलाली",
     hint: "कमीशन काटकर हाथ में कितना",
     example: "₹5000 की बिक्री पर 2% कमीशन: ₹100, हाथ में ₹4900",
   },
   {
     id: "daybook",
+    roles: ["shop"],
     title: "दिन का हिसाब",
     hint: "आज की बिक्री में से खर्च घटाएँ",
     example: "बिक्री ₹8500, खर्च ₹1200: बचत ₹7300",
   },
   {
     id: "qtyprice",
+    roles: ["shop"],
     title: "वज़न के हिसाब से दाम",
     hint: "किलो के भाव से ग्राम का दाम",
     example: "₹60 किलो का भाव, 250 ग्राम: ₹15",
   },
   {
     id: "packs",
+    roles: ["shop", "general"],
     title: "कौन सा पैक सस्ता",
     hint: "दो पैक का प्रति किलो दाम",
     example: "1 किलो ₹80 बनाम 500 ग्राम ₹45 (₹90/किलो): 1 किलो सस्ता",
   },
   {
     id: "original",
+    roles: ["shop", "seller"],
     title: "असली दाम",
     hint: "छूट के बाद के दाम से पुराना दाम",
     example: "₹450 में मिला, 10% छूट के बाद: असली दाम ₹500",
@@ -296,4 +314,9 @@ export function comparePacks(
 export function calcOriginalPrice(finalPrice: number, pct: number): number | null {
   if (pct < 0 || pct >= 100) return null;
   return Math.round((finalPrice / (1 - pct / 100)) * 100) / 100;
+}
+
+// Rol chune to sirf uske tool. "all" par sab.
+export function pluginsForRole(role: PickableRole | "all"): PluginInfo[] {
+  return role === "all" ? PLUGINS : PLUGINS.filter((p) => p.roles.includes(role));
 }
