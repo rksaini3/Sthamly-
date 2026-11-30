@@ -70,7 +70,7 @@ function BoltIcon() {
 const TAGLINE: Record<"hi" | "hinglish" | "en", string> = {
   hi: "बातें कम, काम ज़्यादा — यही है इस फ़ैमिली का वादा!",
   hinglish: "Baatein kam, kaam zyada — yahi hai is family ka vaada!",
-  en: "Less talk, more work — that's our family's promise!",
+  en: "Less Talk, More Play — This Family Makes Your Day!",
 };
 
 // Rol ka naam, bhasha ke hisaab se, tab par dikhne ke liye.
