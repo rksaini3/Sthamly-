@@ -17,6 +17,7 @@ import {
   type Tone,
 } from "../lib/udhaarMessage";
 import { BottomSheet } from "../components/BottomSheet";
+import { VisionFillButton } from "../components/VisionFill";
 import { createNote, saveNote } from "../api/notebook";
 import {
   calcProfit,
@@ -394,6 +395,7 @@ function OriginalPriceTool() {
 }
 
 function UdhaarSheet({ onClose }: { onClose: () => void }) {
+  const { getAccessToken } = useAuth();
   const [name, setName] = useState("");
   const [amount, setAmount] = useState("");
   const [phone, setPhone] = useState("");
@@ -417,6 +419,15 @@ function UdhaarSheet({ onClose }: { onClose: () => void }) {
   return (
     <BottomSheet title="उधार का रिमाइंडर" onClose={onClose}>
       <form className="pl-body" onSubmit={onBuild}>
+        <VisionFillButton
+          form="udhar_reminder"
+          getAccessToken={getAccessToken}
+          onFields={(f) => {
+            if (typeof f.name === "string") setName(f.name);
+            if (typeof f.amount === "number") setAmount(String(f.amount));
+            if (typeof f.phone === "string") setPhone(f.phone);
+          }}
+        />
         <label className="pl-label">ग्राहक का नाम
           <input value={name} maxLength={40} onChange={(e) => setName(e.target.value)} />
         </label>
@@ -497,6 +508,22 @@ function ProfitSheet({ onClose }: { onClose: () => void }) {
   return (
     <BottomSheet title="प्रॉफ़िट कैलकुलेटर" onClose={onClose}>
       <div className="pl-body">
+        <VisionFillButton
+          form="profit_calculator"
+          getAccessToken={getAccessToken}
+          onFields={(f) => {
+            if (typeof f.platform === "string" && (PLATFORMS as readonly string[]).includes(f.platform)) {
+              setPlatform(f.platform as Platform);
+            }
+            if (typeof f.costPrice === "number") setCost(String(f.costPrice));
+            if (typeof f.sellingPrice === "number") setSell(String(f.sellingPrice));
+            if (typeof f.commissionPercent === "number") setCommission(String(f.commissionPercent));
+            if (typeof f.shippingCost === "number") setShipping(String(f.shippingCost));
+            if (typeof f.gstPercent === "number" && (GST_CHOICES as readonly number[]).includes(f.gstPercent)) {
+              setGst(f.gstPercent as GstChoice);
+            }
+          }}
+        />
         <div className="pl-seg" role="group" aria-label="प्लेटफ़ॉर्म">
           {PLATFORMS.map((p) => (
             <button key={p} type="button" aria-pressed={platform === p} className={platform === p ? "on" : ""} onClick={() => setPlatform(p)}>

@@ -1,0 +1,30 @@
+/* Sthamly AI web: "📷 पर्ची/बिल से भरें" button (plugin sheets ke andar). */
+
+.vision-fill {
+  display: grid;
+  gap: 6px;
+  margin: 4px 0 10px;
+}
+
+.vision-fill-btn {
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  border: 1px dashed var(--accent);
+  background: var(--accent-bg);
+  color: var(--accent-strong);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.vision-fill-btn:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.vision-fill-note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}

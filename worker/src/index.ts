@@ -42,6 +42,8 @@ import { handleFeatures } from "./routes/features";
 import { handleNotebook } from "./routes/notebook";
 import { handleSchedules } from "./routes/schedules";
 import { handleMarket } from "./routes/market";
+import { handleExperts } from "./routes/experts";
+import { handleForms } from "./routes/forms";
 import { runDueSchedules } from "./schedules";
 import { createSupabase } from "./supabase";
 
@@ -54,6 +56,8 @@ const PREFLIGHT_MAX_AGE_SECONDS = "600";
 
 type Route =
   | "authHook"
+  | "experts"
+  | "forms"
   | "chat"
   | "history"
   | "user"
@@ -172,8 +176,13 @@ function routeFor(pathname: string): Route | null {
   if (pathname === "/api/notebook" || pathname.startsWith("/api/notebook/")) return "notebook";
   if (pathname === "/api/schedules" || pathname.startsWith("/api/schedules/")) return "schedules";
   if (pathname === "/api/market/price") return "market";
+  if (pathname === "/api/experts" || pathname.startsWith("/api/experts/")) return "experts";
+  if (pathname.startsWith("/api/forms/")) return "forms";
   return null;
 }
+
+// Durable Object class: wrangler ko ye export chahiye (binding DAILY_LIMITER).
+export { DailyLimiter } from "./daily-limiter";
 
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
@@ -248,6 +257,12 @@ export default {
           break;
         case "market":
           response = await handleMarket(request, env);
+          break;
+        case "experts":
+          response = await handleExperts(request, env);
+          break;
+        case "forms":
+          response = await handleForms(request, env);
           break;
         default:
           throw new ApiError("invalid_request", "रास्ता नहीं मिला।");

@@ -3,6 +3,7 @@ node_modules
 .next
 out
 *.tsbuildinfo
+web/dist
 next-env.d.ts
 
 # secrets: कभी commit न हों

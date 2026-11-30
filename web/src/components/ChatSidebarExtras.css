@@ -140,3 +140,17 @@
     transition: none;
   }
 }
+/* "छोटी चैट दिखाएँ" (Hi jaisi chhoti chats ka toggle) */
+.cs-show-short {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: none;
+  background: none;
+  color: var(--accent-strong);
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
+}

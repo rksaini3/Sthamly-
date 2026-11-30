@@ -10,6 +10,7 @@ import { useFeatureOn } from "../lib/features";
 import { feedbackHref, supportHref } from "../lib/support";
 import type { ConversationSummary } from "../api/client";
 import { LANGUAGE_OPTIONS, findLanguage } from "../lib/languages";
+import { isNoiseChatTitle } from "../lib/chatNoise";
 import "./ChatSidebar.css";
 import "./ChatSidebarExtras.css";
 
@@ -127,6 +128,8 @@ export function ChatSidebar(p: ChatSidebarProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
   const [pins, setPins] = useState<string[]>(() => readPins());
+  // "Hi" jaisi chhoti chats chhupi rehti hain, jab tak user "छोटी चैट दिखाएँ" na dabaye.
+  const [showShort, setShowShort] = useState(false);
 
   // Mobile par Esc dabane se band.
   useEffect(() => {
@@ -150,9 +153,11 @@ export function ChatSidebar(p: ChatSidebarProps) {
   }
 
   const q = query.trim().toLowerCase();
+  const visibleAll = showShort ? p.conversations : p.conversations.filter((c) => !isNoiseChatTitle(c.title));
+  const hiddenShort = p.conversations.length - visibleAll.length;
   const matched = q.length > 0
-    ? p.conversations.filter((c) => c.title.toLowerCase().includes(q))
-    : p.conversations;
+    ? visibleAll.filter((c) => c.title.toLowerCase().includes(q))
+    : visibleAll;
 
   // Pinned pehle, us ka order pin karne ke waqt wala. Jo pinned hain wo neeche ke groups mein nahi dikhte.
   const pinned: ConversationSummary[] = [];
@@ -327,6 +332,11 @@ export function ChatSidebar(p: ChatSidebarProps) {
           {p.isMember && p.historyState === "loading" && <p className="cs-note">लोड हो रहा है…</p>}
           {p.isMember && p.historyState === "off" && (
             <p className="cs-note">इतिहास बंद है। सेटिंग्स में चालू करें।</p>
+          )}
+          {hiddenShort > 0 && q.length === 0 && (
+            <button type="button" className="cs-note cs-show-short" onClick={() => setShowShort((v) => !v)}>
+              {showShort ? "छोटी चैट छुपाएँ" : `छोटी चैट दिखाएँ (${hiddenShort})`}
+            </button>
           )}
           {p.historyState === "on" && nothingShown && (
             <p className="cs-note">{q.length > 0 ? "कोई बातचीत नहीं मिली।" : "अभी कोई बातचीत नहीं है।"}</p>

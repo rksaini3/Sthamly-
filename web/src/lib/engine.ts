@@ -35,3 +35,11 @@ export const GST_NOTE =
 export function gstNoteFor(userText: string): string | null {
   return GST_RE.test(userText) ? GST_NOTE : null;
 }
+
+// Gahre ya jokhim wale sawal: jawab ke neeche ⋮ se "एक्सपर्ट से जुड़ें" ka sanket.
+const EXPERT_RE = /कोर्ट|अदालत|नोटिस|\bITR\b|आईटीआर|GST रजिस्ट्रेशन|जीएसटी रजिस्ट्रेशन|सरकारी आवेदन/i;
+export const EXPERT_HINT = "गहरे या जोखिम वाले सवाल के लिए जवाब के नीचे ⋮ मेनू से एक्सपर्ट से जुड़ सकते हैं।";
+
+export function expertHintFor(userText: string): string | null {
+  return EXPERT_RE.test(userText) ? EXPERT_HINT : null;
+}

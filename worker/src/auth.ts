@@ -9,6 +9,8 @@ import { ApiError } from "./errors";
 export interface AuthUser {
   id: string;
   email: string | null;
+  // Supabase phone (WhatsApp OTP) login ka number. Google ya email login par null.
+  phone: string | null;
 }
 
 const VERIFY_TIMEOUT_MS = 5_000;
@@ -71,7 +73,7 @@ export async function verifySupabaseUser(env: Env, token: string): Promise<AuthU
     throw new ApiError("internal");
   }
 
-  const user = body as { id?: unknown; email?: unknown } | null;
+  const user = body as { id?: unknown; email?: unknown; phone?: unknown } | null;
   if (!user || typeof user.id !== "string" || !UUID_RE.test(user.id)) {
     console.error(JSON.stringify({ event: "auth_bad_user_body" }));
     throw new ApiError("unauthenticated");
@@ -80,6 +82,7 @@ export async function verifySupabaseUser(env: Env, token: string): Promise<AuthU
   return {
     id: user.id.toLowerCase(),
     email: typeof user.email === "string" ? user.email : null,
+    phone: typeof user.phone === "string" && user.phone.length > 0 ? user.phone : null,
   };
 }
 

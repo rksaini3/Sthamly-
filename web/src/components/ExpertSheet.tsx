@@ -1,27 +1,46 @@
-// Sthamly AI web: "एक्सपर्ट चुनें" bottom sheet. Parent ise mount/unmount karta hai, isliye har khulne par state taaza.
-// 3 tak chunav, fir consent, fir call ya WhatsApp. Consent ka vaada: saar sirf chune gaye expert ko jaata hai.
-// Number na ho to us channel ka button band aur saaf likha hua.
+// Sthamly AI web: "एक्सपर्ट से जुड़ें" sheet (jawab ke ⋮ menu se khulti hai).
+// Flow: shahar/pincode → area ke partners (ek chunein) → consent → lead bani → partner ka WhatsApp khula.
+// Khaali list = "इस क्षेत्र में अभी उपलब्ध नहीं (Not Available)" + partner banne ka link. Error nahi.
+// Login ke bina lead nahi banti (WhatsApp OTP login). Ek din mein 2 lead ki seema server par hai.
 
 import { useEffect, useRef, useState } from "react";
-import type { ExpertView } from "../api/client";
-import { contactHref, type ContactChannel } from "../lib/contact";
+import {
+  ApiClientError,
+  createExpertLead,
+  getExperts,
+  type ExpertView,
+} from "../api/client";
+import { supportHref } from "../lib/support";
+import "./ExpertSheet.css";
 
-export type ExpertStatus = "loading" | "ready" | "unavailable";
+const CATEGORY_LABEL: Record<ExpertView["category"], string> = {
+  csc: "CSC केंद्र",
+  ca: "CA",
+  lawyer: "वकील",
+};
 
 interface ExpertSheetProps {
-  experts: ExpertView[];
-  status: ExpertStatus;
+  question: string;
+  getAccessToken: () => Promise<string | null>;
   onClose: () => void;
-  onConfirm: (chosen: ExpertView[], channel: ContactChannel) => void;
 }
 
-const MAX_PICK = 3;
+type Status = "idle" | "loading" | "ready" | "error";
+type Step = "search" | "consent";
 
-export function ExpertSheet({ experts, status, onClose, onConfirm }: ExpertSheetProps) {
-  const [picked, setPicked] = useState<string[]>([]);
-  const [step, setStep] = useState<"pick" | "consent">("pick");
+export function ExpertSheet({ question, getAccessToken, onClose }: ExpertSheetProps) {
+  const [city, setCity] = useState("");
+  const [pincode, setPincode] = useState("");
+  const [status, setStatus] = useState<Status>("idle");
+  const [experts, setExperts] = useState<ExpertView[]>([]);
+  const [picked, setPicked] = useState<ExpertView | null>(null);
+  const [step, setStep] = useState<Step>("search");
   const [agreed, setAgreed] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [needsLogin, setNeedsLogin] = useState(false);
   const sheetRef = useRef<HTMLDivElement | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     sheetRef.current?.focus();
@@ -32,17 +51,60 @@ export function ExpertSheet({ experts, status, onClose, onConfirm }: ExpertSheet
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  const chosen = experts.filter((e) => picked.includes(e.id));
-  const callable = chosen.filter((e) => contactHref(e, "call") !== null);
-  const whatsable = chosen.filter((e) => contactHref(e, "whatsapp") !== null);
+  // Sheet band hone par chalti khoj bhi band. Alag effect, taaki onClose badalne par khoj na tooti.
+  useEffect(() => {
+    return () => abortRef.current?.abort();
+  }, []);
 
-  function toggle(id: string) {
-    setPicked((prev) => {
-      if (prev.includes(id)) return prev.filter((x) => x !== id);
-      if (prev.length >= MAX_PICK) return prev;
-      return [...prev, id];
-    });
+  async function search(): Promise<void> {
+    setNotice(null);
+    if (city.trim() === "" && pincode.trim() === "") {
+      setNotice("शहर या पिनकोड में से कुछ लिखें।");
+      return;
+    }
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    setStatus("loading");
+    setPicked(null);
+    try {
+      const list = await getExperts({ city, pincode }, controller.signal);
+      setExperts(list);
+      setStatus("ready");
+    } catch (err) {
+      if (controller.signal.aborted) return;
+      setStatus("error");
+      setNotice(err instanceof ApiClientError ? err.message : "अभी खोज नहीं हो पाई। थोड़ी देर बाद फिर देखें।");
+    }
   }
+
+  async function send(): Promise<void> {
+    if (picked === null) return;
+    setNotice(null);
+    setNeedsLogin(false);
+    setSending(true);
+    try {
+      const token = await getAccessToken();
+      if (token === null) {
+        setNeedsLogin(true);
+        setNotice("एक्सपर्ट से जुड़ने के लिए WhatsApp OTP से लॉग-इन करें।");
+        return;
+      }
+      const lead = await createExpertLead(token, picked.id, question);
+      window.open(lead.whatsappUrl, "_blank", "noopener,noreferrer");
+      onClose();
+    } catch (err) {
+      if (err instanceof ApiClientError && err.code === "unauthenticated") {
+        setNeedsLogin(true);
+      }
+      setNotice(err instanceof Error ? err.message : "लीड नहीं भेजी जा सकी। दोबारा कोशिश करें।");
+    } finally {
+      setSending(false);
+    }
+  }
+
+  const partnerJoin = supportHref();
+  const shortQuestion = question.length > 120 ? `${question.slice(0, 120)}…` : question;
 
   return (
     <div className="expert-scrim" onClick={onClose}>
@@ -57,96 +119,131 @@ export function ExpertSheet({ experts, status, onClose, onConfirm }: ExpertSheet
       >
         <div className="expert-grab" aria-hidden="true" />
         <h2 id="expert-sheet-title" className="expert-title">
-          {step === "pick" ? "एक्सपर्ट चुनें" : "सहमति"}
+          {step === "search" ? "एक्सपर्ट से जुड़ें" : "सहमति"}
         </h2>
 
-        {step === "pick" && status === "loading" && <p className="muted">एक्सपर्ट देखे जा रहे हैं…</p>}
-
-        {step === "pick" && status === "unavailable" && (
-          <p>अभी कोई एक्सपर्ट उपलब्ध नहीं है। थोड़ी देर बाद फिर देखें।</p>
-        )}
-
-        {step === "pick" && status === "ready" && (
+        {step === "search" && (
           <>
-            <p className="muted small">{MAX_PICK} तक चुन सकते हैं।</p>
-            <ul className="expert-list">
-              {experts.map((ex) => {
-                const on = picked.includes(ex.id);
-                return (
-                  <li key={ex.id}>
-                    <button
-                      type="button"
-                      className={on ? "expert-card expert-card-on" : "expert-card"}
-                      role="checkbox"
-                      aria-checked={on}
-                      onClick={() => toggle(ex.id)}
-                    >
-                      <span className="expert-avatar" aria-hidden="true">
-                        {ex.photoUrl !== null ? <img src={ex.photoUrl} alt="" /> : ex.name.charAt(0)}
-                      </span>
-                      <span className="expert-info">
-                        <span className="expert-name">
-                          {ex.name}
-                          {ex.verified && <span className="expert-verified"> ✔ सत्यापित</span>}
-                        </span>
-                        <span className="muted small">{ex.specialty}</span>
-                        <span className="small">
-                          ★ {ex.rating.toFixed(1)} ({ex.ratingCount}) · जवाब लगभग {ex.avgReplyMinutes} मिनट में
-                        </span>
-                        <span className="small">अनुमानित फ़ीस: {ex.feeEstimate}</span>
-                      </span>
-                      <span className="expert-check">{on ? "चुना गया" : "चुनें"}</span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-            <div className="expert-actions">
-              <button type="button" className="btn-ghost" onClick={onClose}>
-                बंद करें
+            <form
+              className="expert-search"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void search();
+              }}
+            >
+              <label className="expert-field">
+                शहर
+                <input value={city} maxLength={40} onChange={(e) => setCity(e.target.value)} placeholder="जैसे लखनऊ" />
+              </label>
+              <label className="expert-field">
+                पिनकोड (वैकल्पिक)
+                <input
+                  inputMode="numeric"
+                  value={pincode}
+                  maxLength={6}
+                  onChange={(e) => setPincode(e.target.value.replace(/\D/g, ""))}
+                  placeholder="226010"
+                />
+              </label>
+              <button type="submit" className="btn-primary" disabled={status === "loading"}>
+                {status === "loading" ? "खोज रहे हैं…" : "खोजें"}
               </button>
-              <button
-                type="button"
-                className="btn-primary"
-                disabled={chosen.length === 0}
-                onClick={() => setStep("consent")}
-              >
-                इन्हें चुनें
-              </button>
-            </div>
+            </form>
+
+            {notice !== null && <p className="expert-notice" role="alert">{notice}</p>}
+
+            {status === "ready" && experts.length === 0 && (
+              <div className="expert-unavailable" role="status">
+                <p>
+                  <strong>आपके क्षेत्र में अभी उपलब्ध नहीं है (Not Available)।</strong>
+                </p>
+                {partnerJoin !== null && (
+                  <a className="expert-join" href={partnerJoin} target="_blank" rel="noopener noreferrer">
+                    पार्टनर के रूप में जुड़ें
+                  </a>
+                )}
+              </div>
+            )}
+
+            {status === "ready" && experts.length > 0 && (
+              <>
+                <p className="muted small">एक एक्सपर्ट चुनें। रेटिंग के हिसाब से क्रम।</p>
+                <ul className="expert-list">
+                  {experts.map((ex) => {
+                    const on = picked?.id === ex.id;
+                    return (
+                      <li key={ex.id}>
+                        <button
+                          type="button"
+                          className={on ? "expert-card expert-card-on" : "expert-card"}
+                          role="radio"
+                          aria-checked={on}
+                          onClick={() => setPicked(ex)}
+                        >
+                          <span className="expert-info">
+                            <span className="expert-name">
+                              {ex.name}
+                              {ex.verified && <span className="expert-verified"> ✔ सत्यापित</span>}
+                            </span>
+                            <span className="muted small">
+                              {CATEGORY_LABEL[ex.category]} · {ex.city}
+                              {ex.specialty !== "" ? ` · ${ex.specialty}` : ""}
+                            </span>
+                            <span className="small">
+                              {ex.ratingCount > 0
+                                ? `★ ${ex.rating.toFixed(1)} (${ex.ratingCount} रेटिंग)`
+                                : "अभी कोई रेटिंग नहीं"}
+                            </span>
+                          </span>
+                          <span className="expert-check">{on ? "चुना गया" : "चुनें"}</span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+                <div className="expert-actions">
+                  <button type="button" className="btn-ghost" onClick={onClose}>
+                    बंद करें
+                  </button>
+                  <button type="button" className="btn-primary" disabled={picked === null} onClick={() => setStep("consent")}>
+                    इन्हें चुनें
+                  </button>
+                </div>
+              </>
+            )}
           </>
         )}
 
-        {step === "consent" && (
+        {step === "consent" && picked !== null && (
           <>
-            <p>आपकी बातचीत का सार सिर्फ़ इन्हीं को भेजा जाएगा।</p>
-            <p className="muted small">चुने गए: {chosen.map((c) => c.name).join(", ")}। किसी और को कुछ नहीं जाएगा।</p>
+            <p>
+              आपका सवाल सिर्फ़ <strong>{picked.name}</strong> को WhatsApp पर भेजा जाएगा। किसी और को कुछ नहीं जाएगा।
+            </p>
+            <blockquote className="expert-quote">{shortQuestion}</blockquote>
             <label className="expert-consent">
               <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
               <span>मैं सहमत हूँ</span>
             </label>
-            {callable.length === 0 && whatsable.length === 0 && (
-              <p className="small">इनमें से किसी का संपर्क नंबर अभी उपलब्ध नहीं है।</p>
+            {notice !== null && <p className="expert-notice" role="alert">{notice}</p>}
+            {needsLogin && (
+              <a className="expert-join" href="/login">
+                लॉग-इन करें
+              </a>
             )}
             <div className="expert-actions">
-              <button type="button" className="btn-ghost" onClick={() => setStep("pick")}>
+              <button
+                type="button"
+                className="btn-ghost"
+                onClick={() => {
+                  setNotice(null);
+                  setNeedsLogin(false);
+                  setStep("search");
+                }}
+              >
                 वापस
               </button>
-              <button
-                type="button"
-                className="btn-primary"
-                disabled={!agreed || callable.length === 0}
-                onClick={() => onConfirm(callable, "call")}
-              >
-                कॉल करें
-              </button>
-              <button
-                type="button"
-                className="btn-primary"
-                disabled={!agreed || whatsable.length === 0}
-                onClick={() => onConfirm(whatsable, "whatsapp")}
-              >
-                WhatsApp पर
+              <button type="button" className="btn-primary" disabled={!agreed || sending} onClick={() => void send()}>
+                {sending ? "भेज रहे हैं…" : "WhatsApp पर भेजें"}
               </button>
             </div>
           </>
