@@ -17,6 +17,7 @@ import {
   type PaidTierId,
   type TopupPackId,
 } from "../api/billing";
+import { PolicyLinks } from "../components/PolicyLinks";
 import { FREE_PLAN, PAID_PLANS, QUICK_TRY_PACK, TOPUP_PACKS, type PaidPlan, type TopupPack } from "../lib/plans";
 import "./PlansPage.css";
 
@@ -369,6 +370,7 @@ export function PlansPage() {
           खरीदने के लिए <Link to="/login">लॉग-इन करें</Link>।
         </p>
       )}
+      <PolicyLinks />
     </div>
   );
 }

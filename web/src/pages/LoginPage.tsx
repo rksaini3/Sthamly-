@@ -6,6 +6,7 @@
 import { useState, type FormEvent } from "react";
 import { AuthFlowError, useAuth } from "../auth/AuthProvider";
 import { PhoneOtpForm } from "../components/PhoneOtpForm";
+import { PolicyLinks } from "../components/PolicyLinks";
 import "../styles/login-method.css";
 
 type Mode = "login" | "signup";
@@ -268,6 +269,7 @@ export function LoginPage() {
           </>
         )}
       </section>
+      <PolicyLinks />
     </main>
   );
 }
