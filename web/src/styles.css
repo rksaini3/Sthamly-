@@ -730,6 +730,25 @@ button:disabled {
   font-size: 14px;
 }
 
+/* Global input { width: 100% } radio buttons ko pura chauda kar deta tha, isliye ye fix. */
+.radio input[type="radio"] {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  padding: 0;
+  flex: 0 0 auto;
+  border: none;
+  accent-color: var(--accent-strong);
+}
+
+.radio .small {
+  white-space: nowrap;
+}
+
+.lang-group {
+  align-items: flex-start;
+}
+
 .toggle {
   display: flex;
   align-items: flex-start;
