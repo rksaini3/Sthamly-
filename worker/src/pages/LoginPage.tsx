@@ -1,4 +1,4 @@
-// Sthamly AI web: login aur signup page (Blueprint 3.0, section 9 aur 10)
+// Sthamly web: login aur signup page (Blueprint 3.0, section 9 aur 10)
 // Google login sabse upar, phir mobile OTP (WhatsApp) ya email aur password.
 // Login hone par App.tsx ka RedirectIfSignedIn khud /chat par bhejta hai.
 // Errors AuthProvider se Hindi mein aate hain. Raw error yahan nahi dikhta.
@@ -111,7 +111,7 @@ export function LoginPage() {
     <main className="auth-page">
       <section className="auth-card" aria-labelledby="auth-title">
         <h1 id="auth-title" className="auth-title">
-          Sthamly AI
+          Sthamly
         </h1>
         <p className="auth-subtitle">
           {method === "phone"

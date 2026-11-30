@@ -9,7 +9,7 @@ import { ApiError } from "../errors";
 import type { InputImage } from "./gemini-image";
 
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
-const SITE_TITLE = "Sthamly AI";
+const SITE_TITLE = "Sthamly";
 
 // Free vision models, pehla sabse pasand. Sirf :free IDs.
 // Free models badalte rahte hain, isliye OpenRouter ki free list se time-time par check karein.
@@ -23,7 +23,7 @@ const MAX_TOKENS = 800;
 const MAX_ANSWER_CHARS = 4000;
 
 export const SYSTEM_HI =
-  "तुम Sthamly AI हो। तस्वीर को ध्यान से देखकर सवाल का जवाब दो। " +
+  "तुम Sthamly हो। तस्वीर को ध्यान से देखकर सवाल का जवाब दो। " +
   "जवाब सरल हिंदी या Hinglish में दो। तस्वीर में जो दिख रहा है या लिखा है, वही बताओ, अंदाज़े से कुछ मत जोड़ो। " +
   "अगर कुछ साफ़ न दिखे तो साफ़ लिख दो। जवाब सीधा रखो, ज़रूरत हो तो बिंदुओं में लिखो। " +
   "पूरा खाता नंबर या पूरा ID दोबारा मत लिखो।";
