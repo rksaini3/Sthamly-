@@ -38,9 +38,10 @@ id = "026d5a6e740d4345b1d6032f0234ba20"
 name = "DAILY_LIMITER"
 class_name = "DailyLimiter"
 
+# SQLite-backed storage: Cloudflare ka free plan sirf isi ko allow karta hai (new_classes par deploy fail hota hai).
 [[migrations]]
 tag = "v1"
-new_classes = ["DailyLimiter"]
+new_sqlite_classes = ["DailyLimiter"]
 
 [triggers]
 crons = ["*/15 * * * *"]
