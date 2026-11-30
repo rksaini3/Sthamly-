@@ -40,6 +40,46 @@ export function istToday(now: number = Date.now()): string {
   return new Date(now + 5.5 * 60 * 60 * 1000).toISOString().slice(0, 10);
 }
 
+// Taaza bhaav 2 ghante tak KV mein. Key mein din hai, to naye din par purana bhaav nahi chalega.
+export const MARKET_CACHE_TTL_SECONDS = 7200;
+
+export function marketCacheKey(item: string, day: string): string {
+  return `market:v1:${day}:${item.trim().toLowerCase().replace(/\s+/g, " ")}`;
+}
+
+interface CachedMarket {
+  found: true;
+  text: string;
+  sources: { title: string; url: string }[];
+  searched_on: string;
+}
+
+function isCachedMarket(v: unknown): v is CachedMarket {
+  if (typeof v !== "object" || v === null) return false;
+  const o = v as Record<string, unknown>;
+  return o.found === true && typeof o.text === "string" && Array.isArray(o.sources);
+}
+
+// KV bina chale bhi jawab chalna chahiye, isliye har KV call try/catch mein.
+async function readMarketCache(kv: KVNamespace, key: string): Promise<CachedMarket | null> {
+  try {
+    const raw = await kv.get(key);
+    if (raw === null) return null;
+    const parsed: unknown = JSON.parse(raw);
+    return isCachedMarket(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+async function writeMarketCache(kv: KVNamespace, key: string, value: CachedMarket): Promise<void> {
+  try {
+    await kv.put(key, JSON.stringify(value), { expirationTtl: MARKET_CACHE_TTL_SECONDS });
+  } catch {
+    // Cache na likha gaya to koi baat nahi, jawab user ko mil chuka hai.
+  }
+}
+
 export function buildPrompt(item: string, today: string): string {
   return [
     `आज की तारीख: ${today} (भारत समय)।`,
@@ -67,8 +107,14 @@ export async function handleMarket(request: Request, env: Env): Promise<Response
     }
 
     await assertCredits(db, user.id, CREDITS_CHAT);
+
+    const day = istToday();
+    const cacheKey = marketCacheKey(item, day);
+    const cached = await readMarketCache(env.STATE, cacheKey);
+    if (cached !== null) return json({ ...cached, cached: true });
+
     const answer = await askWithGoogleSearch(env, {
-      prompt: buildPrompt(item, istToday()),
+      prompt: buildPrompt(item, day),
       signal: request.signal,
     });
 
@@ -76,13 +122,15 @@ export async function handleMarket(request: Request, env: Env): Promise<Response
       answer.text.length > 0 && answer.sources.length > 0 && !answer.text.includes(NOT_FOUND_CORE);
     if (!found) return json({ found: false, message: NOT_FOUND_MESSAGE });
 
-    await spendCredits(db, user.id, CREDITS_CHAT, `market:${traceId}`);
-    return json({
+    const result: CachedMarket = {
       found: true,
       text: answer.text,
       sources: answer.sources,
-      searched_on: istToday(),
-    });
+      searched_on: day,
+    };
+    await writeMarketCache(env.STATE, cacheKey, result);
+    await spendCredits(db, user.id, CREDITS_CHAT, `market:${traceId}`);
+    return json({ ...result, cached: false });
   } catch (err) {
     if (err instanceof ProviderError) {
       return toErrorResponse(new ApiError("provider_unavailable"), traceId);

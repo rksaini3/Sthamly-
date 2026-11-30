@@ -1,7 +1,7 @@
 // Bhaav sirf tab jab asli web source ho. Sources ke link aur title ki jaanch.
 import { describe, expect, it } from "vitest";
 import { extractSources } from "../src/providers/gemini-search";
-import { buildPrompt, istToday } from "../src/routes/market";
+import { buildPrompt, istToday, marketCacheKey } from "../src/routes/market";
 
 describe("extractSources", () => {
   it("sirf https link, dobara wale hata kar", () => {
@@ -40,5 +40,14 @@ describe("buildPrompt", () => {
 
   it("istToday YYYY-MM-DD deta hai", () => {
     expect(istToday(Date.UTC(2026, 10, 29, 20, 0, 0))).toBe("2026-11-30");
+  });
+});
+
+describe("market KV cache key", () => {
+  it("chhote-bade aur extra space se ek hi key", () => {
+    expect(marketCacheKey("  Sone  Ka Bhaav ", "2026-11-30")).toBe(marketCacheKey("sone ka bhaav", "2026-11-30"));
+  });
+  it("naye din par alag key, purana bhaav nahi chalega", () => {
+    expect(marketCacheKey("सोना", "2026-11-30")).not.toBe(marketCacheKey("सोना", "2026-12-01"));
   });
 });
