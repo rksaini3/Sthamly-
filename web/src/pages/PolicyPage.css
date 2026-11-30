@@ -1,0 +1,55 @@
+/* Sthamly: नीति पेज और footer के links. */
+.policy-page {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 24px 16px 48px;
+  line-height: 1.7;
+  color: inherit;
+}
+.policy-head h1 {
+  font-size: 1.6rem;
+  margin: 8px 0;
+}
+.policy-back {
+  font-size: 0.9rem;
+  color: inherit;
+}
+.policy-updated {
+  font-size: 0.9rem;
+  opacity: 0.75;
+  margin: 0;
+}
+.policy-page section {
+  margin: 20px 0;
+}
+.policy-page h2 {
+  font-size: 1.05rem;
+  margin: 0 0 4px;
+}
+.policy-page p {
+  margin: 0;
+}
+.policy-todo {
+  background: #fff3a3;
+  color: #5c4300;
+  padding: 0 3px;
+  border-radius: 3px;
+}
+.policy-contact dt {
+  font-weight: 600;
+  margin-top: 14px;
+}
+.policy-contact dd {
+  margin: 2px 0 0;
+}
+.policy-links {
+  margin-top: 32px;
+  font-size: 0.9rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  justify-content: center;
+}
+.policy-links a {
+  color: inherit;
+}

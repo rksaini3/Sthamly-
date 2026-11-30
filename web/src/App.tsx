@@ -7,6 +7,7 @@ import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider, useAuth } from "./auth/AuthProvider";
 import { ChatPage } from "./pages/ChatPage";
+import { PolicyPage } from "./pages/PolicyPage";
 
 // Home (chat) ke alawa sab pages lazy load hote hain, taaki pehla download halka rahe
 // aur chat ka input box jaldi dikhe.
@@ -87,6 +88,12 @@ function AppRoutes() {
 
       {/* Plan aur top-up: sabke liye khula. Kharidne ke liye login PlansPage mein poochha jaata hai. */}
       <Route path="/plans" element={<PlansPage />} />
+
+      {/* सार्वजनिक नीति पेज: Razorpay की जाँच और ग्राहक के लिए। बिना लॉग-इन के खुलते हैं। */}
+      <Route path="/terms" element={<PolicyPage kind="terms" />} />
+      <Route path="/privacy" element={<PolicyPage kind="privacy" />} />
+      <Route path="/refund" element={<PolicyPage kind="refund" />} />
+      <Route path="/contact" element={<PolicyPage kind="contact" />} />
 
       <Route
         path="/usage"
