@@ -17,6 +17,16 @@ import {
   type Tone,
 } from "../lib/udhaarMessage";
 import { BottomSheet } from "../components/BottomSheet";
+import { createNote, saveNote } from "../api/notebook";
+import {
+  calcProfit,
+  GST_CHOICES,
+  PLATFORMS,
+  profitNoteText,
+  type GstChoice,
+  type Platform,
+  type ProfitInput,
+} from "../lib/profitCalc";
 import { useFeatureOn } from "../lib/features";
 import { readPrefs, type PickableRole } from "../lib/prefs";
 import {
@@ -443,6 +453,109 @@ function UdhaarSheet({ onClose }: { onClose: () => void }) {
   );
 }
 
+function ProfitSheet({ onClose }: { onClose: () => void }) {
+  const { getAccessToken } = useAuth();
+  const [platform, setPlatform] = useState<Platform>("Meesho");
+  const [cost, setCost] = useState("");
+  const [sell, setSell] = useState("");
+  const [commission, setCommission] = useState("");
+  const [shipping, setShipping] = useState("");
+  const [gst, setGst] = useState<GstChoice>(0);
+  const [err, setErr] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+
+  const input: ProfitInput = {
+    cost: num(cost),
+    sell: num(sell),
+    commissionPct: num(commission),
+    shipping: num(shipping),
+    gstPct: gst,
+  };
+  const r = calcProfit(input);
+  const ready = num(sell) > 0;
+
+  async function onSave() {
+    setErr(null);
+    try {
+      const token = await getAccessToken();
+      if (!token) throw new Error("नोटबुक में सेव करने के लिए पहले लॉग-इन करें।");
+      const note = await createNote(token);
+      await saveNote(token, note.id, {
+        title: `मुनाफ़ा हिसाब: ${platform}`,
+        body: profitNoteText(platform, input, r),
+      });
+      setSaved(true);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "सेव नहीं हो पाया। दोबारा कोशिश करें।");
+    }
+  }
+
+  return (
+    <BottomSheet title="प्रॉफ़िट कैलकुलेटर" onClose={onClose}>
+      <div className="pl-body">
+        <div className="pl-seg" role="group" aria-label="प्लेटफ़ॉर्म">
+          {PLATFORMS.map((p) => (
+            <button key={p} type="button" aria-pressed={platform === p} className={platform === p ? "on" : ""} onClick={() => setPlatform(p)}>
+              {p}
+            </button>
+          ))}
+        </div>
+        <div className="pl-row">
+          <label className="pl-label">खरीद मूल्य (₹)
+            <input inputMode="decimal" value={cost} onChange={(e) => setCost(e.target.value)} />
+          </label>
+          <label className="pl-label">बिक्री मूल्य (₹, GST सहित)
+            <input inputMode="decimal" value={sell} onChange={(e) => setSell(e.target.value)} />
+          </label>
+        </div>
+        <div className="pl-row">
+          <label className="pl-label">प्लेटफ़ॉर्म कमीशन (%)
+            <input inputMode="decimal" value={commission} placeholder="अपने हिसाब से" onChange={(e) => setCommission(e.target.value)} />
+          </label>
+          <label className="pl-label">शिपिंग + पैकिंग (₹)
+            <input inputMode="decimal" value={shipping} onChange={(e) => setShipping(e.target.value)} />
+          </label>
+        </div>
+        <div className="pl-seg" role="group" aria-label="GST दर">
+          {GST_CHOICES.map((g) => (
+            <button key={g} type="button" aria-pressed={gst === g} className={gst === g ? "on" : ""} onClick={() => setGst(g)}>
+              GST {g}%
+            </button>
+          ))}
+        </div>
+        {ready ? (
+          <>
+            <dl className="pl-result">
+              <dt>शुद्ध मुनाफ़ा</dt><dd><strong>₹{r.netProfit}</strong></dd>
+              <dt>मार्जिन</dt><dd>{r.marginPct}%</dd>
+              <dt>कमीशन</dt><dd>₹{r.commission}</dd>
+              <dt>GST हिस्सा</dt><dd>₹{r.gstAmount}</dd>
+            </dl>
+            <p className="pl-note">कमीशन का % और शिपिंग आप अपने प्लेटफ़ॉर्म के हिसाब से डालें। कमीशन पर लगने वाला GST इसमें नहीं जोड़ा गया है।</p>
+            <button type="button" className="pl-primary" disabled={saved} onClick={onSave}>
+              {saved ? "नोटबुक में सेव हो गया" : "मेरी नोटबुक में सेव करें"}
+            </button>
+          </>
+        ) : (
+          <p className="pl-note">बिक्री मूल्य डालें, नतीजा यहीं दिखेगा।</p>
+        )}
+        {err && <p className="pl-note" role="alert">{err}</p>}
+      </div>
+    </BottomSheet>
+  );
+}
+
+function ProfitTool() {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="pl-body">
+      <p className="pl-note">प्लेटफ़ॉर्म चुनें, दाम और कमीशन डालें। असली मुनाफ़ा और मार्जिन तुरंत दिखेगा।</p>
+      <button type="button" className="pl-primary" onClick={() => setOpen(true)}>कैलकुलेटर खोलें</button>
+      {open && <ProfitSheet onClose={() => setOpen(false)} />}
+    </div>
+  );
+}
+
 function UdhaarTool() {
   const [open, setOpen] = useState(false);
   return (
@@ -676,6 +789,7 @@ export function PluginsPage() {
               {on && isOpen && p.id === "original" && <OriginalPriceTool />}
               {on && isOpen && p.id === "gstrate" && <GstRateTool />}
               {on && isOpen && p.id === "udhaar" && <UdhaarTool />}
+              {on && isOpen && p.id === "profit" && <ProfitTool />}
               {on && isOpen && p.id === "market" && <MarketTool />}
               {on && isOpen && p.id === "reminder" && <ReminderTool />}
               {on && isOpen && p.id === "notes" && (

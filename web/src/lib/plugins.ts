@@ -18,7 +18,8 @@ export type PluginId =
   | "original"
   | "market"
   | "gstrate"
-  | "udhaar";
+  | "udhaar"
+  | "profit";
 
 import type { PickableRole } from "./prefs";
 
@@ -151,6 +152,13 @@ export const PLUGINS: PluginInfo[] = [
     hint: "बकाया का संदेश बनाएँ, फिर WhatsApp पर भेजें",
     example: "रमेश का ₹500 कल तक: नरम, सामान्य या सख्त संदेश, एक टैप में WhatsApp पर",
     roles: ["shop"],
+  },
+  {
+    id: "profit",
+    title: "प्रॉफ़िट कैलकुलेटर",
+    hint: "प्लेटफ़ॉर्म कमीशन, शिपिंग और GST के बाद असली मुनाफ़ा",
+    example: "Meesho पर ₹300 में बेचा, कमीशन और शिपिंग डालें, शुद्ध मुनाफ़ा और मार्जिन तुरंत",
+    roles: ["seller", "shop"],
   },
 ];
 
