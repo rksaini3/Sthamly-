@@ -49,7 +49,7 @@ export const PLUGINS: PluginInfo[] = [
     roles: ["general", "seller", "shop", "study", "legal", "creator"],
     title: "रिमाइंडर",
     hint: "किसी समय पर याद दिलाएँ",
-    example: "कल सुबह 9 बजे मंडी का आज का भाव चैट में आ जाएगा (लॉग-इन ज़रूरी)",
+    example: "कल सुबह 9 बजे उधार वाले ग्राहक को याद दिलाने की लाइन चैट में आ जाएगी (लॉग-इन ज़रूरी)",
   },
   {
     id: "notes",
