@@ -6,6 +6,7 @@ import { Link } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
 import { createSchedule } from "../api/schedules";
 import { findMarketPrice, type MarketResult } from "../api/market";
+import { GST_ITEMS, GST_SOURCE_NOTE, searchGst } from "../lib/gstRates";
 import { useFeatureOn } from "../lib/features";
 import { readPrefs, type PickableRole } from "../lib/prefs";
 import {
@@ -370,6 +371,33 @@ function OriginalPriceTool() {
   );
 }
 
+function GstRateTool() {
+  const [q, setQ] = useState("");
+  const results = q.trim().length >= 2 ? searchGst(q) : [];
+  return (
+    <div className="pl-body">
+      <label className="pl-label">सामान का नाम
+        <input value={q} maxLength={40} placeholder="जैसे: घी, चावल, साबुन" onChange={(e) => setQ(e.target.value)} />
+      </label>
+      {q.trim().length >= 2 && results.length === 0 && (
+        <p className="pl-note">यह सामान सूची में नहीं है।</p>
+      )}
+      {results.length > 0 && (
+        <ul className="pl-gst-list">
+          {results.map((r) => (
+            <li key={r.name}>
+              <strong>{r.name}</strong>: {r.rate}% GST
+              <div className="pl-note">{r.note}</div>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="pl-note">{GST_SOURCE_NOTE}</p>
+      <p className="pl-note">सूची में {GST_ITEMS.length} सामान हैं।</p>
+    </div>
+  );
+}
+
 function MarketTool() {
   const { status, getAccessToken } = useAuth();
   const [item, setItem] = useState("");
@@ -563,6 +591,7 @@ export function PluginsPage() {
               {on && isOpen && p.id === "qtyprice" && <QtyPriceTool />}
               {on && isOpen && p.id === "packs" && <PackCompareTool />}
               {on && isOpen && p.id === "original" && <OriginalPriceTool />}
+              {on && isOpen && p.id === "gstrate" && <GstRateTool />}
               {on && isOpen && p.id === "market" && <MarketTool />}
               {on && isOpen && p.id === "reminder" && <ReminderTool />}
               {on && isOpen && p.id === "notes" && (

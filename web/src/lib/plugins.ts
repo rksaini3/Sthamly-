@@ -16,7 +16,8 @@ export type PluginId =
   | "qtyprice"
   | "packs"
   | "original"
-  | "market";
+  | "market"
+  | "gstrate";
 
 import type { PickableRole } from "./prefs";
 
@@ -135,6 +136,13 @@ export const PLUGINS: PluginInfo[] = [
     hint: "मंडी या बाज़ार का ताज़ा भाव, स्रोत और तारीख के साथ",
     example: "प्याज़ का भाव: जवाब के साथ वेब का लिंक और खोज की तारीख; स्रोत न मिले तो कोई भाव नहीं",
     roles: ["shop"],
+  },
+  {
+    id: "gstrate",
+    title: "किराना GST",
+    hint: "किराना सामान पर कितना GST (सितंबर 2025 की सूची)",
+    example: "घी पर 5%, नमक पर 0%, डिटर्जेंट पर 18%",
+    roles: ["shop", "seller"],
   },
 ];
 
