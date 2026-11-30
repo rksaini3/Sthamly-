@@ -61,6 +61,8 @@ interface AuthContextValue {
   user: AuthUser | null;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (email: string, password: string, name: string) => Promise<SignUpResult>;
+  // Confirmation ka email dobara bhejta hai (jab khata bana ho par email confirm na hua ho).
+  resendConfirmation: (email: string) => Promise<void>;
   signInWithGoogle: () => Promise<void>;
   // Phone par OTP bhejta hai. Safal hone par normalized +91 wala number lautata hai.
   signInWithPhone: (phone: string) => Promise<string>;
@@ -77,22 +79,40 @@ function toUser(user: User | null): AuthUser | null {
   return { id: user.id, email: user.email ?? null };
 }
 
+// Hindi message ke saath Supabase ka code bhi rakhta hai, taaki screen code dekh kar agla kadam (jaise
+// "कन्फर्मेशन ईमेल फिर से भेजें") dikha sake.
+export class AuthFlowError extends Error {
+  readonly code: string;
+
+  constructor(message: string, code: string) {
+    super(message);
+    this.name = "AuthFlowError";
+    this.code = code;
+  }
+}
+
 // Supabase ka error code dekh kar Hindi message banata hai. Raw message kabhi nahi.
 function friendlyError(err: AuthError | null, fallback: string): Error {
   const code = err?.code ?? "";
-  if (code === "invalid_credentials") return new Error("ईमेल या पासवर्ड गलत है।");
-  if (code === "email_not_confirmed") return new Error("पहले अपना ईमेल कन्फर्म करें।");
-  if (code === "user_already_exists") return new Error("इस ईमेल से खाता पहले से है।");
-  if (code === "otp_expired") return new Error("OTP की समय सीमा खत्म हो गई। नया OTP मँगाएँ।");
-  if (code === "phone_provider_disabled") return new Error("फ़ोन से लॉग-इन अभी चालू नहीं है।");
+  if (code === "invalid_credentials") return new AuthFlowError("ईमेल या पासवर्ड गलत है।", code);
+  if (code === "email_not_confirmed") {
+    return new AuthFlowError("पहले अपना ईमेल कन्फर्म करें।", code);
+  }
+  if (code === "user_already_exists") return new AuthFlowError("इस ईमेल से खाता पहले से है।", code);
+  if (code === "otp_expired") {
+    return new AuthFlowError("OTP की समय सीमा खत्म हो गई। नया OTP मँगाएँ।", code);
+  }
+  if (code === "phone_provider_disabled") {
+    return new AuthFlowError("फ़ोन से लॉग-इन अभी चालू नहीं है।", code);
+  }
   if (
     code === "over_request_rate_limit" ||
     code === "over_sms_send_rate_limit" ||
     err?.status === 429
   ) {
-    return new Error("बहुत कोशिशें हो गईं। थोड़ी देर बाद कोशिश करें।");
+    return new AuthFlowError("बहुत कोशिशें हो गईं। थोड़ी देर बाद कोशिश करें।", code);
   }
-  return new Error(fallback);
+  return new AuthFlowError(fallback, code);
 }
 
 function normalizeEmail(email: string): string {
@@ -187,6 +207,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  const resendConfirmation = useCallback(async (email: string): Promise<void> => {
+    const cleanEmail = normalizeEmail(email);
+    if (!EMAIL_RE.test(cleanEmail)) throw new Error("सही ईमेल डालें।");
+
+    const { error } = await supabase.auth.resend({
+      type: "signup",
+      email: cleanEmail,
+      options: { emailRedirectTo: `${window.location.origin}/chat` },
+    });
+    if (error) {
+      throw friendlyError(error, "कन्फर्मेशन ईमेल नहीं भेजा जा सका। थोड़ी देर बाद फिर कोशिश करें।");
+    }
+  }, []);
+
   // Google se login. Browser Google par jaata hai, wapas aane par Supabase session bana deta hai.
   // Ye page ko redirect karta hai, isliye successful hone par ye function kuch return nahi karta.
   const signInWithGoogle = useCallback(async (): Promise<void> => {
@@ -240,6 +274,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       signIn,
       signUp,
+      resendConfirmation,
       signInWithGoogle,
       signInWithPhone,
       verifyPhoneOtp,
@@ -251,6 +286,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       signIn,
       signUp,
+      resendConfirmation,
       signInWithGoogle,
       signInWithPhone,
       verifyPhoneOtp,
