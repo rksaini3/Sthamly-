@@ -4,7 +4,7 @@
 // Errors AuthProvider se Hindi mein aate hain. Raw error yahan nahi dikhta.
 
 import { useState, type FormEvent } from "react";
-import { useAuth } from "../auth/AuthProvider";
+import { AuthFlowError, useAuth } from "../auth/AuthProvider";
 import { PhoneOtpForm } from "../components/PhoneOtpForm";
 import "../styles/login-method.css";
 
@@ -38,7 +38,7 @@ function GoogleIcon() {
 }
 
 export function LoginPage() {
-  const { signIn, signUp, signInWithGoogle } = useAuth();
+  const { signIn, signUp, signInWithGoogle, resendConfirmation } = useAuth();
 
   const [showEmail, setShowEmail] = useState(false);
   const [mode, setMode] = useState<Mode>("login");
@@ -48,6 +48,8 @@ export function LoginPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
+  // Login par email confirm nahi hua: tab "फिर से भेजें" button dikhta hai.
+  const [needsConfirm, setNeedsConfirm] = useState(false);
 
   const isSignup = mode === "signup";
 
@@ -55,12 +57,30 @@ export function LoginPage() {
     setMode(next);
     setError(null);
     setInfo(null);
+    setNeedsConfirm(false);
   }
 
   function openEmail(open: boolean): void {
     setShowEmail(open);
     setError(null);
     setInfo(null);
+    setNeedsConfirm(false);
+  }
+
+  async function handleResend(): Promise<void> {
+    if (busy) return;
+
+    setBusy(true);
+    setError(null);
+    setInfo(null);
+    try {
+      await resendConfirmation(email);
+      setInfo("कन्फर्मेशन ईमेल भेज दिया गया है। इनबॉक्स और स्पैम दोनों देखें, फिर लॉग-इन करें।");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "कन्फर्मेशन ईमेल नहीं भेजा जा सका।");
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
@@ -85,6 +105,7 @@ export function LoginPage() {
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "कुछ गड़बड़ हो गई। दोबारा कोशिश करें।");
+      setNeedsConfirm(err instanceof AuthFlowError && err.code === "email_not_confirmed");
     } finally {
       setBusy(false);
     }
@@ -205,6 +226,16 @@ export function LoginPage() {
                 <p className="auth-error" role="alert">
                   {error}
                 </p>
+              )}
+              {needsConfirm && !isSignup && (
+                <button
+                  type="button"
+                  className="auth-link"
+                  onClick={() => void handleResend()}
+                  disabled={busy || email.trim() === ""}
+                >
+                  कन्फर्मेशन ईमेल फिर से भेजें
+                </button>
               )}
               {info && (
                 <p className="auth-info" role="status">
