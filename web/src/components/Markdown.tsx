@@ -62,6 +62,29 @@ function renderBlock(b: Block, i: number): ReactNode {
           <code>{b.v}</code>
         </pre>
       );
+    case "table":
+      return (
+        <div key={i} className="md-table-wrap">
+          <table className="md-table">
+            <thead>
+              <tr>
+                {b.head.map((cell, j) => (
+                  <th key={j}>{renderInline(cell)}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {b.rows.map((row, r) => (
+                <tr key={r}>
+                  {row.map((cell, j) => (
+                    <td key={j}>{renderInline(cell)}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      );
   }
 }
 

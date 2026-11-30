@@ -80,3 +80,26 @@
 .md .md-pre code {
   white-space: pre;
 }
+/* Table: chhote screen par side scroll, borders halke. */
+.md .md-table-wrap {
+  overflow-x: auto;
+  margin: 8px 0;
+}
+
+.md .md-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+
+.md .md-table th,
+.md .md-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border, #e5e5e5);
+  text-align: left;
+  vertical-align: top;
+}
+
+.md .md-table th {
+  font-weight: 600;
+}

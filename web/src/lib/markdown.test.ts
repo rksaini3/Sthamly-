@@ -67,3 +67,25 @@ describe("safeHref", () => {
     expect(safeHref("not a url")).toBeNull();
   });
 });
+describe("table", () => {
+  it("| wali lines aur separator se table banta hai", () => {
+    const blocks = parseMarkdown("| शुद्धता | 1 ग्राम |\n|---|---:|\n| 24 कैरेट | ₹12,801 |\n| 22 कैरेट | ₹11,735 |");
+    expect(blocks).toHaveLength(1);
+    const t = blocks[0];
+    expect(t?.t).toBe("table");
+    if (t?.t !== "table") return;
+    expect(t.head).toHaveLength(2);
+    expect(t.rows).toHaveLength(2);
+    expect(t.rows[1]?.[1]).toEqual([{ t: "text", v: "₹11,735" }]);
+  });
+
+  it("table ke baad ka paragraph alag rehta hai", () => {
+    const blocks = parseMarkdown("| a | b |\n|---|---|\n| 1 | 2 |\n\nध्यान दें");
+    expect(blocks.map((b) => b.t)).toEqual(["table", "p"]);
+  });
+
+  it("akela | wali line table nahi banati", () => {
+    const blocks = parseMarkdown("दाम | ₹100 सही है");
+    expect(blocks[0]?.t).toBe("p");
+  });
+});

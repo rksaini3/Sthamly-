@@ -702,9 +702,14 @@ async function handleUserChat(
   let liveFound = false;
   let liveSources: LiveSource[] = [];
   if (liveRequested || needsLiveInfo(body.message)) {
-    const live = await fetchLiveAnswer(env, body.message, request.signal);
+    const live = await fetchLiveAnswer(
+      env,
+      body.message,
+      request.signal,
+      liveRequested ? "advanced" : "basic",
+    );
     if (live !== null) {
-      messages = withLiveContext(messages, live);
+      messages = withLiveContext(messages, live, liveRequested);
       liveFound = true;
       liveSources = live.sources;
     }

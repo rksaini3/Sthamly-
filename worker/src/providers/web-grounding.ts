@@ -16,10 +16,21 @@ export interface LiveSource {
   url: string;
 }
 
+// Har nateeje ka ansh: model ko aankde yahin se nikalne hain.
+export interface LiveResult {
+  title: string;
+  url: string;
+  snippet: string;
+}
+
 export interface LiveAnswer {
   text: string;
   sources: LiveSource[];
+  results: LiveResult[];
 }
+
+// basic: sasta, saadha. advanced: zyada content, bhav/aankde ke liye (user ne 🔍 chuna ho).
+export type SearchDepth = "basic" | "advanced";
 
 // Ye sawal taaza jaankari maangta hai ya nahi. Galat positive ka nuksaan sirf thoda extra time hai.
 const LIVE_PATTERN =
@@ -53,27 +64,28 @@ export function parseTavilyAnswer(body: unknown): LiveAnswer | null {
   if (!isRecord(body)) return null;
 
   const sources: LiveSource[] = [];
+  const found: LiveResult[] = [];
   const seen = new Set<string>();
   const snippets: string[] = [];
 
-  const results = Array.isArray(body.results) ? body.results : [];
-  for (const item of results) {
+  const items = Array.isArray(body.results) ? body.results : [];
+  for (const item of items) {
     if (!isRecord(item)) continue;
     const url = safeHttpUrl(item.url);
     if (url === null || seen.has(url) || sources.length >= MAX_SOURCES) continue;
     seen.add(url);
     const title = typeof item.title === "string" && item.title.trim() !== "" ? item.title.trim() : url;
     sources.push({ title: title.slice(0, 160), url });
-    if (typeof item.content === "string" && item.content.trim() !== "") {
-      snippets.push(item.content.trim().slice(0, 600));
-    }
+    const snippet = typeof item.content === "string" ? item.content.trim().slice(0, 600) : "";
+    if (snippet !== "") snippets.push(snippet);
+    found.push({ title: title.slice(0, 160), url, snippet });
   }
 
   // Tavily ka seedha jawab (answer) pehle. Na ho to results ke snippets se.
   const answer = typeof body.answer === "string" ? body.answer.trim() : "";
   const text = answer !== "" ? answer : snippets.join("\n\n").trim();
   if (text === "") return null;
-  return { text: text.slice(0, MAX_TEXT_CHARS), sources };
+  return { text: text.slice(0, MAX_TEXT_CHARS), sources, results: found };
 }
 
 // Tavily se taaza jaankari. Key na ho, network fail ho ya jawab khaali ho, to null.
@@ -81,6 +93,7 @@ export async function fetchLiveAnswer(
   env: Env,
   message: string,
   signal: AbortSignal,
+  depth: SearchDepth = "basic",
 ): Promise<LiveAnswer | null> {
   if (!env.TAVILY_API_KEY) return null;
 
@@ -95,9 +108,9 @@ export async function fetchLiveAnswer(
       body: JSON.stringify({
         // Aaj ki tareekh query mein: purane nataije kam aayein.
         query: `${message} (aaj ${todayIst()}, India)`,
-        search_depth: "basic",
+        search_depth: depth,
         include_answer: true,
-        max_results: MAX_RESULTS,
+        max_results: depth === "advanced" ? MAX_RESULTS + 1 : MAX_RESULTS,
       }),
       signal: AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_MS)]),
     });
@@ -128,13 +141,39 @@ export async function fetchLiveAnswer(
 }
 
 // Chat ke messages mein live jaankari ko system note ke roop mein, aakhri user sawal se pehle, jodta hai.
-export function withLiveContext(messages: ChatMessage[], live: LiveAnswer): ChatMessage[] {
+function domainOf(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
+}
+
+// strict = user ne 🔍 chuna hai: model ko nateeje ke snippets dene hain, aur saaf jawab (table, tareekh, स्रोत) maangna hai.
+export function withLiveContext(messages: ChatMessage[], live: LiveAnswer, strict = false): ChatMessage[] {
   if (messages.length === 0) return messages;
+  const last = messages.length - 1;
+
+  if (strict) {
+    const items = live.results
+      .map((r, i) => `${i + 1}. ${r.title} (${domainOf(r.url)})\n${r.snippet}\n${r.url}`)
+      .join("\n\n");
+    const note =
+      `आज की तारीख ${todayIst()} है (भारत का समय)। नीचे वेब खोज के नतीजे हैं:\n\n${items}\n\n` +
+      (live.text !== "" ? `खोज का सार: ${live.text}\n\n` : "") +
+      "इन नतीजों से सीधा, साफ़ जवाब दो:\n" +
+      "- नतीजों में से आंकड़े (दाम, दर, तारीख) निकालकर लिखो। कई आंकड़े हों तो Markdown table बनाओ।\n" +
+      "- सिर्फ़ वही आंकड़े लो जो आज या हाल के हों। पुराने आंकड़े पर साफ़ लिखो कि वह किस तारीख का है।\n" +
+      "- अगर पक्का आंकड़ा न मिले तो साफ़ कहो कि ताज़ा आंकड़ा नहीं मिला, और सुझाव दो कि स्थानीय सुनार या बाज़ार से पुष्टि करें।\n" +
+      "- आख़िर में 'स्रोत' की सूची दो, हर स्रोत Markdown link में: [नाम](link)। नंगे URL मत लिखो।\n" +
+      "- जवाब छोटा और सीधा रखो।";
+    return [...messages.slice(0, last), { role: "system", content: note }, messages[last]!];
+  }
+
   const sourceLines = live.sources.map((s, i) => `${i + 1}. ${s.title} - ${s.url}`).join("\n");
   const note =
     `वेब सर्च के ताज़ा नतीजे (${todayIst()}):\n${live.text}\n` +
     (sourceLines === "" ? "" : `स्रोत:\n${sourceLines}\n`) +
     "ऊपर की जानकारी से जवाब दो। अगर कुछ पक्का न हो तो वैसा ही कहो। स्रोत के links जवाब के आख़िर में दो।";
-  const last = messages.length - 1;
   return [...messages.slice(0, last), { role: "system", content: note }, messages[last]!];
 }
