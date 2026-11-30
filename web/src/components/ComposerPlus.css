@@ -61,27 +61,7 @@
   flex-shrink: 0;
 }
 
-.composer-live {
-  flex-shrink: 0;
-  height: 36px;
-  padding: 0 10px;
-  border: 1px solid var(--border, #d4d4d4);
-  border-radius: 18px;
-  background: transparent;
-  color: var(--text);
-  font-size: 13px;
-  white-space: nowrap;
-}
 
-.composer-live.on {
-  background: var(--text);
-  color: var(--surface);
-  border-color: var(--text);
-}
-
-.composer-live:disabled {
-  opacity: 0.5;
-}
 
 .composer-action {
   display: grid;
