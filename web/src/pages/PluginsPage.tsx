@@ -758,6 +758,10 @@ export function PluginsPage() {
   const [role, setRole] = useState<PickableRole | "all">("all");
   const [enabled, setEnabled] = useState<Record<PluginId, boolean>>(() => readEnabled());
   const [open, setOpen] = useState<PluginId | null>(null);
+  const [q, setQ] = useState("");
+  const needle = q.trim().toLowerCase();
+  const matches = (title: string, hint: string) =>
+    !needle || title.toLowerCase().includes(needle) || hint.toLowerCase().includes(needle);
 
   function toggle(id: PluginId) {
     const next = { ...enabled, [id]: !enabled[id] };
@@ -770,9 +774,18 @@ export function PluginsPage() {
     <main className="pl">
       <header className="pl-head">
         <Link to="/chat" className="pl-back">← चैट</Link>
-        <h1>प्लगइन्स</h1>
+        <h1>कस्टम ऐप्स</h1>
       </header>
-      <p className="pl-sub">चैट के बाहर भी चलने वाले छोटे टूल। इन्हें चालू या बंद करें।</p>
+      <p className="pl-sub">हमारे बनाए छोटे ऐप्स। इन्हें चालू या बंद करें। कनेक्टर भी आगे इसी जगह जुड़ेंगे।</p>
+
+      <input
+        type="search"
+        className="pl-search"
+        placeholder="कस्टम ऐप या कनेक्टर खोजें"
+        aria-label="ऐप खोजें"
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+      />
 
       <div className="pl-seg pl-roles" role="group" aria-label="रोल के हिसाब से टूल">
         <button type="button" aria-pressed={role === "all"} className={role === "all" ? "on" : ""} onClick={() => setRole("all")}>सभी</button>
@@ -784,7 +797,7 @@ export function PluginsPage() {
       </div>
 
       <ul className="pl-list">
-        {pluginsForRole(role).map((p) => {
+        {pluginsForRole(role).filter((p) => matches(p.title, p.hint)).map((p) => {
           const on = enabled[p.id];
           const isOpen = open === p.id;
           const hidden = p.id === "reminder" && !scheduleOn;
@@ -840,6 +853,11 @@ export function PluginsPage() {
           );
         })}
       </ul>
+
+      <section className="pl-connectors" aria-label="कनेक्टर">
+        <h2>कनेक्टर</h2>
+        <p className="pl-note">WhatsApp, Google Sheets और दूसरे कनेक्टर जल्द यहीं जुड़ेंगे और खोज में भी दिखेंगे।</p>
+      </section>
     </main>
   );
 }
