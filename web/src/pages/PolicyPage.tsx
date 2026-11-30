@@ -8,7 +8,7 @@ import { PolicyLinks } from "../components/PolicyLinks";
 import { FEEDBACK_EMAIL, SUPPORT_WHATSAPP, feedbackHref, supportHref } from "../lib/support";
 import "./PolicyPage.css";
 
-export type PolicyKind = "terms" | "privacy" | "refund" | "contact";
+export type PolicyKind = "terms" | "privacy" | "refund" | "contact" | "delete";
 
 // भरने वाली जगह: पीले में दिखती है, ताकि छूटे हुए हिस्से नज़र आएँ।
 function Todo({ children }: { children: ReactNode }) {
@@ -112,9 +112,14 @@ function PrivacyBody() {
           </>,
         ],
         [
+          "फ़ोन के अंदर का डेटा (Android app)",
+          "Android app में हिसाब (खाता-बही) और पोस्टर का डेटा सिर्फ़ आपके फ़ोन में रहता है, हमारे सर्वर पर नहीं जाता। app अनइंस्टॉल करने पर यह मिट जाता है।",
+        ],
+        [
           "आपके अधिकार",
           <>
-            आप अपनी जानकारी देख, सुधार या हटवा सकते हैं। इसके लिए <Link to="/contact">संपर्क पेज</Link> पर लिखें।
+            आप अपनी जानकारी देख, सुधार या हटवा सकते हैं। खाता हटाने के लिए <Link to="/delete-account">खाता हटाने का
+            पेज</Link> देखें। बाकी सवालों के लिए <Link to="/contact">संपर्क पेज</Link> पर लिखें।
           </>,
         ],
         [
@@ -212,11 +217,40 @@ function ContactBody() {
   );
 }
 
+function DeleteBody() {
+  return (
+    <Sections
+      items={[
+        [
+          "कैसे माँगें",
+          <>
+            info@sthamly.com पर ईमेल करें, या WhatsApp <a href={supportHref() ?? undefined}>+91 {SUPPORT_WHATSAPP}</a> पर लिखें।
+            जिस फ़ोन नंबर या ईमेल से खाता है, वही लिखें।
+          </>,
+        ],
+        [
+          "क्या हटेगा",
+          "आपकी प्रोफ़ाइल, चैट, अपलोड की गई तस्वीरें और PDF, नोटबुक और शेड्यूल। खाता बंद होने के बाद यह 30 दिन में हटा दिया जाएगा।",
+        ],
+        [
+          "क्या रहेगा",
+          "भुगतान के रिकॉर्ड, जो कानून में जितने समय तक ज़रूरी हैं उतने समय रहेंगे। इनमें सिर्फ़ लेन-देन का हिसाब रहता है।",
+        ],
+        [
+          "फ़ोन वाला डेटा",
+          "Android app का हिसाब और पोस्टर का डेटा फ़ोन में रहता है। खाता हटाने से यह नहीं मिटता। app अनइंस्टॉल करने पर मिटेगा।",
+        ],
+      ]}
+    />
+  );
+}
+
 const PAGES: Record<PolicyKind, { title: string; body: ReactNode }> = {
   terms: { title: "नियम और शर्तें", body: <TermsBody /> },
   privacy: { title: "गोपनीयता नीति", body: <PrivacyBody /> },
   refund: { title: "रिफंड और रद्द करने की नीति", body: <RefundBody /> },
   contact: { title: "संपर्क", body: <ContactBody /> },
+  delete: { title: "खाता हटाने का अनुरोध", body: <DeleteBody /> },
 };
 
 export function PolicyPage({ kind }: { kind: PolicyKind }) {
