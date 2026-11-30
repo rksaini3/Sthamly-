@@ -6,6 +6,7 @@ import { Link } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
 import { createSchedule } from "../api/schedules";
 import { useFeatureOn } from "../lib/features";
+import { readPrefs, type PickableRole } from "../lib/prefs";
 import {
   calcDiscount,
   calcGst,
@@ -23,7 +24,7 @@ import {
   calcOriginalPrice,
   calcQtyPrice,
   comparePacks,
-  PLUGINS,
+  pluginsForRole,
   readEnabled,
   writeEnabled,
   type PluginId,
@@ -420,8 +421,20 @@ function ReminderTool() {
   );
 }
 
+const ROLE_LABEL: Record<PickableRole, string> = {
+  general: "सामान्य",
+  seller: "सेलर",
+  shop: "दुकान",
+  creator: "क्रिएटर",
+  study: "पढ़ाई",
+  legal: "कानूनी",
+};
+
 export function PluginsPage() {
   const scheduleOn = useFeatureOn("schedule");
+  // Users ke chune hue rol (settings/home se). Inhi ke chip dikhte hain.
+  const [picked] = useState<PickableRole[]>(() => readPrefs().roles);
+  const [role, setRole] = useState<PickableRole | "all">("all");
   const [enabled, setEnabled] = useState<Record<PluginId, boolean>>(() => readEnabled());
   const [open, setOpen] = useState<PluginId | null>(null);
 
@@ -440,8 +453,17 @@ export function PluginsPage() {
       </header>
       <p className="pl-sub">चैट के बाहर भी चलने वाले छोटे टूल। इन्हें चालू या बंद करें।</p>
 
+      <div className="pl-seg pl-roles" role="group" aria-label="रोल के हिसाब से टूल">
+        <button type="button" aria-pressed={role === "all"} className={role === "all" ? "on" : ""} onClick={() => setRole("all")}>सभी</button>
+        {picked.map((r) => (
+          <button key={r} type="button" aria-pressed={role === r} className={role === r ? "on" : ""} onClick={() => setRole(r)}>
+            {ROLE_LABEL[r]}
+          </button>
+        ))}
+      </div>
+
       <ul className="pl-list">
-        {PLUGINS.map((p) => {
+        {pluginsForRole(role).map((p) => {
           const on = enabled[p.id];
           const isOpen = open === p.id;
           const hidden = p.id === "reminder" && !scheduleOn;

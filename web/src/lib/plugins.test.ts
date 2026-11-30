@@ -16,6 +16,7 @@ import {
   calcOriginalPrice,
   calcQtyPrice,
   comparePacks,
+  pluginsForRole,
 } from "./plugins";
 
 describe("calcGst", () => {
@@ -118,5 +119,22 @@ describe("dukan ke tools", () => {
   it("asli daam chhoot se pehle", () => {
     expect(calcOriginalPrice(450, 10)).toBe(500);
     expect(calcOriginalPrice(450, 100)).toBeNull();
+  });
+});
+
+describe("rol ke hisaab se tool", () => {
+  it("har tool ka kam se kam ek rol", () => {
+    for (const p of PLUGINS) expect(p.roles.length).toBeGreaterThan(0);
+  });
+
+  it("seller ko GST aur margin dikhta hai, bill nahi", () => {
+    const ids = pluginsForRole("seller").map((p) => p.id);
+    expect(ids).toContain("gst");
+    expect(ids).toContain("margin");
+    expect(ids).not.toContain("bill");
+  });
+
+  it("all par sab tool", () => {
+    expect(pluginsForRole("all")).toHaveLength(PLUGINS.length);
   });
 });
