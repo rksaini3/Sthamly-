@@ -29,6 +29,8 @@ import { PartnerHome, type PartnerAction } from "../components/PartnerHome";
 import { HomeTopBar } from "../components/HomeTopBar";
 import { HomeToolPanel } from "../components/HomeToolPanel";
 import { useLang } from "../lib/langContext";
+import { isLangChoice } from "../lib/lang";
+import { t } from "../lib/uiText";
 import type { HomeCategoryId, HomeTool } from "../lib/homeTools";
 import { useFeatureOn } from "../lib/features";
 import {
@@ -42,9 +44,6 @@ import { enqueue, readOutbox, removeFromOutbox } from "../lib/outbox";
 import { applyPrefs, readPrefs, writePrefs, type Prefs } from "../lib/prefs";
 import { ChatSidebar } from "../components/ChatSidebar";
 import {
-  isSupportedLanguage,
-  readGuestLanguage,
-  writeGuestLanguage,
 } from "../lib/languages";
 import { findMode, type ModeKey } from "../lib/modes";
 import { MessageActions } from "../components/MessageActions";
@@ -199,7 +198,8 @@ export function ChatPage() {
   // "एक्सपर्ट से जुड़ें" (⋮ menu) ke liye sawal. null ho to sheet band.
   const [expertQuestion, setExpertQuestion] = useState<string | null>(null);
   const closeExpert = useCallback(() => setExpertQuestion(null), []);
-  const { lang: uiLang } = useLang();
+  // Bhasha ka ek hi sach: langContext. Sidebar, Settings aur chat ki bhasha sab yahin se.
+  const { lang: uiLang, choice: langChoice, setChoice, observe } = useLang();
   // "बोलकर" tab sirf tab dikhta hai jab 'voice' flag chalu ho.
   const voiceOn = useFeatureOn("voice");
   const [homeCategory, setHomeCategory] = useState<HomeCategoryId>("general");
@@ -219,9 +219,8 @@ export function ChatPage() {
   const [guestUsed, setGuestUsed] = useState<number>(() => readGuestCount());
   // Profile dobara load karne ke liye: badalne par profile effect phir chalta hai.
   const [profileRetry, setProfileRetry] = useState(0);
-  // Guest ki bhasha is device par. Login user ki bhasha profile se aati hai.
-  const [guestLang, setGuestLang] = useState<string>(() => readGuestLanguage());
-  const currentLang: string = isMember && profile !== null ? profile.language : guestLang;
+  // Sidebar mein jo bhasha dikhti hai wahi chunav (auto ya khud chuni hui).
+  const currentLang: string = langChoice;
   // Role mode (सामान्य, दुकान, …). Abhi sirf screen par; server ko bhejna agle kadam mein.
   const [mode, setMode] = useState<ModeKey>("general");
   // Chat mein bhejne ke liye chuni hui tasveer ya PDF (composer ke chip mein dikhti hai).
@@ -437,12 +436,10 @@ export function ChatPage() {
   // Bhasha: login user ka profile mein save hota hai. Guest ki pasand is device par.
   // Abhi sirf hi, hinglish, en server par chalti hain; baaki sirf dikhti hain (sidebar mein 'जल्द').
   async function handleLanguage(code: string): Promise<void> {
-    if (!isSupportedLanguage(code)) return;
-    if (!isMember) {
-      setGuestLang(code);
-      writeGuestLanguage(code);
-      return;
-    }
+    if (!isLangChoice(code)) return;
+    setChoice(code);
+    // Auto server par save nahi hota (wo har message se tay hota hai). Pakki bhasha profile mein bhi jaati hai.
+    if (code === "auto" || !isMember) return;
     if (profile !== null && profile.language === code) return;
     try {
       const token = await authToken();
@@ -452,6 +449,7 @@ export function ChatPage() {
       setError(errorText(err));
     }
   }
+
 
   function handleNewChat(): void {
     abortRef.current?.abort();
@@ -779,6 +777,7 @@ export function ChatPage() {
           history: sendHistory ? priorTurns : undefined,
           idempotencyKey: crypto.randomUUID(),
           mode,
+          language: observe(text),
         },
         {
           onDelta: (chunk) => {
@@ -944,7 +943,7 @@ export function ChatPage() {
       ? "लोड हो रहा है…"
       : guestBlocked
         ? "आज के मुफ़्त संदेश खत्म हो गए"
-        : "अपना सवाल लिखें…";
+        : t(uiLang, "composerPlaceholder");
 
   return (
     <div className="chat-layout">
@@ -977,7 +976,7 @@ export function ChatPage() {
         />
 
         <section className="chat-messages" aria-live="polite">
-          {loadingMessages && <p className="muted">बातचीत लोड हो रही है…</p>}
+          {loadingMessages && <p className="muted">{t(uiLang, "chatLoading")}</p>}
           {!loadingMessages && convoEmpty && messages.length === 0 && (
             <p className="muted small" role="status">
               इस बातचीत में अभी कोई संदेश सेव नहीं है। नीचे लिखकर बात जारी रखें।

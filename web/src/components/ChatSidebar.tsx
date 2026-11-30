@@ -10,6 +10,8 @@ import { useFeatureOn } from "../lib/features";
 import { feedbackHref, supportHref } from "../lib/support";
 import type { ConversationSummary } from "../api/client";
 import { LANGUAGE_OPTIONS, findLanguage } from "../lib/languages";
+import { useLang } from "../lib/langContext";
+import { t, type UiKey } from "../lib/uiText";
 import { isNoiseChatTitle } from "../lib/chatNoise";
 import "./ChatSidebar.css";
 import "./ChatSidebarExtras.css";
@@ -89,10 +91,10 @@ export function groupConversations(
   }
 
   const groups: Group[] = [
-    { label: "आज", items: today },
-    { label: "पिछले 7 दिन", items: week },
-    { label: "पिछले 30 दिन", items: month },
-    { label: "पहले", items: older },
+    { label: "groupToday", items: today },
+    { label: "groupWeek", items: week },
+    { label: "groupMonth", items: month },
+    { label: "groupOlder", items: older },
   ];
   return groups.filter((g) => g.items.length > 0);
 }
@@ -117,6 +119,7 @@ function Icon({ children }: { children: ReactNode }) {
 }
 
 export function ChatSidebar(p: ChatSidebarProps) {
+  const { lang } = useLang();
   // Notebook aur gallery sabke liye chalu (flag hata diya gaya).
   const galleryOn = true;
   const qrOn = useFeatureOn("qr_refer");
@@ -191,8 +194,8 @@ export function ChatSidebar(p: ChatSidebarProps) {
           className={`cs-item-act${pinOn ? " on" : ""}`}
           onClick={() => togglePin(c.id)}
           aria-pressed={pinOn}
-          aria-label={pinOn ? "पिन हटाएँ" : "पिन करें"}
-          title={pinOn ? "पिन हटाएँ" : "पिन करें"}
+          aria-label={t(lang, pinOn ? "pinOn" : "pinOff")}
+          title={t(lang, pinOn ? "pinOn" : "pinOff")}
         >
           <Icon>
             <path d="M12 17v5" />
@@ -204,8 +207,8 @@ export function ChatSidebar(p: ChatSidebarProps) {
           className="cs-item-del"
           onClick={() => p.onDelete(c.id)}
           disabled={p.busy}
-          aria-label="बातचीत हटाएँ"
-          title="हटाएँ"
+          aria-label={t(lang, "deleteChatAria")}
+          title={t(lang, "deleteChat")}
         >
           <Icon>
             <path d="M3 6h18" />
@@ -221,7 +224,7 @@ export function ChatSidebar(p: ChatSidebarProps) {
     <>
       <div className={`cs-scrim${open ? " open" : ""}`} onClick={onClose} aria-hidden="true" />
 
-      <aside className={`cs-root${open ? " open" : ""}`} aria-label="साइड बार">
+      <aside className={`cs-root${open ? " open" : ""}`} aria-label={t(lang, "sidebarAria")}>
         {/* Upar: brand aur icons */}
         <div className="cs-head">
           <div className="cs-brand">
@@ -235,9 +238,9 @@ export function ChatSidebar(p: ChatSidebarProps) {
               type="button"
               className="cs-icon-btn"
               onClick={() => setSearchOpen((v) => !v)}
-              aria-label="बातचीत खोजें"
+              aria-label={t(lang, "searchChatsAria")}
               aria-pressed={searchOpen}
-              title="खोजें"
+              title={t(lang, "searchTitle")}
             >
               <Icon>
                 <circle cx="11" cy="11" r="7" />
@@ -248,7 +251,7 @@ export function ChatSidebar(p: ChatSidebarProps) {
               type="button"
               className="cs-icon-btn cs-mobile-only"
               onClick={onClose}
-              aria-label="मेन्यू बंद करें"
+              aria-label={t(lang, "closeMenuAria")}
             >
               <Icon>
                 <path d="M18 6 6 18M6 6l12 12" />
@@ -269,7 +272,7 @@ export function ChatSidebar(p: ChatSidebarProps) {
               <path d="M12 20h9" />
               <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
             </Icon>
-            <span>नई बातचीत</span>
+            <span>{t(lang, "newChat")}</span>
           </button>
 
           {notebookOn && (
@@ -278,7 +281,7 @@ export function ChatSidebar(p: ChatSidebarProps) {
               <path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6.5A2.5 2.5 0 0 0 4 19.5z" />
               <path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20" />
             </Icon>
-            <span>मेरी नोटबुक</span>
+            <span>{t(lang, "myNotebook")}</span>
           </Link>
           )}
 
@@ -289,7 +292,7 @@ export function ChatSidebar(p: ChatSidebarProps) {
               <circle cx="9" cy="9" r="2" />
               <path d="M21 15l-5-5L5 21" />
             </Icon>
-            <span>मेरी गैलरी</span>
+            <span>{t(lang, "myGallery")}</span>
           </Link>
           )}
 
@@ -300,7 +303,7 @@ export function ChatSidebar(p: ChatSidebarProps) {
               <rect x="4" y="14" width="6" height="6" rx="1" />
               <path d="M14 17h6M17 14v6" />
             </Icon>
-            <span>प्लगइन्स</span>
+            <span>{t(lang, "plugins")}</span>
           </Link>
 
           {scheduleOn && (
@@ -310,7 +313,7 @@ export function ChatSidebar(p: ChatSidebarProps) {
                 <path d="M16 2v4M8 2v4M3 10h18" />
                 <path d="M12 14v3l2 1" />
               </Icon>
-              <span>शेड्यूल</span>
+              <span>{t(lang, "schedule")}</span>
             </Link>
           )}
 
@@ -320,8 +323,8 @@ export function ChatSidebar(p: ChatSidebarProps) {
               className="cs-search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="बातचीत खोजें…"
-              aria-label="बातचीत खोजें"
+              placeholder={t(lang, "searchChatsPh")}
+              aria-label={t(lang, "searchChatsAria")}
               autoFocus
             />
           )}
@@ -329,42 +332,42 @@ export function ChatSidebar(p: ChatSidebarProps) {
 
         {/* Beech: pinned, phir baatein */}
         <div className="cs-scroll">
-          {p.isMember && p.historyState === "loading" && <p className="cs-note">लोड हो रहा है…</p>}
+          {p.isMember && p.historyState === "loading" && <p className="cs-note">{t(lang, "loading")}</p>}
           {p.isMember && p.historyState === "off" && (
-            <p className="cs-note">इतिहास बंद है। सेटिंग्स में चालू करें।</p>
+            <p className="cs-note">{t(lang, "historyOff")}</p>
           )}
           {hiddenShort > 0 && q.length === 0 && (
             <button type="button" className="cs-note cs-show-short" onClick={() => setShowShort((v) => !v)}>
-              {showShort ? "छोटी चैट छुपाएँ" : `छोटी चैट दिखाएँ (${hiddenShort})`}
+              {showShort ? t(lang, "hideShort") : t(lang, "showShort").replace("{n}", String(hiddenShort))}
             </button>
           )}
           {p.historyState === "on" && nothingShown && (
-            <p className="cs-note">{q.length > 0 ? "कोई बातचीत नहीं मिली।" : "अभी कोई बातचीत नहीं है।"}</p>
+            <p className="cs-note">{q.length > 0 ? t(lang, "noChatsFound") : t(lang, "noChats")}</p>
           )}
           {p.isGuest && (
             <p className="cs-note">
-              मेहमान मोड में बातचीत सेव नहीं होती। लॉग-इन करने पर इतिहास मिलेगा।
+              {t(lang, "guestHistoryNote")}
             </p>
           )}
 
           {p.historyState === "on" && pinned.length > 0 && (
-            <section className="cs-group" aria-label="पिन की गई बातें">
-              <p className="cs-label">पिन की गई</p>
+            <section className="cs-group" aria-label={t(lang, "pinnedAria")}>
+              <p className="cs-label">{t(lang, "pinnedGroup")}</p>
               <ul className="cs-list">{pinned.map((c) => renderItem(c))}</ul>
             </section>
           )}
 
           {p.historyState === "on" &&
             groups.map((g) => (
-              <section key={g.label} className="cs-group" aria-label={g.label}>
-                <p className="cs-label">{g.label}</p>
+              <section key={g.label} className="cs-group" aria-label={t(lang, g.label as UiKey)}>
+                <p className="cs-label">{t(lang, g.label as UiKey)}</p>
                 <ul className="cs-list">{g.items.map((c) => renderItem(c))}</ul>
               </section>
             ))}
 
           {p.historyState === "on" && p.hasMore && q.length === 0 && (
             <button type="button" className="cs-more" onClick={p.onLoadMore}>
-              और देखें
+              {t(lang, "showMore")}
             </button>
           )}
         </div>
@@ -373,7 +376,7 @@ export function ChatSidebar(p: ChatSidebarProps) {
         <div className="cs-foot">
           <div className="cs-menu-wrap">
             {menuOpen && (
-              <div className="cs-menu" role="menu" aria-label="प्रोफ़ाइल मेन्यू">
+              <div className="cs-menu" role="menu" aria-label={t(lang, "profileMenuAria")}>
                 <Link
                   to="/plans"
                   role="menuitem"
@@ -386,8 +389,8 @@ export function ChatSidebar(p: ChatSidebarProps) {
                   <Icon>
                     <path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" />
                   </Icon>
-                  <span className="cs-menu-label">प्लान और टॉपअप</span>
-                  <span className="cs-menu-value">{p.planName ?? "फ़्री"}</span>
+                  <span className="cs-menu-label">{t(lang, "plansTopup")}</span>
+                  <span className="cs-menu-value">{p.planName ?? t(lang, "free")}</span>
                 </Link>
 
                 <button
@@ -403,12 +406,12 @@ export function ChatSidebar(p: ChatSidebarProps) {
                     <path d="M3 12h18" />
                     <path d="M12 3c2.5 2.7 2.5 15.3 0 18M12 3c-2.5 2.7-2.5 15.3 0 18" />
                   </Icon>
-                  <span className="cs-menu-label">भाषा</span>
+                  <span className="cs-menu-label">{t(lang, "language")}</span>
                   <span className="cs-menu-value">{currentLabel}</span>
                 </button>
 
                 {langOpen && (
-                  <ul id="cs-lang-list" className="cs-lang-list" role="listbox" aria-label="भाषा चुनें">
+                  <ul id="cs-lang-list" className="cs-lang-list" role="listbox" aria-label={t(lang, "languageListAria")}>
                     {LANGUAGE_OPTIONS.map((o) => {
                       const selected = o.code === p.currentLang;
                       return (
@@ -428,7 +431,7 @@ export function ChatSidebar(p: ChatSidebarProps) {
                               <span className="cs-lang-name">{o.label}</span>
                               <span className="cs-lang-en">{o.english}</span>
                             </span>
-                            {!o.supported && <span className="cs-soon">जल्द</span>}
+                            {!o.supported && <span className="cs-soon">{t(lang, "soon")}</span>}
                             {selected && o.supported && <span className="cs-check" aria-hidden="true">✓</span>}
                           </button>
                         </li>
@@ -450,7 +453,7 @@ export function ChatSidebar(p: ChatSidebarProps) {
                     <Icon>
                       <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />
                     </Icon>
-                    <span className="cs-menu-label">उपयोग</span>
+                    <span className="cs-menu-label">{t(lang, "usage")}</span>
                   </Link>
                 )}
 
@@ -468,21 +471,21 @@ export function ChatSidebar(p: ChatSidebarProps) {
                       <circle cx="12" cy="12" r="3" />
                       <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z" />
                     </Icon>
-                    <span className="cs-menu-label">सेटिंग्स</span>
+                    <span className="cs-menu-label">{t(lang, "settings")}</span>
                   </Link>
                 )}
 
                 {(() => {
                   const help = supportHref();
                   return help === null ? (
-                    <button type="button" role="menuitem" className="cs-menu-item" disabled title="जल्द आएगा">
+                    <button type="button" role="menuitem" className="cs-menu-item" disabled title={t(lang, "comingSoon")}>
                       <Icon>
                         <circle cx="12" cy="12" r="9" />
                         <path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.5V14" />
                         <path d="M12 17.5h.01" />
                       </Icon>
-                      <span className="cs-menu-label">सहायता</span>
-                      <span className="cs-soon">जल्द</span>
+                      <span className="cs-menu-label">{t(lang, "help")}</span>
+                      <span className="cs-soon">{t(lang, "soon")}</span>
                     </button>
                   ) : (
                     <a role="menuitem" className="cs-menu-item" href={help} target="_blank" rel="noreferrer" onClick={() => closeMenu()}>
@@ -491,7 +494,7 @@ export function ChatSidebar(p: ChatSidebarProps) {
                         <path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.5V14" />
                         <path d="M12 17.5h.01" />
                       </Icon>
-                      <span className="cs-menu-label">सहायता</span>
+                      <span className="cs-menu-label">{t(lang, "help")}</span>
                     </a>
                   );
                 })()}
@@ -499,19 +502,19 @@ export function ChatSidebar(p: ChatSidebarProps) {
                 {(() => {
                   const feedback = feedbackHref();
                   return feedback === null ? (
-                    <button type="button" role="menuitem" className="cs-menu-item" disabled title="जल्द आएगा">
+                    <button type="button" role="menuitem" className="cs-menu-item" disabled title={t(lang, "comingSoon")}>
                       <Icon>
                         <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
                       </Icon>
-                      <span className="cs-menu-label">फ़ीडबैक</span>
-                      <span className="cs-soon">जल्द</span>
+                      <span className="cs-menu-label">{t(lang, "feedback")}</span>
+                      <span className="cs-soon">{t(lang, "soon")}</span>
                     </button>
                   ) : (
                     <a role="menuitem" className="cs-menu-item" href={feedback} onClick={() => closeMenu()}>
                       <Icon>
                         <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
                       </Icon>
-                      <span className="cs-menu-label">फ़ीडबैक</span>
+                      <span className="cs-menu-label">{t(lang, "feedback")}</span>
                     </a>
                   );
                 })()}
@@ -532,7 +535,7 @@ export function ChatSidebar(p: ChatSidebarProps) {
                       <rect x="3" y="14" width="7" height="7" rx="1" />
                       <path d="M14 14h3v3h-3zM20 14v3M14 20h3M20 20h1" />
                     </Icon>
-                    <span className="cs-menu-label">मेरा QR और रेफरल</span>
+                    <span className="cs-menu-label">{t(lang, "qrReferral")}</span>
                   </Link>
                 )}
 
@@ -553,7 +556,7 @@ export function ChatSidebar(p: ChatSidebarProps) {
                       <path d="M16 17l5-5-5-5" />
                       <path d="M21 12H9" />
                     </Icon>
-                    <span className="cs-menu-label">लॉग-आउट</span>
+                    <span className="cs-menu-label">{t(lang, "logout")}</span>
                   </button>
                 ) : (
                   <Link
@@ -565,7 +568,7 @@ export function ChatSidebar(p: ChatSidebarProps) {
                       onClose();
                     }}
                   >
-                    <span className="cs-menu-label">लॉग-इन करें</span>
+                    <span className="cs-menu-label">{t(lang, "login")}</span>
                   </Link>
                 )}
               </div>
@@ -585,8 +588,8 @@ export function ChatSidebar(p: ChatSidebarProps) {
                 {p.isMember ? initial : "?"}
               </span>
               <span className="cs-user-text">
-                <span className="cs-email">{p.isMember ? (p.email ?? "लॉग-इन") : "मेहमान"}</span>
-                <span className="cs-plan-name">{p.isMember ? (p.planName ?? "फ़्री") : "लॉग-इन करें"}</span>
+                <span className="cs-email">{p.isMember ? (p.email ?? t(lang, "login")) : t(lang, "guest")}</span>
+                <span className="cs-plan-name">{p.isMember ? (p.planName ?? t(lang, "free")) : t(lang, "login")}</span>
               </span>
               <span className="cs-chevron" aria-hidden="true">
                 {menuOpen ? "⌄" : "⌃"}
