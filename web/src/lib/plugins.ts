@@ -17,7 +17,8 @@ export type PluginId =
   | "packs"
   | "original"
   | "market"
-  | "gstrate";
+  | "gstrate"
+  | "udhaar";
 
 import type { PickableRole } from "./prefs";
 
@@ -143,6 +144,13 @@ export const PLUGINS: PluginInfo[] = [
     hint: "किराना सामान पर कितना GST (सितंबर 2025 की सूची)",
     example: "घी पर 5%, नमक पर 0%, डिटर्जेंट पर 18%",
     roles: ["shop", "seller"],
+  },
+  {
+    id: "udhaar",
+    title: "उधार का रिमाइंडर",
+    hint: "बकाया का संदेश बनाएँ, फिर WhatsApp पर भेजें",
+    example: "रमेश का ₹500 कल तक: नरम, सामान्य या सख्त संदेश, एक टैप में WhatsApp पर",
+    roles: ["shop"],
   },
 ];
 
