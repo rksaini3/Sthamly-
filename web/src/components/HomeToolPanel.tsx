@@ -66,6 +66,13 @@ function BoltIcon() {
   );
 }
 
+// Home screen ki tagline. Bhasha ke hisaab se.
+const TAGLINE: Record<"hi" | "hinglish" | "en", string> = {
+  hi: "बातें कम, काम ज़्यादा — यही है इस फ़ैमिली का वादा!",
+  hinglish: "Baatein kam, kaam zyada — yahi hai is family ka vaada!",
+  en: "Less talk, more work — that's our family's promise!",
+};
+
 // Rol ka naam, bhasha ke hisaab se, tab par dikhne ke liye.
 function greeting(cat: HomeCategory | undefined, lang: keyof typeof ADD_ROLE): string {
   if (!cat) return "";
@@ -111,6 +118,7 @@ export function HomeToolPanel({
         </div>
       ) : (
         <div className="hf-stage">
+          <p className="hf-tagline">{TAGLINE[lang]}</p>
           <p className="hf-greet">{greeting(HOME_CATEGORIES.find((c) => c.id === active), lang)}</p>
           <div className="hf-grid" role="list">
             {tools.map((tool) => (
