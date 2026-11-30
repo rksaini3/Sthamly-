@@ -1,12 +1,10 @@
 import { useEffect, useState, type CSSProperties } from "react";
-import { AgentScreen } from "./agent/AgentScreen";
-import { ApiError, getWalletPaise } from "./api";
-import { accessToken, supabase } from "./auth";
 import { IS_NATIVE, openStore, type Store } from "./db";
 import { LedgerScreen } from "./ledger/LedgerScreen";
-import { formatRupees } from "./ledger/money";
-import { LoginScreen } from "./login/LoginScreen";
 import { PosterScreen } from "./poster/PosterScreen";
+
+// Android app में सिर्फ़ मुफ़्त सुविधाएँ: हिसाब और पोस्टर। कोई भुगतान, वॉलेट या लॉग-इन यहाँ नहीं है।
+// भुगतान और AI सुविधाएँ सिर्फ़ web (sthamly.com) पर हैं। Google Play के नियमों के लिए ये जानबूझकर अलग रखा गया है।
 
 const API_BASE = import.meta.env.VITE_API_BASE;
 
@@ -16,7 +14,7 @@ interface EventRow {
   at: string;
 }
 
-type View = "home" | "poster" | "ledger" | "agent" | "login";
+type View = "home" | "poster" | "ledger";
 
 export function App() {
   const [view, setView] = useState<View>("home");
@@ -26,10 +24,6 @@ export function App() {
   const [online, setOnline] = useState<boolean>(navigator.onLine);
   const [apiStatus, setApiStatus] = useState<string>("अभी जांच नहीं हुई");
   const [error, setError] = useState<string | null>(null);
-  // null = अभी पता नहीं; true/false = पता चल गया
-  const [loggedIn, setLoggedIn] = useState<boolean | null>(null);
-  const [walletPaise, setWalletPaise] = useState<number | null>(null);
-  const [walletErr, setWalletErr] = useState<string | null>(null);
 
   // App खुलते ही: DB खोलें (migrations समेत), launch लिखें, फिर ताज़ा गिनती
   useEffect(() => {
@@ -53,34 +47,6 @@ export function App() {
       cancelled = true;
     };
   }, []);
-
-  // Login की स्थिति: शुरू में एक बार, फिर हर बदलाव पर (login, logout, token refresh)
-  useEffect(() => {
-    accessToken()
-      .then((t) => setLoggedIn(Boolean(t)))
-      .catch(() => setLoggedIn(false));
-    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
-      setLoggedIn(Boolean(session));
-      // login हो गया तो login screen से होम पर
-      if (session) setView((v) => (v === "login" ? "home" : v));
-    });
-    return () => data.subscription.unsubscribe();
-  }, []);
-
-  // Login हो तो wallet बैलेंस लाएं
-  useEffect(() => {
-    if (loggedIn !== true) {
-      setWalletPaise(null);
-      setWalletErr(null);
-      return;
-    }
-    setWalletErr(null);
-    getWalletPaise()
-      .then(setWalletPaise)
-      .catch((e: unknown) => {
-        setWalletErr(e instanceof ApiError ? e.message : "बैलेंस नहीं मिला, इंटरनेट जांचें");
-      });
-  }, [loggedIn]);
 
   // Internet आए या जाए तो status बदले
   useEffect(() => {
@@ -108,10 +74,6 @@ export function App() {
     }
   }
 
-  async function logout() {
-    await supabase.auth.signOut();
-  }
-
   return (
     <main style={{ fontFamily: "system-ui, sans-serif", padding: 20, maxWidth: 480, margin: "0 auto" }}>
       <h1 style={{ fontSize: 22, margin: "8px 0" }}>Sthamly</h1>
@@ -130,50 +92,15 @@ export function App() {
         <button type="button" onClick={() => setView("ledger")} style={tabStyle(view === "ledger")}>
           हिसाब
         </button>
-        <button type="button" onClick={() => setView("agent")} style={tabStyle(view === "agent")}>
-          एजेंट
-        </button>
       </nav>
 
       {error && <p style={{ color: "#b91c1c" }}>{error}</p>}
 
       {view === "poster" && <PosterScreen />}
       {view === "ledger" && <LedgerScreen store={store} />}
-      {view === "agent" && <AgentScreen store={store} />}
-      {view === "login" && <LoginScreen onDone={() => setView("home")} />}
 
       {view === "home" && (
         <>
-          <section style={card}>
-            <strong>खाता</strong>
-            {loggedIn === null && <p style={muted}>जांच हो रही है...</p>}
-
-            {loggedIn === false && (
-              <>
-                <p style={muted}>
-                  वॉलेट, Razorpay भुगतान और AI सुविधाओं के लिए लॉग-इन करें। पोस्टर और हिसाब बिना लॉग-इन भी चलते हैं।
-                </p>
-                <button type="button" onClick={() => setView("login")} style={{ padding: "10px 16px", borderRadius: 999 }}>
-                  लॉग-इन करें
-                </button>
-              </>
-            )}
-
-            {loggedIn === true && (
-              <>
-                <p style={{ margin: "6px 0", fontSize: 16 }}>
-                  वॉलेट:{" "}
-                  <strong>
-                    {walletPaise !== null ? formatRupees(walletPaise) : (walletErr ?? "लोड हो रहा है...")}
-                  </strong>
-                </p>
-                <button type="button" onClick={logout} style={{ padding: "10px 16px", borderRadius: 999 }}>
-                  लॉग-आउट
-                </button>
-              </>
-            )}
-          </section>
-
           <section style={{ marginTop: 8 }}>
             <strong>स्थानीय डेटा (SQLite)</strong>
             <p style={{ margin: "4px 0" }}>
@@ -213,15 +140,5 @@ function tabStyle(active: boolean): CSSProperties {
     cursor: "pointer",
   };
 }
-
-const card: CSSProperties = {
-  marginTop: 8,
-  border: "1px solid #e5e5e5",
-  borderRadius: 12,
-  padding: 14,
-  background: "#fff",
-  display: "grid",
-  gap: 6,
-};
 
 const muted: CSSProperties = { margin: "4px 0", fontSize: 14, color: "#78716c" };
