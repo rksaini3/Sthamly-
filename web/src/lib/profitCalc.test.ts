@@ -35,3 +35,18 @@ describe("profit calculator", () => {
     expect(text).toContain("₹40");
   });
 });
+
+describe("GST exclusive mode", () => {
+  it("exclusive: aadhar daam nahi badlega, grahak GST deta hai", () => {
+    const r = calcProfit({ cost: 60, sell: 100, commissionPct: 0, shipping: 0, gstPct: 18, gstMode: "exclusive" });
+    expect(r.sellBeforeGst).toBe(100);
+    expect(r.gstAmount).toBe(18);
+    expect(r.customerPays).toBe(118);
+    expect(r.netProfit).toBe(40);
+  });
+  it("inclusive default pehle jaisa", () => {
+    const r = calcProfit({ cost: 60, sell: 118, commissionPct: 0, shipping: 0, gstPct: 18 });
+    expect(r.sellBeforeGst).toBe(100);
+    expect(r.customerPays).toBe(118);
+  });
+});

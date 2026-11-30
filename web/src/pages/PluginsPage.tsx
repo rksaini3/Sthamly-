@@ -21,6 +21,8 @@ import { createNote, saveNote } from "../api/notebook";
 import {
   calcProfit,
   GST_CHOICES,
+  GST_MODES,
+  type GstMode,
   PLATFORMS,
   profitNoteText,
   type GstChoice,
@@ -461,6 +463,7 @@ function ProfitSheet({ onClose }: { onClose: () => void }) {
   const [commission, setCommission] = useState("");
   const [shipping, setShipping] = useState("");
   const [gst, setGst] = useState<GstChoice>(0);
+  const [gstMode, setGstMode] = useState<GstMode>("inclusive");
   const [err, setErr] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
 
@@ -470,6 +473,7 @@ function ProfitSheet({ onClose }: { onClose: () => void }) {
     commissionPct: num(commission),
     shipping: num(shipping),
     gstPct: gst,
+    gstMode,
   };
   const r = calcProfit(input);
   const ready = num(sell) > 0;
@@ -523,6 +527,13 @@ function ProfitSheet({ onClose }: { onClose: () => void }) {
             </button>
           ))}
         </div>
+        <div className="pl-seg" role="group" aria-label="GST का हिसाब">
+          {GST_MODES.map((g) => (
+            <button key={g} type="button" aria-pressed={gstMode === g} className={gstMode === g ? "on" : ""} onClick={() => setGstMode(g)}>
+              {g === "inclusive" ? "GST शामिल" : "GST अलग से"}
+            </button>
+          ))}
+        </div>
         {ready ? (
           <>
             <dl className="pl-result">
@@ -530,6 +541,7 @@ function ProfitSheet({ onClose }: { onClose: () => void }) {
               <dt>मार्जिन</dt><dd>{r.marginPct}%</dd>
               <dt>कमीशन</dt><dd>₹{r.commission}</dd>
               <dt>GST हिस्सा</dt><dd>₹{r.gstAmount}</dd>
+              <dt>ग्राहक का भुगतान</dt><dd>₹{r.customerPays}</dd>
             </dl>
             <p className="pl-note">कमीशन का % और शिपिंग आप अपने प्लेटफ़ॉर्म के हिसाब से डालें। कमीशन पर लगने वाला GST इसमें नहीं जोड़ा गया है।</p>
             <button type="button" className="pl-primary" disabled={saved} onClick={onSave}>

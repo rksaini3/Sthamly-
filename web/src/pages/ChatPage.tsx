@@ -62,6 +62,7 @@ import {
   type Attachment,
 } from "../lib/attachment";
 import { GenProgress } from "../components/GenProgress";
+import { EngineNotes } from "../components/EngineNotes";
 
 const CONVERSATION_PAGE = 30;
 const HISTORY_LIMIT = 20;
@@ -1027,6 +1028,12 @@ export function ChatPage() {
               )}
               {m.role === "assistant" && m.liveRequested === true && !m.pending && (
                 <LiveSources found={m.liveFound === true} sources={m.sources ?? []} />
+              )}
+              {m.role === "assistant" && !m.pending && m.content.length > 0 && (
+                <EngineNotes
+                  userText={messages.slice(0, messages.indexOf(m)).reverse().find((x) => x.role === "user")?.content ?? ""}
+                  mode={mode}
+                />
               )}
               {m.role === "user" && !m.pending && (
                 <div className="msg-actions" role="group" aria-label="सवाल के विकल्प">
