@@ -22,7 +22,7 @@ import { estimateCostInr, type ChatMessage } from "../providers/types";
 import { createSseResponse } from "../sse";
 import { signedDownloadUrl } from "../storage";
 import { createSupabase, type SupabaseClient } from "../supabase";
-import { assertCredits, CREDITS_CHAT, spendCredits } from "../credits";
+import { assertCredits, CREDITS_CHAT, CREDITS_LIVE_EXTRA, spendCredits } from "../credits";
 
 // ---- Limits ----
 const MAX_BODY_BYTES = 32 * 1024;
@@ -54,7 +54,7 @@ export const CHAT_MODES = ["general", "shop", "study", "legal", "creator"] as co
 export type ChatMode = (typeof CHAT_MODES)[number];
 
 // Ye batata hai ki app kya-kya bana sakta hai, taaki model khud ko sirf text AI na kahe.
-import { fetchLiveAnswer, needsLiveInfo, withLiveContext } from "../providers/web-grounding";
+import { fetchLiveAnswer, needsLiveInfo, withLiveContext, type LiveSource } from "../providers/web-grounding";
 
 const CAPABILITY_NOTE =
   "Sthamly AI can also create images (posters, logos, product pictures), slides, one-page websites and documents. " +
@@ -83,6 +83,8 @@ interface ChatBody {
   mode: ChatMode;
   // Bhasha: client har message ke saath bhejta hai (auto ya chuni hui). Na ho to profile/default.
   language: UserContext["language"] | null;
+  // 🔍 user ne live search chuna ho (sirf logged-in user ke liye).
+  liveSearch: boolean;
 }
 
 type Caller =
@@ -112,6 +114,8 @@ interface ChatRun {
   hindi: boolean;
   isFreePlan: boolean;
   owner: OwnerContext | null;
+  // Live search: maanga gaya ho, mila ho, aur kaun se sources.
+  live: { requested: boolean; found: boolean; sources: LiveSource[] };
 }
 
 function invalid(message?: string): ApiError {
@@ -220,7 +224,10 @@ async function parseBody(request: Request): Promise<ChatBody> {
     language = languageRaw;
   }
 
-  return { message, conversationId, history, mode, language };
+  // Sirf boolean 'true' ho to live search. Baaki sab (undefined, string) ko 'band' maana jaata hai.
+  const liveSearch = parsed.live_search === true;
+
+  return { message, conversationId, history, mode, language, liveSearch };
 }
 
 // Pehchan: Authorization token ho to user, warna guest. Token galat ho to 'unauthenticated'.
@@ -388,7 +395,7 @@ async function runChat(run: ChatRun): Promise<Response> {
 
   // 4b. Credits: logged-in user ke paas kam se kam ek chat ke credits hon. Guest ka alag limit hai (guest.ts).
   if (owner) {
-    await assertCredits(db, owner.userId, CREDITS_CHAT);
+    await assertCredits(db, owner.userId, CREDITS_CHAT + (run.live.requested ? CREDITS_LIVE_EXTRA : 0));
   }
 
   // 5. Model chunav. Yahin provider ka pehla chunk tak wait hota hai.
@@ -406,6 +413,9 @@ async function runChat(run: ChatRun): Promise<Response> {
 
   // 6. Stream
   const response = createSseResponse(async (send) => {
+    if (run.live.requested) {
+      await send({ event: "live", data: { found: run.live.found, sources: run.live.sources } });
+    }
     let reply = "";
     let finishReason: "stop" | "length" | "error" = "stop";
     let providerInput = 0;
@@ -460,8 +470,9 @@ async function runChat(run: ChatRun): Promise<Response> {
           : Promise.resolve();
 
       // Credits sirf tab katte hain jab jawab mila ho (khaali ya provider error par nahi).
+      const creditAmount = CREDITS_CHAT + (run.live.requested && run.live.found ? CREDITS_LIVE_EXTRA : 0);
       const creditWrite = saveable
-        ? spendCredits(db, owner.userId, CREDITS_CHAT, `chat:${traceId}`)
+        ? spendCredits(db, owner.userId, creditAmount, `chat:${traceId}`)
             .then((ok) => {
               if (!ok) {
                 console.error(JSON.stringify({ event: "credit_spend_short", request_id: traceId }));
@@ -685,10 +696,18 @@ async function handleUserChat(
   // Mode "general" (default) ho to planner ka role lete hain. Chip se chuna role wahi rehta hai.
   const mode = body.mode === "general" ? plan.role : body.mode;
   let messages = buildMessages(body.language ?? userCtx.language, mode, priorMessages, body.message);
-  // Taaza jaankari wale sawal (train, hotel, kiraya, khabar): Google Search se live data.
-  if (needsLiveInfo(body.message)) {
+  // Live search: user ne 🔍 chuna ho to hamesha, warna taaza jaankari wale sawal (train, hotel, kiraya, khabar) par apne aap.
+  // Apne aap wali khoj free hai (jaise pehle thi). 🔍 chune par khoj mile to hi ⚡ extra kategta hai.
+  const liveRequested = body.liveSearch;
+  let liveFound = false;
+  let liveSources: LiveSource[] = [];
+  if (liveRequested || needsLiveInfo(body.message)) {
     const live = await fetchLiveAnswer(env, body.message, request.signal);
-    if (live !== null) messages = withLiveContext(messages, live);
+    if (live !== null) {
+      messages = withLiveContext(messages, live);
+      liveFound = true;
+      liveSources = live.sources;
+    }
   }
   const inputEstimate = estimateInput(messages);
 
@@ -709,6 +728,7 @@ async function handleUserChat(
     maxOutputTokens: userCtx.plan.maxOutputTokens,
     hindi: (body.language ?? userCtx.language) !== "en",
     isFreePlan: userCtx.plan.plan === "free",
+    live: { requested: liveRequested, found: liveFound, sources: liveSources },
     owner: {
       userId: user.id,
       usageRequestId,
@@ -744,7 +764,9 @@ async function handleGuestChat(
   const messages = buildMessages(body.language ?? GUEST_LANGUAGE, mode, body.history, body.message);
   const inputEstimate = estimateInput(messages);
 
+  // Guest ke liye live search nahi (khoj ka kharcha sirf logged-in user par).
   return runChat({
+    live: { requested: false, found: false, sources: [] },
     env,
     config,
     db,

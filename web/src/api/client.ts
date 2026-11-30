@@ -239,11 +239,25 @@ export interface StreamChatInput {
   mode?: "general" | "shop" | "study" | "legal" | "creator";
   // Bhasha: auto ya chuni hui. Server is hisaab se jawab deta hai.
   language?: "hi" | "hinglish" | "en";
+  // 🔍 Live search: true ho to server Google/Tavily se taaza jaankari laata hai (⚡ extra).
+  liveSearch?: boolean;
+}
+
+export interface LiveSource {
+  title: string;
+  url: string;
+}
+
+export interface LiveInfo {
+  found: boolean;
+  sources: LiveSource[];
 }
 
 export interface StreamChatHandlers {
   onDelta: (text: string) => void;
   onDone: (meta: ChatDoneMeta) => void;
+  // Live search ka nateeja (jawab shuru hone se pehle aata hai).
+  onLive?: (info: LiveInfo) => void;
 }
 
 // SSE block ek event hota hai: "event: <name>" aur "data: <json>" lines, phir khaali line.
@@ -319,6 +333,7 @@ export async function streamChat(
   if (input.history) payload.history = input.history;
   if (input.mode) payload.mode = input.mode;
   if (input.language) payload.language = input.language;
+  if (input.liveSearch === true) payload.live_search = true;
 
   // Login hai to token, nahi to guest ID. Dono ek saath nahi jaate.
   const identity: Record<string, string> =
@@ -363,6 +378,16 @@ export async function streamChat(
 
     if (name === "delta") {
       if (typeof obj.text === "string") handlers.onDelta(obj.text);
+      return;
+    }
+    if (name === "live") {
+      const sources: LiveSource[] = Array.isArray(obj.sources)
+        ? obj.sources.flatMap((s): LiveSource[] => {
+            if (!isRecord(s) || typeof s.title !== "string" || typeof s.url !== "string") return [];
+            return [{ title: s.title, url: s.url }];
+          })
+        : [];
+      handlers.onLive?.({ found: obj.found === true, sources });
       return;
     }
     if (name === "done") {
