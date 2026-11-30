@@ -50,6 +50,36 @@ export const PAGES = {
     indexable: false,
     path: "/",
   },
+  terms: {
+    title: "नियम और शर्तें · Sthamly",
+    description: "Sthamly की सेवा के नियम और शर्तें: खाता, भुगतान, उपयोग और ज़िम्मेदारी।",
+    indexable: true,
+    path: "/terms",
+  },
+  privacy: {
+    title: "गोपनीयता नीति · Sthamly",
+    description: "Sthamly आपका डेटा कैसे इकट्ठा करता है, इस्तेमाल करता है और सुरक्षित रखता है।",
+    indexable: true,
+    path: "/privacy",
+  },
+  refund: {
+    title: "रिफ़ंड नीति · Sthamly",
+    description: "Sthamly के भुगतान, रिफ़ंड और रद्द करने की नीति।",
+    indexable: true,
+    path: "/refund",
+  },
+  contact: {
+    title: "संपर्क करें · Sthamly",
+    description: "Sthamly से WhatsApp या ईमेल पर संपर्क करें। सवाल, सुझाव और सहायता के लिए।",
+    indexable: true,
+    path: "/contact",
+  },
+  deleteAccount: {
+    title: "खाता हटाएँ · Sthamly",
+    description: "Sthamly पर अपना खाता और डेटा हटाने का तरीका।",
+    indexable: true,
+    path: "/delete-account",
+  },
   notFound: {
     title: "पेज नहीं मिला · Sthamly",
     description: "यह पेज नहीं मिला। Sthamly के मुख्य पेज पर जाएँ।",
@@ -69,6 +99,11 @@ export function pageForPath(pathname: string): PageDef {
   if (p === "/create") return PAGES.create;
   if (p === "/plans") return PAGES.plans;
   if (p === "/login") return PAGES.login;
+  if (p === "/terms") return PAGES.terms;
+  if (p === "/privacy") return PAGES.privacy;
+  if (p === "/refund") return PAGES.refund;
+  if (p === "/contact") return PAGES.contact;
+  if (p === "/delete-account") return PAGES.deleteAccount;
   if (PRIVATE_EXACT.includes(p)) return PAGES.private;
   return PAGES.notFound;
 }
