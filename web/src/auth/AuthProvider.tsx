@@ -105,6 +105,19 @@ function friendlyError(err: AuthError | null, fallback: string): Error {
   if (code === "phone_provider_disabled") {
     return new AuthFlowError("फ़ोन से लॉग-इन अभी चालू नहीं है।", code);
   }
+  if (code === "email_address_invalid") {
+    return new AuthFlowError(
+      "इस ईमेल से खाता नहीं बन सकता। सही ईमेल डालें, या फ़ोन (WhatsApp OTP) से लॉग-इन करें।",
+      code,
+    );
+  }
+  // Ye 429 bhi hai, isliye generic rate-limit se pehle check hota hai.
+  if (code === "over_email_send_rate_limit") {
+    return new AuthFlowError(
+      "कन्फर्मेशन ईमेल की सीमा पूरी हो गई है। लगभग एक घंटे बाद फिर कोशिश करें, या फ़ोन (WhatsApp OTP) से लॉग-इन करें।",
+      code,
+    );
+  }
   if (
     code === "over_request_rate_limit" ||
     code === "over_sms_send_rate_limit" ||
