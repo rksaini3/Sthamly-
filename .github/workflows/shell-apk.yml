@@ -1,0 +1,67 @@
+# Sthamly: Android APK (debug) banane ka workflow. Sirf shell-apk/** branch par push hone par, ya manual.
+# APK workflow ke "Artifacts" mein milega (sthamly-debug-apk). Ye test ke liye hai.
+# Play Store ke liye AAB baad mein: signing key GitHub Secrets mein rakhkar, alag job mein.
+# Android project yahan har baar banta hai (npx cap add android). Play ke liye android/ folder repo mein commit hoga.
+
+name: Shell APK
+
+on:
+  push:
+    branches: ["shell-apk/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: shell-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    name: Debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      # Worker ka public URL. Ye secret nahi hai, app isi se server se baat karta hai.
+      VITE_API_BASE: https://sthamly.rajasaini22086.workers.dev
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Shell dependencies
+        working-directory: shell
+        run: npm install --no-audit --no-fund
+
+      - name: Typecheck और web build
+        working-directory: shell
+        run: npm run build
+
+      - name: Android project बनाएँ
+        working-directory: shell
+        run: npx cap add android
+
+      - name: Web files को Android में copy करें
+        working-directory: shell
+        run: npx cap sync android
+
+      - name: Debug APK बनाएँ
+        working-directory: shell/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: APK upload करें
+        uses: actions/upload-artifact@v4
+        with:
+          name: sthamly-debug-apk
+          path: shell/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
