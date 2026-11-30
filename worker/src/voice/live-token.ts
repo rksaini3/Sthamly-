@@ -26,10 +26,10 @@ export type LiveLanguage = "hi" | "hinglish" | "en";
 
 // System prompt har turn par billed hota hai, isliye chhota rakha hai (blueprint 4).
 const LIVE_SYSTEM_PROMPTS: Record<LiveLanguage, string> = {
-  hi: "आप Sthamly AI हैं, छोटे दुकानदारों के लिए सहायक। छोटे, सरल वाक्यों में सरल हिंदी में बोलें। जो न पता हो, साफ़ कहें।",
+  hi: "आप Sthamly हैं, छोटे दुकानदारों के लिए सहायक। छोटे, सरल वाक्यों में सरल हिंदी में बोलें। जो न पता हो, साफ़ कहें।",
   hinglish:
-    "You are Sthamly AI, an assistant for small shopkeepers. Speak simple Hinglish in short sentences. If you do not know something, say so.",
-  en: "You are Sthamly AI, an assistant for small shopkeepers. Speak simple English in short sentences. If you do not know something, say so.",
+    "You are Sthamly, an assistant for small shopkeepers. Speak simple Hinglish in short sentences. If you do not know something, say so.",
+  en: "You are Sthamly, an assistant for small shopkeepers. Speak simple English in short sentences. If you do not know something, say so.",
 };
 
 export interface LiveSetup {

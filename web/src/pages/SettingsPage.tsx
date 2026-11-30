@@ -359,7 +359,7 @@ export function SettingsPage() {
               <span>
                 <strong>याददाश्त चालू करें</strong>
                 <span className="muted small">
-                  डिफ़ॉल्ट रूप से बंद है। चालू करने पर AI आपकी बातें याद रख सकता है।
+                  डिफ़ॉल्ट रूप से बंद है। चालू करने पर Sthamly आपकी बातें याद रख सकता है।
                 </span>
               </span>
             </label>

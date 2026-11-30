@@ -676,7 +676,7 @@ export function ChatPage() {
   async function pickForEdit(src: string): Promise<void> {
     setError(null);
     try {
-      const next = await imageToAttachment(src, "AI-tasveer.jpg");
+      const next = await imageToAttachment(src, "Sthamly-tasveer.jpg");
       setAttachment((prev) => {
         if (prev?.kind === "image") URL.revokeObjectURL(prev.previewUrl);
         return next;
@@ -694,7 +694,7 @@ export function ChatPage() {
     if (sending) return;
     setError(null);
     try {
-      const next = await imageToAttachment(src, "AI-tasveer.jpg");
+      const next = await imageToAttachment(src, "Sthamly-tasveer.jpg");
       await sendAttachment({
         label: "बैकग्राउंड हटाओ",
         prompt:
@@ -709,7 +709,7 @@ export function ChatPage() {
   }
 
   function openImage(src: string): void {
-    setViewing({ src, alt: "AI की बनाई तस्वीर" });
+    setViewing({ src, alt: "बनाई गई तस्वीर" });
   }
 
   // override: dobara banane ke liye (text + wahan tak ke messages). Na ho to input se bhejte hain.

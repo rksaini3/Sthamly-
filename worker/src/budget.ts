@@ -130,7 +130,7 @@ export async function assertBudget(
   if (COSTLY_FEATURES.has(opts.feature)) {
     throw new ApiError(
       "budget_exceeded",
-      "आज की AI सीमा पूरी हो गई है। यह सुविधा अभी उपलब्ध नहीं है।",
+      "आज की सीमा पूरी हो गई है। यह सुविधा अभी उपलब्ध नहीं है।",
     );
   }
 

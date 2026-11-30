@@ -51,7 +51,7 @@ function planSummary(kind: CreateKind, prompt: string): string[] {
     return [
       `विषय: ${short}`,
       "आउटपुट: प्रेज़ेंटेशन (HTML, डाउनलोड करें)",
-      "स्लाइड संख्या AI तय करेगा",
+      "स्लाइड संख्या अपने-आप तय होगी",
     ];
   }
   if (kind === "website") {

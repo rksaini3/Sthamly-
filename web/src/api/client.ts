@@ -30,7 +30,7 @@ const FALLBACK_MESSAGE: Record<ErrorCode, string> = {
   budget_exceeded: "आज की सीमा पूरी हो गई। कल फिर कोशिश करें या टॉप-अप करें।",
   credits_exhausted: "आपके क्रेडिट खत्म हो गए हैं। प्लान बदलें या बूस्टर लें।",
   plan_required: "यह सुविधा आपके प्लान में नहीं है।",
-  provider_unavailable: "अभी AI सेवा उपलब्ध नहीं है। थोड़ी देर बाद कोशिश करें।",
+  provider_unavailable: "अभी सेवा उपलब्ध नहीं है। थोड़ी देर बाद कोशिश करें।",
   tool_denied: "यह कार्रवाई अनुमति नहीं है।",
   invalid_request: "अनुरोध सही नहीं है।",
   internal: "कुछ गड़बड़ हो गई। कृपया दोबारा कोशिश करें।",

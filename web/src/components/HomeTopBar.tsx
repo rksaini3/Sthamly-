@@ -64,7 +64,7 @@ export function HomeTopBar({ onOpenMenu, onNewChat, onOpenScanner }: HomeTopBarP
           </svg>
         </button>
 
-        <h1 className="htb-title">Sthamly AI</h1>
+        <h1 className="htb-title">Sthamly</h1>
 
         <Link
           to="/plans"

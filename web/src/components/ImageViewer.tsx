@@ -78,9 +78,9 @@ export function ImageViewer({ src, alt, onClose }: ImageViewerProps) {
       const file = new File([blob], "sthamly-image.png", { type: blob.type || "image/png" });
       const nav = navigator as Navigator & { canShare?: (data: { files: File[] }) => boolean };
       if (nav.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title: "Sthamly AI", text: alt });
+        await navigator.share({ files: [file], title: "Sthamly", text: alt });
       } else {
-        await navigator.share({ title: "Sthamly AI", text: alt });
+        await navigator.share({ title: "Sthamly", text: alt });
       }
       setNote(null);
     } catch {

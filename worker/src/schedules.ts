@@ -24,7 +24,7 @@ const REPLY_MAX_TOKENS = 700;
 const TITLE_CHARS = 60;
 
 const SYSTEM_PROMPT =
-  "आप Sthamly AI हैं, छोटे दुकानदारों के सहायक। छोटा, साफ़ और सीधा जवाब दें। जो न पता हो, साफ़ कहें।";
+  "आप Sthamly हैं, छोटे दुकानदारों के सहायक। छोटा, साफ़ और सीधा जवाब दें। जो न पता हो, साफ़ कहें।";
 
 export type ScheduleStatus = "pending" | "running" | "done" | "failed" | "cancelled";
 

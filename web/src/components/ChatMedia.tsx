@@ -28,7 +28,7 @@ export function AiImageBlock({ src, disabled, onOpen, onEdit, onRemoveBackground
         onClick={() => onOpen(src)}
         aria-label="तस्वीर बड़ी करके देखें"
       >
-        <img src={src} alt="AI की बनाई तस्वीर" />
+        <img src={src} alt="बनाई गई तस्वीर" />
       </button>
       <div className="msg-actions" role="group" aria-label="तस्वीर के विकल्प">
         <button type="button" className="msg-action" onClick={() => onEdit(src)} disabled={disabled}>

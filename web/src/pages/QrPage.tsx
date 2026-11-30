@@ -97,7 +97,7 @@ export function QrPage() {
 
   if (!user) return null;
 
-  const shareText = `Sthamly AI पर आइए। मेरा लिंक: ${link}`;
+  const shareText = `Sthamly पर आइए। मेरा लिंक: ${link}`;
   const whatsappHref = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
 
   return (

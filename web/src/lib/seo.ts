@@ -6,7 +6,7 @@
 
 export const SITE_URL = "https://www.sthamly.com";
 const OG_IMAGE = `${SITE_URL}/og-image.png`;
-const SITE_NAME = "Sthamly AI";
+const SITE_NAME = "Sthamly";
 
 export interface PageDef {
   title: string;
@@ -18,41 +18,41 @@ export interface PageDef {
 
 export const PAGES = {
   chat: {
-    title: "Sthamly AI: छोटे दुकानदारों के लिए हिंदी AI सहायक",
+    title: "Sthamly: छोटे दुकानदारों के लिए हिंदी सहायक",
     description:
-      "Sthamly AI: हिंदी और हिंग्लिश में छोटे दुकानदारों का AI सहायक। सवाल पूछें, प्रोडक्ट फ़ोटो बदलें, और Meesho लिस्टिंग बनाएँ।",
+      "Sthamly: हिंदी और हिंग्लिश में छोटे दुकानदारों का सहायक। सवाल पूछें, प्रोडक्ट फ़ोटो बदलें, और Meesho लिस्टिंग बनाएँ।",
     indexable: true,
     path: "/chat",
   },
   create: {
-    title: "फ़ोटो और लिस्टिंग बनाएँ · Sthamly AI",
+    title: "फ़ोटो और लिस्टिंग बनाएँ · Sthamly",
     description:
-      "प्रोडक्ट की फ़ोटो साफ़ करें, मॉडल पर पहनाएँ, और Meesho के लिए SEO लिस्टिंग लिखें। Sthamly AI पर हिंदी और हिंग्लिश में।",
+      "प्रोडक्ट की फ़ोटो साफ़ करें, मॉडल पर पहनाएँ, और Meesho के लिए SEO लिस्टिंग लिखें। Sthamly पर हिंदी और हिंग्लिश में।",
     indexable: true,
     path: "/create",
   },
   plans: {
-    title: "प्लान और क्रेडिट · Sthamly AI",
+    title: "प्लान और क्रेडिट · Sthamly",
     description:
-      "Sthamly AI के प्लान और क्रेडिट देखें। चैट, फ़ोटो एडिट और लिस्टिंग के लिए अपने काम के हिसाब से प्लान चुनें।",
+      "Sthamly के प्लान और क्रेडिट देखें। चैट, फ़ोटो एडिट और लिस्टिंग के लिए अपने काम के हिसाब से प्लान चुनें।",
     indexable: true,
     path: "/plans",
   },
   login: {
-    title: "लॉग-इन · Sthamly AI",
-    description: "Sthamly AI में लॉग-इन करें।",
+    title: "लॉग-इन · Sthamly",
+    description: "Sthamly में लॉग-इन करें।",
     indexable: false,
     path: "/login",
   },
   private: {
     title: SITE_NAME,
-    description: "Sthamly AI: हिंदी और हिंग्लिश में छोटे दुकानदारों का AI सहायक।",
+    description: "Sthamly: हिंदी और हिंग्लिश में छोटे दुकानदारों का सहायक।",
     indexable: false,
     path: "/",
   },
   notFound: {
-    title: "पेज नहीं मिला · Sthamly AI",
-    description: "यह पेज नहीं मिला। Sthamly AI के मुख्य पेज पर जाएँ।",
+    title: "पेज नहीं मिला · Sthamly",
+    description: "यह पेज नहीं मिला। Sthamly के मुख्य पेज पर जाएँ।",
     indexable: false,
     path: "/",
   },

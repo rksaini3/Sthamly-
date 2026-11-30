@@ -116,7 +116,7 @@ export function LoginPage() {
     <main className="auth-page">
       <section className="auth-card" aria-labelledby="auth-title">
         <h1 id="auth-title" className="auth-title">
-          Sthamly AI
+          Sthamly
         </h1>
         <p className="auth-subtitle">{title}</p>
 

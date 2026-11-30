@@ -10,12 +10,12 @@ export function supportHref(): string | null {
   const digits = SUPPORT_WHATSAPP.replace(/\D/g, "");
   if (digits.length < 10) return null;
   const full = digits.length === 10 ? `91${digits}` : digits;
-  const text = encodeURIComponent("नमस्ते, मुझे Sthamly AI में मदद चाहिए।");
+  const text = encodeURIComponent("नमस्ते, मुझे Sthamly में मदद चाहिए।");
   return `https://wa.me/${full}?text=${text}`;
 }
 
 export function feedbackHref(): string | null {
   const email = FEEDBACK_EMAIL.trim();
   if (!email.includes("@")) return null;
-  return `mailto:${email}?subject=${encodeURIComponent("Sthamly AI feedback")}`;
+  return `mailto:${email}?subject=${encodeURIComponent("Sthamly feedback")}`;
 }

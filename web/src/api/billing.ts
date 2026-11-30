@@ -117,7 +117,7 @@ function openCheckout(options: Record<string, unknown>): Promise<CheckoutResult>
       new Promise<CheckoutResult>((resolve, reject) => {
         const instance = new Ctor({
           ...options,
-          name: "Sthamly AI",
+          name: "Sthamly",
           handler: () => resolve("paid"),
           modal: { ondismiss: () => resolve("dismissed") },
         });
