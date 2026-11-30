@@ -17,10 +17,8 @@ Cloudflare Worker gateway, React + Vite web app, aur baad mein Capacitor se Andr
 |---|---|
 | `worker/` | Cloudflare Worker: AI gateway, chat, history, user routes, budget |
 | `web/` | React + Vite frontend: login, chat, usage, settings |
-| `app/`, `components/`, `lib/` | Next.js root app: API routes (Vercel par), pages, server side logic |
 | `shell/` | Vite based mobile/desktop shell app (Capacitor se Android ke liye) |
 | `supabase/migrations/` | Database schema, RLS aur grants (schema `sthamly_v3`) |
-| `tests/` | Root level tests (database aur RLS checks) |
 | `.github/workflows/` | CI (secret scan, typecheck, tests, build) aur Worker deploy |
 | `docs/` | Blueprint aur architecture notes (agar hon) |
 
