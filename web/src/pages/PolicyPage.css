@@ -53,3 +53,8 @@
 .policy-links a {
   color: inherit;
 }
+
+.faq-list { display: flex; flex-direction: column; gap: 10px; }
+.faq-item { border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; background: var(--surface); }
+.faq-item summary { cursor: pointer; font-weight: 600; }
+.faq-item p { margin: 8px 0 0; line-height: 1.6; }
