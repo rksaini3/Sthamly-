@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
 import { createSchedule } from "../api/schedules";
+import { findMarketPrice, type MarketResult } from "../api/market";
 import { useFeatureOn } from "../lib/features";
 import { readPrefs, type PickableRole } from "../lib/prefs";
 import {
@@ -369,6 +370,63 @@ function OriginalPriceTool() {
   );
 }
 
+function MarketTool() {
+  const { status, getAccessToken } = useAuth();
+  const [item, setItem] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<MarketResult | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+
+  if (status !== "signed_in") {
+    return <p className="pl-note">भाव खोजने के लिए पहले <Link to="/login">लॉग-इन</Link> करें।</p>;
+  }
+
+  async function onSearch(e: FormEvent) {
+    e.preventDefault();
+    const name = item.trim();
+    if (name.length === 0) {
+      setErr("सामान का नाम लिखें।");
+      return;
+    }
+    setBusy(true);
+    setErr(null);
+    setResult(null);
+    try {
+      const token = await getAccessToken();
+      if (!token) throw new Error("पहले लॉग-इन करें।");
+      setResult(await findMarketPrice(token, name));
+    } catch (error) {
+      setErr(error instanceof Error ? error.message : "कुछ गड़बड़ हो गई।");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form className="pl-body" onSubmit={onSearch}>
+      <label className="pl-label">सामान का नाम
+        <input value={item} maxLength={80} placeholder="जैसे: प्याज़" onChange={(e) => setItem(e.target.value)} />
+      </label>
+      <button type="submit" className="pl-primary" disabled={busy}>{busy ? "खोज रहे हैं…" : "भाव खोजें"}</button>
+      {err && <p className="pl-note" role="alert">{err}</p>}
+      {result && result.found && (
+        <div className="pl-answer">
+          <p>{result.text}</p>
+          <p className="pl-note">खोज की तारीख: {result.searched_on}</p>
+          <ul className="pl-sources">
+            {result.sources.map((s) => (
+              <li key={s.url}>
+                <a href={s.url} target="_blank" rel="noopener noreferrer">{s.title}</a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {result && !result.found && <p className="pl-note">{result.message}</p>}
+    </form>
+  );
+}
+
 function ReminderTool() {
   const { status, getAccessToken } = useAuth();
   const [text, setText] = useState("");
@@ -505,6 +563,7 @@ export function PluginsPage() {
               {on && isOpen && p.id === "qtyprice" && <QtyPriceTool />}
               {on && isOpen && p.id === "packs" && <PackCompareTool />}
               {on && isOpen && p.id === "original" && <OriginalPriceTool />}
+              {on && isOpen && p.id === "market" && <MarketTool />}
               {on && isOpen && p.id === "reminder" && <ReminderTool />}
               {on && isOpen && p.id === "notes" && (
                 <div className="pl-body">

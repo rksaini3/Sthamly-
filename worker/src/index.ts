@@ -41,6 +41,7 @@ import { handleVoice } from "./routes/voice";
 import { handleFeatures } from "./routes/features";
 import { handleNotebook } from "./routes/notebook";
 import { handleSchedules } from "./routes/schedules";
+import { handleMarket } from "./routes/market";
 import { runDueSchedules } from "./schedules";
 import { createSupabase } from "./supabase";
 
@@ -65,7 +66,8 @@ type Route =
   | "project"
   | "features"
   | "notebook"
-  | "schedules";
+  | "schedules"
+  | "market";
 
 // Request ke Origin ko allowed list se milata hai. Na mile to null.
 function allowedOrigin(request: Request, config: Config): string | null {
@@ -169,6 +171,7 @@ function routeFor(pathname: string): Route | null {
   if (pathname === "/api/features") return "features";
   if (pathname === "/api/notebook" || pathname.startsWith("/api/notebook/")) return "notebook";
   if (pathname === "/api/schedules" || pathname.startsWith("/api/schedules/")) return "schedules";
+  if (pathname === "/api/market/price") return "market";
   return null;
 }
 
@@ -242,6 +245,9 @@ export default {
           break;
         case "schedules":
           response = await handleSchedules(request, env);
+          break;
+        case "market":
+          response = await handleMarket(request, env);
           break;
         default:
           throw new ApiError("invalid_request", "रास्ता नहीं मिला।");

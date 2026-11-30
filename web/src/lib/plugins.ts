@@ -15,7 +15,8 @@ export type PluginId =
   | "daybook"
   | "qtyprice"
   | "packs"
-  | "original";
+  | "original"
+  | "market";
 
 import type { PickableRole } from "./prefs";
 
@@ -127,6 +128,13 @@ export const PLUGINS: PluginInfo[] = [
     title: "असली दाम",
     hint: "छूट के बाद के दाम से पुराना दाम",
     example: "₹450 में मिला, 10% छूट के बाद: असली दाम ₹500",
+  },
+  {
+    id: "market",
+    title: "आज का भाव (वेब से)",
+    hint: "मंडी या बाज़ार का ताज़ा भाव, स्रोत और तारीख के साथ",
+    example: "प्याज़ का भाव: जवाब के साथ वेब का लिंक और खोज की तारीख; स्रोत न मिले तो कोई भाव नहीं",
+    roles: ["shop"],
   },
 ];
 
