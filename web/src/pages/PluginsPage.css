@@ -72,3 +72,12 @@
   color: var(--accent, #6b5cff);
   word-break: break-all;
 }
+
+.pl-gst-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
