@@ -1,0 +1,99 @@
+/* Sthamly AI web: expert sheet ke andar ke hisse aur 24-ghante wali rating card. Sheet ka base access.css mein hai. */
+
+.expert-search {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.expert-field {
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.expert-field input {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.expert-notice {
+  margin: 8px 0;
+  color: var(--danger);
+  font-size: 14px;
+}
+
+.expert-unavailable {
+  margin: 12px 0;
+  padding: 14px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.expert-join {
+  display: inline-block;
+  margin-top: 6px;
+  min-height: 44px;
+  line-height: 44px;
+  color: var(--accent-strong);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.expert-quote {
+  margin: 10px 0;
+  padding: 10px 12px;
+  border-left: 3px solid var(--accent);
+  background: var(--surface);
+  border-radius: 8px;
+  font-size: 14px;
+  color: var(--muted);
+  white-space: pre-wrap;
+}
+
+/* ---- 24 ghante baad rating ---- */
+
+.expert-rating {
+  margin: 0 16px 8px;
+  padding: 12px 14px;
+  display: grid;
+  gap: 8px;
+}
+
+.expert-rating p {
+  margin: 0;
+  font-size: 15px;
+}
+
+.expert-stars {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.expert-stars button {
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 24px;
+  background: none;
+  border: none;
+  color: var(--amber-text);
+  cursor: pointer;
+}
+
+.expert-rating-skip {
+  justify-self: start;
+  min-height: 44px;
+  background: none;
+  border: none;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}

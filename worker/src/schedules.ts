@@ -123,7 +123,7 @@ async function generateReply(
   prompt: string,
   signal: AbortSignal,
 ): Promise<{ reply: string; provider: string; model: string; inputTokens: number; outputTokens: number; finish: string }> {
-  const ctx = await loadUserContext(db, { id: userId, email: null });
+  const ctx = await loadUserContext(db, { id: userId, email: null, phone: null });
   const budget = await assertBudget(env, db, config, {
     feature: "chat",
     isFreePlan: ctx.plan.plan === "free",

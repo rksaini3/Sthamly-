@@ -10,6 +10,8 @@ import "./MessageActions.css";
 interface MessageActionsProps {
   text: string;
   onRegenerate?: () => void;
+  // ⋮ menu: "एक्सपर्ट से जुड़ें". Sirf tab dikhta hai jab ye diya ho (yaani sawal mil sake).
+  onExpert?: () => void;
 }
 
 type Vote = "up" | "down" | null;
@@ -33,7 +35,8 @@ function Icon({ children }: { children: ReactNode }) {
   );
 }
 
-export function MessageActions({ text, onRegenerate }: MessageActionsProps) {
+export function MessageActions({ text, onRegenerate, onExpert }: MessageActionsProps) {
+  const [menuOpen, setMenuOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [shared, setShared] = useState(false);
   const [speaking, setSpeaking] = useState(false);
@@ -155,6 +158,35 @@ export function MessageActions({ text, onRegenerate }: MessageActionsProps) {
       >
         👎
       </button>
+      {onExpert !== undefined && (
+        <div className="msg-more">
+          <button
+            type="button"
+            className="msg-action icon"
+            aria-label="और विकल्प"
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen((o) => !o)}
+          >
+            ⋮
+          </button>
+          {menuOpen && (
+            <div className="msg-more-menu" role="menu">
+              <button
+                type="button"
+                role="menuitem"
+                className="msg-more-item"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onExpert();
+                }}
+              >
+                एक्सपर्ट से जुड़ें
+              </button>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

@@ -12,7 +12,9 @@ export interface Env {
   LIVE_MAX_SECONDS_PER_SESSION: string;
 
   // ---- KV (wrangler.toml) ----
-  STATE: KVNamespace;                 // circuit breaker, budget counters, guest counters
+  STATE: KVNamespace;                 // circuit breaker, budget counters
+  // Durable Object: rozana ki sakht ginti (guest ki 3 mufat call, lead ki 2/din). daily-limiter.ts dekhein.
+  DAILY_LIMITER: DurableObjectNamespace;
 
   // ---- Secrets (wrangler secret put) ----
   SUPABASE_SERVICE_ROLE_KEY: string;

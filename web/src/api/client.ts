@@ -491,22 +491,21 @@ export function deleteConversation(
 }
 
 // ---------------------------------------------------------------
-// Experts (FAB se khulne wali sheet). Endpoint na ho, net na ho ya galat jawab: khaali list.
-// UI khaali list ko "अभी उपलब्ध नहीं" dikhata hai, error nahi.
+// Experts: area ke partners (CSC, CA, वकील). Khaali list = "इस क्षेत्र में अभी उपलब्ध नहीं (Not Available)".
+// Phone list mein nahi aata. Lead banne ke baad, consent ke baad, WhatsApp link se jaata hai.
 // ---------------------------------------------------------------
+
+export type PartnerCategory = "csc" | "ca" | "lawyer";
 
 export interface ExpertView {
   id: string;
   name: string;
-  photoUrl: string | null;
+  category: PartnerCategory;
+  city: string;
   verified: boolean;
   specialty: string;
   rating: number;
   ratingCount: number;
-  avgReplyMinutes: number;
-  feeEstimate: string;
-  // Sirf chune jaane par, consent ke baad, call ya WhatsApp ke liye. Khaali ho to button band.
-  phone: string | null;
 }
 
 function isExpertView(value: unknown): value is ExpertView {
@@ -515,28 +514,91 @@ function isExpertView(value: unknown): value is ExpertView {
   return (
     typeof v.id === "string" &&
     typeof v.name === "string" &&
+    (v.category === "csc" || v.category === "ca" || v.category === "lawyer") &&
+    typeof v.city === "string" &&
     typeof v.verified === "boolean" &&
     typeof v.specialty === "string" &&
     typeof v.rating === "number" &&
-    typeof v.ratingCount === "number" &&
-    typeof v.avgReplyMinutes === "number" &&
-    typeof v.feeEstimate === "string" &&
-    (typeof v.photoUrl === "string" || v.photoUrl === null) &&
-    (typeof v.phone === "string" || v.phone === null)
+    typeof v.ratingCount === "number"
   );
 }
 
-export async function getExperts(token: string | null, signal?: AbortSignal): Promise<ExpertView[]> {
+// Shahar ya pincode se partners. Net ya server error par error (khaali list nahi), taaki "उपलब्ध नहीं" galat na dikhe.
+export async function getExperts(
+  query: { city: string; pincode: string },
+  signal?: AbortSignal,
+): Promise<ExpertView[]> {
+  const params = new URLSearchParams();
+  if (query.city.trim() !== "") params.set("city", query.city.trim());
+  if (query.pincode.trim() !== "") params.set("pincode", query.pincode.trim());
+
+  let res: Response;
   try {
-    const headers: Record<string, string> = { Accept: "application/json" };
-    if (token !== null) headers.Authorization = `Bearer ${token}`;
-    const res = await fetch(`${API_BASE}/api/experts`, { headers, signal });
-    if (!res.ok) return [];
-    const body: unknown = await res.json();
-    if (typeof body !== "object" || body === null) return [];
-    const list = (body as { experts?: unknown }).experts;
-    return Array.isArray(list) ? list.filter(isExpertView) : [];
-  } catch {
-    return [];
+    res = await fetch(`${API_BASE}/api/experts?${params.toString()}`, {
+      headers: { Accept: "application/json" },
+      signal,
+    });
+  } catch (err) {
+    if (isAbort(err)) throw err;
+    throw new ApiClientError("internal", NETWORK_MESSAGE, true, null);
   }
+  if (!res.ok) throw await errorFromResponse(res);
+
+  const body = (await res.json()) as { experts?: unknown };
+  return Array.isArray(body.experts) ? body.experts.filter(isExpertView) : [];
+}
+
+// Lead bhejo. Jawab mein WhatsApp link aata hai (us partner ka number, sawal ke saath).
+export async function createExpertLead(
+  token: string,
+  partnerId: string,
+  question: string,
+): Promise<{ leadId: string; whatsappUrl: string }> {
+  const body = await requestJson<{ lead_id: string; whatsapp_url: string }>("/api/experts/leads", {
+    token,
+    method: "POST",
+    body: { partner_id: partnerId, question },
+  });
+  return { leadId: body.lead_id, whatsappUrl: body.whatsapp_url };
+}
+
+// 24 ghante purani, bina rating wali lead (ya null).
+export async function getDueExpertRating(
+  token: string,
+): Promise<{ leadId: string; partnerName: string } | null> {
+  const body = await requestJson<{ due: { lead_id: string; partner_name: string } | null }>(
+    "/api/experts/leads/due-rating",
+    { token, method: "GET" },
+  );
+  return body.due === null ? null : { leadId: body.due.lead_id, partnerName: body.due.partner_name };
+}
+
+export async function rateExpertLead(token: string, leadId: string, rating: number): Promise<void> {
+  await requestJson<{ ok: boolean }>(`/api/experts/leads/${encodeURIComponent(leadId)}/rate`, {
+    token,
+    method: "POST",
+    body: { rating },
+  });
+}
+
+// ---------------------------------------------------------------
+// Photo se form bharna (button: "📷 पर्ची/बिल से भरें", ⚡1)
+// ---------------------------------------------------------------
+
+export type VisionFormId = "udhar_reminder" | "profit_calculator";
+
+export type VisionFillResult =
+  | { found: true; fields: Record<string, string | number> }
+  | { found: false; message: string };
+
+export async function visionFillForm(
+  token: string,
+  form: VisionFormId,
+  image: { mimeType: "image/jpeg" | "image/png" | "image/webp"; base64: string },
+): Promise<VisionFillResult> {
+  return requestJson<VisionFillResult>("/api/forms/vision-fill", {
+    token,
+    method: "POST",
+    body: { form, image },
+  });
 }

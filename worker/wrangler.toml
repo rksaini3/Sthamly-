@@ -33,5 +33,14 @@ LIVE_MAX_SECONDS_PER_SESSION = "900"
 binding = "STATE"
 id = "026d5a6e740d4345b1d6032f0234ba20"
 
+# Rozana ki sakht ginti (guest limit, expert lead limit). Har key ka alag object. Class: src/daily-limiter.ts
+[[durable_objects.bindings]]
+name = "DAILY_LIMITER"
+class_name = "DailyLimiter"
+
+[[migrations]]
+tag = "v1"
+new_classes = ["DailyLimiter"]
+
 [triggers]
 crons = ["*/15 * * * *"]

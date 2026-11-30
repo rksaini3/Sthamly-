@@ -4,7 +4,7 @@
 // Creation (image, slides, website, document) /create par hai. Yahan se link hai.
 // Raw server ya provider error nahi dikhta, sirf Hindi message.
 
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
 import {
@@ -63,6 +63,8 @@ import {
 } from "../lib/attachment";
 import { GenProgress } from "../components/GenProgress";
 import { EngineNotes } from "../components/EngineNotes";
+import { ExpertSheet } from "../components/ExpertSheet";
+import { ExpertRating } from "../components/ExpertRating";
 
 const CONVERSATION_PAGE = 30;
 const HISTORY_LIMIT = 20;
@@ -73,6 +75,16 @@ const TITLE_CHARS = 40;
 // Asli limit Worker lagata hai, isliye browser mein counter badalne se limit nahi tootti.
 const GUEST_MESSAGES_PER_DAY = 3;
 const GUEST_USAGE_KEY = "sthamly_guest_usage";
+
+// Jawab se theek pehle wale user ka sawal. Nahi mila to "" (engine notes aur ⋮ menu isi par chalte hain).
+function precedingUserText(list: readonly DisplayMessage[], m: DisplayMessage): string {
+  const idx = list.indexOf(m);
+  for (let i = idx - 1; i >= 0; i--) {
+    const prev = list[i];
+    if (prev !== undefined && prev.role === "user") return prev.content;
+  }
+  return "";
+}
 
 interface DisplayMessage {
   key: string;
@@ -184,6 +196,9 @@ export function ChatPage() {
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [messages, setMessages] = useState<DisplayMessage[]>([]);
   const [input, setInput] = useState("");
+  // "एक्सपर्ट से जुड़ें" (⋮ menu) ke liye sawal. null ho to sheet band.
+  const [expertQuestion, setExpertQuestion] = useState<string | null>(null);
+  const closeExpert = useCallback(() => setExpertQuestion(null), []);
   const { lang: uiLang } = useLang();
   // "बोलकर" tab sirf tab dikhta hai jab 'voice' flag chalu ho.
   const voiceOn = useFeatureOn("voice");
@@ -1030,10 +1045,7 @@ export function ChatPage() {
                 <LiveSources found={m.liveFound === true} sources={m.sources ?? []} />
               )}
               {m.role === "assistant" && !m.pending && m.content.length > 0 && (
-                <EngineNotes
-                  userText={messages.slice(0, messages.indexOf(m)).reverse().find((x) => x.role === "user")?.content ?? ""}
-                  mode={mode}
-                />
+                <EngineNotes userText={precedingUserText(messages, m)} mode={mode} />
               )}
               {m.role === "user" && !m.pending && (
                 <div className="msg-actions" role="group" aria-label="सवाल के विकल्प">
@@ -1069,12 +1081,23 @@ export function ChatPage() {
                   onRegenerate={
                     canRegenerate && m.key === lastAssistantKey ? handleRegenerate : undefined
                   }
+                  onExpert={
+                    precedingUserText(messages, m) !== ""
+                      ? () => setExpertQuestion(precedingUserText(messages, m))
+                      : undefined
+                  }
                 />
               )}
             </article>
           ))}
           <div ref={endRef} />
         </section>
+
+        <ExpertRating getAccessToken={getAccessToken} />
+
+        {expertQuestion !== null && (
+          <ExpertSheet question={expertQuestion} getAccessToken={getAccessToken} onClose={closeExpert} />
+        )}
 
         {guestBlocked && (
           <section

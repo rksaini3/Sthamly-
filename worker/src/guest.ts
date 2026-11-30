@@ -1,18 +1,16 @@
 // Sthamly AI Worker: guest mode (login se pehle kuch messages)
 // Guest ko login ke bina chat karne diya jaata hai, lekin limit ke saath.
 // Do counters: guestId (browser ka) aur hashed IP (network ka). Dono mein se koi bhi limit paar kare to rok.
-// Counters KV mein hain, din ke hisaab se (UTC). Guest ki chat database mein save nahi hoti.
+// Counters Durable Object mein hain (daily-limiter.ts), din ke hisaab se (UTC). Guest ki chat database mein save nahi hoti.
 // IP kabhi plain text mein store nahi hota: sirf TOKEN_ENCRYPTION_KEY ke saath SHA-256 hash.
 
 import type { Env } from "./env";
 import { ApiError } from "./errors";
+import { reserveDailySlot, type ReserveSlot } from "./daily-limiter";
 
 // Guest ke liye limits. Open decisions hain, yahin badalna.
 export const GUEST_MESSAGES_PER_DAY = 3;
 export const GUEST_IP_MESSAGES_PER_DAY = 15;
-
-// Counter 2 din tak rahega, taaki din badalne par purana kachra apne-aap khatam ho.
-const COUNTER_TTL_SECONDS = 2 * 24 * 60 * 60;
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -49,41 +47,31 @@ export async function identifyGuest(request: Request, env: Env): Promise<GuestId
   return { guestId: guestId.toLowerCase(), ipHash };
 }
 
-// KV se ek counter padhta hai. Na ho ya galat ho to 0.
-async function readCounter(env: Env, key: string): Promise<number> {
-  const raw = await env.STATE.get(key);
-  const n = Number(raw ?? "0");
-  return Number.isFinite(n) && n >= 0 ? n : 0;
-}
-
 // Guest ka ek message reserve karta hai. Limit paar ho to 'unauthenticated' (login maango).
-// Ye counter request accept hote hi badhta hai, provider fail ho to bhi. Ye jaan-boojh kar sahi hai:
-// guest ko bar-bar retry karke limit bypass nahi karne dena.
+// Ginti Durable Object (DAILY_LIMITER) mein hoti hai: check aur badhana ek saath, isliye tez clicks se
+// 3 se zyada mufat call nahi hote. Pehle guest ki ginti, phir IP ki: guest ki limit khatam ho to
+// shared IP ka kota bekaar nahi jalta. Ginti request accept hote hi badhti hai, provider fail ho to bhi.
+// Ye jaan-boojh kar sahi hai: guest ko retry karke limit bypass nahi karne dena.
 export async function reserveGuestMessage(
   env: Env,
   identity: GuestIdentity,
   now: Date = new Date(),
 ): Promise<{ remaining: number }> {
   const day = utcDay(now);
-  const guestKey = `guest:${day}:id:${identity.guestId}`;
-  const ipKey = `guest:${day}:ip:${identity.ipHash}`;
+  const limitMessage = "आज के मुफ़्त संदेश खत्म हो गए हैं। आगे बात जारी रखने के लिए लॉग-इन करें।";
 
-  const [guestCount, ipCount] = await Promise.all([
-    readCounter(env, guestKey),
-    readCounter(env, ipKey),
-  ]);
-
-  if (guestCount >= GUEST_MESSAGES_PER_DAY || ipCount >= GUEST_IP_MESSAGES_PER_DAY) {
-    throw new ApiError(
-      "unauthenticated",
-      "आज के मुफ़्त संदेश खत्म हो गए हैं। आगे बात जारी रखने के लिए लॉग-इन करें।",
-    );
+  let guest: ReserveSlot;
+  let ip: ReserveSlot;
+  try {
+    guest = await reserveDailySlot(env, `guest:${identity.guestId}`, day, GUEST_MESSAGES_PER_DAY);
+    if (!guest.allowed) throw new ApiError("unauthenticated", limitMessage);
+    ip = await reserveDailySlot(env, `ip:${identity.ipHash}`, day, GUEST_IP_MESSAGES_PER_DAY);
+  } catch (err) {
+    if (err instanceof ApiError) throw err;
+    // Limiter chal na paaye to guest ko mufat call na mile (fail-closed).
+    throw new ApiError("internal");
   }
+  if (!ip.allowed) throw new ApiError("unauthenticated", limitMessage);
 
-  await Promise.all([
-    env.STATE.put(guestKey, String(guestCount + 1), { expirationTtl: COUNTER_TTL_SECONDS }),
-    env.STATE.put(ipKey, String(ipCount + 1), { expirationTtl: COUNTER_TTL_SECONDS }),
-  ]);
-
-  return { remaining: Math.max(0, GUEST_MESSAGES_PER_DAY - (guestCount + 1)) };
+  return { remaining: Math.max(0, GUEST_MESSAGES_PER_DAY - guest.count) };
 }
