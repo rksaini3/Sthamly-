@@ -68,7 +68,7 @@ function TermsBody() {
         [
           "लागू कानून",
           <>
-            इन शर्तों पर भारत के कानून लागू होंगे। विवाद का क्षेत्र <Todo>शहर</Todo> की अदालतें होंगी।
+            इन शर्तों पर भारत के कानून लागू होंगे। विवाद का क्षेत्र गोंडा (उत्तर प्रदेश) की अदालतें होंगी।
           </>,
         ],
         ["बदलाव", "ये शर्तें बदली जा सकती हैं। बड़े बदलाव ऐप में बताए जाएँगे।"],
@@ -124,7 +124,7 @@ function PrivacyBody() {
         [
           "शिकायत अधिकारी",
           <>
-            <Todo>नाम, ईमेल और फ़ोन</Todo>
+            Raja Saini, info@sthamly.com, +91 7266088920
           </>,
         ],
       ]}
@@ -190,7 +190,7 @@ function ContactBody() {
       <dd>{mail !== null ? <a href={mail}>{FEEDBACK_EMAIL}</a> : <Todo>ईमेल</Todo>}</dd>
       <dt>कानूनी नाम</dt>
       <dd>
-        <Todo>व्यवसाय या मालिक का पूरा नाम</Todo>
+        Sthamly Technologies (मालिक: Raja Saini)
       </dd>
       <dt>पता</dt>
       <dd>
@@ -202,7 +202,7 @@ function ContactBody() {
       </dd>
       <dt>शिकायत अधिकारी</dt>
       <dd>
-        <Todo>नाम, ईमेल और फ़ोन</Todo>
+        Raja Saini, info@sthamly.com, +91 7266088920
       </dd>
       <dt>प्लान और कीमतें</dt>
       <dd>
@@ -229,7 +229,7 @@ export function PolicyPage({ kind }: { kind: PolicyKind }) {
         </Link>
         <h1>{page.title}</h1>
         <p className="policy-updated">
-          आख़िरी अपडेट: <Todo>तारीख़</Todo>
+          आख़िरी अपडेट: 30 नवंबर 2026
         </p>
       </header>
       <article>{page.body}</article>
