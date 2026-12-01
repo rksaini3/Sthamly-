@@ -4,7 +4,8 @@
 // Worker ko token getAccessToken() se milta hai. Token kabhi console ya log mein nahi jaata.
 // Raw Supabase error UI tak nahi jaata, sirf Hindi message jaata hai.
 
-import { createClient, type AuthError, type Session, type User } from "@supabase/supabase-js";
+import { GoTrueClient } from "@supabase/auth-js";
+import type { AuthError, Session, User } from "@supabase/supabase-js";
 import {
   createContext,
   useCallback,
@@ -27,16 +28,25 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
 // Lock seedha chalane se getSession kabhi na ruke. Trade-off: do tabs ek saath token refresh karein to dono chalenge.
 const SESSION_WAIT_MS = 8_000;
 
+// Sirf auth ka client banate hain (supabase-js ka poora client nahi, taaki Realtime/Storage/DB ka code bundle mein na aaye).
+// Options wahi hain jo supabase-js auth ko deta hai: anon key headers, wahi storage key (purane login nahi tootenge).
 // Sirf anon key browser mein jaati hai (public). Service role key kabhi nahi.
-const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-  auth: {
+const SUPABASE_HOST_REF = new URL(SUPABASE_URL).hostname.split(".")[0];
+const supabase = {
+  auth: new GoTrueClient({
+    url: `${SUPABASE_URL}/auth/v1`,
+    headers: {
+      Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+      apikey: SUPABASE_ANON_KEY,
+    },
+    storageKey: `sb-${SUPABASE_HOST_REF}-auth-token`,
     persistSession: true,
     autoRefreshToken: true,
     detectSessionInUrl: true,
     flowType: "pkce",
     lock: async <R,>(_name: string, _acquireTimeout: number, fn: () => Promise<R>): Promise<R> => fn(),
-  },
-});
+  }),
+};
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD = 8;

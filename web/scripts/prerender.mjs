@@ -12,7 +12,17 @@ const { PRERENDER_PATHS, renderBody, headFor } = await import(join(root, "dist-s
 const escapeAttr = (s) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 const escapeText = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-const template = readFileSync(join(dist, "index.html"), "utf8");
+// Main CSS (sirf ~9 KB compressed) ko HTML mein inline karte hain, taaki stylesheet ka alag round trip na lage (render-blocking kam ho).
+let template = readFileSync(join(dist, "index.html"), "utf8");
+const cssLink = template.match(/<link rel="stylesheet"[^>]*href="(\/assets\/[^"]+\.css)"[^>]*>/);
+if (cssLink) {
+  const css = readFileSync(join(dist, cssLink[1]), "utf8");
+  if (!css.includes("</style")) {
+    template = template.replace(cssLink[0], () => `<style>${css}</style>`);
+    writeFileSync(join(dist, "index.html"), template);
+    console.log("inlined CSS", cssLink[1]);
+  }
+}
 
 function setMeta(html, attr, key, value) {
   const re = new RegExp(`(<meta\\s+${attr}="${key}"[\\s\\S]*?content=")[^"]*(")`);
