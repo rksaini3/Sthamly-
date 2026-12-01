@@ -97,7 +97,7 @@ function PrivacyBody() {
         ],
         [
           "सेवा देने वाले तीसरे पक्ष",
-          "Supabase (डेटाबेस), Cloudflare (सर्वर), Razorpay (भुगतान), WhatsApp/Meta (OTP और एक्सपर्ट से संपर्क), Google (Google लॉग-इन) और AI सेवाएँ (जैसे Groq, Gemini, Tavily)। इन्हें सिर्फ़ सेवा चलाने लायक जानकारी मिलती है।",
+          "Supabase (डेटाबेस), Cloudflare (सर्वर), Razorpay (भुगतान), WhatsApp/Meta (OTP और एक्सपर्ट से संपर्क), Google (Google लॉग-इन और Google Analytics, जिससे पेज देखे जाने की गिनती होती है; IP पता छोटा कर दिया जाता है) और AI सेवाएँ (जैसे Groq, Gemini, Tavily)। इन्हें सिर्फ़ सेवा चलाने लायक जानकारी मिलती है।",
         ],
         [
           "एक्सपर्ट से संपर्क",
