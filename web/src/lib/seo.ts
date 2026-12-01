@@ -4,6 +4,8 @@
 // Chat conversation ke URL user-specific hain, isliye noindex. Login aur private pages bhi noindex.
 // Naya public page jodne par: PAGES mein entry, public/sitemap.xml mein URL, aur public/robots.txt check karein.
 
+import { TOOL_PAGES } from "./toolPages";
+
 export const SITE_URL = "https://www.sthamly.com";
 const OG_IMAGE = `${SITE_URL}/og-image.png`;
 const SITE_NAME = "Sthamly";
@@ -111,6 +113,10 @@ export function pageForPath(pathname: string): PageDef {
   if (p === "/contact") return PAGES.contact;
   if (p === "/delete-account") return PAGES.deleteAccount;
   if (p === "/faq") return PAGES.faq;
+  if (p.startsWith("/tools/")) {
+    const tool = TOOL_PAGES.find((t) => `/tools/${t.slug}` === p);
+    if (tool) return { title: tool.title, description: tool.description, indexable: true, path: p };
+  }
   if (PRIVATE_EXACT.includes(p)) return PAGES.private;
   return PAGES.notFound;
 }
