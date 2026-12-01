@@ -9,6 +9,7 @@ import { ApiError } from "./errors";
 import { getBalance, spendCredits, CREDITS_CHAT } from "./credits";
 import { loadUserContext } from "./plan";
 import { routeChat } from "./providers/router";
+import { sendPushToUser } from "./push";
 import type { SupabaseClient } from "./supabase";
 
 export const MAX_PROMPT_CHARS = 500;
@@ -252,6 +253,11 @@ export async function runDueSchedules(env: Env, config: Config, db: SupabaseClie
         console.error(JSON.stringify({ event: "schedule_credit_short", task_id: task.id }));
       }
       await finish(db, task.id, "done", conversationId, null);
+      await sendPushToUser(env, db, task.user_id, {
+        title: "Sthamly",
+        body: "आपका रिमाइंडर तैयार है। खोलने के लिए दबाएँ।",
+        url: conversationId ? `/chat/${conversationId}` : "/chat",
+      });
       done += 1;
     } catch (err) {
       const code = err instanceof ApiError ? err.code : "internal";
