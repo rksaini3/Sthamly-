@@ -12,6 +12,7 @@ export function PolicyLinks() {
       <Link to="/faq">सवाल-जवाब</Link>
       <Link to="/contact">संपर्क</Link>
       <Link to="/plans">प्लान</Link>
+      <Link to="/seo-tools">SEO टूल्स</Link>
     </nav>
   );
 }
