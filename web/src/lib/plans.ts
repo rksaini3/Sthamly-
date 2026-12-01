@@ -11,10 +11,13 @@ export interface TopupPack {
   credits: number;
 }
 
+export type BillingCycle = "monthly" | "yearly";
+
 export interface PaidPlan {
   id: "basic" | "pro" | "super";
   title: string;
   priceInr: number;
+  priceYearlyInr: number;
   monthlyCredits: number;
   featured: boolean;
   benefits: readonly string[];
@@ -31,6 +34,7 @@ export const PAID_PLANS: readonly PaidPlan[] = [
     id: "basic",
     title: "बेसिक",
     priceInr: 299,
+    priceYearlyInr: 2990,
     monthlyCredits: 1000,
     featured: false,
     benefits: [
@@ -44,6 +48,7 @@ export const PAID_PLANS: readonly PaidPlan[] = [
     id: "pro",
     title: "प्रो",
     priceInr: 499,
+    priceYearlyInr: 4990,
     monthlyCredits: 3000,
     featured: true,
     benefits: [
@@ -57,6 +62,7 @@ export const PAID_PLANS: readonly PaidPlan[] = [
     id: "super",
     title: "सुपर",
     priceInr: 1499,
+    priceYearlyInr: 14990,
     monthlyCredits: 12000,
     featured: false,
     benefits: [

@@ -48,6 +48,7 @@ import { handleMarket } from "./routes/market";
 import { handleExperts } from "./routes/experts";
 import { handleForms } from "./routes/forms";
 import { handleBilling } from "./routes/billing";
+import { grantYearlyMonthlyCredits } from "./yearly-credits";
 import { runDueSchedules } from "./schedules";
 import { createSupabase } from "./supabase";
 
@@ -307,6 +308,12 @@ export default {
 
   async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
     ctx.waitUntil(runBudgetCheck(env));
+    // Sālana plan ke mahine ke credits (idempotent: ek mahine ek baar).
+    ctx.waitUntil(
+      grantYearlyMonthlyCredits(env).catch((err: unknown) => {
+        console.error(JSON.stringify({ event: "yearly_credit_cron_failed", name: err instanceof Error ? err.name : "unknown" }));
+      }),
+    );
     // Shedule: samay aa chuke sawaal ka jawab banakar chat mein save karna.
     ctx.waitUntil(
       (async () => {

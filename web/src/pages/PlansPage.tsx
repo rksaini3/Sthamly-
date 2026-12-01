@@ -18,7 +18,7 @@ import {
   type TopupPackId,
 } from "../api/billing";
 import { PolicyLinks } from "../components/PolicyLinks";
-import { FREE_PLAN, PAID_PLANS, TOPUP_PACKS, type PaidPlan, type TopupPack } from "../lib/plans";
+import { FREE_PLAN, PAID_PLANS, TOPUP_PACKS, type BillingCycle, type PaidPlan, type TopupPack } from "../lib/plans";
 import "./PlansPage.css";
 
 // Database ke plan naam -> tier. Basic ka database naam 'plus' hai.
@@ -55,6 +55,8 @@ export function PlansPage() {
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  // Plan ka cycle: mahina ya saal. Default mahina.
+  const [cycle, setCycle] = useState<BillingCycle>("monthly");
 
   const loadStatus = useCallback(async (): Promise<void> => {
     const token = await getAccessToken();
@@ -166,13 +168,13 @@ export function PlansPage() {
         </button>
       );
     }
-    const key = `sub-${plan.id}`;
+    const key = `sub-${plan.id}-${cycle}`;
     return (
       <button
         type="button"
         className={plan.featured ? "pp-btn pp-btn-primary" : "pp-btn"}
         disabled={busy !== null}
-        onClick={() => void purchase(key, (token) => buySubscription(token, plan.id))}
+        onClick={() => void purchase(key, (token) => buySubscription(token, plan.id, cycle))}
       >
         {busy === key ? "खुल रहा है…" : "यह प्लान लें"}
       </button>
@@ -302,12 +304,39 @@ export function PlansPage() {
             </div>
           </article>
 
+          <div className="pp-cycle" role="group" aria-label="बिलिंग का तरीका">
+            <button
+              type="button"
+              className={cycle === "monthly" ? "pp-btn pp-btn-small pp-btn-primary" : "pp-btn pp-btn-small"}
+              aria-pressed={cycle === "monthly"}
+              onClick={() => setCycle("monthly")}
+            >
+              मासिक
+            </button>
+            <button
+              type="button"
+              className={cycle === "yearly" ? "pp-btn pp-btn-small pp-btn-primary" : "pp-btn pp-btn-small"}
+              aria-pressed={cycle === "yearly"}
+              onClick={() => setCycle("yearly")}
+            >
+              सालाना (2 महीने फ्री)
+            </button>
+          </div>
+
           {PAID_PLANS.map((plan) => (
             <article key={plan.id} className={plan.featured ? "pp-card pp-card-featured" : "pp-card"}>
               {plan.featured && <span className="pp-badge">सबसे लोकप्रिय</span>}
               <h3>{plan.title}</h3>
               <p className="pp-price">
-                ₹{inr(plan.priceInr)} <small>/ महीना</small>
+                {cycle === "yearly" ? (
+                  <>
+                    ₹{inr(plan.priceYearlyInr)} <small>/ साल</small>
+                  </>
+                ) : (
+                  <>
+                    ₹{inr(plan.priceInr)} <small>/ महीना</small>
+                  </>
+                )}
               </p>
               <p className="pp-credits">{inr(plan.monthlyCredits)} क्रेडिट / महीना</p>
               <ul className="pp-list">

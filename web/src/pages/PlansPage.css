@@ -326,3 +326,11 @@
 .pp-login a {
   color: var(--accent);
 }
+/* मासिक / सालाना चुनने के बटन */
+.pp-cycle {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin: 8px 0 16px;
+  flex-wrap: wrap;
+}
