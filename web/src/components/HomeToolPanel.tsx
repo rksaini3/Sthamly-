@@ -3,7 +3,8 @@
 // "बोलकर" tab sirf tab dikhta hai jab showVoice = true (flag "voice" chalu ho).
 // Legal tab par chhota disclaimer dikhta hai. Shabd bhasha ke hisaab se (useLang).
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useAuth } from "../auth/AuthProvider";
 import { PushToTalkButton } from "../voice/PushToTalkButton";
 import { useLang } from "../lib/langContext";
 import { t } from "../lib/uiText";
@@ -90,8 +91,29 @@ export function HomeToolPanel({
   onSaveRoles,
 }: HomeToolPanelProps) {
   const { lang } = useLang();
+  const { user } = useAuth();
   const [pickerOpen, setPickerOpen] = useState(false);
   const tools = HOME_TOOLS[active];
+
+  // Har user ko pehli baar (login ya signup ke baad) rol chunne ka popup dikhta hai. Ek baar band ya save hone par dobara nahi.
+  const onboardKey = user ? `sthamly.rolesOnboarded.${user.id}` : null;
+  useEffect(() => {
+    if (onboardKey === null) return;
+    try {
+      if (localStorage.getItem(onboardKey) === null) setPickerOpen(true);
+    } catch {
+      // Storage na mile to popup nahi dikhta, par app chalta rehta hai.
+    }
+  }, [onboardKey]);
+
+  function markOnboarded(): void {
+    if (onboardKey === null) return;
+    try {
+      localStorage.setItem(onboardKey, "1");
+    } catch {
+      // ignore
+    }
+  }
 
   // Tabs ka kram: pehle "बोलकर" (agar chalu), phir user ke rol.
   const tabIds: HomeCategoryId[] = [...(showVoice ? (["voice"] as HomeCategoryId[]) : []), ...roles];
@@ -167,8 +189,12 @@ export function HomeToolPanel({
       {pickerOpen && (
         <RolePicker
           selected={roles}
-          onClose={() => setPickerOpen(false)}
+          onClose={() => {
+            markOnboarded();
+            setPickerOpen(false);
+          }}
           onSave={(next) => {
+            markOnboarded();
             onSaveRoles(next);
             setPickerOpen(false);
           }}
