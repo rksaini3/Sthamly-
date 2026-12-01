@@ -10,6 +10,7 @@ import { ChatPage } from "./pages/ChatPage";
 import { PolicyPage } from "./pages/PolicyPage";
 import { FaqPage } from "./pages/FaqPage";
 import { ToolPage } from "./pages/ToolPage";
+import { SeoToolsPage } from "./pages/SeoToolsPage";
 
 // Home (chat) ke alawa sab pages lazy load hote hain, taaki pehla download halka rahe
 // aur chat ka input box jaldi dikhe.
@@ -112,6 +113,7 @@ function AppRoutes() {
       <Route path="/delete-account" element={<PolicyPage kind="delete" />} />
       <Route path="/faq" element={<FaqPage />} />
       <Route path="/tools/:slug" element={<ToolPage />} />
+      <Route path="/seo-tools" element={<SeoToolsPage />} />
       <Route path="/meesho-title-generator" element={<ToolPage slug="meesho-title-generator" />} />
       <Route path="/product-photo-white-background" element={<ToolPage slug="product-photo-white-background" />} />
       <Route path="/dukan-offer-poster-maker" element={<ToolPage slug="dukan-offer-poster-maker" />} />
