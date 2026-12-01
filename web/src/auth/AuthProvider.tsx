@@ -11,6 +11,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -66,6 +67,8 @@ interface AuthContextValue {
   // Password reset ka link email par bhejta hai, aur reset page par naya password save karta hai.
   sendPasswordReset: (email: string) => Promise<void>;
   updatePassword: (password: string) => Promise<void>;
+  // Email par aaye 6 ankon ke code se naya password set karta hai.
+  resetPasswordWithCode: (email: string, code: string, password: string) => Promise<void>;
   // Reset link se aaye user ka flag: true ho to app use naya password set karne wale page par hi rakhta hai.
   recovering: boolean;
   signInWithGoogle: () => Promise<void>;
@@ -148,6 +151,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>("loading");
   const [user, setUser] = useState<AuthUser | null>(null);
   const [recovering, setRecovering] = useState(false);
+  // Code se reset ke dauran recovery event par link wala redirect na ho.
+  const suppressRecovery = useRef(false);
 
   useEffect(() => {
     let active = true;
@@ -163,7 +168,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     // Pehle listener, taaki koi change miss na ho (token refresh, Google redirect, doosre tab se logout).
     const { data: subscription } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === "PASSWORD_RECOVERY") setRecovering(true);
+      if (event === "PASSWORD_RECOVERY" && !suppressRecovery.current) setRecovering(true);
       apply(session);
     });
 
@@ -249,6 +254,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setRecovering(false);
   }, []);
 
+  const resetPasswordWithCode = useCallback(
+    async (email: string, code: string, password: string): Promise<void> => {
+      const cleanEmail = normalizeEmail(email);
+      if (!EMAIL_RE.test(cleanEmail)) throw new Error("सही ईमेल डालें।");
+      if (!/^\d{6}$/.test(code.trim())) throw new Error("ईमेल में आया 6 अंकों का कोड डालें।");
+      if (password.length < 8) throw new Error("पासवर्ड कम से कम 8 अक्षर का हो।");
+
+      suppressRecovery.current = true;
+      try {
+        const { error: verifyError } = await supabase.auth.verifyOtp({
+          email: cleanEmail,
+          token: code.trim(),
+          type: "recovery",
+        });
+        if (verifyError) {
+          throw friendlyError(verifyError, "कोड गलत है या खत्म हो गया है। नया कोड मँगवाएँ।");
+        }
+
+        const { error: updateError } = await supabase.auth.updateUser({ password });
+        if (updateError) {
+          throw friendlyError(updateError, "पासवर्ड नहीं बदला जा सका। दोबारा कोशिश करें।");
+        }
+      } finally {
+        suppressRecovery.current = false;
+      }
+      setRecovering(false);
+    },
+    [],
+  );
+
   const resendConfirmation = useCallback(async (email: string): Promise<void> => {
     const cleanEmail = normalizeEmail(email);
     if (!EMAIL_RE.test(cleanEmail)) throw new Error("सही ईमेल डालें।");
@@ -320,6 +355,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       resendConfirmation,
       sendPasswordReset,
       updatePassword,
+      resetPasswordWithCode,
       recovering,
       signInWithGoogle,
       signInWithPhone,
@@ -335,6 +371,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       resendConfirmation,
       sendPasswordReset,
       updatePassword,
+      resetPasswordWithCode,
       recovering,
       signInWithGoogle,
       signInWithPhone,
