@@ -448,7 +448,7 @@
 
 /* ---------- Mobile: overlay drawer ---------- */
 
-@media (max-width: 768px) {
+@media (max-width: 768px), (pointer: coarse) and (max-width: 1200px) {
   .cs-root {
     position: fixed;
     top: 0;
