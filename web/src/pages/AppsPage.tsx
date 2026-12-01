@@ -1,0 +1,141 @@
+// "हमारे ऐप्स": आपके रोल के जरूरी ऐप्स सबसे ऊपर, बाकी सर्च से। Login zaroori।
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { useAuth } from "../auth/AuthProvider";
+import { connectApp, listApps, type AppItem } from "../api/apps";
+import { readPrefs, type PickableRole } from "../lib/prefs";
+import "./AppsPage.css";
+
+const ROLE_LABEL: Record<PickableRole, string> = {
+  general: "सामान्य",
+  seller: "सेलर",
+  shop: "दुकान",
+  creator: "क्रिएटर",
+  study: "पढ़ाई",
+  legal: "कानूनी",
+  developer: "डेवलपर",
+  research: "रिसर्च",
+};
+
+const ROLES = Object.keys(ROLE_LABEL) as PickableRole[];
+
+export function AppsPage() {
+  const { getAccessToken } = useAuth();
+  const [role, setRole] = useState<PickableRole>(() => readPrefs().roles[0] ?? "general");
+  const [search, setSearch] = useState("");
+  const [items, setItems] = useState<AppItem[]>([]);
+  const [configured, setConfigured] = useState(true);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [busySlug, setBusySlug] = useState<string | null>(null);
+  const reqId = useRef(0);
+
+  // Search ko 300ms ruk kar bhejta hai, aur purane jawab ko chhod deta hai।
+  useEffect(() => {
+    const id = ++reqId.current;
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const token = await getAccessToken();
+        if (!token) throw new Error("no-token");
+        const page = await listApps({ token, role, search, signal: controller.signal });
+        if (id !== reqId.current) return;
+        setItems(page.items);
+        setConfigured(page.configured);
+      } catch (err) {
+        if (controller.signal.aborted) return;
+        setError("ऐप्स अभी नहीं लाए जा सके। थोड़ी देर बाद कोशिश करें।");
+      } finally {
+        if (id === reqId.current) setLoading(false);
+      }
+    }, 300);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [role, search, getAccessToken]);
+
+  const onConnect = useCallback(
+    async (slug: string) => {
+      setNotice(null);
+      setBusySlug(slug);
+      try {
+        const token = await getAccessToken();
+        if (!token) throw new Error("no-token");
+        const res = await connectApp(token, slug);
+        if (res.ok && res.connect_url) {
+          window.open(res.connect_url, "_blank", "noopener,noreferrer");
+        } else {
+          setNotice(res.message ?? "अभी यह ऐप नहीं जुड़ सकता।");
+        }
+      } catch {
+        setNotice("कनेक्ट नहीं हो पाया। थोड़ी देर बाद कोशिश करें।");
+      } finally {
+        setBusySlug(null);
+      }
+    },
+    [getAccessToken],
+  );
+
+  return (
+    <main className="ap">
+      <header className="ap-head">
+        <Link to="/plugins" className="ap-back">← प्लगइन्स</Link>
+        <h1>हमारे ऐप्स</h1>
+      </header>
+      <p className="ap-sub">आपके रोल के जरूरी ऐप्स ऊपर हैं। बाकी ऐप्स खोजें।</p>
+
+      <div className="ap-controls">
+        <label className="ap-role">
+          <span>रोल</span>
+          <select value={role} onChange={(e) => setRole(e.target.value as PickableRole)}>
+            {ROLES.map((r) => (
+              <option key={r} value={r}>{ROLE_LABEL[r]}</option>
+            ))}
+          </select>
+        </label>
+        <input
+          type="search"
+          className="ap-search"
+          placeholder="ऐप खोजें (जैसे Gmail, Shopify, Notion)"
+          aria-label="ऐप खोजें"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+      </div>
+
+      {!configured && <p className="ap-note">यह सुविधा अभी सेट-अप हो रही है।</p>}
+      {notice && <p className="ap-note" role="status">{notice}</p>}
+      {error && <p className="ap-error" role="alert">{error}</p>}
+      {loading && items.length === 0 && <p className="ap-note">लोड हो रहा है…</p>}
+      {!loading && items.length === 0 && !error && configured && (
+        <p className="ap-note">कोई ऐप नहीं मिला।</p>
+      )}
+
+      <ul className="ap-grid">
+        {items.map((app) => (
+          <li key={app.slug} className={`ap-card${app.featured ? " ap-card--featured" : ""}`}>
+            <div className="ap-logo" aria-hidden="true">
+              {app.logo ? <img src={app.logo} alt="" loading="lazy" referrerPolicy="no-referrer" /> : app.name.slice(0, 1)}
+            </div>
+            <div className="ap-info">
+              <strong>{app.name}</strong>
+              {app.categories.length > 0 && <span className="ap-cat">{app.categories.join(" · ")}</span>}
+            </div>
+            <button
+              type="button"
+              className="ap-connect"
+              onClick={() => onConnect(app.slug)}
+              disabled={busySlug === app.slug}
+            >
+              {busySlug === app.slug ? "रुकें…" : "जोड़ें"}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </main>
+  );
+}

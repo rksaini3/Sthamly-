@@ -3,6 +3,7 @@
 // Raw provider response, error body aur key kabhi bahar nahi jaate. Koi bhi galti ho to null: chat bina live data ke chalti hai.
 
 import type { Env } from "../env";
+import { sanitizeUntrusted, UNTRUSTED_RULE, wrapUntrusted } from "../untrusted";
 import type { ChatMessage } from "./types";
 
 const TAVILY_URL = "https://api.tavily.com/search";
@@ -155,12 +156,22 @@ export function withLiveContext(messages: ChatMessage[], live: LiveAnswer, stric
   const last = messages.length - 1;
 
   if (strict) {
+    // Web ki cheezein untrusted hain: sanitize karke dibbe mein band, aur saath mein rule.
     const items = live.results
-      .map((r, i) => `${i + 1}. ${r.title} (${domainOf(r.url)})\n${r.snippet}\n${r.url}`)
+      .map((r, i) => {
+        const title = sanitizeUntrusted(r.title, 160);
+        const snippet = sanitizeUntrusted(r.snippet, 600);
+        return `${i + 1}. ${title} (${domainOf(r.url)})\n${snippet}\n${r.url}`;
+      })
       .join("\n\n");
+    const summary = sanitizeUntrusted(live.text, MAX_TEXT_CHARS);
     const note =
-      `आज की तारीख ${todayIst()} है (भारत का समय)। नीचे वेब खोज के नतीजे हैं:\n\n${items}\n\n` +
-      (live.text !== "" ? `खोज का सार: ${live.text}\n\n` : "") +
+      `आज की तारीख ${todayIst()} है (भारत का समय)। नीचे वेब खोज के नतीजे हैं:\n\n` +
+      wrapUntrusted("web_search", items) +
+      "\n\n" +
+      (summary !== "" ? `${wrapUntrusted("web_summary", summary)}\n\n` : "") +
+      UNTRUSTED_RULE +
+      "\n\n" +
       "इन नतीजों से जवाब बनाओ। ढांचा ऐसा रखो:\n" +
       "1. पहली लाइन: सीधा जवाब, मुख्य आंकड़ा **बोल्ड** में। जैसे: **आज 24 कैरेट सोना ₹12,801 प्रति ग्राम है।**\n" +
       "2. फिर अगर कई आंकड़े हों (कैरेट, शहर, वज़न) तो Markdown table: | ... | ... | और दोनों तरफ़ पाइप।\n" +
@@ -172,10 +183,14 @@ export function withLiveContext(messages: ChatMessage[], live: LiveAnswer, stric
     return [...messages.slice(0, last), { role: "system", content: note }, messages[last]!];
   }
 
-  const sourceLines = live.sources.map((s, i) => `${i + 1}. ${s.title} - ${s.url}`).join("\n");
+  const sourceLines = live.sources
+    .map((s, i) => `${i + 1}. ${sanitizeUntrusted(s.title, 160)} - ${s.url}`)
+    .join("\n");
   const note =
-    `वेब सर्च के ताज़ा नतीजे (${todayIst()}):\n${live.text}\n` +
-    (sourceLines === "" ? "" : `स्रोत:\n${sourceLines}\n`) +
+    `वेब सर्च के ताज़ा नतीजे (${todayIst()}):\n` +
+    wrapUntrusted("web_search", sanitizeUntrusted(live.text, MAX_TEXT_CHARS) + (sourceLines === "" ? "" : `\n${sourceLines}`)) +
+    `\n${UNTRUSTED_RULE}\n` +
+    (sourceLines === "" ? "" : `स्रोत के links ऊपर दिए गए हैं।\n`) +
     "ऊपर की जानकारी से जवाब दो। अगर कुछ पक्का न हो तो वैसा ही कहो। स्रोत के links जवाब के आख़िर में दो।";
   return [...messages.slice(0, last), { role: "system", content: note }, messages[last]!];
 }

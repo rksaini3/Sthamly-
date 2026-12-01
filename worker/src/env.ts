@@ -45,6 +45,11 @@ export interface Env {
   VAPID_PUBLIC_KEY?: string;          // browser push ki public key (wrangler vars mein)
   VAPID_PRIVATE_KEY?: string;         // private key (wrangler secret, kabhi repo mein nahi)
   VAPID_SUBJECT?: string;             // mailto: ya https: contact    // Super (₹1,499) plan ka id
+  COMPOSIO_API_KEY?: string;           // Composio project key (wrangler secret, kabhi repo mein nahi)
+  COMPOSIO_AUTH_CONFIG_SHOPIFY?: string;  // Composio auth config id (wrangler secret)
+  COMPOSIO_AUTH_CONFIG_AMAZON?: string;
+  COMPOSIO_AUTH_CONFIG_FLIPKART?: string;
+  COMPOSIO_AUTH_CONFIG_MEESHO?: string;
 }
 
 // Parsed, typed config jo baaki code use karega.

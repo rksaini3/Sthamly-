@@ -5,6 +5,7 @@
 
 import type { Env } from "../env";
 import { ApiError } from "../errors";
+import { assertPublicHttpsUrl } from "../untrusted";
 import type { EditedImage } from "./gemini-image";
 
 const MODEL = "bria/remove-background";
@@ -48,7 +49,7 @@ function resultUrl(output: unknown): string {
 }
 
 async function downloadPng(url: string): Promise<ArrayBuffer> {
-  const res = await fetch(url, { signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS) });
+  const res = await fetch(assertPublicHttpsUrl(url).toString(), { signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS), redirect: "error" });
   if (!res.ok) throw new ApiError("provider_unavailable");
 
   const type = res.headers.get("Content-Type") ?? "";

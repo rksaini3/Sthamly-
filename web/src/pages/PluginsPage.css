@@ -85,3 +85,5 @@
 .pl-search { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; padding: 10px 14px; margin: 0 0 14px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); }
 .pl-connectors { margin-top: 24px; padding-top: 14px; border-top: 1px solid var(--border); }
 .pl-connectors h2 { margin: 0 0 6px; font-size: 16px; }
+
+.pl-apps-link { display: inline-block; margin: 4px 0 12px; color: #2e86de; text-decoration: none; }

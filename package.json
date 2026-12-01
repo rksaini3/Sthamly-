@@ -1,0 +1,8 @@
+{
+  "name": "sthamly",
+  "private": true,
+  "description": "Root marker. Asli build aur deploy worker/ aur web/ mein hote hain.",
+  "scripts": {
+    "build": "echo 'Build worker/ aur web/ mein hota hai. Deploy: cd worker && npx wrangler deploy'"
+  }
+}
