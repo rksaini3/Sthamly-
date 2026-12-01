@@ -1,6 +1,7 @@
 // Sthamly MCP: JSON-RPC 2.0 ka pure hissa. Route aur auth routes/mcp.ts mein hain।
 import type { Env } from "../env";
-import { createShopifyConnectLink } from "../composio/client";
+import { createConnectLink } from "../composio/client";
+import { AUTH_CONFIG_ENV, isPlatform, PLATFORMS } from "../composio/platforms";
 
 export const PROTOCOL_VERSION = "2025-06-18";
 export const SERVER_INFO = { name: "sthamly", version: "0.1.0" } as const;
@@ -20,26 +21,40 @@ export type ToolDef = {
   handler: (args: Record<string, unknown>, ctx: ToolContext) => Promise<unknown>;
 };
 
+// Ek hi connect tool, platform argument se. Naya platform jodna = platforms.ts mein entry।
+function configuredFor(env: ToolContext["env"], platform: string): boolean {
+  if (!env.COMPOSIO_API_KEY) return false;
+  const key = AUTH_CONFIG_ENV[platform as keyof typeof AUTH_CONFIG_ENV];
+  return Boolean(key && env[key]);
+}
+
 export const TOOLS: ToolDef[] = [
   {
-    name: "shopify_status",
-    description: "Batata hai ki user ka Shopify store connect hai ya nahi.",
+    name: "platforms_list",
+    description: "Kaun se e-commerce platforms supported hain aur kaun sa server par set-up hai (sirf true/false, koi secret nahi).",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
-    // Status check ka Composio list endpoint abhi verify nahi hua, isliye ye sirf "connect karein" bolta hai।
-    handler: async () => ({ connected: false, message: "Shopify connect karne ke liye shopify_connect chalayein।" }),
+    handler: async (_args, ctx) => ({
+      platforms: PLATFORMS.map((p) => ({ id: p, configured: configuredFor(ctx.env, p) })),
+    }),
   },
   {
-    name: "shopify_connect",
-    description: "Shopify store connect karne ka link deta hai. User us link par khole aur Shopify mein login/allow kare।",
-    inputSchema: { type: "object", properties: {}, additionalProperties: false },
-    handler: async (_args, ctx) => {
-      const apiKey = ctx.env.COMPOSIO_API_KEY;
-      const shopifyAuthConfigId = ctx.env.COMPOSIO_SHOPIFY_AUTH_CONFIG_ID;
-      if (!apiKey || !shopifyAuthConfigId) {
-        return { ok: false, message: "Shopify connect abhi set-up nahi hua hai।" };
+    name: "store_connect",
+    description: "Chune hue platform (shopify, amazon, flipkart, meesho) ke liye connect link deta hai. User link khol kar login/allow kare।",
+    inputSchema: {
+      type: "object",
+      properties: { platform: { type: "string", enum: [...PLATFORMS] } },
+      additionalProperties: false,
+    },
+    handler: async (args, ctx) => {
+      const platform = args.platform;
+      if (!isPlatform(platform)) return { ok: false, message: "Ye platform supported nahi hai।" };
+      if (!configuredFor(ctx.env, platform)) {
+        return { ok: false, message: `${platform} abhi set-up nahi hua hai।` };
       }
-      const url = await createShopifyConnectLink({ apiKey, shopifyAuthConfigId }, ctx.userId);
-      return { ok: true, connect_url: url, message: "Is link par khol kar Shopify mein allow karein।" };
+      const apiKey = ctx.env.COMPOSIO_API_KEY as string;
+      const authConfigId = ctx.env[AUTH_CONFIG_ENV[platform]] as string;
+      const url = await createConnectLink({ apiKey, authConfigId }, ctx.userId);
+      return { ok: true, platform, connect_url: url, message: "Is link par khol kar allow karein।" };
     },
   },
 ];
