@@ -42,18 +42,21 @@ describe("pageForPath", () => {
 
   it("tool pages search ke liye index hote hain, aur meta sahi hai", () => {
     for (const tool of TOOL_PAGES) {
-      const def = pageForPath(`/tools/${tool.slug}`);
+      const def = pageForPath(tool.path);
       expect(def.indexable).toBe(true);
-      expect(def.path).toBe(`/tools/${tool.slug}`);
+      expect(def.path).toBe(tool.path);
       expect(def.title.length).toBeLessThanOrEqual(70);
       expect(def.description.length).toBeGreaterThanOrEqual(50);
       expect(def.description.length).toBeLessThanOrEqual(160);
       expect(tool.faqs.length).toBeGreaterThanOrEqual(2);
       expect(tool.steps.length).toBe(3);
+      const words = [tool.intro, ...tool.steps, ...(tool.article ?? []).flatMap((s) => [s.h, ...s.p])].join(" ").split(/\s+/).length;
+      if (tool.article) expect(words).toBeGreaterThanOrEqual(300);
     }
   });
 
-  it("anjaan tool slug 404 hai", () => {
+  it("anjaan tool path 404 hai", () => {
     expect(pageForPath("/tools/kuch-nahi").indexable).toBe(false);
+    expect(pageForPath("/meesho-title-generator-x").indexable).toBe(false);
   });
 });

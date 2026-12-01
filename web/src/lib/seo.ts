@@ -113,10 +113,8 @@ export function pageForPath(pathname: string): PageDef {
   if (p === "/contact") return PAGES.contact;
   if (p === "/delete-account") return PAGES.deleteAccount;
   if (p === "/faq") return PAGES.faq;
-  if (p.startsWith("/tools/")) {
-    const tool = TOOL_PAGES.find((t) => `/tools/${t.slug}` === p);
-    if (tool) return { title: tool.title, description: tool.description, indexable: true, path: p };
-  }
+  const tool = TOOL_PAGES.find((t) => t.path === p);
+  if (tool) return { title: tool.title, description: tool.description, indexable: true, path: tool.path };
   if (PRIVATE_EXACT.includes(p)) return PAGES.private;
   return PAGES.notFound;
 }

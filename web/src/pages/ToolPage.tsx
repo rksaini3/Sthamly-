@@ -1,36 +1,16 @@
 // Sthamly: ek tool ka search-friendly page (jaise "Meesho listing hindi"). Content lib/toolPages.ts mein hai.
 // FAQ ke saath FAQPage schema aur baaki tools ke links hain, taaki Google aur AI in pages ko samajh sakein.
 
-import { useEffect } from "react";
 import { Link, useParams } from "react-router-dom";
 import { PolicyLinks } from "../components/PolicyLinks";
 import { TOOL_PAGES, findToolPage } from "../lib/toolPages";
 import "./PolicyPage.css";
 import "./ToolPage.css";
 
-export function ToolPage() {
-  const { slug } = useParams();
-  const tool = findToolPage(slug);
-
-  useEffect(() => {
-    if (!tool) return;
-    const el = document.createElement("script");
-    el.type = "application/ld+json";
-    el.id = "tool-jsonld";
-    el.textContent = JSON.stringify({
-      "@context": "https://schema.org",
-      "@type": "FAQPage",
-      mainEntity: tool.faqs.map((f) => ({
-        "@type": "Question",
-        name: f.q,
-        acceptedAnswer: { "@type": "Answer", text: f.a },
-      })),
-    });
-    document.head.appendChild(el);
-    return () => {
-      el.remove();
-    };
-  }, [tool]);
+// slug prop naye top-level routes ke liye hai. /tools/:slug route params se aata hai.
+export function ToolPage({ slug: slugProp }: { slug?: string }) {
+  const params = useParams();
+  const tool = findToolPage(slugProp ?? params.slug);
 
   if (!tool) {
     return (
@@ -59,6 +39,15 @@ export function ToolPage() {
       <section>
         <p>{tool.intro}</p>
       </section>
+
+      {tool.article?.map((sec) => (
+        <section key={sec.h}>
+          <h2>{sec.h}</h2>
+          {sec.p.map((para) => (
+            <p key={para.slice(0, 40)}>{para}</p>
+          ))}
+        </section>
+      ))}
 
       <section>
         <h2>कैसे करें</h2>
@@ -90,6 +79,21 @@ export function ToolPage() {
 
       <section>
         <h2>अक्सर पूछे जाने वाले सवाल</h2>
+        {/* FAQPage schema: server par bhi bane, isliye inline script. */}
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "FAQPage",
+              mainEntity: tool.faqs.map((f) => ({
+                "@type": "Question",
+                name: f.q,
+                acceptedAnswer: { "@type": "Answer", text: f.a },
+              })),
+            }),
+          }}
+        />
         <article className="faq-list">
           {tool.faqs.map((f) => (
             <details key={f.q} className="faq-item">
@@ -105,7 +109,7 @@ export function ToolPage() {
         <ul className="tool-links">
           {others.map((t) => (
             <li key={t.slug}>
-              <Link to={`/tools/${t.slug}`}>{t.h1}</Link>
+              <Link to={t.path}>{t.h1}</Link>
             </li>
           ))}
         </ul>

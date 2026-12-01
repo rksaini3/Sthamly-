@@ -13,6 +13,10 @@ Allow: /contact
 Allow: /delete-account
 Allow: /faq
 Allow: /tools/
+Allow: /meesho-title-generator
+Allow: /product-photo-white-background
+Allow: /dukan-offer-poster-maker
+Allow: /whatsapp-payment-reminder
 Disallow: /chat/
 Disallow: /login
 Disallow: /usage
