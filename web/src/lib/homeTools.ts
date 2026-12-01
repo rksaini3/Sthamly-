@@ -6,7 +6,7 @@ import type { SupportedLanguage } from "./languages";
 
 type Localized = Record<SupportedLanguage, string>;
 
-export type HomeCategoryId = "voice" | "seller" | "general" | "shop" | "creator" | "study" | "legal";
+export type HomeCategoryId = "voice" | "seller" | "general" | "shop" | "creator" | "study" | "legal" | "developer" | "research";
 
 export interface HomeCategory {
   id: HomeCategoryId;
@@ -34,6 +34,8 @@ export const HOME_CATEGORIES: HomeCategory[] = [
   { id: "creator", label: { hi: "क्रिएटर", hinglish: "Creator", en: "Creator" } },
   { id: "study", label: { hi: "पढ़ाई", hinglish: "Padhai", en: "Study" } },
   { id: "legal", label: { hi: "कानूनी", hinglish: "Kaanooni", en: "Legal" } },
+  { id: "developer", label: { hi: "डेवलपर", hinglish: "Developer", en: "Developer" } },
+  { id: "research", label: { hi: "रिसर्चर", hinglish: "Researcher", en: "Researcher" } },
 ];
 
 export const HOME_TOOLS: Record<HomeCategoryId, HomeTool[]> = {
@@ -219,6 +221,66 @@ export const HOME_TOOLS: Record<HomeCategoryId, HomeTool[]> = {
       hint: { hi: "क्या-क्या चाहिए", hinglish: "Kya-kya chahiye", en: "What you need" },
       prompt: { hi: "इस काम के लिए कौन-कौन से दस्तावेज़ चाहिए: ", hinglish: "Is kaam ke liye kaun-kaun se dastavez chahiye: ", en: "Which documents are needed for this task: " },
       icon: "chart",
+    },
+  ],
+  developer: [
+    {
+      id: "dev_bug",
+      title: { hi: "बग का कारण ढूँढें", hinglish: "Bug ka kaaran dhoondhein", en: "Find the bug's cause" },
+      hint: { hi: "error और लॉग से कारण", hinglish: "Error aur log se kaaran", en: "Cause from an error and logs" },
+      prompt: { hi: "इस error और कोड से कारण ढूँढो और ठीक करने का तरीका बताओ: ", hinglish: "Is error aur code se kaaran dhoondho aur theek karne ka tareeka batao: ", en: "Find the cause of this error and code, and show how to fix it: " },
+      icon: "chat",
+    },
+    {
+      id: "dev_explain",
+      title: { hi: "कोड समझाएँ", hinglish: "Code samjhayein", en: "Explain the code" },
+      hint: { hi: "लाइन-दर-लाइन सरल भाषा में", hinglish: "Line-by-line saral bhasha mein", en: "Line by line in plain words" },
+      prompt: { hi: "इस कोड को लाइन-दर-लाइन सरल भाषा में समझाओ: ", hinglish: "Is code ko line-by-line saral bhasha mein samjhao: ", en: "Explain this code line by line in simple words: " },
+      icon: "doc",
+    },
+    {
+      id: "dev_test",
+      title: { hi: "टेस्ट केस लिखें", hinglish: "Test case likhein", en: "Write test cases" },
+      hint: { hi: "किनारे के मामलों समेत", hinglish: "Kinaare ke mamlon samet", en: "Including edge cases" },
+      prompt: { hi: "इस फ़ंक्शन के लिए टेस्ट केस लिखो, किनारे के मामलों समेत: ", hinglish: "Is function ke liye test case likho, kinaare ke mamlon samet: ", en: "Write test cases for this function, including edge cases: " },
+      icon: "chart",
+    },
+    {
+      id: "dev_security",
+      title: { hi: "सुरक्षा जाँच", hinglish: "Suraksha jaanch", en: "Security check" },
+      hint: { hi: "secret लीक या injection जैसी कमियाँ", hinglish: "Secret leak ya injection jaisi kamiyan", en: "Leaked secrets or injection flaws" },
+      prompt: { hi: "इस कोड में सुरक्षा की कमियाँ जाँचो, जैसे secret लीक या injection: ", hinglish: "Is code mein suraksha ki kamiyan jaancho, jaise secret leak ya injection: ", en: "Check this code for security flaws such as leaked secrets or injection: " },
+      icon: "chart",
+    },
+  ],
+  research: [
+    {
+      id: "res_summary",
+      title: { hi: "पेपर का सार", hinglish: "Paper ka saar", en: "Paper summary" },
+      hint: { hi: "तरीका, नतीजे और सीमाएँ", hinglish: "Tareeka, nateeje aur seemaayein", en: "Method, results and limits" },
+      prompt: { hi: "इस रिसर्च पेपर के मुख्य तरीके, नतीजे और सीमाएँ बताओ: ", hinglish: "Is research paper ke mukhya tareeke, nateeje aur seemaayein batao: ", en: "Give the main methods, results and limits of this research paper: " },
+      icon: "doc",
+    },
+    {
+      id: "res_sources",
+      title: { hi: "स्रोत जाँचें", hinglish: "Srot jaanchein", en: "Check sources" },
+      hint: { hi: "भरोसेमंद स्रोत और कच्ची बातें", hinglish: "Bharosemand srot aur kachi baatein", en: "Reliable sources and unsure points" },
+      prompt: { hi: "इस दावे के लिए भरोसेमंद स्रोत बताओ, और साफ़ बताओ कि कौन-सी बात पक्की नहीं है: ", hinglish: "Is daave ke liye bharosemand srot batao, aur saaf batao ki kaun si baat pakki nahi hai: ", en: "Name reliable sources for this claim, and say clearly which parts are not certain: " },
+      icon: "chat",
+    },
+    {
+      id: "res_stats",
+      title: { hi: "आँकड़े समझें", hinglish: "Aankde samjhein", en: "Understand the numbers" },
+      hint: { hi: "टेबल का मतलब और गलत पढ़त से बचाव", hinglish: "Table ka matlab aur galat padhat se bachav", en: "What a table means and common misreads" },
+      prompt: { hi: "इस आँकड़े या टेबल का मतलब सरल भाषा में समझाओ, और बताओ क्या गलत पढ़ा जा सकता है: ", hinglish: "Is aankde ya table ka matlab saral bhasha mein samjhao, aur batao kya galat padha ja sakta hai: ", en: "Explain what this number or table means in simple words, and what could be misread: " },
+      icon: "chart",
+    },
+    {
+      id: "res_survey",
+      title: { hi: "सर्वे के सवाल", hinglish: "Survey ke sawal", en: "Survey questions" },
+      hint: { hi: "कम पक्षपात वाले सवाल", hinglish: "Kam pakshpaat wale sawal", en: "Questions with less bias" },
+      prompt: { hi: "इस विषय पर छोटे सर्वे के सवाल बनाओ, जिनमें पक्षपात कम हो: ", hinglish: "Is vishay par chhote survey ke sawal banao, jinmein pakshpaat kam ho: ", en: "Write short survey questions on this topic with minimal bias: " },
+      icon: "doc",
     },
   ],
 };

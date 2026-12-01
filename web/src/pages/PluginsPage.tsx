@@ -749,6 +749,8 @@ const ROLE_LABEL: Record<PickableRole, string> = {
   creator: "क्रिएटर",
   study: "पढ़ाई",
   legal: "कानूनी",
+  developer: "डेवलपर",
+  research: "रिसर्चर",
 };
 
 export function PluginsPage() {

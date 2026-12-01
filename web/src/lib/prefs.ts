@@ -10,7 +10,8 @@ export type TextSize = "normal" | "large" | "xlarge";
 export type ThemeChoice = "dark" | "light" | "system" | "eye_care";
 
 // User jo rol (tab) chun sakta hai. "voice" yahan nahi, wo flag se chalta hai.
-export const PICKABLE_ROLES = ["general", "seller", "shop", "creator", "study", "legal"] as const;
+// developer aur research abhi picker mein hain, default mein nahi. API baad mein jodenge.
+export const PICKABLE_ROLES = ["general", "seller", "shop", "creator", "study", "legal", "developer", "research"] as const;
 export type PickableRole = (typeof PICKABLE_ROLES)[number];
 export const MAX_PICKED_ROLES = 4;
 // Shuruaat mein dukaan aur seller par focus. Baaki rol (creator, study, legal, general) picker se jodte hain.
