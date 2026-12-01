@@ -801,7 +801,7 @@ button:disabled {
 
 /* ---------- Mobile: sidebar overlay ---------- */
 
-@media (max-width: 768px) {
+@media (max-width: 768px), (pointer: coarse) and (max-width: 1200px) {
   .menu-btn,
   .sidebar-close {
     display: inline-flex;
