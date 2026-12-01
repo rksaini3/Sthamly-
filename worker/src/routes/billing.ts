@@ -17,6 +17,7 @@ import { createSupabase, type SupabaseClient } from "../supabase";
 import { isPaidTier, PAID_TIERS, TIER_TO_DB_PLAN, type PaidTier } from "../tiers";
 import { getBalance, getSpentTotal, grantPlanCredits, grantTopupCredits, monthlyCreditsFor } from "../credits";
 import { isTopupId, TOPUP_PACKS, type TopupId } from "../topups";
+import { yearlyMonthRef } from "../yearly-credits";
 
 // Ye events billing cycle ki shuruaat par credits dete hain (pehli baar aur har renewal par).
 // Ek hi cycle ke liye dono aaye to ref same hai, isliye credits ek hi baar jaate hain.
@@ -25,6 +26,8 @@ const CREDIT_EVENTS: ReadonlySet<string> = new Set(["subscription.activated", "s
 const RAZORPAY_API = "https://api.razorpay.com/v1";
 // Ek subscription ke kitne billing cycles. 120 mahine = 10 saal, lamba enough hai.
 const TOTAL_COUNT = 120;
+// Sālana plan: 10 saal (har saal ek charge).
+const TOTAL_COUNT_YEARLY = 10;
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -79,8 +82,20 @@ function json(body: unknown, status = 200): Response {
   });
 }
 
-// Tier ka Razorpay plan id. Na ho to us tier ki billing band.
-function planIdFor(env: Env, tier: PaidTier): string | undefined {
+export type BillingCycle = "monthly" | "yearly";
+
+// Tier aur cycle ka Razorpay plan id. Na ho to us tier ki billing band.
+export function planIdFor(env: Env, tier: PaidTier, cycle: BillingCycle = "monthly"): string | undefined {
+  if (cycle === "yearly") {
+    switch (tier) {
+      case "basic":
+        return env.RAZORPAY_PLAN_ID_BASIC_YEARLY;
+      case "pro":
+        return env.RAZORPAY_PLAN_ID_PRO_YEARLY;
+      case "super":
+        return env.RAZORPAY_PLAN_ID_SUPER_YEARLY;
+    }
+  }
   switch (tier) {
     case "basic":
       return env.RAZORPAY_PLAN_ID_BASIC;
@@ -121,8 +136,9 @@ async function razorpayPost<T>(
   return (await res.json()) as T;
 }
 
-// Checkout body: { "tier": "basic" | "pro" | "super" }. Galat ho to invalid_request.
-async function readTier(request: Request): Promise<PaidTier> {
+// Checkout body: { "tier": "basic" | "pro" | "super", "cycle": "monthly" | "yearly" (default monthly) }.
+// Galat ho to invalid_request.
+async function readCheckout(request: Request): Promise<{ tier: PaidTier; cycle: BillingCycle }> {
   let parsed: unknown;
   try {
     parsed = await request.json();
@@ -130,7 +146,9 @@ async function readTier(request: Request): Promise<PaidTier> {
     throw new ApiError("invalid_request");
   }
   if (!isRecord(parsed) || !isPaidTier(parsed.tier)) throw new ApiError("invalid_request");
-  return parsed.tier;
+  const cycle = parsed.cycle ?? "monthly";
+  if (cycle !== "monthly" && cycle !== "yearly") throw new ApiError("invalid_request");
+  return { tier: parsed.tier, cycle };
 }
 
 // Topup body: { "pack": "quick_try" | "mini" | "growth" | "vip" }. Galat ho to invalid_request.
@@ -157,9 +175,9 @@ async function hasLiveSubscription(db: SupabaseClient, userId: string): Promise<
 // Checkout: naya subscription banata hai. Frontend Razorpay Checkout ko subscription_id aur key_id deta hai.
 // user_id aur tier notes mein jaate hain, taaki webhook sahi user aur sahi plan pehchane.
 export async function handleCheckout(request: Request, env: Env, user: AuthUser): Promise<Response> {
-  const tier = await readTier(request);
+  const { tier, cycle } = await readCheckout(request);
 
-  const planId = planIdFor(env, tier);
+  const planId = planIdFor(env, tier, cycle);
   const { keyId } = requireRazorpay(env);
   if (!planId) throw new ApiError("provider_unavailable");
 
@@ -170,16 +188,16 @@ export async function handleCheckout(request: Request, env: Env, user: AuthUser)
 
   const subscription = await razorpayPost<{ id?: unknown }>(env, "/subscriptions", {
     plan_id: planId,
-    total_count: TOTAL_COUNT,
+    total_count: cycle === "yearly" ? TOTAL_COUNT_YEARLY : TOTAL_COUNT,
     customer_notify: 1,
-    notes: { user_id: user.id, tier },
+    notes: { user_id: user.id, tier, cycle },
   });
 
   if (typeof subscription.id !== "string" || subscription.id.length === 0) {
     throw new ApiError("provider_unavailable");
   }
 
-  return json({ subscription_id: subscription.id, key_id: keyId, tier }, 201);
+  return json({ subscription_id: subscription.id, key_id: keyId, tier, cycle }, 201);
 }
 
 // Booster order: amount server tay karta hai (pack se), client nahi. Ek hi pack, sabhi user ke liye.
@@ -246,15 +264,19 @@ function mapStatus(razorpayStatus: string): "active" | "past_due" | "cancelled" 
 }
 
 // Tier pehchan: pehle notes.tier (checkout ne bheja), warna Razorpay plan id se milaana.
-function tierFromEvent(
+// Event se tier aur cycle pehchan. notes pehle (checkout ne bheje), warna plan id se (6 plan ids mein se).
+export function resolvePlan(
   env: Env,
   notes: Record<string, unknown>,
   planIdRaw: unknown,
-): PaidTier | null {
-  if (isPaidTier(notes.tier)) return notes.tier;
+): { tier: PaidTier; cycle: BillingCycle } | null {
+  const noteCycle: BillingCycle = notes.cycle === "yearly" ? "yearly" : "monthly";
+  if (isPaidTier(notes.tier)) return { tier: notes.tier, cycle: noteCycle };
   if (typeof planIdRaw !== "string") return null;
-  for (const tier of PAID_TIERS) {
-    if (planIdFor(env, tier) === planIdRaw) return tier;
+  for (const cycle of ["monthly", "yearly"] as const) {
+    for (const tier of PAID_TIERS) {
+      if (planIdFor(env, tier, cycle) === planIdRaw) return { tier, cycle };
+    }
   }
   return null;
 }
@@ -263,7 +285,12 @@ function tierFromEvent(
 async function upsertSubscription(
   db: SupabaseClient,
   userId: string,
-  patch: { plan: string; status: "active" | "past_due" | "cancelled"; current_period_end: string | null },
+  patch: {
+    plan: string;
+    status: "active" | "past_due" | "cancelled";
+    current_period_end: string | null;
+    billing_cycle: BillingCycle;
+  },
 ): Promise<void> {
   const updated = await db.update<SubscriptionRow>(
     "subscriptions",
@@ -373,7 +400,9 @@ export async function handleWebhook(request: Request, env: Env): Promise<Respons
     return json({ received: true });
   }
 
-  const tier = tierFromEvent(env, notes, entity.plan_id);
+  const resolved = resolvePlan(env, notes, entity.plan_id);
+  const tier = resolved?.tier ?? null;
+  const cycle: BillingCycle = resolved?.cycle ?? "monthly";
   let plan: string;
   if (status === "cancelled") {
     plan = "free";
@@ -390,11 +419,18 @@ export async function handleWebhook(request: Request, env: Env): Promise<Respons
     plan,
     status,
     current_period_end: periodEnd,
+    billing_cycle: cycle,
   });
 
   // Naya billing cycle: plan ke credits. Error par throw karte hain, taaki Razorpay dobara bheje (ref se safe).
+  // Sālana plan: yahan us mahine ke credits; baaki mahinon ke credits cron (yearly-credits.ts) dega.
   if (status === "active" && CREDIT_EVENTS.has(eventName)) {
-    await grantCycleCredits(db, userId, plan, entity.id, currentEnd);
+    if (cycle === "yearly") {
+      const amount = await monthlyCreditsFor(db, plan);
+      if (amount > 0) await grantPlanCredits(db, userId, amount, yearlyMonthRef(userId, new Date()));
+    } else {
+      await grantCycleCredits(db, userId, plan, entity.id, currentEnd);
+    }
   }
 
   console.error(JSON.stringify({ event: "razorpay_event_applied", type: eventName, status, plan }));

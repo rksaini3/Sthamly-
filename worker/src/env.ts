@@ -42,6 +42,9 @@ export interface Env {
   RAZORPAY_PLAN_ID_BASIC?: string;    // Razorpay dashboard mein Basic (₹299) plan ka id (plan_...)
   RAZORPAY_PLAN_ID_PRO?: string;      // Pro (₹499) plan ka id
   RAZORPAY_PLAN_ID_SUPER?: string;
+  RAZORPAY_PLAN_ID_BASIC_YEARLY?: string;   // Basic sālana plan ka id (plan_...)
+  RAZORPAY_PLAN_ID_PRO_YEARLY?: string;     // Pro sālana plan ka id
+  RAZORPAY_PLAN_ID_SUPER_YEARLY?: string;   // Super sālana plan ka id
   VAPID_PUBLIC_KEY?: string;          // browser push ki public key (wrangler vars mein)
   VAPID_PRIVATE_KEY?: string;         // private key (wrangler secret, kabhi repo mein nahi)
   VAPID_SUBJECT?: string;             // mailto: ya https: contact    // Super (₹1,499) plan ka id

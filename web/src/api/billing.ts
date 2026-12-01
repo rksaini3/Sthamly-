@@ -52,11 +52,15 @@ export function fetchBillingStatus(token: string): Promise<BillingStatus> {
   return requestJson<BillingStatus>("/api/billing/status", { token, method: "GET" });
 }
 
-function createSubscription(token: string, tier: PaidTierId): Promise<SubscriptionOrder> {
+function createSubscription(
+  token: string,
+  tier: PaidTierId,
+  cycle: "monthly" | "yearly",
+): Promise<SubscriptionOrder> {
   return requestJson<SubscriptionOrder>("/api/billing/checkout", {
     token,
     method: "POST",
-    body: { tier },
+    body: { tier, cycle },
   });
 }
 
@@ -125,12 +129,16 @@ function openCheckout(options: Record<string, unknown>): Promise<CheckoutResult>
 }
 
 // Paid plan kharidna: pehle Worker se subscription, phir Razorpay popup.
-export async function buySubscription(token: string, tier: PaidTierId): Promise<CheckoutResult> {
-  const order = await createSubscription(token, tier);
+export async function buySubscription(
+  token: string,
+  tier: PaidTierId,
+  cycle: "monthly" | "yearly" = "monthly",
+): Promise<CheckoutResult> {
+  const order = await createSubscription(token, tier, cycle);
   return openCheckout({
     key: order.key_id,
     subscription_id: order.subscription_id,
-    description: TIER_LABEL[tier],
+    description: `${TIER_LABEL[tier]} (${cycle === "yearly" ? "सालाना" : "मासिक"})`,
   });
 }
 
