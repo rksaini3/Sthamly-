@@ -4,7 +4,7 @@
 // Guest flow: chat aur create pehle khule rehte hain. Limit ya login card screen par hi dikhta hai, redirect nahi.
 
 import { lazy, Suspense } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { AuthProvider, useAuth } from "./auth/AuthProvider";
 import { ChatPage } from "./pages/ChatPage";
 import { PolicyPage } from "./pages/PolicyPage";
@@ -66,10 +66,22 @@ function FeatureGate({ name, children }: { name: FeatureName; children: React.Re
   return <>{children}</>;
 }
 
+// Reset link khulne par (kisi bhi page par) user ko seedha naya password wale page par le jaata hai.
+function RecoveryGate() {
+  const { recovering } = useAuth();
+  const { pathname } = useLocation();
+
+  if (recovering && pathname !== "/reset-password") {
+    return <Navigate to="/reset-password" replace />;
+  }
+  return null;
+}
+
 function AppRoutes() {
   return (
     <>
     <PageMeta />
+    <RecoveryGate />
     <Suspense fallback={<div className="boot">लोड हो रहा है…</div>}>
     <Routes>
       <Route
