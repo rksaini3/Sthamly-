@@ -39,7 +39,7 @@ function GoogleIcon() {
 }
 
 export function LoginPage() {
-  const { signIn, signUp, signInWithGoogle, resendConfirmation, sendPasswordReset } = useAuth();
+  const { signIn, signUp, signInWithGoogle, resendConfirmation, sendPasswordReset, resetPasswordWithCode } = useAuth();
 
   const [showEmail, setShowEmail] = useState(false);
   const [mode, setMode] = useState<Mode>("login");
@@ -53,6 +53,10 @@ export function LoginPage() {
   const [needsConfirm, setNeedsConfirm] = useState(false);
   // "पासवर्ड भूल गए" वाला मोड: सिर्फ़ ईमेल लेकर रीसेट लिंक भेजता है।
   const [forgot, setForgot] = useState(false);
+  // Forgot mein: code bhejne ke baad true, phir code aur naya password manga jaata hai.
+  const [codeSent, setCodeSent] = useState(false);
+  const [code, setCode] = useState("");
+  const [newPassword, setNewPassword] = useState("");
   // पासवर्ड दिखाने या छिपाने के लिए।
   const [showPassword, setShowPassword] = useState(false);
 
@@ -96,10 +100,30 @@ export function LoginPage() {
     setError(null);
     setInfo(null);
     try {
-      await sendPasswordReset(email);
-      setInfo("पासवर्ड रीसेट का लिंक ईमेल पर भेज दिया गया है। इनबॉक्स और स्पैम दोनों देखें।");
+      if (!codeSent) {
+        await sendPasswordReset(email);
+        setCodeSent(true);
+        setInfo("6 अंकों का कोड ईमेल पर भेज दिया गया है। इनबॉक्स और स्पैम दोनों देखें।");
+      } else {
+        await resetPasswordWithCode(email, code, newPassword);
+        setInfo("पासवर्ड बदल गया है। आपको चैट पर ले जा रहे हैं…");
+      }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "रीसेट ईमेल नहीं भेजा जा सका।");
+      setError(err instanceof Error ? err.message : "कुछ गड़बड़ हो गई। दोबारा कोशिश करें।");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleResendCode(): Promise<void> {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await sendPasswordReset(email);
+      setInfo("नया 6 अंकों का कोड भेज दिया गया है।");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "कोड नहीं भेजा जा सका।");
     } finally {
       setBusy(false);
     }
@@ -268,6 +292,42 @@ export function LoginPage() {
                 </>
               )}
 
+              {forgot && codeSent && (
+                <>
+                  <label className="auth-field">
+                    <span>6 अंकों का कोड</span>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      maxLength={6}
+                      required
+                      value={code}
+                      onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+                      disabled={busy}
+                    />
+                  </label>
+                  <label className="auth-field">
+                    <span>नया पासवर्ड</span>
+                    <input
+                      type={showPassword ? "text" : "password"}
+                      autoComplete="new-password"
+                      minLength={8}
+                      maxLength={72}
+                      required
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      disabled={busy}
+                    />
+                  </label>
+                  <p className="auth-switch auth-note">
+                    <button type="button" className="auth-link" onClick={() => void handleResendCode()} disabled={busy}>
+                      कोड फिर से भेजें
+                    </button>
+                  </p>
+                </>
+              )}
+
               {isSignup && <p className="auth-hint">पासवर्ड कम से कम 8 अक्षर का हो।</p>}
 
               {error && (
@@ -292,7 +352,7 @@ export function LoginPage() {
               )}
 
               <button type="submit" className="auth-submit" disabled={busy}>
-                {busy ? "कृपया प्रतीक्षा करें…" : forgot ? "रीसेट लिंक भेजें" : isSignup ? "खाता बनाएँ" : "लॉग-इन करें"}
+                {busy ? "कृपया प्रतीक्षा करें…" : forgot ? (codeSent ? "पासवर्ड बदलें" : "कोड भेजें") : isSignup ? "खाता बनाएँ" : "लॉग-इन करें"}
               </button>
             </form>
 
@@ -303,6 +363,9 @@ export function LoginPage() {
                   className="auth-link"
                   onClick={() => {
                     setForgot(false);
+                    setCodeSent(false);
+                    setCode("");
+                    setNewPassword("");
                     setError(null);
                     setInfo(null);
                   }}
