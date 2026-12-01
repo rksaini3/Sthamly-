@@ -13,7 +13,8 @@ export type ThemeChoice = "dark" | "light" | "system" | "eye_care";
 export const PICKABLE_ROLES = ["general", "seller", "shop", "creator", "study", "legal"] as const;
 export type PickableRole = (typeof PICKABLE_ROLES)[number];
 export const MAX_PICKED_ROLES = 4;
-export const DEFAULT_ROLES: PickableRole[] = ["general", "seller", "shop"];
+// Shuruaat mein dukaan aur seller par focus. Baaki rol (creator, study, legal, general) picker se jodte hain.
+export const DEFAULT_ROLES: PickableRole[] = ["shop", "seller"];
 
 export interface Prefs {
   role: UserRole;
