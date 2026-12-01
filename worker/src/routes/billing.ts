@@ -1,6 +1,6 @@
 // Sthamly AI Worker: Razorpay billing (subscription aur booster).
 // POST /api/billing/checkout   login user, tier (basic | pro | super) ke liye Razorpay subscription banata hai; frontend ko subscription_id deta hai
-// POST /api/billing/topup      login user, booster pack (quick_try | mini | growth | vip) ke liye Razorpay order banata hai
+// POST /api/billing/topup      login user, booster pack (booster: ₹99, 300 credits) ke liye Razorpay order banata hai
 // POST /api/billing/webhook    Razorpay ke events (signature check ke baad):
 //                                subscription.* -> subscriptions table, aur billing cycle ke plan credits
 //                                order.paid     -> booster ke credits (amount pack se milaya jaata hai)
@@ -182,20 +182,12 @@ export async function handleCheckout(request: Request, env: Env, user: AuthUser)
   return json({ subscription_id: subscription.id, key_id: keyId, tier }, 201);
 }
 
-// Booster order: amount server tay karta hai (pack se), client nahi. Free pack sirf free user, baaki sirf paid user ko.
+// Booster order: amount server tay karta hai (pack se), client nahi. Ek hi pack, sabhi user ke liye.
 export async function handleTopupOrder(request: Request, env: Env, user: AuthUser): Promise<Response> {
   const packId = await readPack(request);
   const pack = TOPUP_PACKS[packId];
   const { keyId } = requireRazorpay(env);
 
-  const db = createSupabase(env);
-  const paid = await hasLiveSubscription(db, user.id);
-  if (pack.freeOnly && paid) {
-    throw new ApiError("invalid_request", "यह पैक सिर्फ़ फ़्री यूज़र के लिए है।");
-  }
-  if (!pack.freeOnly && !paid) {
-    throw new ApiError("plan_required");
-  }
 
   const amountPaise = pack.amountInr * 100;
   const order = await razorpayPost<{ id?: unknown }>(env, "/orders", {

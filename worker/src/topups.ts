@@ -1,22 +1,18 @@
-// Sthamly AI Worker: booster (top-up) packs. Keemat aur credits yahin tay hote hain.
+// Sthamly AI Worker: booster (top-up) pack. Keemat aur credits yahin tay hote hain.
 // Web ki lib/plans.ts mein wahi numbers hone chahiye. Webhook amount milaata hai, taaki galat amount par credits na jaayen.
-// quick_try: sirf free user ke liye. mini, growth, vip: sirf chalu paid subscription wale user ke liye.
+// Ek hi pack: ₹99 = 300 credits. Free aur paid, dono user kharid sakte hain.
 
-export const TOPUP_IDS = ["quick_try", "mini", "growth", "vip"] as const;
+export const TOPUP_IDS = ["booster"] as const;
 export type TopupId = (typeof TOPUP_IDS)[number];
 
 export interface TopupPack {
   id: TopupId;
   amountInr: number;
   credits: number;
-  freeOnly: boolean;
 }
 
 export const TOPUP_PACKS: Record<TopupId, TopupPack> = {
-  quick_try: { id: "quick_try", amountInr: 149, credits: 300, freeOnly: true },
-  mini: { id: "mini", amountInr: 149, credits: 300, freeOnly: false },
-  growth: { id: "growth", amountInr: 299, credits: 800, freeOnly: false },
-  vip: { id: "vip", amountInr: 599, credits: 1500, freeOnly: false },
+  booster: { id: "booster", amountInr: 99, credits: 300 },
 };
 
 export function isTopupId(value: unknown): value is TopupId {

@@ -39,7 +39,7 @@ export interface Env {
   RAZORPAY_KEY_ID?: string;           // Razorpay API key id (rzp_...)
   RAZORPAY_KEY_SECRET?: string;       // Razorpay API key secret
   RAZORPAY_WEBHOOK_SECRET?: string;   // Razorpay webhook ka secret (dashboard mein set karein)
-  RAZORPAY_PLAN_ID_BASIC?: string;    // Razorpay dashboard mein Basic (₹199) plan ka id (plan_...)
+  RAZORPAY_PLAN_ID_BASIC?: string;    // Razorpay dashboard mein Basic (₹299) plan ka id (plan_...)
   RAZORPAY_PLAN_ID_PRO?: string;      // Pro (₹499) plan ka id
   RAZORPAY_PLAN_ID_SUPER?: string;
   VAPID_PUBLIC_KEY?: string;          // browser push ki public key (wrangler vars mein)

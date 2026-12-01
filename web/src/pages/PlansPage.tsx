@@ -18,7 +18,7 @@ import {
   type TopupPackId,
 } from "../api/billing";
 import { PolicyLinks } from "../components/PolicyLinks";
-import { FREE_PLAN, PAID_PLANS, QUICK_TRY_PACK, TOPUP_PACKS, type PaidPlan, type TopupPack } from "../lib/plans";
+import { FREE_PLAN, PAID_PLANS, TOPUP_PACKS, type PaidPlan, type TopupPack } from "../lib/plans";
 import "./PlansPage.css";
 
 // Database ke plan naam -> tier. Basic ka database naam 'plus' hai.
@@ -95,8 +95,8 @@ export function PlansPage() {
         ? " · भुगतान बाकी है"
         : "";
 
-  // Free user ko Quick Try pack, paid user ko baaki packs (server bhi yahi rokta hai).
-  const packs: readonly TopupPack[] = billing?.quick_try_available ? [QUICK_TRY_PACK] : TOPUP_PACKS;
+  // Ek hi booster pack, sabhi user ke liye.
+  const packs: readonly TopupPack[] = TOPUP_PACKS;
 
   async function purchase(key: string, run: (token: string) => Promise<CheckoutResult>): Promise<void> {
     setNotice(null);
