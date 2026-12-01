@@ -77,10 +77,10 @@ async function encryptPayload(plain: Uint8Array, uaPublicB64: string, authB64: s
   const uaPublic = b64urlToBytes(uaPublicB64);
   const authSecret = b64urlToBytes(authB64);
   const uaKey = await crypto.subtle.importKey("raw", uaPublic, { name: "ECDH", namedCurve: "P-256" }, false, []);
-  const asPair = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
-  const asPublic = new Uint8Array(await crypto.subtle.exportKey("raw", asPair.publicKey));
+  const asPair = (await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"])) as CryptoKeyPair;
+  const asPublic = new Uint8Array((await crypto.subtle.exportKey("raw", asPair.publicKey)) as ArrayBuffer);
   const ecdh = new Uint8Array(
-    await crypto.subtle.deriveBits({ name: "ECDH", public: uaKey }, asPair.privateKey, 256),
+    await crypto.subtle.deriveBits({ name: "ECDH", $public: uaKey } as SubtleCryptoDeriveKeyAlgorithm, asPair.privateKey, 256),
   );
   const keyInfo = concat(enc.encode("WebPush: info\0"), uaPublic, asPublic);
   const ikm = await hkdf(authSecret, ecdh, keyInfo, 32);
