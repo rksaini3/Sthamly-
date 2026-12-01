@@ -7,13 +7,15 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { StaticRouter } from "react-router-dom";
 import { FaqPage } from "./pages/FaqPage";
 import { ToolPage } from "./pages/ToolPage";
+import { SeoToolsPage } from "./pages/SeoToolsPage";
 import { TOOL_PAGES } from "./lib/toolPages";
 import { pageForPath } from "./lib/seo";
 
-export const PRERENDER_PATHS: string[] = [...TOOL_PAGES.map((t) => t.path), "/faq"];
+export const PRERENDER_PATHS: string[] = [...TOOL_PAGES.map((t) => t.path), "/faq", "/seo-tools"];
 
 function elementFor(path: string): ReactElement {
   if (path === "/faq") return <FaqPage />;
+  if (path === "/seo-tools") return <SeoToolsPage />;
   const tool = TOOL_PAGES.find((t) => t.path === path);
   return <ToolPage slug={tool?.slug} />;
 }

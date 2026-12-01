@@ -13,6 +13,7 @@ Allow: /contact
 Allow: /delete-account
 Allow: /faq
 Allow: /tools/
+Allow: /seo-tools
 Allow: /meesho-title-generator
 Allow: /product-photo-white-background
 Allow: /dukan-offer-poster-maker
