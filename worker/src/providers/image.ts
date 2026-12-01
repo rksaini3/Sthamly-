@@ -7,12 +7,12 @@
 import type { Env } from "../env";
 import { ApiError } from "../errors";
 
-// Workers AI ka FLUX model. Source: Cloudflare Workers AI model catalog.
-const WORKERS_AI_MODEL = "@cf/black-forest-labs/flux-1-schnell";
-// Schnell model ke liye chhote steps kaafi hain: kam time, kam kharcha.
-const IMAGE_STEPS = 4;
-// Image banane mein time lagta hai, isliye lamba timeout.
-const IMAGE_TIMEOUT_MS = 60_000;
+// Workers AI ka FLUX.2 [klein-4b] model: sasta (~₹0.10 prati tasveer 1024x1024) aur tez.
+// Input multipart/form-data hai (edit adapter jaisa, schema: multipart{body, contentType}).
+// Quality ka test Meesho product photos par hona baaki hai.
+const WORKERS_AI_MODEL = "@cf/black-forest-labs/flux-2-klein-4b";
+// Timeout edit adapter ke barabar rakha hai.
+const IMAGE_TIMEOUT_MS = 90_000;
 // Output ka upper limit, taaki koi bahut badi file memory na bhar de.
 const MAX_OUTPUT_BYTES = 8 * 1024 * 1024;
 
@@ -112,10 +112,21 @@ export async function generateImage(
     throw new ApiError("provider_unavailable");
   }
 
+  // FLUX.2 [dev] sirf multipart leta hai: prompt ek form field mein jaata hai.
+  const form = new FormData();
+  form.append("prompt", opts.prompt);
+  const serialized = new Response(form);
+  const contentType = serialized.headers.get("content-type");
+  if (!contentType || !contentType.startsWith("multipart/form-data")) {
+    throw new ApiError("provider_unavailable");
+  }
+
   let result: unknown;
   try {
     result = await withTimeout(
-      ai.run(WORKERS_AI_MODEL, { prompt: opts.prompt, steps: IMAGE_STEPS }),
+      ai.run(WORKERS_AI_MODEL, {
+        multipart: { body: serialized.body, contentType },
+      }),
       IMAGE_TIMEOUT_MS,
       opts.signal,
     );

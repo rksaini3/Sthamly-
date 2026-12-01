@@ -22,6 +22,7 @@ import { estimateCostInr, type ChatMessage } from "../providers/types";
 import { createSseResponse } from "../sse";
 import { signedDownloadUrl } from "../storage";
 import { createSupabase, type SupabaseClient } from "../supabase";
+import { assertCredits, CREDITS_CHAT, spendCredits } from "../credits";
 
 // ---- Limits ----
 const MAX_BODY_BYTES = 32 * 1024;
@@ -32,8 +33,8 @@ const TITLE_CHARS = 40;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const IDEMPOTENCY_RE = /^[A-Za-z0-9_-]{8,128}$/;
 
-// USD se INR. Open decision (blueprint 13). Baad mein config variable mein jaayega.
-const USD_TO_INR = 85;
+// USD se INR (planning rate). Baad mein config variable mein jaayega.
+const USD_TO_INR = 93;
 
 // Guest ka plan free jaisa hai. Guest ko login wale plan ke fayde nahi milte.
 const GUEST_PLAN = "free";
@@ -249,7 +250,7 @@ async function loadStoredHistory(
 ): Promise<ChatMessage[]> {
   const rows = await db.select<{ role: "user" | "assistant"; content: string }>(
     "messages",
-    `conversation_id=eq.${conversationId}&select=role,content&order=created_at.desc&limit=${MAX_HISTORY_ITEMS}`,
+    `conversation_id=eq.${conversationId}&select=role,content&order=created_at.desc,role.asc&limit=${MAX_HISTORY_ITEMS}`,
   );
   return rows.reverse().map((r) => ({ role: r.role, content: r.content }));
 }
@@ -322,11 +323,18 @@ async function saveTurn(
     finishReason: string;
   },
 ): Promise<void> {
+  // PostgREST bulk insert mein sab objects ke keys ek jaise hone chahiye (warna poora insert rad hota hai).
+  // Isliye user row mein bhi wahi keys hain, khaali values ke saath.
   await db.insert("messages", [
     {
       conversation_id: p.conversationId,
       role: "user",
       content: p.userMessage,
+      provider: null,
+      model: null,
+      input_tokens: 0,
+      output_tokens: 0,
+      finish_reason: null,
       request_id: p.traceId,
     },
     {
@@ -367,6 +375,11 @@ async function runChat(run: ChatRun): Promise<Response> {
 
   // Nayi conversation: provider call se pehle bana do, taaki reply ka sahi id mile.
   const conversationId = owner ? await owner.resolveConversation() : null;
+
+  // 4b. Credits: logged-in user ke paas kam se kam ek chat ke credits hon. Guest ka alag limit hai (guest.ts).
+  if (owner) {
+    await assertCredits(db, owner.userId, CREDITS_CHAT);
+  }
 
   // 5. Model chunav. Yahin provider ka pehla chunk tak wait hota hai.
   const routed = await routeChat(env, db, {
@@ -436,7 +449,18 @@ async function runChat(run: ChatRun): Promise<Response> {
             }).catch(logFailure("save_turn_failed", traceId))
           : Promise.resolve();
 
-      execCtx.waitUntil(Promise.all([usageWrite, saveWrite]));
+      // Credits sirf tab katte hain jab jawab mila ho (khaali ya provider error par nahi).
+      const creditWrite = saveable
+        ? spendCredits(db, owner.userId, CREDITS_CHAT, `chat:${traceId}`)
+            .then((ok) => {
+              if (!ok) {
+                console.error(JSON.stringify({ event: "credit_spend_short", request_id: traceId }));
+              }
+            })
+            .catch(logFailure("credit_spend_failed", traceId))
+        : Promise.resolve();
+
+      execCtx.waitUntil(Promise.all([usageWrite, saveWrite, creditWrite]));
     }
 
     if (aborted) return;

@@ -86,6 +86,13 @@ export function friendlyFromApi(err: unknown): FriendlyError {
           canRetry: true,
           autoRetry: true,
         };
+      case "credits_exhausted":
+        return {
+          ...BASE,
+          kind: "limit",
+          title: "क्रेडिट खत्म",
+          message: "इस महीने के क्रेडिट खत्म हो गए हैं। प्लान बदलें या बूस्टर लें।",
+        };
       case "budget_exceeded":
         return {
           ...BASE,

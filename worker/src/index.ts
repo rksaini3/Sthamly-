@@ -38,6 +38,7 @@ import { handleImageChat } from "./routes/image-chat";
 import { handleDocumentChat } from "./routes/document-chat";
 import { handleUser } from "./routes/user";
 import { handleVoice } from "./routes/voice";
+import { handleBilling } from "./routes/billing";
 import { createSupabase } from "./supabase";
 
 const ALLOWED_METHODS = "GET, POST, PATCH, DELETE, OPTIONS";
@@ -58,7 +59,8 @@ type Route =
   | "imageTools"
   | "imageChat"
   | "documentChat"
-  | "project";
+  | "project"
+  | "billing";
 
 // Request ke Origin ko allowed list se milata hai. Na mile to null.
 function allowedOrigin(request: Request, config: Config): string | null {
@@ -159,6 +161,7 @@ function routeFor(pathname: string): Route | null {
   if (pathname.startsWith("/api/image-tools/")) return "imageTools";
   if (pathname.startsWith("/api/image-chat/")) return "imageChat";
   if (pathname.startsWith("/api/document-chat/")) return "documentChat";
+  if (pathname.startsWith("/api/billing/")) return "billing";
   return null;
 }
 
@@ -199,6 +202,9 @@ export default {
           break;
         case "history":
           response = await handleHistory(request, env);
+          break;
+        case "billing":
+          response = await handleBilling(request, env);
           break;
         case "user":
           response = await handleUser(request, env);

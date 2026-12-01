@@ -5,6 +5,7 @@
 import type { AuthUser } from "./auth";
 import { ApiError } from "./errors";
 import type { SupabaseClient } from "./supabase";
+import { planRank } from "./tiers";
 
 export interface PlanLimits {
   plan: string;
@@ -146,8 +147,7 @@ export function assertWithinDailyQuota(ctx: UserContext, requestedTokens: number
 
 // Paid features ke liye plan check. Free plan mein jo feature band hai, woh yahin rukta hai.
 export function assertPlanAllows(ctx: UserContext, minPlan: string): void {
-  const order = ["free", "plus", "pro"];
-  if (order.indexOf(ctx.plan.plan) < order.indexOf(minPlan)) {
+  if (planRank(ctx.plan.plan) < planRank(minPlan)) {
     throw new ApiError("plan_required");
   }
 }

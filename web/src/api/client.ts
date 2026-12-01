@@ -14,6 +14,7 @@ const ERROR_CODES = [
   "unauthenticated",
   "rate_limited",
   "budget_exceeded",
+  "credits_exhausted",
   "plan_required",
   "provider_unavailable",
   "tool_denied",
@@ -27,6 +28,7 @@ const FALLBACK_MESSAGE: Record<ErrorCode, string> = {
   unauthenticated: "पहले लॉग-इन करें।",
   rate_limited: "थोड़ी देर बाद कोशिश करें।",
   budget_exceeded: "आज की सीमा पूरी हो गई। कल फिर कोशिश करें या टॉप-अप करें।",
+  credits_exhausted: "आपके क्रेडिट खत्म हो गए हैं। प्लान बदलें या बूस्टर लें।",
   plan_required: "यह सुविधा आपके प्लान में नहीं है।",
   provider_unavailable: "अभी AI सेवा उपलब्ध नहीं है। थोड़ी देर बाद कोशिश करें।",
   tool_denied: "यह कार्रवाई अनुमति नहीं है।",
@@ -126,7 +128,7 @@ function authHeaders(token: string): Record<string, string> {
 }
 
 // Ek JSON request. Non-2xx par ApiClientError.
-async function requestJson<T>(
+export async function requestJson<T>(
   path: string,
   opts: {
     token: string;

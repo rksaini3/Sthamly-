@@ -8,6 +8,7 @@ import type { Env } from "../env";
 import { ApiError } from "../errors";
 import type { BudgetDecision } from "../budget";
 import type { SupabaseClient } from "../supabase";
+import { PLAN_ORDER } from "../tiers";
 import { GeminiChatProvider } from "./gemini";
 import { GroqChatProvider } from "./groq";
 import {
@@ -29,9 +30,6 @@ const BREAKER_DEGRADED_SECONDS = 180;
 // ---- Retry ----
 const RETRY_DELAY_MIN_MS = 300;
 const RETRY_DELAY_MAX_MS = 900;
-
-// ---- Plan order: model_registry.min_plan isi se compare hota hai ----
-const PLAN_ORDER: readonly string[] = ["free", "plus", "pro"];
 
 // model_registry ki row (snake_case)
 interface ModelRow {
@@ -249,7 +247,11 @@ export async function routeChat(
           retryable: err.retryable,
         }),
       );
-      await recordFailure(env, entry.provider, Date.now());
+      // Sirf asli outage (timeout / 5xx / 429) breaker ginta hai. Galat key ya hata hua model
+      // (401/403/404) sirf us model ko is request mein chhodta hai, poore provider ko band nahi karta.
+      if (err.retryable) {
+        await recordFailure(env, entry.provider, Date.now());
+      }
     }
   }
 

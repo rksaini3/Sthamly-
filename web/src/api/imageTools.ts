@@ -9,6 +9,7 @@ const FALLBACK: Record<string, string> = {
   unauthenticated: "पहले लॉग-इन करें।",
   rate_limited: "आज की सीमा पूरी हो गई। कल फिर कोशिश करें।",
   budget_exceeded: "अभी सेवा व्यस्त है। थोड़ी देर बाद कोशिश करें।",
+  credits_exhausted: "क्रेडिट खत्म हो गए हैं। प्लान बदलें या बूस्टर लें।",
   invalid_request: "यह तस्वीर इस्तेमाल नहीं हो सकती।",
 };
 
@@ -17,6 +18,7 @@ function toCode(value: unknown): ErrorCode {
     "unauthenticated",
     "rate_limited",
     "budget_exceeded",
+    "credits_exhausted",
     "plan_required",
     "provider_unavailable",
     "tool_denied",

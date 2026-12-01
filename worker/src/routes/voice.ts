@@ -21,7 +21,7 @@ const WHISPER_MODEL = "whisper-large-v3-turbo";
 // Whisper ki keemat per ghanta (USD). VERIFY vendor pricing se pehle.
 const WHISPER_USD_PER_HOUR = 0.04;
 // Chat route ke saath same. Baad mein config mein ek hi jagah se aayega.
-const USD_TO_INR = 85;
+const USD_TO_INR = 93;
 
 const MAX_CONTROL_BODY_BYTES = 1024;
 const IDEMPOTENCY_RE = /^[A-Za-z0-9_-]{8,128}$/;

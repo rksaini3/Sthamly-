@@ -9,6 +9,7 @@ const KNOWN_CODES: readonly ErrorCode[] = [
   "unauthenticated",
   "rate_limited",
   "budget_exceeded",
+  "credits_exhausted",
   "plan_required",
   "provider_unavailable",
   "tool_denied",
@@ -20,6 +21,7 @@ const FALLBACK: Partial<Record<ErrorCode, string>> = {
   unauthenticated: "पहले लॉग-इन करें।",
   rate_limited: "आज PDF के सवालों की सीमा पूरी हो गई। कल फिर कोशिश करें।",
   budget_exceeded: "अभी सेवा व्यस्त है। थोड़ी देर बाद कोशिश करें।",
+  credits_exhausted: "क्रेडिट खत्म हो गए हैं। प्लान बदलें या बूस्टर लें।",
   provider_unavailable: "PDF अभी नहीं पढ़ी जा सकी। थोड़ी देर बाद कोशिश करें।",
   invalid_request: "यह PDF इस्तेमाल नहीं हो सकी।",
 };

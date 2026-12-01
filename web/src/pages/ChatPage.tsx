@@ -302,11 +302,18 @@ export function ChatPage() {
     }
 
     const ctrl = new AbortController();
+    // Profile kabhi atakta hai aur koi error nahi aata: 12 second baad ruk kar saaf sandesh + dobara ka button.
+    let timedOut = false;
+    const timer = window.setTimeout(() => {
+      timedOut = true;
+      ctrl.abort();
+    }, 12_000);
 
     (async () => {
       try {
         const token = await authToken();
         const res = await getProfile(token, ctrl.signal);
+        window.clearTimeout(timer);
         if (ctrl.signal.aborted) return;
         setProfile(res.profile);
         setPlan(res.plan);
@@ -321,12 +328,19 @@ export function ChatPage() {
           setNextCursor(null);
         }
       } catch (err) {
-        if (isAbort(err)) return;
+        window.clearTimeout(timer);
+        if (isAbort(err)) {
+          if (timedOut) setError("प्रोफ़ाइल लोड नहीं हुई, नेटवर्क धीमा हो सकता है। फिर से कोशिश करें।");
+          return;
+        }
         setError(errorText(err));
       }
     })();
 
-    return () => ctrl.abort();
+    return () => {
+      window.clearTimeout(timer);
+      ctrl.abort();
+    };
   }, [isMember, user?.id, profileRetry]);
 
   // Route badalne par messages load karna (sirf login user, history on ho to).
