@@ -18,6 +18,7 @@ const LoginPage = lazy(() => import("./pages/LoginPage").then((m) => ({ default:
 const CreatePage = lazy(() => import("./pages/CreatePage").then((m) => ({ default: m.CreatePage })));
 const SchedulePage = lazy(() => import("./pages/SchedulePage").then((m) => ({ default: m.SchedulePage })));
 const PluginsPage = lazy(() => import("./pages/PluginsPage").then((m) => ({ default: m.PluginsPage })));
+const AppsPage = lazy(() => import("./pages/AppsPage").then((m) => ({ default: m.AppsPage })));
 const PlansPage = lazy(() => import("./pages/PlansPage").then((m) => ({ default: m.PlansPage })));
 const UsagePage = lazy(() => import("./pages/UsagePage").then((m) => ({ default: m.UsagePage })));
 const SettingsPage = lazy(() => import("./pages/SettingsPage").then((m) => ({ default: m.SettingsPage })));
@@ -164,6 +165,14 @@ function AppRoutes() {
             <FeatureGate name="qr_refer">
               <QrPage />
             </FeatureGate>
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/apps"
+        element={
+          <RequireAuth>
+            <AppsPage />
           </RequireAuth>
         }
       />
