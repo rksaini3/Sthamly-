@@ -9,6 +9,7 @@ import { AuthProvider, useAuth } from "./auth/AuthProvider";
 import { ChatPage } from "./pages/ChatPage";
 import { PolicyPage } from "./pages/PolicyPage";
 import { FaqPage } from "./pages/FaqPage";
+import { ToolPage } from "./pages/ToolPage";
 
 // Home (chat) ke alawa sab pages lazy load hote hain, taaki pehla download halka rahe
 // aur chat ka input box jaldi dikhe.
@@ -110,6 +111,7 @@ function AppRoutes() {
       <Route path="/contact" element={<PolicyPage kind="contact" />} />
       <Route path="/delete-account" element={<PolicyPage kind="delete" />} />
       <Route path="/faq" element={<FaqPage />} />
+      <Route path="/tools/:slug" element={<ToolPage />} />
 
       {/* ईमेल के रीसेट लिंक से खुलता है। */}
       <Route path="/reset-password" element={<ResetPasswordPage />} />

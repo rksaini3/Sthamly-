@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PAGES, pageForPath } from "./seo";
+import { TOOL_PAGES } from "./toolPages";
 
 describe("pageForPath", () => {
   it("public pages index hote hain", () => {
@@ -37,5 +38,22 @@ describe("pageForPath", () => {
       expect(page.description.length).toBeGreaterThanOrEqual(50);
       expect(page.description.length).toBeLessThanOrEqual(160);
     }
+  });
+
+  it("tool pages search ke liye index hote hain, aur meta sahi hai", () => {
+    for (const tool of TOOL_PAGES) {
+      const def = pageForPath(`/tools/${tool.slug}`);
+      expect(def.indexable).toBe(true);
+      expect(def.path).toBe(`/tools/${tool.slug}`);
+      expect(def.title.length).toBeLessThanOrEqual(70);
+      expect(def.description.length).toBeGreaterThanOrEqual(50);
+      expect(def.description.length).toBeLessThanOrEqual(160);
+      expect(tool.faqs.length).toBeGreaterThanOrEqual(2);
+      expect(tool.steps.length).toBe(3);
+    }
+  });
+
+  it("anjaan tool slug 404 hai", () => {
+    expect(pageForPath("/tools/kuch-nahi").indexable).toBe(false);
   });
 });

@@ -1,0 +1,33 @@
+/* Tool pages ke chhote extra styles. Base layout PolicyPage.css se aata hai. */
+.tool-steps {
+  padding-left: 22px;
+  line-height: 1.7;
+}
+
+.tool-example {
+  border: 1px solid var(--border, #d0d7de);
+  border-radius: 12px;
+  padding: 14px 16px;
+  background: var(--surface, #fff);
+}
+
+.tool-note {
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 8px;
+}
+
+.tool-cta {
+  display: inline-block;
+  padding: 12px 20px;
+  border-radius: 999px;
+  background: var(--accent-strong, #0f5132);
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.tool-links {
+  padding-left: 20px;
+  line-height: 1.9;
+}
