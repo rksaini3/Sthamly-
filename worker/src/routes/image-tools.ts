@@ -8,6 +8,7 @@ import { authenticate } from "../auth";
 import { assertBudget } from "../budget";
 import { assertSecretsPresent, loadConfig, type Env } from "../env";
 import { ApiError, toErrorResponse } from "../errors";
+import { assertPublicHttpsUrl } from "../untrusted";
 import { loadUserContext } from "../plan";
 import { createSupabase, type SupabaseClient } from "../supabase";
 
@@ -129,7 +130,7 @@ function resultUrl(output: unknown): string {
 
 // PNG download, server se. Size aur type dono check.
 async function downloadPng(url: string): Promise<ArrayBuffer> {
-  const res = await fetch(url, { signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS) });
+  const res = await fetch(assertPublicHttpsUrl(url).toString(), { signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS), redirect: "error" });
   if (!res.ok) throw new ApiError("provider_unavailable");
 
   const type = res.headers.get("Content-Type") ?? "";
