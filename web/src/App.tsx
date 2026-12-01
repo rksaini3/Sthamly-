@@ -22,6 +22,7 @@ const SettingsPage = lazy(() => import("./pages/SettingsPage").then((m) => ({ de
 const QrPage = lazy(() => import("./pages/QrPage").then((m) => ({ default: m.QrPage })));
 const GalleryPage = lazy(() => import("./pages/GalleryPage").then((m) => ({ default: m.GalleryPage })));
 const NotebookPage = lazy(() => import("./pages/NotebookPage").then((m) => ({ default: m.NotebookPage })));
+const ResetPasswordPage = lazy(() => import("./pages/ResetPasswordPage").then((m) => ({ default: m.ResetPasswordPage })));
 const NotFoundPage = lazy(() => import("./pages/NotFoundPage").then((m) => ({ default: m.NotFoundPage })));
 import { useFeatureState, type FeatureName } from "./lib/features";
 import { PageMeta } from "./components/PageMeta";
@@ -97,6 +98,9 @@ function AppRoutes() {
       <Route path="/contact" element={<PolicyPage kind="contact" />} />
       <Route path="/delete-account" element={<PolicyPage kind="delete" />} />
       <Route path="/faq" element={<FaqPage />} />
+
+      {/* ईमेल के रीसेट लिंक से खुलता है। */}
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
 
       <Route
         path="/usage"

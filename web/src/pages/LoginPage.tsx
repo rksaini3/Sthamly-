@@ -39,7 +39,7 @@ function GoogleIcon() {
 }
 
 export function LoginPage() {
-  const { signIn, signUp, signInWithGoogle, resendConfirmation } = useAuth();
+  const { signIn, signUp, signInWithGoogle, resendConfirmation, sendPasswordReset } = useAuth();
 
   const [showEmail, setShowEmail] = useState(false);
   const [mode, setMode] = useState<Mode>("login");
@@ -51,6 +51,10 @@ export function LoginPage() {
   const [info, setInfo] = useState<string | null>(null);
   // Login par email confirm nahi hua: tab "फिर से भेजें" button dikhta hai.
   const [needsConfirm, setNeedsConfirm] = useState(false);
+  // "पासवर्ड भूल गए" वाला मोड: सिर्फ़ ईमेल लेकर रीसेट लिंक भेजता है।
+  const [forgot, setForgot] = useState(false);
+  // पासवर्ड दिखाने या छिपाने के लिए।
+  const [showPassword, setShowPassword] = useState(false);
 
   const isSignup = mode === "signup";
 
@@ -79,6 +83,23 @@ export function LoginPage() {
       setInfo("कन्फर्मेशन ईमेल भेज दिया गया है। इनबॉक्स और स्पैम दोनों देखें, फिर लॉग-इन करें।");
     } catch (err) {
       setError(err instanceof Error ? err.message : "कन्फर्मेशन ईमेल नहीं भेजा जा सका।");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleForgot(event: FormEvent<HTMLFormElement>): Promise<void> {
+    event.preventDefault();
+    if (busy) return;
+
+    setBusy(true);
+    setError(null);
+    setInfo(null);
+    try {
+      await sendPasswordReset(email);
+      setInfo("पासवर्ड रीसेट का लिंक ईमेल पर भेज दिया गया है। इनबॉक्स और स्पैम दोनों देखें।");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "रीसेट ईमेल नहीं भेजा जा सका।");
     } finally {
       setBusy(false);
     }
@@ -129,9 +150,11 @@ export function LoginPage() {
   }
 
   const title = showEmail
-    ? isSignup
-      ? "ईमेल से नया खाता बनाएँ"
-      : "ईमेल से लॉग-इन करें"
+    ? forgot
+      ? "पासवर्ड रीसेट करें"
+      : isSignup
+        ? "ईमेल से नया खाता बनाएँ"
+        : "ईमेल से लॉग-इन करें"
     : "WhatsApp पर OTP से लॉग-इन करें";
 
   return (
@@ -176,7 +199,7 @@ export function LoginPage() {
           </p>
         ) : (
           <>
-            <form className="auth-form auth-email-form" onSubmit={handleSubmit} noValidate>
+            <form className="auth-form auth-email-form" onSubmit={forgot ? handleForgot : handleSubmit} noValidate>
               {isSignup && (
                 <label className="auth-field">
                   <span>नाम (वैकल्पिक)</span>
@@ -206,20 +229,44 @@ export function LoginPage() {
                 />
               </label>
 
-              <label className="auth-field">
-                <span>पासवर्ड</span>
-                <input
-                  type="password"
-                  name="password"
-                  autoComplete={isSignup ? "new-password" : "current-password"}
-                  minLength={8}
-                  maxLength={72}
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  disabled={busy}
-                />
-              </label>
+              {!forgot && (
+                <>
+                  <label className="auth-field">
+                    <span>पासवर्ड</span>
+                    <span className="auth-password-row">
+                      <input
+                        type={showPassword ? "text" : "password"}
+                        name="password"
+                        autoComplete={isSignup ? "new-password" : "current-password"}
+                        minLength={8}
+                        maxLength={72}
+                        required
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        disabled={busy}
+                      />
+                      <button
+                        type="button"
+                        className="auth-toggle"
+                        onClick={() => setShowPassword((v) => !v)}
+                        aria-label={showPassword ? "पासवर्ड छिपाएँ" : "पासवर्ड दिखाएँ"}
+                        aria-pressed={showPassword}
+                        disabled={busy}
+                      >
+                        {showPassword ? "छिपाएँ" : "दिखाएँ"}
+                      </button>
+                    </span>
+                  </label>
+
+                  {!isSignup && (
+                    <p className="auth-switch auth-note">
+                      <button type="button" className="auth-link" onClick={() => setForgot(true)} disabled={busy}>
+                        पासवर्ड भूल गए?
+                      </button>
+                    </p>
+                  )}
+                </>
+              )}
 
               {isSignup && <p className="auth-hint">पासवर्ड कम से कम 8 अक्षर का हो।</p>}
 
@@ -245,9 +292,26 @@ export function LoginPage() {
               )}
 
               <button type="submit" className="auth-submit" disabled={busy}>
-                {busy ? "कृपया प्रतीक्षा करें…" : isSignup ? "खाता बनाएँ" : "लॉग-इन करें"}
+                {busy ? "कृपया प्रतीक्षा करें…" : forgot ? "रीसेट लिंक भेजें" : isSignup ? "खाता बनाएँ" : "लॉग-इन करें"}
               </button>
             </form>
+
+            {forgot && (
+              <p className="auth-switch">
+                <button
+                  type="button"
+                  className="auth-link"
+                  onClick={() => {
+                    setForgot(false);
+                    setError(null);
+                    setInfo(null);
+                  }}
+                  disabled={busy}
+                >
+                  लॉग-इन पर वापस जाएँ
+                </button>
+              </p>
+            )}
 
             <p className="auth-switch">
               {isSignup ? "पहले से खाता है?" : "नया ईमेल खाता चाहिए?"}{" "}
