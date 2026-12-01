@@ -43,6 +43,7 @@ import { handleNotebook } from "./routes/notebook";
 import { handleSchedules } from "./routes/schedules";
 import { handlePush } from "./routes/push";
 import { handleMcp } from "./routes/mcp";
+import { handleApps } from "./routes/apps";
 import { handleMarket } from "./routes/market";
 import { handleExperts } from "./routes/experts";
 import { handleForms } from "./routes/forms";
@@ -58,6 +59,7 @@ const PREFLIGHT_MAX_AGE_SECONDS = "600";
 
 type Route =
   | "mcp"
+  | "apps"
   | "authHook"
   | "experts"
   | "forms"
@@ -177,6 +179,7 @@ function routeFor(pathname: string): Route | null {
   if (pathname.startsWith("/api/image-chat/")) return "imageChat";
   if (pathname.startsWith("/api/document-chat/")) return "documentChat";
   if (pathname === "/api/mcp") return "mcp";
+  if (pathname === "/api/apps") return "apps";
   if (pathname === "/api/features") return "features";
   if (pathname === "/api/notebook" || pathname.startsWith("/api/notebook/")) return "notebook";
   if (pathname === "/api/schedules" || pathname.startsWith("/api/schedules/")) return "schedules";
@@ -260,6 +263,9 @@ export default {
           break;
         case "schedules":
           response = await handleSchedules(request, env);
+          break;
+        case "apps":
+          response = await handleApps(request, env);
           break;
         case "mcp":
           response = await handleMcp(request, env);
