@@ -4,7 +4,7 @@
 // Creation (image, slides, website, document) /create par hai. Yahan se link hai.
 // Raw server ya provider error nahi dikhta, sirf Hindi message.
 
-import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
 import {
@@ -23,7 +23,8 @@ import {
   type ProfileView,
   type StoredMessage,
 } from "../api/client";
-import { PushToTalkButton } from "../voice/PushToTalkButton";
+// Ye tab hi load hote hain jab zaroorat ho, taaki chat ka pehla bundle chhota rahe.
+const PushToTalkButton = lazy(() => import("../voice/PushToTalkButton").then((m) => ({ default: m.PushToTalkButton })));
 import { ErrorPanel } from "../components/ErrorPanel";
 import { PartnerHome, type PartnerAction } from "../components/PartnerHome";
 import { HomeTopBar } from "../components/HomeTopBar";
@@ -51,7 +52,7 @@ import { Markdown } from "../components/Markdown";
 import "../components/HomeCalm.css";
 import { LiveSources } from "../components/LiveSources";
 import { ComposerChip, ComposerPlus } from "../components/ComposerPlus";
-import { ImageViewer } from "../components/ImageViewer";
+const ImageViewer = lazy(() => import("../components/ImageViewer").then((m) => ({ default: m.ImageViewer })));
 import { AiImageBlock, UserAttachment, type MessageAttachment } from "../components/ChatMedia";
 import { editImageInChat, type ImageIntent } from "../api/imageChat";
 import { askDocument } from "../api/documentChat";
@@ -62,7 +63,7 @@ import {
 } from "../lib/attachment";
 import { GenProgress } from "../components/GenProgress";
 import { EngineNotes } from "../components/EngineNotes";
-import { ExpertSheet } from "../components/ExpertSheet";
+const ExpertSheet = lazy(() => import("../components/ExpertSheet").then((m) => ({ default: m.ExpertSheet })));
 import { ExpertRating } from "../components/ExpertRating";
 
 const CONVERSATION_PAGE = 30;
@@ -1095,7 +1096,9 @@ export function ChatPage() {
         <ExpertRating getAccessToken={getAccessToken} />
 
         {expertQuestion !== null && (
-          <ExpertSheet question={expertQuestion} getAccessToken={getAccessToken} onClose={closeExpert} />
+          <Suspense fallback={null}>
+            <ExpertSheet question={expertQuestion} getAccessToken={getAccessToken} onClose={closeExpert} />
+          </Suspense>
         )}
 
         {guestBlocked && (
@@ -1181,12 +1184,14 @@ export function ChatPage() {
 
               {isMember && (
                 <span className="composer-mic">
-                  <PushToTalkButton
-                    getToken={() => getAccessToken()}
-                    onTranscript={handleTranscript}
-                    onError={handleMicError}
-                    disabled={!ready || sending}
-                  />
+                  <Suspense fallback={null}>
+                    <PushToTalkButton
+                      getToken={() => getAccessToken()}
+                      onTranscript={handleTranscript}
+                      onError={handleMicError}
+                      disabled={!ready || sending}
+                    />
+                  </Suspense>
                 </span>
               )}
 
@@ -1232,7 +1237,9 @@ export function ChatPage() {
       </main>
 
       {viewing !== null && (
-        <ImageViewer src={viewing.src} alt={viewing.alt} onClose={() => setViewing(null)} />
+        <Suspense fallback={null}>
+          <ImageViewer src={viewing.src} alt={viewing.alt} onClose={() => setViewing(null)} />
+        </Suspense>
       )}
     </div>
   );

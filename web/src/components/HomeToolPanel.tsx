@@ -3,9 +3,9 @@
 // "बोलकर" tab sirf tab dikhta hai jab showVoice = true (flag "voice" chalu ho).
 // Legal tab par chhota disclaimer dikhta hai. Shabd bhasha ke hisaab se (useLang).
 
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { useAuth } from "../auth/AuthProvider";
-import { PushToTalkButton } from "../voice/PushToTalkButton";
+const PushToTalkButton = lazy(() => import("../voice/PushToTalkButton").then((m) => ({ default: m.PushToTalkButton })));
 import { useLang } from "../lib/langContext";
 import { t } from "../lib/uiText";
 import { HOME_CATEGORIES, HOME_TOOLS, type HomeCategory, type HomeCategoryId, type HomeIconName, type HomeTool } from "../lib/homeTools";
@@ -125,13 +125,15 @@ export function HomeToolPanel({
     <section className="htp hf" aria-label={t(lang, "toolsAria")}>
       {active === "voice" ? (
         <div className="htp-voice">
-          <PushToTalkButton
-            variant="orb"
-            getToken={getToken ?? (() => Promise.resolve(null))}
-            onTranscript={(text) => onSpeak?.(text)}
-            onError={onMicError ?? (() => undefined)}
-            disabled={voiceDisabled || !onSpeak}
-          />
+          <Suspense fallback={null}>
+            <PushToTalkButton
+              variant="orb"
+              getToken={getToken ?? (() => Promise.resolve(null))}
+              onTranscript={(text) => onSpeak?.(text)}
+              onError={onMicError ?? (() => undefined)}
+              disabled={voiceDisabled || !onSpeak}
+            />
+          </Suspense>
           <p className="htp-voice-hint">बोलिए, Sthamly अपने-आप काम कर देगा</p>
         </div>
       ) : (
