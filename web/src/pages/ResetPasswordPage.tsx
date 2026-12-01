@@ -1,11 +1,11 @@
 // Sthamly AI web: "पासवर्ड भूल गए" वाले ईमेल लिंक से खुलने वाला पेज. यहाँ नया पासवर्ड सेव होता है।
 import { useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
 import "../styles/login-method.css";
 
 export function ResetPasswordPage() {
-  const { updatePassword } = useAuth();
+  const { status, updatePassword } = useAuth();
   const navigate = useNavigate();
 
   const [password, setPassword] = useState("");
@@ -44,7 +44,14 @@ export function ResetPasswordPage() {
         </h1>
         <p className="auth-subtitle">नया पासवर्ड बनाएँ</p>
 
-        {done ? (
+        {status === "signed_out" && !done ? (
+          <div className="auth-info" role="status">
+            <p>यह लिंक खत्म हो गया है या पहले ही इस्तेमाल हो चुका है।</p>
+            <p>
+              <Link to="/login" className="auth-link">लॉग-इन पेज पर जाएँ</Link> और वहाँ से फिर से रीसेट लिंक मँगवाएँ।
+            </p>
+          </div>
+        ) : done ? (
           <p className="auth-info" role="status">
             पासवर्ड बदल गया है। आपको चैट पर ले जा रहे हैं…
           </p>

@@ -66,6 +66,8 @@ interface AuthContextValue {
   // Password reset ka link email par bhejta hai, aur reset page par naya password save karta hai.
   sendPasswordReset: (email: string) => Promise<void>;
   updatePassword: (password: string) => Promise<void>;
+  // Reset link se aaye user ka flag: true ho to app use naya password set karne wale page par hi rakhta hai.
+  recovering: boolean;
   signInWithGoogle: () => Promise<void>;
   // Phone par OTP bhejta hai. Safal hone par normalized +91 wala number lautata hai.
   signInWithPhone: (phone: string) => Promise<string>;
@@ -145,6 +147,7 @@ function toIndiaE164(input: string): string | null {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>("loading");
   const [user, setUser] = useState<AuthUser | null>(null);
+  const [recovering, setRecovering] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -159,7 +162,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
 
     // Pehle listener, taaki koi change miss na ho (token refresh, Google redirect, doosre tab se logout).
-    const { data: subscription } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: subscription } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "PASSWORD_RECOVERY") setRecovering(true);
       apply(session);
     });
 
@@ -242,6 +246,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (error) {
       throw friendlyError(error, "पासवर्ड नहीं बदला जा सका। रीसेट लिंक दोबारा खोलें।");
     }
+    setRecovering(false);
   }, []);
 
   const resendConfirmation = useCallback(async (email: string): Promise<void> => {
@@ -296,6 +301,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Sirf is device ka session hatata hai. Doosre devices par login rehta hai.
   const signOut = useCallback(async (): Promise<void> => {
     const { error } = await supabase.auth.signOut({ scope: "local" });
+    setRecovering(false);
     if (error) throw new Error("लॉग-आउट नहीं हो सका। दोबारा कोशिश करें।");
   }, []);
 
@@ -314,6 +320,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       resendConfirmation,
       sendPasswordReset,
       updatePassword,
+      recovering,
       signInWithGoogle,
       signInWithPhone,
       verifyPhoneOtp,
@@ -328,6 +335,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       resendConfirmation,
       sendPasswordReset,
       updatePassword,
+      recovering,
       signInWithGoogle,
       signInWithPhone,
       verifyPhoneOtp,
