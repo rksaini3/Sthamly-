@@ -63,6 +63,9 @@ interface AuthContextValue {
   signUp: (email: string, password: string, name: string) => Promise<SignUpResult>;
   // Confirmation ka email dobara bhejta hai (jab khata bana ho par email confirm na hua ho).
   resendConfirmation: (email: string) => Promise<void>;
+  // Password reset ka link email par bhejta hai, aur reset page par naya password save karta hai.
+  sendPasswordReset: (email: string) => Promise<void>;
+  updatePassword: (password: string) => Promise<void>;
   signInWithGoogle: () => Promise<void>;
   // Phone par OTP bhejta hai. Safal hone par normalized +91 wala number lautata hai.
   signInWithPhone: (phone: string) => Promise<string>;
@@ -220,6 +223,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  const sendPasswordReset = useCallback(async (email: string): Promise<void> => {
+    const cleanEmail = normalizeEmail(email);
+    if (!EMAIL_RE.test(cleanEmail)) throw new Error("सही ईमेल डालें।");
+
+    const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
+      redirectTo: `${window.location.origin}/reset-password`,
+    });
+    if (error) {
+      throw friendlyError(error, "रीसेट ईमेल नहीं भेजा जा सका। थोड़ी देर बाद फिर कोशिश करें।");
+    }
+  }, []);
+
+  const updatePassword = useCallback(async (password: string): Promise<void> => {
+    if (password.length < 8) throw new Error("पासवर्ड कम से कम 8 अक्षर का हो।");
+
+    const { error } = await supabase.auth.updateUser({ password });
+    if (error) {
+      throw friendlyError(error, "पासवर्ड नहीं बदला जा सका। रीसेट लिंक दोबारा खोलें।");
+    }
+  }, []);
+
   const resendConfirmation = useCallback(async (email: string): Promise<void> => {
     const cleanEmail = normalizeEmail(email);
     if (!EMAIL_RE.test(cleanEmail)) throw new Error("सही ईमेल डालें।");
@@ -288,6 +312,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signIn,
       signUp,
       resendConfirmation,
+      sendPasswordReset,
+      updatePassword,
       signInWithGoogle,
       signInWithPhone,
       verifyPhoneOtp,
@@ -300,6 +326,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signIn,
       signUp,
       resendConfirmation,
+      sendPasswordReset,
+      updatePassword,
       signInWithGoogle,
       signInWithPhone,
       verifyPhoneOtp,
