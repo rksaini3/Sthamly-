@@ -1,24 +1,46 @@
-// Sthamly MCP: JSON-RPC 2.0 ka pure hissa (koi network ya secret nahi). Route aur auth routes/mcp.ts mein hain।
+// Sthamly MCP: JSON-RPC 2.0 ka pure hissa. Route aur auth routes/mcp.ts mein hain।
+import type { Env } from "../env";
+import { createShopifyConnectLink } from "../composio/client";
 
 export const PROTOCOL_VERSION = "2025-06-18";
 export const SERVER_INFO = { name: "sthamly", version: "0.1.0" } as const;
 
 export type JsonRpcId = string | number | null;
 
+// Har tool ko login user ka id aur env milta hai (secrets yahin se)। Client ko ye kabhi nahi dikhte।
+export interface ToolContext {
+  userId: string;
+  env: Env;
+}
+
 export type ToolDef = {
   name: string;
   description: string;
   inputSchema: { type: "object"; properties: Record<string, unknown>; additionalProperties: false };
-  handler: (args: Record<string, unknown>) => Promise<unknown>;
+  handler: (args: Record<string, unknown>, ctx: ToolContext) => Promise<unknown>;
 };
 
-// Abhi ek hi tool: Shopify ka status. Connection baad mein (OAuth ke saath), tab yahan asli tools aayenge।
 export const TOOLS: ToolDef[] = [
   {
     name: "shopify_status",
     description: "Batata hai ki user ka Shopify store connect hai ya nahi.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
-    handler: async () => ({ connected: false, message: "Shopify abhi connect nahi hai।" }),
+    // Status check ka Composio list endpoint abhi verify nahi hua, isliye ye sirf "connect karein" bolta hai।
+    handler: async () => ({ connected: false, message: "Shopify connect karne ke liye shopify_connect chalayein।" }),
+  },
+  {
+    name: "shopify_connect",
+    description: "Shopify store connect karne ka link deta hai. User us link par khole aur Shopify mein login/allow kare।",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    handler: async (_args, ctx) => {
+      const apiKey = ctx.env.COMPOSIO_API_KEY;
+      const shopifyAuthConfigId = ctx.env.COMPOSIO_SHOPIFY_AUTH_CONFIG_ID;
+      if (!apiKey || !shopifyAuthConfigId) {
+        return { ok: false, message: "Shopify connect abhi set-up nahi hua hai।" };
+      }
+      const url = await createShopifyConnectLink({ apiKey, shopifyAuthConfigId }, ctx.userId);
+      return { ok: true, connect_url: url, message: "Is link par khol kar Shopify mein allow karein।" };
+    },
   },
 ];
 
@@ -29,7 +51,7 @@ function rpcError(id: JsonRpcId, code: number, message: string) {
 }
 
 // Ek JSON-RPC message ka jawab. Notification (id nahi) par null (HTTP 202).
-export async function dispatch(msg: unknown): Promise<unknown | null> {
+export async function dispatch(msg: unknown, ctx: ToolContext): Promise<unknown | null> {
   if (typeof msg !== "object" || msg === null || Array.isArray(msg)) {
     return rpcError(null, -32600, "Invalid Request");
   }
@@ -66,7 +88,7 @@ export async function dispatch(msg: unknown): Promise<unknown | null> {
       const args = (typeof params.arguments === "object" && params.arguments !== null
         ? params.arguments
         : {}) as Record<string, unknown>;
-      const out = await tool.handler(args);
+      const out = await tool.handler(args, ctx);
       return {
         jsonrpc: "2.0",
         id,

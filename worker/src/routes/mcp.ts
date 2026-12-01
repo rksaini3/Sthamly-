@@ -2,7 +2,7 @@
 import type { Env } from "../env";
 import { authenticate } from "../auth";
 import { ApiError, toErrorResponse } from "../errors";
-import { dispatch } from "../mcp/protocol";
+import { dispatch, type ToolContext } from "../mcp/protocol";
 
 const MAX_BODY_BYTES = 64 * 1024;
 
@@ -12,7 +12,7 @@ function json(body: unknown, status = 200): Response {
 
 export async function handleMcp(request: Request, env: Env): Promise<Response> {
   if (request.method !== "POST") throw new ApiError("invalid_request");
-  await authenticate(request, env);
+  const user = await authenticate(request, env);
 
   const length = Number(request.headers.get("Content-Length") ?? "0");
   if (length > MAX_BODY_BYTES) throw new ApiError("invalid_request");
@@ -28,9 +28,10 @@ export async function handleMcp(request: Request, env: Env): Promise<Response> {
   }
 
   if (Array.isArray(parsed)) {
-    const replies = (await Promise.all(parsed.map(dispatch))).filter((r) => r !== null);
+    const ctx: ToolContext = { userId: user.id, env };
+    const replies = (await Promise.all(parsed.map((m) => dispatch(m, ctx)))).filter((r) => r !== null);
     return replies.length === 0 ? new Response(null, { status: 202 }) : json(replies);
   }
-  const reply = await dispatch(parsed);
+  const reply = await dispatch(parsed, { userId: user.id, env });
   return reply === null ? new Response(null, { status: 202 }) : json(reply);
 }
