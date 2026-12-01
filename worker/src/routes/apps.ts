@@ -16,6 +16,7 @@ export async function handleApps(request: Request, env: Env): Promise<Response> 
   const url = new URL(request.url);
   const input = normalizeListInput(
     {
+      role: url.searchParams.get("role") ?? undefined,
       search: url.searchParams.get("search") ?? undefined,
       limit: url.searchParams.get("limit") ?? undefined,
       cursor: url.searchParams.get("cursor") ?? undefined,

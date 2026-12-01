@@ -3,7 +3,7 @@
 
 import { ApiError } from "../errors";
 import { COMPOSIO_BASE } from "./client";
-import { PLATFORMS } from "./platforms";
+import { featuredFor, isRole, type Role } from "./featured";
 
 const TIMEOUT_MS = 10_000;
 const MAX_SEARCH = 80;
@@ -28,15 +28,20 @@ export interface ListInput {
   search: string;
   limit: number;
   cursor: string | null;
+  role: Role;
 }
 
 // Input ko saaf karta hai: lambai, khaali search, aur limit ki seema।
-export function normalizeListInput(raw: { search?: unknown; limit?: unknown; cursor?: unknown }, apiKey: string): ListInput {
+export function normalizeListInput(
+  raw: { search?: unknown; limit?: unknown; cursor?: unknown; role?: unknown },
+  apiKey: string,
+): ListInput {
+  const role: Role = isRole(raw.role) ? raw.role : "general";
   const search = typeof raw.search === "string" ? raw.search.trim().slice(0, MAX_SEARCH) : "";
   const limitNum = typeof raw.limit === "string" ? Number(raw.limit) : 20;
   const limit = Number.isInteger(limitNum) && limitNum > 0 ? Math.min(limitNum, MAX_LIMIT) : 20;
   const cursor = typeof raw.cursor === "string" && raw.cursor.length > 0 && raw.cursor.length <= 200 ? raw.cursor : null;
-  return { apiKey, search, limit, cursor };
+  return { apiKey, search, limit, cursor, role };
 }
 
 function categoryNames(meta: unknown): string[] {
@@ -69,6 +74,7 @@ export async function listToolkits(input: ListInput, fetchImpl: typeof fetch = f
   const body = (await res.json().catch(() => null)) as { items?: unknown; next_cursor?: unknown } | null;
   if (!body || !Array.isArray(body.items)) throw new ApiError("provider_unavailable");
 
+  const featuredSet = new Set(featuredFor(input.role));
   const items: AppItem[] = [];
   for (const raw of body.items) {
     if (typeof raw !== "object" || raw === null) continue;
@@ -80,7 +86,7 @@ export async function listToolkits(input: ListInput, fetchImpl: typeof fetch = f
       name: r.name,
       logo: typeof meta.logo === "string" && meta.logo.startsWith("https://") ? meta.logo : null,
       categories: categoryNames(r.meta),
-      featured: (PLATFORMS as readonly string[]).includes(r.slug),
+      featured: featuredSet.has(r.slug),
       composioManaged: Array.isArray(r.composio_managed_auth_schemes) && r.composio_managed_auth_schemes.length > 0,
     });
   }
