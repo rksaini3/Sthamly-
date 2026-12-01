@@ -112,6 +112,10 @@ function AppRoutes() {
       <Route path="/delete-account" element={<PolicyPage kind="delete" />} />
       <Route path="/faq" element={<FaqPage />} />
       <Route path="/tools/:slug" element={<ToolPage />} />
+      <Route path="/meesho-title-generator" element={<ToolPage slug="meesho-title-generator" />} />
+      <Route path="/product-photo-white-background" element={<ToolPage slug="product-photo-white-background" />} />
+      <Route path="/dukan-offer-poster-maker" element={<ToolPage slug="dukan-offer-poster-maker" />} />
+      <Route path="/whatsapp-payment-reminder" element={<ToolPage slug="whatsapp-payment-reminder" />} />
 
       {/* ईमेल के रीसेट लिंक से खुलता है। */}
       <Route path="/reset-password" element={<ResetPasswordPage />} />
