@@ -47,6 +47,7 @@ import { handleApps } from "./routes/apps";
 import { handleMarket } from "./routes/market";
 import { handleExperts } from "./routes/experts";
 import { handleForms } from "./routes/forms";
+import { handleBilling } from "./routes/billing";
 import { runDueSchedules } from "./schedules";
 import { createSupabase } from "./supabase";
 
@@ -58,6 +59,7 @@ const EXPOSED_HEADERS = "X-Request-Id, X-Conversation-Id";
 const PREFLIGHT_MAX_AGE_SECONDS = "600";
 
 type Route =
+  | "billing"
   | "mcp"
   | "apps"
   | "authHook"
@@ -187,6 +189,7 @@ function routeFor(pathname: string): Route | null {
   if (pathname === "/api/market/price") return "market";
   if (pathname === "/api/experts" || pathname.startsWith("/api/experts/")) return "experts";
   if (pathname.startsWith("/api/forms/")) return "forms";
+  if (pathname.startsWith("/api/billing/")) return "billing";
   return null;
 }
 
@@ -281,6 +284,9 @@ export default {
           break;
         case "forms":
           response = await handleForms(request, env);
+          break;
+        case "billing":
+          response = await handleBilling(request, env);
           break;
         default:
           throw new ApiError("invalid_request", "रास्ता नहीं मिला।");
