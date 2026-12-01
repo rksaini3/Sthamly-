@@ -779,6 +779,7 @@ export function PluginsPage() {
         <h1>कस्टम ऐप्स</h1>
       </header>
       <p className="pl-sub">हमारे बनाए छोटे ऐप्स। इन्हें चालू या बंद करें। कनेक्टर भी आगे इसी जगह जुड़ेंगे।</p>
+      <Link to="/apps" className="pl-apps-link">हमारे ऐप्स और कनेक्टर →</Link>
 
       <input
         type="search"
