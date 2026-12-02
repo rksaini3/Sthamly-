@@ -30,6 +30,14 @@ IMAGE_MODEL = "@cf/black-forest-labs/flux-1-schnell"
 LIVE_MODEL = "NOT-SET-YET"
 DAILY_BUDGET_INR = "200"
 LIVE_MAX_SECONDS_PER_SESSION = "900"
+# Razorpay plan IDs (public, secret nahi). Dashboard se set karne par har deploy par hat jaati thin,
+# isliye yahin rakhte hain. Mode (live/test) key se milna chahiye.
+RAZORPAY_PLAN_ID_BASIC = "plan_U6mxb0tEmcKwoG"
+RAZORPAY_PLAN_ID_PRO = "plan_U6n00rUWZXD59A"
+RAZORPAY_PLAN_ID_SUPER = "plan_U6n2eSWjb4pmpN"
+RAZORPAY_PLAN_ID_BASIC_YEARLY = "plan_U6nFTRnKJReVmK"
+RAZORPAY_PLAN_ID_PRO_YEARLY = "plan_U6n8s4oK3JB3T5"
+RAZORPAY_PLAN_ID_SUPER_YEARLY = "plan_U6nBbq16aJKd4R"
 
 [[kv_namespaces]]
 binding = "STATE"
