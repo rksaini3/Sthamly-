@@ -31,8 +31,8 @@ describe("parsePrefs", () => {
   });
 
   it("chune hue rol sahi padhe jaate hain, galat aur dohraye hue hata diye jaate hain", () => {
-    const raw = JSON.stringify({ roles: ["shop", "nahi", "shop", "legal"] });
-    expect(parsePrefs(raw).roles).toEqual(["shop", "legal"]);
+    const raw = JSON.stringify({ roles: ["shop", "nahi", "shop", "creator"] });
+    expect(parsePrefs(raw).roles).toEqual(["shop", "creator"]);
   });
 
   it("akhri chuna hua rol yaad rehta hai, galat ho to null", () => {
@@ -46,6 +46,12 @@ describe("parsePrefs", () => {
     expect(settleRoles(["creator"], "shop")).toEqual({ roles: ["creator"], lastRole: "creator" });
     expect(settleRoles(["shop", "legal"], "legal")).toEqual({ roles: ["shop", "legal"], lastRole: "legal" });
     expect(settleRoles([], null)).toEqual({ roles: DEFAULT_ROLES, lastRole: "general" });
+  });
+
+  it("launch ke chhupe rol (govt, study, legal, developer, research) list se hat jaate hain", () => {
+    const p = parsePrefs(JSON.stringify({ roles: ["govt", "shop", "legal"], lastRole: "govt" }));
+    expect(p.roles).toEqual(["shop"]);
+    expect(p.lastRole).toBeNull();
   });
 
   it("naye user ka default ek hi rol hai", () => {

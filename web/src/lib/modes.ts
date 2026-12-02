@@ -2,7 +2,7 @@
 // Abhi ye sirf UI hai: mode chip badalta hai aur suggestion cards dikhte hain.
 // Server ko mode ka alag field bhejna Phase 1 ke agle kadam mein hoga (worker/src/routes/chat.ts).
 
-export type ModeKey = "general" | "shop" | "study" | "legal" | "creator";
+export type ModeKey = "general" | "shop" | "study" | "legal" | "creator" | "govt";
 
 export interface ModeDef {
   key: ModeKey;
@@ -58,6 +58,17 @@ export const MODES: readonly ModeDef[] = [
     ],
   },
   {
+    key: "govt",
+    label: "सरकारी काम",
+    note: "योजना और नियम बदलते रहते हैं। अंतिम जानकारी आधिकारिक सरकारी वेबसाइट पर जाँचें।",
+    suggestions: [
+      "मेरे लिए सरकारी योजनाएँ बताओ",
+      "इस सरकारी फ़ॉर्म को भरने में मदद करो",
+      "इस काम के लिए ज़रूरी दस्तावेज़ों की सूची दो",
+      "सरकारी दफ़्तर में देरी की शिकायत कहाँ करें",
+    ],
+  },
+  {
     key: "creator",
     label: "क्रिएटर",
     note: null,
@@ -69,6 +80,11 @@ export const MODES: readonly ModeDef[] = [
     ],
   },
 ];
+
+// Rol se chat ka mode. Jin rolon ka apna mode nahi, unka mode 'general' hai (ajnaat mode server ko nahi jaata).
+export function modeForRole(role: string): ModeKey {
+  return MODES.some((m) => m.key === role) ? (role as ModeKey) : "general";
+}
 
 export function findMode(key: ModeKey): ModeDef {
   // MODES हमेशा भरा रहता है, इसलिए पहला मोड fallback है।
