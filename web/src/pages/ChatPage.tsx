@@ -52,7 +52,7 @@ import { UserMessageMenu } from "../components/UserMessageMenu";
 import { Markdown } from "../components/Markdown";
 import "../components/HomeCalm.css";
 import { LiveSources } from "../components/LiveSources";
-import { ComposerChip, ComposerPlus } from "../components/ComposerPlus";
+import { ComposerChip, ComposerPlus, type ComposerPlusHandle } from "../components/ComposerPlus";
 const ImageViewer = lazy(() => import("../components/ImageViewer").then((m) => ({ default: m.ImageViewer })));
 import { AiImageBlock, UserAttachment, type MessageAttachment } from "../components/ChatMedia";
 import { editImageInChat, type ImageIntent } from "../api/imageChat";
@@ -236,6 +236,9 @@ export function ChatPage() {
 
   // Chal rahi request ka controller. Stop, chat badalne aur screen band hone par abort hota hai.
   const abortRef = useRef<AbortController | null>(null);
+  const composerPlusRef = useRef<ComposerPlusHandle | null>(null);
+  // Photo card se khuli gallery: photo chunne par chat apne-aap shuru ho. Typing par ye band.
+  const autoSendAfterPhotoRef = useRef(false);
   // Kaunsi conversation ke messages abhi loaded hain. Naya chat bante hi reload se bachne ke liye.
   const loadedIdRef = useRef<string | null>(null);
   const endRef = useRef<HTMLDivElement | null>(null);
@@ -521,8 +524,23 @@ export function ChatPage() {
   // Card dabane par uska shuruaati text input mein aata hai (bhasha ke hisaab se), user use badal sakta hai.
   function handlePickTool(tool: HomeTool): void {
     setInput(tool.prompt[uiLang] ?? "");
+    // Tasveer wala card: seedha gallery khulti hai. Photo chunte hi chat apne-aap shuru hoti hai.
+    if (tool.photo && isMember) {
+      autoSendAfterPhotoRef.current = true;
+      composerPlusRef.current?.openPhoto();
+      return;
+    }
     requestAnimationFrame(() => textareaRef.current?.focus());
   }
+
+  // Photo card se aayi photo chuni gayi: prompt ke saath apne-aap bhejo (state taaza ho, isliye effect mein).
+  useEffect(() => {
+    if (!autoSendAfterPhotoRef.current || attachment === null) return;
+    autoSendAfterPhotoRef.current = false;
+    void handleSend();
+    // handleSend har render par nayi banti hai; yahan sirf attachment badalne par chalna hai.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [attachment]);
 
   function handleTranscript(text: string): void {
     setInput((prev) => (prev.trim().length > 0 ? `${prev.trim()} ${text}` : text));
@@ -1147,6 +1165,7 @@ export function ChatPage() {
             )}
             <div className="composer-row">
               <ComposerPlus
+                ref={composerPlusRef}
                 modeLabel={findMode(mode).label}
                 disabled={sending || !ready || guestBlocked}
                 isGuest={isGuest}
@@ -1157,7 +1176,10 @@ export function ChatPage() {
                 className="composer-input"
                 rows={1}
                 value={input}
-                onChange={(e) => setInput(e.target.value)}
+                onChange={(e) => {
+                  autoSendAfterPhotoRef.current = false;
+                  setInput(e.target.value);
+                }}
                 onKeyDown={handleKeyDown}
                 placeholder={placeholder}
                 maxLength={MAX_INPUT_CHARS}
