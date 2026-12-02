@@ -12,12 +12,14 @@
     --accent: #7aa2ff;
     --accent-strong: #a9c4ff;
     --accent-bg: rgba(122, 162, 255, 0.14);
+    --on-accent: #0b1412;
   }
 }
 :root[data-chameleon="shop"][data-theme="dark"] {
   --accent: #7aa2ff;
   --accent-strong: #a9c4ff;
   --accent-bg: rgba(122, 162, 255, 0.14);
+  --on-accent: #0b1412;
 }
 
 /* creator */
@@ -31,12 +33,14 @@
     --accent: #c084fc;
     --accent-strong: #e0b8ff;
     --accent-bg: rgba(192, 132, 252, 0.14);
+    --on-accent: #0b1412;
   }
 }
 :root[data-chameleon="creator"][data-theme="dark"] {
   --accent: #c084fc;
   --accent-strong: #e0b8ff;
   --accent-bg: rgba(192, 132, 252, 0.14);
+  --on-accent: #0b1412;
 }
 
 /* farmer */
@@ -50,10 +54,12 @@
     --accent: #81c784;
     --accent-strong: #a5d6a7;
     --accent-bg: rgba(129, 199, 132, 0.14);
+    --on-accent: #0b1412;
   }
 }
 :root[data-chameleon="farmer"][data-theme="dark"] {
   --accent: #81c784;
   --accent-strong: #a5d6a7;
   --accent-bg: rgba(129, 199, 132, 0.14);
+  --on-accent: #0b1412;
 }
