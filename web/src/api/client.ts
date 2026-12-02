@@ -236,7 +236,7 @@ export interface StreamChatInput {
   // Har send ke liye naya key: retry ka double usage nahi banta.
   idempotencyKey: string;
   // Role mode. Na ho to server 'general' maanta hai.
-  mode?: "general" | "shop" | "study" | "legal" | "creator" | "govt";
+  mode?: "general" | "shop" | "study" | "legal" | "creator" | "farmer" | "govt";
   // Bhasha: auto ya chuni hui. Server is hisaab se jawab deta hai.
   language?: "hi" | "hinglish" | "en";
 }

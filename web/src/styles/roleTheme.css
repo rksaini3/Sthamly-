@@ -1,0 +1,59 @@
+/* Sthamly AI web: chameleon UI. Har rol ka apna accent rang; general (default teal) par kuch nahi badalta.
+   Accent ke teen token badalte hain, background aur layout wahi rehte hain. */
+
+/* shop */
+:root[data-chameleon="shop"]:not([data-theme="dark"]) {
+  --accent: #1d4ed8;
+  --accent-strong: #1e3a8a;
+  --accent-bg: rgba(29, 78, 216, 0.1);
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-chameleon="shop"]:not([data-theme="light"]) {
+    --accent: #7aa2ff;
+    --accent-strong: #a9c4ff;
+    --accent-bg: rgba(122, 162, 255, 0.14);
+  }
+}
+:root[data-chameleon="shop"][data-theme="dark"] {
+  --accent: #7aa2ff;
+  --accent-strong: #a9c4ff;
+  --accent-bg: rgba(122, 162, 255, 0.14);
+}
+
+/* creator */
+:root[data-chameleon="creator"]:not([data-theme="dark"]) {
+  --accent: #7e22ce;
+  --accent-strong: #581c87;
+  --accent-bg: rgba(126, 34, 206, 0.1);
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-chameleon="creator"]:not([data-theme="light"]) {
+    --accent: #c084fc;
+    --accent-strong: #e0b8ff;
+    --accent-bg: rgba(192, 132, 252, 0.14);
+  }
+}
+:root[data-chameleon="creator"][data-theme="dark"] {
+  --accent: #c084fc;
+  --accent-strong: #e0b8ff;
+  --accent-bg: rgba(192, 132, 252, 0.14);
+}
+
+/* farmer */
+:root[data-chameleon="farmer"]:not([data-theme="dark"]) {
+  --accent: #2e7d32;
+  --accent-strong: #1b5e20;
+  --accent-bg: rgba(46, 125, 50, 0.1);
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-chameleon="farmer"]:not([data-theme="light"]) {
+    --accent: #81c784;
+    --accent-strong: #a5d6a7;
+    --accent-bg: rgba(129, 199, 132, 0.14);
+  }
+}
+:root[data-chameleon="farmer"][data-theme="dark"] {
+  --accent: #81c784;
+  --accent-strong: #a5d6a7;
+  --accent-bg: rgba(129, 199, 132, 0.14);
+}
