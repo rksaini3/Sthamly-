@@ -53,6 +53,8 @@ export function PlansPage() {
   const [loadState, setLoadState] = useState<LoadState>("idle");
   // Ek waqt mein ek hi kharid (busy ka key batata hai kaun sa button chal raha hai).
   const [busy, setBusy] = useState<string | null>(null);
+  // Booster ke liye kupon (optional). Server hi check karta hai; yahan sirf jo user ne likha wahi jaata hai.
+  const [boosterCoupon, setBoosterCoupon] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   // Plan ka cycle: mahina ya saal. Default mahina.
@@ -207,14 +209,26 @@ export function PlansPage() {
     const packId = pack.id as TopupPackId;
     const key = `topup-${packId}`;
     return (
-      <button
-        type="button"
-        className="pp-btn pp-btn-primary"
-        disabled={busy !== null}
-        onClick={() => void purchase(key, (token) => buyTopup(token, packId))}
-      >
-        {busy === key ? "खुल रहा है…" : "खरीदें"}
-      </button>
+      <>
+        <input
+          type="text"
+          className="pp-coupon"
+          value={boosterCoupon}
+          onChange={(e) => setBoosterCoupon(e.target.value)}
+          placeholder="कूपन कोड (अगर हो)"
+          aria-label="कूपन कोड"
+          autoCapitalize="characters"
+          maxLength={40}
+        />
+        <button
+          type="button"
+          className="pp-btn pp-btn-primary"
+          disabled={busy !== null}
+          onClick={() => void purchase(key, (token) => buyTopup(token, packId, boosterCoupon))}
+        >
+          {busy === key ? "खुल रहा है…" : "खरीदें"}
+        </button>
+      </>
     );
   }
 

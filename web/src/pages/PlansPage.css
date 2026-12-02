@@ -334,3 +334,18 @@
   margin: 8px 0 16px;
   flex-wrap: wrap;
 }
+
+/* Booster ka kupon code: chhota input, button ke upar. */
+.pp-coupon {
+  display: block;
+  width: 100%;
+  max-width: 280px;
+  margin: 0 0 8px;
+  padding: 10px 12px;
+  border: 1px solid rgb(127 127 127 / 0.35);
+  border-radius: 10px;
+  font: inherit;
+  text-transform: uppercase;
+  background: transparent;
+  color: inherit;
+}

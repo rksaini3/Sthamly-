@@ -17,6 +17,7 @@ import { createSupabase, type SupabaseClient } from "../supabase";
 import { isPaidTier, PAID_TIERS, TIER_TO_DB_PLAN, type PaidTier } from "../tiers";
 import { getBalance, getSpentTotal, grantPlanCredits, grantTopupCredits, monthlyCreditsFor } from "../credits";
 import { isTopupId, TOPUP_PACKS, type TopupId } from "../topups";
+import { checkCouponUsable, discountedPaise, findCoupon, normalizeCode, type Coupon } from "../coupons";
 import { yearlyMonthRef } from "../yearly-credits";
 
 // Ye events billing cycle ki shuruaat par credits dete hain (pehli baar aur har renewal par).
@@ -183,8 +184,8 @@ async function readCheckout(request: Request): Promise<{ tier: PaidTier; cycle: 
   return { tier: parsed.tier, cycle };
 }
 
-// Topup body: { "pack": "quick_try" | "mini" | "growth" | "vip" }. Galat ho to invalid_request.
-async function readPack(request: Request): Promise<TopupId> {
+// Topup body: { "pack": "booster", "coupon": "CODE" (optional) }. Galat ho to invalid_request.
+async function readPack(request: Request): Promise<{ pack: TopupId; coupon: string | null }> {
   let parsed: unknown;
   try {
     parsed = await request.json();
@@ -192,7 +193,26 @@ async function readPack(request: Request): Promise<TopupId> {
     throw new ApiError("invalid_request");
   }
   if (!isRecord(parsed) || !isTopupId(parsed.pack)) throw new ApiError("invalid_request");
-  return parsed.pack;
+  const raw = typeof parsed.coupon === "string" ? normalizeCode(parsed.coupon) : "";
+  return { pack: parsed.pack, coupon: raw.length > 0 ? raw : null };
+}
+
+// Kupon ki ginti KV mein: kul kitni baar use hua, aur kya is user ne use kiya.
+async function couponUses(env: Env, code: string): Promise<number> {
+  return Number((await env.STATE.get(`coupon_uses:${code}`)) ?? "0");
+}
+
+async function userUsedCoupon(env: Env, userId: string, code: string): Promise<boolean> {
+  return (await env.STATE.get(`coupon_user:${code}:${userId}`)) !== null;
+}
+
+// Paid hone par ginti badhti hai. Ek payment ek hi baar ginti hai (dobara webhook par nahi).
+async function recordCouponUse(env: Env, code: string, userId: string, paymentId: string): Promise<void> {
+  const doneKey = `coupon_paid:${paymentId}`;
+  if ((await env.STATE.get(doneKey)) !== null) return;
+  await env.STATE.put(doneKey, "1", { expirationTtl: 60 * 60 * 24 * 400 });
+  await env.STATE.put(`coupon_uses:${code}`, String((await couponUses(env, code)) + 1));
+  await env.STATE.put(`coupon_user:${code}:${userId}`, "1");
 }
 
 // Kya user ki koi subscription abhi chalu (active ya payment baaki) hai?
@@ -237,24 +257,55 @@ export async function handleCheckout(request: Request, env: Env, user: AuthUser)
 
 // Booster order: amount server tay karta hai (pack se), client nahi. Ek hi pack, sabhi user ke liye.
 export async function handleTopupOrder(request: Request, env: Env, user: AuthUser): Promise<Response> {
-  const packId = await readPack(request);
+  const { pack: packId, coupon: couponCode } = await readPack(request);
   const pack = TOPUP_PACKS[packId];
   const { keyId } = requireRazorpay(env);
 
+  const basePaise = pack.amountInr * 100;
+  let coupon: Coupon | null = null;
+  if (couponCode !== null) {
+    coupon = findCoupon(couponCode);
+    const usable =
+      coupon !== null &&
+      checkCouponUsable(
+        coupon,
+        new Date(),
+        await couponUses(env, coupon.code),
+        await userUsedCoupon(env, user.id, coupon.code),
+      );
+    if (!usable) throw new ApiError("invalid_request", "कूपन मान्य नहीं है या खत्म हो गया है।");
+  }
 
-  const amountPaise = pack.amountInr * 100;
+  const amountPaise = discountedPaise(basePaise, coupon);
   const order = await razorpayPost<{ id?: unknown }>(env, "/orders", {
     amount: amountPaise,
     currency: "INR",
     receipt: `tp_${crypto.randomUUID()}`,
-    notes: { user_id: user.id, pack: packId },
+    // amount_paise: webhook yahi milaata hai, taaki kupon list badle to bhi jo chuka, woh mana jaaye.
+    notes: {
+      user_id: user.id,
+      pack: packId,
+      amount_paise: String(amountPaise),
+      ...(coupon !== null ? { coupon: coupon.code } : {}),
+    },
   });
 
   if (typeof order.id !== "string" || order.id.length === 0) {
     throw new ApiError("provider_unavailable");
   }
 
-  return json({ order_id: order.id, key_id: keyId, amount: amountPaise, currency: "INR", pack: packId }, 201);
+  return json(
+    {
+      order_id: order.id,
+      key_id: keyId,
+      amount: amountPaise,
+      base_amount: basePaise,
+      currency: "INR",
+      pack: packId,
+      coupon: coupon?.code ?? null,
+    },
+    201,
+  );
 }
 
 // Signature check: Razorpay HMAC-SHA256 (hex) raw body par bhejta hai. Compare constant-time.
@@ -374,14 +425,22 @@ async function handleOrderPaid(parsed: RazorpayWebhookPayload, env: Env): Promis
   }
 
   const pack = TOPUP_PACKS[notes.pack];
-  const expectedPaise = pack.amountInr * 100;
-  if (order.amount !== expectedPaise || payment.amount !== expectedPaise) {
+  const basePaise = pack.amountInr * 100;
+  // Order banate samay jo rakam likhi thi (kupon ke baad). Purane order mein nahi hoti: tab poori keemat.
+  const storedPaise = typeof notes.amount_paise === "string" ? Number(notes.amount_paise) : basePaise;
+  const expectedPaise = Number.isInteger(storedPaise) && storedPaise <= basePaise && storedPaise > 0 ? storedPaise : -1;
+  if (expectedPaise < 0 || order.amount !== expectedPaise || payment.amount !== expectedPaise) {
     console.error(JSON.stringify({ event: "razorpay_topup_amount_mismatch", pack: pack.id }));
     return json({ received: true });
   }
 
   const db = createSupabase(env);
   await grantTopupCredits(db, userId, pack.credits, `topup:${payment.id}`);
+
+  // Kupon tabhi gina jaata hai jab credits sach mein jud gaye.
+  if (typeof notes.coupon === "string" && notes.coupon.length > 0) {
+    await recordCouponUse(env, normalizeCode(notes.coupon), userId, payment.id);
+  }
 
   console.error(JSON.stringify({ event: "razorpay_topup_applied", pack: pack.id }));
   return json({ received: true });
