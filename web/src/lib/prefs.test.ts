@@ -1,6 +1,6 @@
 // Prefs ke tests: galat ya khaali value par default, partner sirf sahi string par, theme sahi padha jaaye.
 import { describe, expect, it } from "vitest";
-import { DEFAULT_PREFS, DEFAULT_ROLES, parsePrefs } from "./prefs";
+import { DEFAULT_PREFS, DEFAULT_ROLES, parsePrefs, settleRoles, startRole } from "./prefs";
 
 describe("parsePrefs", () => {
   it("khaali ho to default", () => {
@@ -17,6 +17,7 @@ describe("parsePrefs", () => {
       textSize: "large",
       theme: "dark",
       roles: DEFAULT_ROLES,
+      lastRole: null,
     });
   });
 
@@ -32,6 +33,23 @@ describe("parsePrefs", () => {
   it("chune hue rol sahi padhe jaate hain, galat aur dohraye hue hata diye jaate hain", () => {
     const raw = JSON.stringify({ roles: ["shop", "nahi", "shop", "legal"] });
     expect(parsePrefs(raw).roles).toEqual(["shop", "legal"]);
+  });
+
+  it("akhri chuna hua rol yaad rehta hai, galat ho to null", () => {
+    expect(parsePrefs(JSON.stringify({ lastRole: "shop" })).lastRole).toBe("shop");
+    expect(parsePrefs(JSON.stringify({ lastRole: "voice" })).lastRole).toBeNull();
+  });
+
+  it("shuruaat mein akhri rol khule, warna pehla; list badle to akhri theek rahe", () => {
+    expect(startRole({ ...DEFAULT_PREFS, roles: ["shop", "legal"], lastRole: "legal" })).toBe("legal");
+    expect(startRole({ ...DEFAULT_PREFS, roles: ["shop", "legal"], lastRole: "creator" })).toBe("shop");
+    expect(settleRoles(["creator"], "shop")).toEqual({ roles: ["creator"], lastRole: "creator" });
+    expect(settleRoles(["shop", "legal"], "legal")).toEqual({ roles: ["shop", "legal"], lastRole: "legal" });
+    expect(settleRoles([], null)).toEqual({ roles: DEFAULT_ROLES, lastRole: "general" });
+  });
+
+  it("naye user ka default ek hi rol hai", () => {
+    expect(DEFAULT_ROLES).toEqual(["general"]);
   });
 
   it("rol khaali ya galat ho to default rol", () => {

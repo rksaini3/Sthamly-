@@ -42,7 +42,7 @@ import {
   type FriendlyError,
 } from "../lib/friendlyError";
 import { enqueue, readOutbox, removeFromOutbox } from "../lib/outbox";
-import { applyPrefs, readPrefs, writePrefs, type Prefs } from "../lib/prefs";
+import { applyPrefs, readPrefs, settleRoles, startRole, writePrefs, type PickableRole, type Prefs } from "../lib/prefs";
 import { ChatSidebar } from "../components/ChatSidebar";
 import {
 } from "../lib/languages";
@@ -204,7 +204,8 @@ export function ChatPage() {
   const { lang: uiLang, choice: langChoice, setChoice, observe } = useLang();
   // "बोलकर" tab sirf tab dikhta hai jab 'voice' flag chalu ho.
   const voiceOn = useFeatureOn("voice");
-  const [homeCategory, setHomeCategory] = useState<HomeCategoryId>("general");
+  // Shuruaat mein akhri chuna hua rol khulta hai (yaad rehta hai).
+  const [homeCategory, setHomeCategory] = useState<HomeCategoryId>(() => startRole(readPrefs()));
   const activeCategory: HomeCategoryId = homeCategory === "voice" && !voiceOn ? "general" : homeCategory;
   const [sending, setSending] = useState(false);
   const [loadingMessages, setLoadingMessages] = useState(false);
@@ -224,7 +225,7 @@ export function ChatPage() {
   // Sidebar mein jo bhasha dikhti hai wahi chunav (auto ya khud chuni hui).
   const currentLang: string = langChoice;
   // Role mode (सामान्य, दुकान, …). Abhi sirf screen par; server ko bhejna agle kadam mein.
-  const [mode, setMode] = useState<ModeKey>("general");
+  const [mode, setMode] = useState<ModeKey>(() => (startRole(readPrefs()) as ModeKey));
   // Chat mein bhejne ke liye chuni hui tasveer ya PDF (composer ke chip mein dikhti hai).
   const [attachment, setAttachment] = useState<Attachment | null>(null);
   // Chat ki "yaad rakhi" product photo: pehli photo, ya tasveer badalne ka naya nateeja. Chip se dikhti hai.
@@ -1036,6 +1037,8 @@ export function ChatPage() {
                   active={activeCategory}
                   onChangeCategory={(id) => {
                     setHomeCategory(id);
+                    // Akhri rol yaad rakho: agli baar wahi khulega.
+                    if (id !== "voice") setPrefs({ ...prefs, lastRole: id as PickableRole });
                     // Rol ka tab hi chat ka mode hai (ek hi patti, dohra nahi).
                     if (id === "general" || id === "shop" || id === "study" || id === "legal" || id === "creator") {
                       setMode(id);
@@ -1048,7 +1051,16 @@ export function ChatPage() {
                   voiceDisabled={!ready || sending}
                   showVoice={voiceOn}
                   roles={prefs.roles}
-                  onSaveRoles={(roles) => setPrefs({ ...prefs, roles })}
+                  onSaveRoles={(roles) => {
+                    const next = settleRoles(roles, prefs.lastRole);
+                    setPrefs({ ...prefs, roles: next.roles, lastRole: next.lastRole });
+                    if (next.lastRole !== null && next.lastRole !== activeCategory) {
+                      setHomeCategory(next.lastRole);
+                      if (next.lastRole === "general" || next.lastRole === "shop" || next.lastRole === "study" || next.lastRole === "legal" || next.lastRole === "creator") {
+                        setMode(next.lastRole);
+                      }
+                    }
+                  }}
                 />
                 {isGuest && (
                   <p className="small">मेहमान के रूप में आज {GUEST_MESSAGES_PER_DAY} संदेश मुफ़्त हैं।</p>
