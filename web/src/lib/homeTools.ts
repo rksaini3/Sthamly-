@@ -6,7 +6,7 @@ import type { SupportedLanguage } from "./languages";
 
 type Localized = Record<SupportedLanguage, string>;
 
-export type HomeCategoryId = "voice" | "seller" | "general" | "shop" | "creator" | "study" | "legal" | "govt" | "developer" | "research";
+export type HomeCategoryId = "voice" | "seller" | "general" | "shop" | "creator" | "farmer" | "study" | "legal" | "govt" | "developer" | "research";
 
 export interface HomeCategory {
   id: HomeCategoryId;
@@ -34,6 +34,7 @@ export const HOME_CATEGORIES: HomeCategory[] = [
   { id: "creator", label: { hi: "क्रिएटर", hinglish: "Creator", en: "Creator" } },
   { id: "study", label: { hi: "पढ़ाई", hinglish: "Padhai", en: "Study" } },
   { id: "legal", label: { hi: "कानूनी", hinglish: "Kaanooni", en: "Legal" } },
+  { id: "farmer", label: { hi: "किसान", hinglish: "Kisan", en: "Farmer" } },
   { id: "govt", label: { hi: "सरकारी काम", hinglish: "Sarkari kaam", en: "Government" } },
   { id: "developer", label: { hi: "डेवलपर", hinglish: "Developer", en: "Developer" } },
   { id: "research", label: { hi: "रिसर्चर", hinglish: "Researcher", en: "Researcher" } },
@@ -224,6 +225,37 @@ export const HOME_TOOLS: Record<HomeCategoryId, HomeTool[]> = {
       hint: { hi: "सही विभाग या फ़ोरम", hinglish: "Sahi vibhag ya forum", en: "The right office or forum" },
       prompt: { hi: "इस मामले में शिकायत किस विभाग, फ़ोरम या अधिकारी के पास करनी चाहिए, और पहले क्या कदम उठाएँ? शांत रहकर सरल भाषा में बताओ: ", hinglish: "Is mamle mein shikayat kis vibhag, forum ya adhikari ke paas karni chahiye, aur pehle kya kadam uthayein? Shaant rehkar saral bhasha mein batao: ", en: "For this matter, which office, forum or authority should I complain to, and what steps come first? Explain calmly in simple words: " },
       icon: "doc",
+    },
+  ],
+  farmer: [
+    {
+      id: "farmer_mandi",
+      title: { hi: "मंडी भाव", hinglish: "Mandi bhav", en: "Mandi rates" },
+      hint: { hi: "फ़सल का भाव किस मंडी में", hinglish: "Fasal ka bhav kis mandi mein", en: "Crop rate in your mandi" },
+      prompt: { hi: "मेरी फ़सल का मंडी भाव समझाओ। फ़सल: , मंडी या ज़िला: । नियम: मेरे पास लाइव भाव नहीं है। भाव अपने मन से मत लिखो। आज का भाव Agmarknet (agmarknet.gov.in) पर जाँचने को कहो, और बताओ कि भाव किस तारीख का देखना है।", hinglish: "Meri fasal ka mandi bhav samjhao. Fasal: , mandi ya zila: . Niyam: mere paas live bhav nahi hai. Bhav apne man se mat likho. Aaj ka bhav Agmarknet (agmarknet.gov.in) par jaanchne ko kaho, aur batao ki kis tareekh ka bhav dekhna hai.", en: "Explain the mandi rate for my crop. Crop: , mandi or district: . Rules: I do not have live rates. Do not make up any price. Tell me to check today's rate on Agmarknet (agmarknet.gov.in) and which date's rate to look for." },
+      icon: "chart",
+    },
+    {
+      id: "farmer_weather",
+      title: { hi: "मौसम और खेत का काम", hinglish: "Mausam aur khet ka kaam", en: "Weather and field work" },
+      hint: { hi: "इस हफ़्ते खेत में क्या करें", hinglish: "Is hafte khet mein kya karein", en: "What to do in the field this week" },
+      prompt: { hi: "मेरे इलाके के लिए इस हफ़्ते खेत का काम बताओ। ज़िला: , फ़सल: । नियम: मेरे पास लाइव मौसम का डेटा नहीं है। बारिश या तापमान का अनुमान मत लिखो। मौसम के लिए IMD या भरोसेमंद मौसम ऐप देखने को कहो। खेत के छोटे और सुरक्षित कदम बताओ।", hinglish: "Mere ilaake ke liye is hafte khet ka kaam batao. Zila: , fasal: . Niyam: mere paas live mausam ka data nahi hai. Barish ya taapmaan ka andaza mat likho. Mausam ke liye IMD ya bharosemand mausam app dekhne ko kaho. Khet ke chhote aur surakshit kadam batao.", en: "Tell me this week's field work for my area. District: , crop: . Rules: I do not have live weather data. Do not guess rain or temperature. Tell me to check IMD or a reliable weather app. Give small, safe field steps." },
+      icon: "chat",
+    },
+    {
+      id: "farmer_disease_photo",
+      title: { hi: "फ़सल की बीमारी (फ़ोटो)", hinglish: "Fasal ki bimari (photo)", en: "Crop disease (photo)" },
+      hint: { hi: "पत्ते या फ़सल की फ़ोटो भेजें", hinglish: "Patte ya fasal ki photo bhejein", en: "Send a photo of the leaves or crop" },
+      prompt: { hi: "इस फ़सल की फ़ोटो देखकर संभावित बीमारी या कीट बताओ, लक्षण समझाओ, और सरल सलाह दो। नियम: पक्की पहचान के लिए नज़दीकी कृषि विज्ञान केंद्र (KVK) से पूछने को कहो। दवा की मात्रा या नाम पक्का न हो तो मत लिखो।", hinglish: "Is fasal ki photo dekhkar sambhavit bimari ya keet batao, lakshan samjhao, aur saral salah do. Niyam: pakki pehchaan ke liye nazdeeki Krishi Vigyan Kendra (KVK) se poochhne ko kaho. Dawa ki matra ya naam pakka na ho to mat likho.", en: "Look at this crop photo and tell the likely disease or pest, explain the symptoms, and give simple advice. Rules: for a confirmed diagnosis, tell me to ask the nearest Krishi Vigyan Kendra (KVK). Do not write a dosage or product name unless you are sure." },
+      photo: true,
+      icon: "doc",
+    },
+    {
+      id: "farmer_scheme",
+      title: { hi: "किसान योजना", hinglish: "Kisan yojana", en: "Farmer schemes" },
+      hint: { hi: "राज्य के हिसाब से योजनाएँ", hinglish: "Rajya ke hisaab se yojanaayein", en: "Schemes for your state" },
+      prompt: { hi: "मेरे लिए किसान योजनाएँ बताओ। राज्य: । नियम: पात्रता और राशि आधिकारिक सरकारी वेबसाइट (.gov.in) से जाँचने को कहो। कोई ID, बैंक या OTP मत माँगो।", hinglish: "Mere liye kisan yojanaayein batao. Rajya: . Niyam: paatrata aur rashi aadhikarik sarkari website (.gov.in) se jaanchne ko kaho. Koi ID, bank ya OTP mat maango.", en: "Suggest farmer schemes for me. State: . Rules: tell me to confirm eligibility and amounts on the official government website (.gov.in). Never ask for any ID, bank details or OTP." },
+      icon: "chat",
     },
   ],
   govt: [

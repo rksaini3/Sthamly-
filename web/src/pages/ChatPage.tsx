@@ -47,6 +47,8 @@ import { ChatSidebar } from "../components/ChatSidebar";
 import {
 } from "../lib/languages";
 import { findMode, modeForRole, type ModeKey } from "../lib/modes";
+import { applyChameleon } from "../lib/roleTheme";
+import "../styles/roleTheme.css";
 import { MessageActions } from "../components/MessageActions";
 import { UserMessageMenu } from "../components/UserMessageMenu";
 import { Markdown } from "../components/Markdown";
@@ -116,6 +118,7 @@ const MODE_HINT: Record<ModeKey, string> = {
   legal: "सरकारी या कानूनी कागज़ जैसा साफ़, सादा और व्यवस्थित रखो। ",
   creator: "सोशल मीडिया के लिए आकर्षक और ध्यान खींचने वाला बनाओ। ",
   govt: "सरकारी काम के लिए सही, सादा और आधिकारिक स्रोत से जाँचने लायक जवाब दो। ",
+  farmer: "किसान के लिए सादी हिंदी और खेत के छोटे कदम दो। भाव और मौसम आधिकारिक स्रोत से जाँचने लायक रखो। ",
 };
 
 interface GuestUsage {
@@ -207,6 +210,10 @@ export function ChatPage() {
   const voiceOn = useFeatureOn("voice");
   // Shuruaat mein akhri chuna hua rol khulta hai (yaad rehta hai).
   const [homeCategory, setHomeCategory] = useState<HomeCategoryId>(() => startRole(readPrefs()));
+  // Chameleon: rol badalte hi accent rang badle.
+  useEffect(() => {
+    applyChameleon(homeCategory);
+  }, [homeCategory]);
   const activeCategory: HomeCategoryId = homeCategory === "voice" && !voiceOn ? "general" : homeCategory;
   const [sending, setSending] = useState(false);
   const [loadingMessages, setLoadingMessages] = useState(false);
