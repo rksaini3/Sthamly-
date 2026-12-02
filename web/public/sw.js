@@ -7,7 +7,7 @@ const CACHE = "sthamly-shell-v1";
 const SHELL = [
   "/chat",
   "/manifest.webmanifest",
-  "/favicon.svg",
+  "/favicon-96.png",
   "/icon-192.png",
   "/icon-512.png",
 ];
