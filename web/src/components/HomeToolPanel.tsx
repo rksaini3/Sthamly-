@@ -93,6 +93,8 @@ export function HomeToolPanel({
   const { lang } = useLang();
   const { user } = useAuth();
   const [pickerOpen, setPickerOpen] = useState(false);
+  // Onboarding ka popup ek hi rol chunne deta hai. "+ रोल" se 4 tak.
+  const [pickerSingle, setPickerSingle] = useState(false);
   const tools = HOME_TOOLS[active];
 
   // Har user ko pehli baar (login ya signup ke baad) rol chunne ka popup dikhta hai. Ek baar band ya save hone par dobara nahi.
@@ -100,7 +102,10 @@ export function HomeToolPanel({
   useEffect(() => {
     if (onboardKey === null) return;
     try {
-      if (localStorage.getItem(onboardKey) === null) setPickerOpen(true);
+      if (localStorage.getItem(onboardKey) === null) {
+        setPickerSingle(true);
+        setPickerOpen(true);
+      }
     } catch {
       // Storage na mile to popup nahi dikhta, par app chalta rehta hai.
     }
@@ -182,7 +187,10 @@ export function HomeToolPanel({
             type="button"
             className="hf-tab hf-tab-add"
             aria-label={ADD_ROLE_ARIA[lang]}
-            onClick={() => setPickerOpen(true)}
+            onClick={() => {
+              setPickerSingle(false);
+              setPickerOpen(true);
+            }}
           >
             {ADD_ROLE[lang]}
           </button>
@@ -190,7 +198,8 @@ export function HomeToolPanel({
 
       {pickerOpen && (
         <RolePicker
-          selected={roles}
+          selected={pickerSingle ? [] : roles}
+          single={pickerSingle}
           onClose={() => {
             markOnboarded();
             setPickerOpen(false);

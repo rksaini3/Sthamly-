@@ -14,18 +14,20 @@ export type ThemeChoice = "dark" | "light" | "system" | "eye_care";
 export const PICKABLE_ROLES = ["general", "seller", "shop", "creator", "study", "legal", "developer", "research"] as const;
 export type PickableRole = (typeof PICKABLE_ROLES)[number];
 export const MAX_PICKED_ROLES = 4;
-// Shuruaat mein dukaan aur seller par focus. Baaki rol (creator, study, legal, general) picker se jodte hain.
-export const DEFAULT_ROLES: PickableRole[] = ["shop", "seller"];
+// Naya user onboarding mein ek hi rol chunta hai. Pehla rol yahi hai, baaki rol "+ रोल" se jodte hain.
+export const DEFAULT_ROLES: PickableRole[] = ["general"];
 
 export interface Prefs {
   role: UserRole;
   textSize: TextSize;
   theme: ThemeChoice;
   roles: PickableRole[];
+  // Akhri chuna hua rol: agli baar wahi khulega, dobara chunna nahi padta.
+  lastRole: PickableRole | null;
 }
 
 export const PREFS_KEY = "sthamly_prefs_v1";
-export const DEFAULT_PREFS: Prefs = { role: "user", textSize: "normal", theme: "dark", roles: [...DEFAULT_ROLES] };
+export const DEFAULT_PREFS: Prefs = { role: "user", textSize: "normal", theme: "dark", roles: [...DEFAULT_ROLES], lastRole: null };
 
 function isTheme(value: unknown): value is ThemeChoice {
   return value === "dark" || value === "light" || value === "system" || value === "eye_care";
@@ -48,15 +50,34 @@ export function parsePrefs(raw: string | null): Prefs {
   if (raw === null) return { ...DEFAULT_PREFS, roles: [...DEFAULT_ROLES] };
   try {
     const v = JSON.parse(raw) as Partial<Record<keyof Prefs, unknown>>;
+    const last: unknown = v.lastRole;
     return {
       role: v.role === "partner" ? "partner" : "user",
       textSize: v.textSize === "large" || v.textSize === "xlarge" ? v.textSize : "normal",
       theme: isTheme(v.theme) ? v.theme : DEFAULT_PREFS.theme,
       roles: parseRoles(v.roles),
+      lastRole: isPickable(last) ? last : null,
     };
   } catch {
     return { ...DEFAULT_PREFS, roles: [...DEFAULT_ROLES] };
   }
+}
+
+function isPickable(value: unknown): value is PickableRole {
+  return (PICKABLE_ROLES as readonly unknown[]).includes(value);
+}
+
+// Shuruaat mein kaun sa rol khule: akhri chuna hua (agar abhi bhi chune hue rolon mein hai), warna pehla.
+export function startRole(prefs: Prefs): PickableRole {
+  if (prefs.lastRole !== null && prefs.roles.includes(prefs.lastRole)) return prefs.lastRole;
+  return prefs.roles[0] ?? "general";
+}
+
+// Rol list badalne par akhri rol theek rakhna: wo list mein na ho to pehla rol.
+export function settleRoles(roles: PickableRole[], lastRole: PickableRole | null): { roles: PickableRole[]; lastRole: PickableRole | null } {
+  const next = roles.length > 0 ? roles : [...DEFAULT_ROLES];
+  const keep = lastRole !== null && next.includes(lastRole) ? lastRole : (next[0] ?? "general");
+  return { roles: next, lastRole: keep };
 }
 
 export function readPrefs(store: KeyValueStore = browserStore()): Prefs {
