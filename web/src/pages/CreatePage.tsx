@@ -21,6 +21,7 @@ import {
   type CreatedFile,
 } from "../api/create";
 import { ImageViewer } from "../components/ImageViewer";
+import { getProfile } from "../api/client";
 import { ResultCard } from "../components/ResultCard";
 import { shareFromUrl } from "../lib/share";
 
@@ -105,6 +106,22 @@ function Preview({ file, token }: { file: CreatedFile; token: string }) {
   const [loading, setLoading] = useState(true);
   // Tasveer par tap karne par full-screen viewer khulta hai.
   const [viewing, setViewing] = useState(false);
+  // Free plan par tasveer pe watermark. Plan na pata chale to watermark rakhte hain.
+  const [freePlan, setFreePlan] = useState(true);
+  useEffect(() => {
+    if (!token) return;
+    let active = true;
+    getProfile(token)
+      .then((res) => {
+        if (active) setFreePlan(res.plan.name === "free");
+      })
+      .catch(() => {
+        if (active) setFreePlan(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [token]);
 
   useEffect(() => {
     const ctrl = new AbortController();
@@ -156,7 +173,12 @@ function Preview({ file, token }: { file: CreatedFile; token: string }) {
           />
         </button>
         {viewing && (
-          <ImageViewer src={imageUrl} alt={file.title} onClose={() => setViewing(false)} />
+          <ImageViewer
+            src={imageUrl}
+            alt={file.title}
+            onClose={() => setViewing(false)}
+            watermark={freePlan}
+          />
         )}
       </>
     );

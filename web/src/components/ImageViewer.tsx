@@ -5,6 +5,7 @@
 
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { toWhiteBackground } from "../lib/whiteBackground";
+import { watermarkBlob } from "../lib/watermark";
 import { ImageEditor, type EditMode } from "./ImageEditor";
 import "./ImageViewer.css";
 
@@ -12,6 +13,8 @@ interface ImageViewerProps {
   src: string;
   alt: string;
   onClose: () => void;
+  // Free plan: download aur share par "Sthamly" watermark.
+  watermark?: boolean;
 }
 
 function Icon({ children }: { children: ReactNode }) {
@@ -33,7 +36,7 @@ function Icon({ children }: { children: ReactNode }) {
   );
 }
 
-export function ImageViewer({ src, alt, onClose }: ImageViewerProps) {
+export function ImageViewer({ src, alt, onClose, watermark = false }: ImageViewerProps) {
   const [note, setNote] = useState<string | null>(null);
   const [mode, setMode] = useState<EditMode | "view">("view");
   const canShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
@@ -63,7 +66,9 @@ export function ImageViewer({ src, alt, onClose }: ImageViewerProps) {
   // Paardarshi tasveer ko safed background ke saath download karna.
   async function downloadWhite(): Promise<void> {
     try {
-      const blob = await toWhiteBackground(src);
+      const blob = watermark
+        ? await watermarkBlob(src, { white: true })
+        : await toWhiteBackground(src);
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -78,14 +83,32 @@ export function ImageViewer({ src, alt, onClose }: ImageViewerProps) {
     }
   }
 
+  // Free plan: watermark wali tasveer ka download.
+  async function downloadWatermarked(): Promise<void> {
+    try {
+      const blob = await watermarkBlob(src);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "sthamly-image.png";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch {
+      setNote("तस्वीर डाउनलोड नहीं हो सकी। फिर से कोशिश करें।");
+    }
+  }
+
   async function share(): Promise<void> {
     if (!canShare) {
       setNote("इस browser में शेयर सुविधा नहीं है।");
       return;
     }
     try {
-      const res = await fetch(src);
-      const blob = await res.blob();
+      const blob = watermark
+        ? await watermarkBlob(src)
+        : await (await fetch(src)).blob();
       const file = new File([blob], "sthamly-image.png", { type: blob.type || "image/png" });
       const nav = navigator as Navigator & { canShare?: (data: { files: File[] }) => boolean };
       if (nav.canShare?.({ files: [file] })) {
@@ -114,17 +137,31 @@ export function ImageViewer({ src, alt, onClose }: ImageViewerProps) {
         </button>
 
         <div className="iv-top-right">
-          <a
-            className="iv-btn"
-            href={src}
-            download="sthamly-image.png"
-            aria-label="डाउनलोड करें"
-            title="डाउनलोड करें"
-          >
-            <Icon>
-              <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />
-            </Icon>
-          </a>
+          {watermark ? (
+            <button
+              type="button"
+              className="iv-btn"
+              onClick={() => void downloadWatermarked()}
+              aria-label="डाउनलोड करें"
+              title="डाउनलोड करें"
+            >
+              <Icon>
+                <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />
+              </Icon>
+            </button>
+          ) : (
+            <a
+              className="iv-btn"
+              href={src}
+              download="sthamly-image.png"
+              aria-label="डाउनलोड करें"
+              title="डाउनलोड करें"
+            >
+              <Icon>
+                <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />
+              </Icon>
+            </a>
+          )}
           <button
             type="button"
             className="iv-share"
