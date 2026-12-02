@@ -3,7 +3,7 @@
 // Jaan-boojhkar cache NAHI hota: /api/, Worker, aur Supabase ki requests. Chat ka jawab
 // aur login hamesha taaza network se aate hain, taaki purana jawab ya purana session na dikhe.
 
-const CACHE = "sthamly-shell-v1";
+const CACHE = "sthamly-shell-v2";
 const SHELL = [
   "/chat",
   "/manifest.webmanifest",
