@@ -4,6 +4,7 @@
 // Charge ref unique hota hai (request id), isliye retry se double charge nahi hota.
 
 import { ApiError } from "./errors";
+import { capFor, WINDOW_MS, windowVerdict } from "./window-cap";
 import type { SupabaseClient } from "./supabase";
 
 // Ek cheez ki kimat credits mein. Ye Sthamly ki price table se match karti hain.
@@ -70,6 +71,49 @@ export async function assertCredits(
   if (balance === null || balance.total < needed) {
     throw new ApiError("credits_exhausted");
   }
+  await assertRollingWindow(db, userId, needed);
+}
+
+// Paid plan ki 5 ghante ki seema: mahine ke credits ka ek hissa, pichhle 5 ghante ke kharch se.
+// Free plan (0 credits) par lagu nahi: uski apni rozana quota hai.
+async function assertRollingWindow(db: SupabaseClient, userId: string, needed: number): Promise<void> {
+  const subs = await db.select<{ plan: string }>(
+    "subscriptions",
+    `user_id=eq.${userId}&status=in.(active,past_due)&select=plan&limit=1`,
+  );
+  const plan = subs[0]?.plan;
+  if (plan === undefined) return;
+
+  const cap = capFor(await monthlyCreditsFor(db, plan));
+  if (cap <= 0) return;
+
+  const since = new Date(Date.now() - WINDOW_MS).toISOString();
+  const rows = await db.select<{ amount: number; created_at: string }>(
+    "credit_events",
+    `user_id=eq.${userId}&kind=eq.spend&created_at=gt.${encodeURIComponent(since)}&select=amount,created_at`,
+  );
+  const verdict = windowVerdict(
+    rows.map((r) => ({ at: Date.parse(r.created_at), amount: Math.abs(r.amount) })),
+    Date.now(),
+    needed,
+    cap,
+  );
+  if (verdict.ok) return;
+
+  throw new ApiError(
+    "rate_limited",
+    `आपकी 5 घंटे की सीमा पूरी हो गई है। लगभग ${istTime(verdict.retryAt)} बजे के बाद फिर कोशिश करें। आपके क्रेडिट बाकी हैं, और इस बीच कुछ नहीं कटा।`,
+  );
+}
+
+// Samay bharat (IST) mein HH:MM, user ko dikhane ke liye.
+function istTime(epochMs: number): string {
+  return new Date(epochMs).toLocaleTimeString("hi-IN", {
+    timeZone: "Asia/Kolkata",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  });
 }
 
 // Kaam successful hone par kharch. Same ref dobara aaye to kuch nahi katta.
