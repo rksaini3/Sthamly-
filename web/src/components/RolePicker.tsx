@@ -3,6 +3,7 @@
 
 import { useState } from "react";
 import { HOME_CATEGORIES } from "../lib/homeTools";
+import { HIDDEN_ROLES } from "../lib/prefs";
 import { useLang } from "../lib/langContext";
 import { MAX_PICKED_ROLES, type PickableRole } from "../lib/prefs";
 import "./RolePicker.css";
@@ -35,7 +36,7 @@ export function RolePicker({ selected, single = false, onSave, onClose }: RolePi
   const [picked, setPicked] = useState<PickableRole[]>(selected);
 
   // "voice" ka tab alag flag se chalta hai, isliye yahan sirf rol.
-  const roles = HOME_CATEGORIES.filter((cat) => cat.id !== "voice");
+  const roles = HOME_CATEGORIES.filter((cat) => cat.id !== "voice" && !HIDDEN_ROLES.includes(cat.id as PickableRole));
 
   function toggle(id: PickableRole): void {
     if (single) {

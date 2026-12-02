@@ -13,6 +13,10 @@ export type ThemeChoice = "dark" | "light" | "system" | "eye_care";
 // developer aur research abhi picker mein hain, default mein nahi. API baad mein jodenge.
 export const PICKABLE_ROLES = ["general", "seller", "shop", "creator", "study", "legal", "govt", "developer", "research"] as const;
 export type PickableRole = (typeof PICKABLE_ROLES)[number];
+// Launch ke liye abhi ye rol onboarding aur "+ रोल" mein nahi dikhte. Code mein hain; wapas kholne ke liye yahan se hatao.
+export const HIDDEN_ROLES: readonly PickableRole[] = ["study", "legal", "govt", "developer", "research"];
+// Jo rol abhi user ko dikhte hain.
+export const LAUNCH_ROLES = PICKABLE_ROLES.filter((r) => !HIDDEN_ROLES.includes(r));
 export const MAX_PICKED_ROLES = 4;
 // Naya user onboarding mein ek hi rol chunta hai. Pehla rol yahi hai, baaki rol "+ रोल" se jodte hain.
 export const DEFAULT_ROLES: PickableRole[] = ["general"];
@@ -38,7 +42,7 @@ function parseRoles(value: unknown): PickableRole[] {
   if (!Array.isArray(value)) return [...DEFAULT_ROLES];
   const out: PickableRole[] = [];
   for (const item of value) {
-    if ((PICKABLE_ROLES as readonly unknown[]).includes(item) && !out.includes(item as PickableRole)) {
+    if ((LAUNCH_ROLES as readonly unknown[]).includes(item) && !out.includes(item as PickableRole)) {
       out.push(item as PickableRole);
     }
     if (out.length >= MAX_PICKED_ROLES) break;
@@ -64,7 +68,7 @@ export function parsePrefs(raw: string | null): Prefs {
 }
 
 function isPickable(value: unknown): value is PickableRole {
-  return (PICKABLE_ROLES as readonly unknown[]).includes(value);
+  return (LAUNCH_ROLES as readonly unknown[]).includes(value);
 }
 
 // Shuruaat mein kaun sa rol khule: akhri chuna hua (agar abhi bhi chune hue rolon mein hai), warna pehla.
