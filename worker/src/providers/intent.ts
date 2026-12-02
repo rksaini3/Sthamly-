@@ -52,14 +52,16 @@ const ROLE_SYSTEM =
 const ROLES: readonly AutoRole[] = ["shop", "study", "legal", "creator", "general"];
 
 const REMOVE_BG_WORDS =
-  /बैकग्राउंड|background|सफ़ेद कर|सफेद कर|सफ़ेद बना|सफेद बना|पीछे का हिस्सा|remove bg|remove background/i;
+  /बैकग्राउंड|back\s*ground|background|सफ़ेद कर|सफेद कर|सफ़ेद बना|सफेद बना|पीछे का हिस्सा|remove bg|remove background/i;
 const EDIT_WORDS =
-  /बनाओ|बना\s*दो|बना\s*दे|बनाइए|जोड़ो|जोड़\s*दो|शामिल|include|add|बदलो|बदल\s*दो|एडिट|edit|make|create|generate|design|poster|पोस्टर|collage|कोलाज|बिना\s*टेक्स्ट|without\s*text|बेहतर|सुधारो|सुधार\s*दो|improve|style|\bbn?a?n?ao\b|\bbanao\b|\bbna\s*do\b|\bbna\s*de\b|\bbnado\b|\bbnade\b|\bbana\s*do\b|\bbana\s*de\b/i;
+  /बनाओ|बना\s*दो|बना\s*दे|बनाइए|जोड़ो|जोड़\s*दो|शामिल|include|add|बदलो|बदल\s*दो|बदल\s*करो|change|एडिट|edit|make|create|generate|design|poster|पोस्टर|collage|कोलाज|बिना\s*टेक्स्ट|without\s*text|बेहतर|सुधारो|सुधार\s*दो|improve|style|\bbn?a?n?ao\b|\bbanao\b|\bbna\s*do\b|\bbna\s*de\b|\bbnado\b|\bbnade\b|\bbana\s*do\b|\bbana\s*de\b/i;
 
 // Keyword se fallback intent. Sirf tab jab Groq se jawab na mile.
-function keywordIntent(prompt: string): ResolvedIntent {
-  if (REMOVE_BG_WORDS.test(prompt)) return "remove_bg";
-  if (EDIT_WORDS.test(prompt)) return "edit";
+export function keywordIntent(prompt: string): ResolvedIntent {
+  // Spaces ek se zyada ho to bhi pakdo ("back ground", "change   karo").
+  const text = prompt.replace(/\s+/g, " ");
+  if (REMOVE_BG_WORDS.test(text)) return "remove_bg";
+  if (EDIT_WORDS.test(text)) return "edit";
   return "ask";
 }
 
