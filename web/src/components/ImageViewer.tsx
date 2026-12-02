@@ -1,9 +1,11 @@
-// Sthamly AI web: tasveer ko full-screen dekhne ka viewer. Download aur Share kaam karte hain.
-// Tasveer mein badlav AI karta hai (chat mein "एडिट करें" ya "बैकग्राउंड हटाएँ" se), yahan nahi.
-// Esc ya ✕ se band. Bahar ka background dhundhla rehta hai.
+// Sthamly AI web: tasveer ko full-screen dekhne ka viewer.
+// Neeche se: Crop (साइज़, 1:1 se 16:9 tak), Markup (draw), Download, Share, और सफ़ेद बैकग्राउंड.
+// Crop aur markup device par hote hain (koi AI call nahi). Tasveer ka AI badlav (बैकग्राउंड हटाना) chat mein hi hota hai.
+// Esc: pehle edit se wapas, phir viewer band. ✕ se band. Bahar ka background dhundhla rehta hai.
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { toWhiteBackground } from "../lib/whiteBackground";
+import { ImageEditor, type EditMode } from "./ImageEditor";
 import "./ImageViewer.css";
 
 interface ImageViewerProps {
@@ -33,12 +35,21 @@ function Icon({ children }: { children: ReactNode }) {
 
 export function ImageViewer({ src, alt, onClose }: ImageViewerProps) {
   const [note, setNote] = useState<string | null>(null);
+  const [mode, setMode] = useState<EditMode | "view">("view");
   const canShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
 
-  // Esc se band, aur peeche ka scroll rokna.
+  const handleNote = useCallback((n: string | null) => setNote(n), []);
+
+  // Esc: pehle edit band karein, phir viewer. Peeche ka scroll rokna.
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") onClose();
+      if (e.key !== "Escape") return;
+      if (mode !== "view") {
+        setMode("view");
+        setNote(null);
+      } else {
+        onClose();
+      }
     }
     window.addEventListener("keydown", onKey);
     const prevOverflow = document.body.style.overflow;
@@ -47,7 +58,7 @@ export function ImageViewer({ src, alt, onClose }: ImageViewerProps) {
       window.removeEventListener("keydown", onKey);
       document.body.style.overflow = prevOverflow;
     };
-  }, [onClose]);
+  }, [onClose, mode]);
 
   // Paardarshi tasveer ko safed background ke saath download karna.
   async function downloadWhite(): Promise<void> {
@@ -88,6 +99,11 @@ export function ImageViewer({ src, alt, onClose }: ImageViewerProps) {
     }
   }
 
+  function openMode(next: EditMode): void {
+    setNote(null);
+    setMode(next);
+  }
+
   return (
     <div className="iv-root" role="dialog" aria-modal="true" aria-label="तस्वीर देखें">
       <div className="iv-top">
@@ -123,9 +139,55 @@ export function ImageViewer({ src, alt, onClose }: ImageViewerProps) {
         </div>
       </div>
 
-      <div className="iv-stage">
-        <img className="iv-img" src={src} alt={alt} />
-      </div>
+      {mode === "view" ? (
+        <div className="iv-stage">
+          <img className="iv-img" src={src} alt={alt} />
+        </div>
+      ) : (
+        <div className="iv-stage iv-stage-edit">
+          <ImageEditor src={src} alt={alt} mode={mode} onNote={handleNote} />
+        </div>
+      )}
+
+      {mode === "view" ? (
+        <div className="iv-bottom" role="toolbar" aria-label="तस्वीर के औज़ार">
+          <button type="button" className="iv-tool" onClick={() => openMode("crop")}>
+            <span className="iv-tool-icon">
+              <Icon>
+                <path d="M6 2v14a2 2 0 0 0 2 2h14M2 6h14a2 2 0 0 1 2 2v14" />
+              </Icon>
+            </span>
+            <span className="iv-tool-label">साइज़</span>
+          </button>
+          <button type="button" className="iv-tool" onClick={() => openMode("markup")}>
+            <span className="iv-tool-icon">
+              <Icon>
+                <path d="M12 20h9" />
+                <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+              </Icon>
+            </span>
+            <span className="iv-tool-label">मार्कअप</span>
+          </button>
+        </div>
+      ) : (
+        <div className="iv-bottom">
+          <button
+            type="button"
+            className="iv-tool"
+            onClick={() => {
+              setMode("view");
+              setNote(null);
+            }}
+          >
+            <span className="iv-tool-icon">
+              <Icon>
+                <path d="M19 12H5M11 6l-6 6 6 6" />
+              </Icon>
+            </span>
+            <span className="iv-tool-label">वापस</span>
+          </button>
+        </div>
+      )}
 
       {note !== null && (
         <p className="iv-note" role="status">

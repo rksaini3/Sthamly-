@@ -48,6 +48,7 @@ import {
 } from "../lib/languages";
 import { findMode, type ModeKey } from "../lib/modes";
 import { MessageActions } from "../components/MessageActions";
+import { UserMessageMenu } from "../components/UserMessageMenu";
 import { Markdown } from "../components/Markdown";
 import "../components/HomeCalm.css";
 import { LiveSources } from "../components/LiveSources";
@@ -1049,29 +1050,11 @@ export function ChatPage() {
               )}
               {m.role === "user" && !m.pending && (
                 <div className="msg-actions" role="group" aria-label="सवाल के विकल्प">
-                  <button
-                    type="button"
-                    className="msg-action"
-                    onClick={() => handleEditQuestion(m.content)}
+                  <UserMessageMenu
+                    text={m.content}
                     disabled={sending}
-                  >
-                    <svg
-                      width="16"
-                      height="16"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                      focusable="false"
-                    >
-                      <path d="M12 20h9" />
-                      <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
-                    </svg>
-                    <span>बदलें</span>
-                  </button>
+                    onEdit={() => handleEditQuestion(m.content)}
+                  />
                 </div>
               )}
               {m.stopped && <p className="muted small">जवाब बीच में रोका गया।</p>}
