@@ -15,7 +15,8 @@ export type Block =
   | { t: "ul"; items: Inline[][] }
   | { t: "ol"; items: Inline[][] }
   | { t: "table"; head: Inline[][]; rows: Inline[][][] }
-  | { t: "code"; v: string };
+  | { t: "code"; v: string }
+  | { t: "img"; src: string; alt: string };
 
 // Sirf http aur https links. javascript: jaise koi bhi aur protocol link nahi banta.
 export function safeHref(value: string): string | null {
@@ -87,6 +88,8 @@ const HEADING_RE = /^\s{0,3}(#{1,3})\s+(.*)$/;
 const UL_RE = /^\s*[-*•]\s+(.*)$/;
 const OL_RE = /^\s*\d{1,3}[.)]\s+(.*)$/;
 const FENCE_RE = /^\s*```/;
+// Poori line ek tasveer ho: ![alt](https://...). Sirf http/https; baaki safeHref se bahar.
+const IMAGE_LINE_RE = /^\s*!\[([^\]\n]*)\]\((https?:\/\/[^\s)]+)\)\s*$/;
 // Table: 'a | b' line ke baad '--- | ---' separator line.
 const TABLE_SEP_RE = /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/;
 
@@ -142,6 +145,14 @@ export function parseMarkdown(source: string): Block[] {
       continue;
     }
 
+    const image = IMAGE_LINE_RE.exec(line);
+    if (image) {
+      const src = safeHref(image[2] ?? "");
+      if (src !== null) blocks.push({ t: "img", src, alt: image[1] ?? "" });
+      i += 1;
+      continue;
+    }
+
     const heading = HEADING_RE.exec(line);
     if (heading) {
       const level = Math.min(3, (heading[1] ?? "#").length) as 1 | 2 | 3;
@@ -170,6 +181,7 @@ export function parseMarkdown(source: string): Block[] {
       const l = lines[i] ?? "";
       if (l.trim() === "" || FENCE_RE.test(l) || HEADING_RE.test(l) || UL_RE.test(l) || OL_RE.test(l)) break;
       if (isTableStart(l, lines[i + 1])) break;
+      if (IMAGE_LINE_RE.test(l)) break;
       para.push(l);
       i += 1;
     }

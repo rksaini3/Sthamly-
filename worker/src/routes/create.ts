@@ -14,6 +14,7 @@ import { assertSecretsPresent, loadConfig, type Config, type Env } from "../env"
 import { ApiError, toErrorResponse } from "../errors";
 import { loadUserContext, type UserContext } from "../plan";
 import { generateImage } from "../providers/image";
+import { enhanceImagePrompt } from "../providers/image-prompt";
 import { generateText } from "../providers/create-text";
 import { ProviderError } from "../providers/types";
 import {
@@ -217,7 +218,8 @@ async function produceImage(
   prompt: string,
   signal: AbortSignal,
 ): Promise<Produced> {
-  const img = await generateImage(env, { model: config.imageModel, prompt, signal });
+  const betterPrompt = await enhanceImagePrompt(env, prompt, signal);
+  const img = await generateImage(env, { model: config.imageModel, prompt: betterPrompt, signal });
   return {
     bytes: img.bytes,
     mimeType: img.mimeType,

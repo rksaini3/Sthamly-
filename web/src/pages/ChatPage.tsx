@@ -1034,7 +1034,7 @@ export function ChatPage() {
                 <GenProgress status={m.status} startedAt={m.startedAt} estimateMs={m.estimateMs} />
               ) : (
                 <div className={m.role === "assistant" ? "bubble-text bubble-md" : "bubble-text"}>
-                  {m.role === "assistant" ? <Markdown text={m.content} /> : m.content}
+                  {m.role === "assistant" ? <Markdown text={m.content} onImageOpen={openImage} /> : m.content}
                   {m.pending && (
                     <span className="cursor" aria-hidden="true">
                       ▍

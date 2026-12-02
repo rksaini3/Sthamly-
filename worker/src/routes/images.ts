@@ -12,6 +12,7 @@ import { ApiError, toErrorResponse } from "../errors";
 import { assertCredits, CREDITS_IMAGE, spendCredits } from "../credits";
 import { loadUserContext, type UserContext } from "../plan";
 import { cleanImagePrompt, generateImage } from "../providers/image";
+import { enhanceImagePrompt } from "../providers/image-prompt";
 import { ProviderError } from "../providers/types";
 import { assertPathBelongsTo, deleteObject, signedDownloadUrl, uploadObject } from "../storage";
 import { createSupabase, type SupabaseClient } from "../supabase";
@@ -216,10 +217,12 @@ async function createImage(
   const row = await insertPending(db, ctx.userId, title, requestId);
 
   try {
+    const signal = new AbortController().signal;
+    const betterPrompt = await enhanceImagePrompt(env, prompt, signal);
     const generated = await generateImage(env, {
       model: config.imageModel,
-      prompt,
-      signal: new AbortController().signal,
+      prompt: betterPrompt,
+      signal,
     });
 
     const stored = await uploadObject(env, {
