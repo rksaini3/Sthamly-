@@ -386,7 +386,7 @@ export function PlansPage() {
               <strong>तस्वीर बनाना</strong>
               <span>हर तस्वीर पर</span>
             </div>
-            <span className="pp-row-price">10 क्रेडिट</span>
+            <span className="pp-row-price">30 क्रेडिट</span>
           </li>
         </ul>
         <p className="pp-note">

@@ -10,7 +10,9 @@ import type { SupabaseClient } from "./supabase";
 export const CREDITS_CHAT = 1;
 // Live search (🔍) ka alag charge: jab khoj sach mein chali aur jawab mila, tab. Kul ⚡2.
 export const CREDITS_LIVE_EXTRA = 1;
-export const CREDITS_IMAGE = 10;
+// Tasveer: ₹3.5 ki lagat (Gemini, ~$0.039). 30 credit par har plan par kamai lagat se upar rehti hai:
+// Basic ₹8.97, Pro ₹4.98, Super ₹3.75 (credit ki kimat plan ke hisaab se). Booster ₹9.90. 10 par ghata tha.
+export const CREDITS_IMAGE = 30;
 // Naye user ko ek hi baar, sirf trial ke liye.
 export const TRIAL_CREDITS = 40;
 
