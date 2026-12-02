@@ -30,8 +30,26 @@ function renderInline(nodes: Inline[]): ReactNode[] {
   });
 }
 
-function renderBlock(b: Block, i: number): ReactNode {
+function renderBlock(b: Block, i: number, onImageOpen?: ImageOpen): ReactNode {
   switch (b.t) {
+    case "img":
+      return (
+        <figure key={i} className="md-image">
+          <button
+            type="button"
+            className="md-image-open"
+            onClick={() => onImageOpen?.(b.src, b.alt)}
+            aria-label={b.alt ? `${b.alt} बड़ा करके देखें` : "तस्वीर बड़ी करके देखें"}
+          >
+            <img src={b.src} alt={b.alt} loading="lazy" />
+          </button>
+          <figcaption>
+            <a href={b.src} target="_blank" rel="noopener noreferrer" download>
+              डाउनलोड करें
+            </a>
+          </figcaption>
+        </figure>
+      );
     case "p":
       return <p key={i}>{renderInline(b.c)}</p>;
     case "h":
@@ -88,6 +106,8 @@ function renderBlock(b: Block, i: number): ReactNode {
   }
 }
 
-export function Markdown({ text }: { text: string }) {
-  return <div className="md">{parseMarkdown(text).map(renderBlock)}</div>;
+type ImageOpen = (src: string, alt: string) => void;
+
+export function Markdown({ text, onImageOpen }: { text: string; onImageOpen?: ImageOpen }) {
+  return <div className="md">{parseMarkdown(text).map((b, i) => renderBlock(b, i, onImageOpen))}</div>;
 }

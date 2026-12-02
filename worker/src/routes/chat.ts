@@ -528,6 +528,13 @@ const KIND_LABEL: Record<CreateKind, string> = {
   document: "दस्तावेज़",
 };
 
+// Markdown mein title ke [ ] aur new line hatate hain, taaki link ya image toote nahi.
+function fileMarkdown(kind: CreateKind, title: string, url: string): string {
+  const safeTitle = title.replace(/[[\]\n\r]/g, " ").trim() || KIND_LABEL[kind];
+  if (kind === "image") return `![${safeTitle}](${url})`;
+  return `[${KIND_LABEL[kind]} डाउनलोड करें: ${safeTitle}](${url})`;
+}
+
 interface ReadyFile {
   id: string;
   kind: CreateKind;
@@ -590,11 +597,11 @@ async function handleCreateRoute(
     const summary = summaryText(run.outcomes, run.status === "done");
     const files = await readyFiles(env, run.outcomes);
 
+    // Tasveer chat mein dikhti hai (markdown image). Baaki files ka sirf label wala link, bina lamba URL dikhaye.
     const links =
       files.length === 0
         ? ""
-        : "\n\nडाउनलोड लिंक (1 घंटे तक चलेंगे):\n" +
-          files.map((f) => `${KIND_LABEL[f.kind]} – ${f.title}: ${f.download_url}`).join("\n");
+        : "\n\n" + files.map((f) => fileMarkdown(f.kind, f.title, f.download_url)).join("\n\n");
     await send({ event: "delta", data: { text: `\n${summary}${links}` } });
 
     if (conversationId !== null) {

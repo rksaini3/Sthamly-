@@ -103,3 +103,33 @@
 .md .md-table th {
   font-weight: 600;
 }
+
+/* Tasveer: chat mein card jaisi. Click par bade viewer mein khulti hai. */
+.md .md-image {
+  margin: 8px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.md .md-image-open {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: zoom-in;
+}
+
+.md .md-image img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+  background: rgb(127 127 127 / 0.08);
+}
+
+.md .md-image figcaption a {
+  font-size: 13px;
+}

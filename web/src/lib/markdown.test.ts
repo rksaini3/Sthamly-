@@ -89,3 +89,14 @@ describe("table", () => {
     expect(blocks[0]?.t).toBe("p");
   });
 });
+
+describe("tasveer (image line)", () => {
+  it("poori line ![alt](https) tasveer block banti hai", () => {
+    const out = parseMarkdown("![प्याज़ की तस्वीर](https://example.com/a.png)");
+    expect(out).toEqual([{ t: "img", src: "https://example.com/a.png", alt: "प्याज़ की तस्वीर" }]);
+  });
+
+  it("javascript: wali tasveer nahi banti", () => {
+    expect(parseMarkdown("![x](javascript:alert(1))")).not.toContainEqual(expect.objectContaining({ t: "img" }));
+  });
+});
