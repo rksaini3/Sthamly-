@@ -100,9 +100,82 @@ function withTimeout<T>(work: Promise<T>, ms: number, signal: AbortSignal): Prom
   });
 }
 
-// Workers AI se image banwati hai. Ek hi image wapas aati hai.
-// opts.model yahan use nahi hota: model fixed hai (WORKERS_AI_MODEL).
+// Gemini ka image model: FLUX se kahin behtar tasveer, isliye pehle isi ko try karte hain.
+// Key header mein jaati hai (URL mein nahi). Koi bhi failure par null: caller FLUX par chala jaata hai.
+const GEMINI_IMAGE_MODEL = "gemini-2.5-flash-image";
+const GEMINI_IMAGE_URL = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_IMAGE_MODEL}:generateContent`;
+
+interface GeminiPart {
+  inlineData?: { mimeType?: unknown; data?: unknown };
+}
+
+interface GeminiResponse {
+  candidates?: { content?: { parts?: GeminiPart[] } }[];
+}
+
+async function generateWithGemini(
+  apiKey: string,
+  prompt: string,
+  signal: AbortSignal,
+): Promise<GeneratedImage | null> {
+  let res: Response;
+  try {
+    res = await fetch(GEMINI_IMAGE_URL, {
+      method: "POST",
+      headers: { "x-goog-api-key": apiKey, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: { responseModalities: ["IMAGE"] },
+      }),
+      signal: AbortSignal.any([signal, AbortSignal.timeout(IMAGE_TIMEOUT_MS)]),
+    });
+  } catch {
+    console.error(JSON.stringify({ event: "image_gemini_failed", reason: "network" }));
+    return null;
+  }
+  if (!res.ok) {
+    console.error(JSON.stringify({ event: "image_gemini_failed", status: res.status }));
+    return null;
+  }
+
+  let body: GeminiResponse;
+  try {
+    body = (await res.json()) as GeminiResponse;
+  } catch {
+    return null;
+  }
+  const parts = body.candidates?.[0]?.content?.parts ?? [];
+  const inline = parts.find((p) => typeof p.inlineData?.data === "string")?.inlineData;
+  if (!inline || typeof inline.data !== "string" || inline.data.length === 0) return null;
+
+  let bytes: Uint8Array;
+  try {
+    bytes = decodeBase64Image(inline.data);
+  } catch {
+    return null;
+  }
+  if (bytes.length === 0 || bytes.length > MAX_OUTPUT_BYTES) return null;
+  const mimeType = detectImageMime(bytes);
+  if (!mimeType) return null;
+  return { bytes: bytes.buffer as ArrayBuffer, mimeType, inputTokens: 0, outputTokens: 0 };
+}
+
+// Tasveer banwati hai. Pehle Gemini (behtar quality), fail ho to Workers AI FLUX (purana raasta).
+// opts.model yahan use nahi hota: model fixed hai.
 export async function generateImage(
+  env: Env,
+  opts: { model: string; prompt: string; signal: AbortSignal },
+): Promise<GeneratedImage> {
+  const geminiKey = env.GEMINI_API_KEY;
+  if (geminiKey) {
+    const fromGemini = await generateWithGemini(geminiKey, opts.prompt, opts.signal);
+    if (fromGemini) return fromGemini;
+  }
+  return generateWithFlux(env, opts);
+}
+
+// Workers AI FLUX se image. Ek hi image wapas aati hai.
+async function generateWithFlux(
   env: Env,
   opts: { model: string; prompt: string; signal: AbortSignal },
 ): Promise<GeneratedImage> {
