@@ -50,7 +50,7 @@ const SYSTEM_PROMPTS: Record<UserContext["language"], string> = {
 };
 
 // Role mode: web ke mode chip se aata hai. Ajnaat value aaye to 'general' maana jaata hai.
-export const CHAT_MODES = ["general", "shop", "study", "legal", "creator"] as const;
+export const CHAT_MODES = ["general", "shop", "study", "legal", "creator", "govt"] as const;
 export type ChatMode = (typeof CHAT_MODES)[number];
 
 // Ye batata hai ki app kya-kya bana sakta hai, taaki model khud ko sirf text AI na kahe.
@@ -72,6 +72,12 @@ const MODE_HINTS: Record<ChatMode, string | null> = {
     "The user is a student. Explain step by step in very simple words, with a short example. For quizzes, give MCQs with the correct answer and a one-line reason. Do not write long essays unless asked.",
   legal:
     "The user needs help with legal paperwork (notices, applications, complaint letters). Give a clear draft or explanation. Always end with a one-line note that this is not legal advice and the user should consult a lawyer before acting. Cite a law or section only if you are sure of it; otherwise say you are not sure.",
+  govt:
+    "The user wants help with Indian government schemes, forms, documents or complaints. " +
+    "Ask only the age and the state first, in one short message. Ask about anything else (for example work or income) only if the right answer cannot be given without it, and ask one question at a time. " +
+    "Do not ask the user to write their full list of details at once. " +
+    "Name schemes, forms and portals only if you are sure they exist, and point to the official government site (.gov.in) to confirm eligibility, amounts, dates and fees. Never state amounts, dates or conditions from memory as final. " +
+    "Never ask for or store Aadhaar, PAN, bank account numbers, OTP or passwords.",
   creator:
     "The user is a content creator. Give short hooks, captions, hashtags as suggestions (not trend claims), thumbnail text and short video scripts (hook, main part, call to action). Keep it energetic and easy to read.",
 };

@@ -46,7 +46,7 @@ import { applyPrefs, readPrefs, settleRoles, startRole, writePrefs, type Pickabl
 import { ChatSidebar } from "../components/ChatSidebar";
 import {
 } from "../lib/languages";
-import { findMode, type ModeKey } from "../lib/modes";
+import { findMode, modeForRole, type ModeKey } from "../lib/modes";
 import { MessageActions } from "../components/MessageActions";
 import { UserMessageMenu } from "../components/UserMessageMenu";
 import { Markdown } from "../components/Markdown";
@@ -115,6 +115,7 @@ const MODE_HINT: Record<ModeKey, string> = {
   study: "पढ़ाई के लिए साफ़, सीधा और आसानी से समझ आने वाला रखो। ",
   legal: "सरकारी या कानूनी कागज़ जैसा साफ़, सादा और व्यवस्थित रखो। ",
   creator: "सोशल मीडिया के लिए आकर्षक और ध्यान खींचने वाला बनाओ। ",
+  govt: "सरकारी काम के लिए सही, सादा और आधिकारिक स्रोत से जाँचने लायक जवाब दो। ",
 };
 
 interface GuestUsage {
@@ -225,7 +226,7 @@ export function ChatPage() {
   // Sidebar mein jo bhasha dikhti hai wahi chunav (auto ya khud chuni hui).
   const currentLang: string = langChoice;
   // Role mode (सामान्य, दुकान, …). Abhi sirf screen par; server ko bhejna agle kadam mein.
-  const [mode, setMode] = useState<ModeKey>(() => (startRole(readPrefs()) as ModeKey));
+  const [mode, setMode] = useState<ModeKey>(() => modeForRole(startRole(readPrefs())));
   // Chat mein bhejne ke liye chuni hui tasveer ya PDF (composer ke chip mein dikhti hai).
   const [attachment, setAttachment] = useState<Attachment | null>(null);
   // Chat ki "yaad rakhi" product photo: pehli photo, ya tasveer badalne ka naya nateeja. Chip se dikhti hai.
@@ -1040,9 +1041,7 @@ export function ChatPage() {
                     // Akhri rol yaad rakho: agli baar wahi khulega.
                     if (id !== "voice") setPrefs({ ...prefs, lastRole: id as PickableRole });
                     // Rol ka tab hi chat ka mode hai (ek hi patti, dohra nahi).
-                    if (id === "general" || id === "shop" || id === "study" || id === "legal" || id === "creator") {
-                      setMode(id);
-                    }
+                    if (id !== "voice") setMode(modeForRole(id));
                   }}
                   onPickTool={handlePickTool}
                   onSpeak={handleTranscript}
@@ -1056,9 +1055,7 @@ export function ChatPage() {
                     setPrefs({ ...prefs, roles: next.roles, lastRole: next.lastRole });
                     if (next.lastRole !== null && next.lastRole !== activeCategory) {
                       setHomeCategory(next.lastRole);
-                      if (next.lastRole === "general" || next.lastRole === "shop" || next.lastRole === "study" || next.lastRole === "legal" || next.lastRole === "creator") {
-                        setMode(next.lastRole);
-                      }
+                      setMode(modeForRole(next.lastRole));
                     }
                   }}
                 />
