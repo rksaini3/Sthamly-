@@ -22,6 +22,7 @@ interface SubscriptionOrder {
   subscription_id: string;
   key_id: string;
   tier: PaidTierId;
+  short_url: string | null;
 }
 
 interface TopupOrder {
@@ -135,11 +136,21 @@ export async function buySubscription(
   cycle: "monthly" | "yearly" = "monthly",
 ): Promise<CheckoutResult> {
   const order = await createSubscription(token, tier, cycle);
-  return openCheckout({
-    key: order.key_id,
-    subscription_id: order.subscription_id,
-    description: `${TIER_LABEL[tier]} (${cycle === "yearly" ? "सालाना" : "मासिक"})`,
-  });
+  try {
+    return await openCheckout({
+      key: order.key_id,
+      subscription_id: order.subscription_id,
+      description: `${TIER_LABEL[tier]} (${cycle === "yearly" ? "सालाना" : "मासिक"})`,
+    });
+  } catch (err) {
+    // Razorpay ki script (popup) nahi khuli: hosted payment page par bhejte hain.
+    const scriptFailed = err instanceof Error && err.message === SCRIPT_FAILED_MESSAGE;
+    if (scriptFailed && order.short_url) {
+      window.location.assign(order.short_url);
+      return "dismissed";
+    }
+    throw err;
+  }
 }
 
 // Booster kharidna: pehle Worker se order (amount server tay karta hai), phir Razorpay popup.

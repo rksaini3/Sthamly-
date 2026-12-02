@@ -218,7 +218,7 @@ export async function handleCheckout(request: Request, env: Env, user: AuthUser)
     throw new ApiError("invalid_request", "आपका सब्सक्रिप्शन पहले से चालू है।");
   }
 
-  const subscription = await razorpayPost<{ id?: unknown }>(env, "/subscriptions", {
+  const subscription = await razorpayPost<{ id?: unknown; short_url?: unknown }>(env, "/subscriptions", {
     plan_id: planId,
     total_count: cycle === "yearly" ? TOTAL_COUNT_YEARLY : TOTAL_COUNT,
     customer_notify: 1,
@@ -229,7 +229,10 @@ export async function handleCheckout(request: Request, env: Env, user: AuthUser)
     throw new ApiError("provider_unavailable");
   }
 
-  return json({ subscription_id: subscription.id, key_id: keyId, tier, cycle }, 201);
+  // short_url: Razorpay ka hosted payment page. Popup script na khule to frontend isi par bhejta hai.
+  const shortUrl = typeof subscription.short_url === "string" ? subscription.short_url : null;
+
+  return json({ subscription_id: subscription.id, key_id: keyId, tier, cycle, short_url: shortUrl }, 201);
 }
 
 // Booster order: amount server tay karta hai (pack se), client nahi. Ek hi pack, sabhi user ke liye.
