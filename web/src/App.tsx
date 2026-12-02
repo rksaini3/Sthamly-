@@ -7,10 +7,6 @@ import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { AuthProvider, useAuth } from "./auth/AuthProvider";
 import { ChatPage } from "./pages/ChatPage";
-import { PolicyPage } from "./pages/PolicyPage";
-import { FaqPage } from "./pages/FaqPage";
-import { ToolPage } from "./pages/ToolPage";
-import { SeoToolsPage } from "./pages/SeoToolsPage";
 
 // Home (chat) ke alawa sab pages lazy load hote hain, taaki pehla download halka rahe
 // aur chat ka input box jaldi dikhe.
@@ -26,6 +22,11 @@ const QrPage = lazy(() => import("./pages/QrPage").then((m) => ({ default: m.QrP
 const GalleryPage = lazy(() => import("./pages/GalleryPage").then((m) => ({ default: m.GalleryPage })));
 const NotebookPage = lazy(() => import("./pages/NotebookPage").then((m) => ({ default: m.NotebookPage })));
 const ResetPasswordPage = lazy(() => import("./pages/ResetPasswordPage").then((m) => ({ default: m.ResetPasswordPage })));
+// Public SEO pages (build par prerender hote hain, src/prerender.tsx unhe seedha import karta hai).
+const PolicyPage = lazy(() => import("./pages/PolicyPage").then((m) => ({ default: m.PolicyPage })));
+const FaqPage = lazy(() => import("./pages/FaqPage").then((m) => ({ default: m.FaqPage })));
+const ToolPage = lazy(() => import("./pages/ToolPage").then((m) => ({ default: m.ToolPage })));
+const SeoToolsPage = lazy(() => import("./pages/SeoToolsPage").then((m) => ({ default: m.SeoToolsPage })));
 const NotFoundPage = lazy(() => import("./pages/NotFoundPage").then((m) => ({ default: m.NotFoundPage })));
 import { useFeatureState, type FeatureName } from "./lib/features";
 import { PageMeta } from "./components/PageMeta";

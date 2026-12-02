@@ -152,12 +152,11 @@ export function HomeToolPanel({
         <div className="hf-stage">
           <p className="hf-tagline">{HOME_TAGLINE}</p>
           <p className="hf-greet">{greeting(HOME_CATEGORIES.find((c) => c.id === active), lang)}</p>
-          <div className="hf-grid" role="list">
+          <div className="hf-grid">
             {tools.map((tool) => (
               <button
                 key={tool.id}
                 type="button"
-                role="listitem"
                 className="hf-card"
                 onClick={() => onPickTool(tool)}
               >

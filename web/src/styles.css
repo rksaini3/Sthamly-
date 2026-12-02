@@ -12,6 +12,7 @@
   --border: #e4e2da;
   --accent: #0f7a63;
   --accent-strong: #0a5c4a;
+  --on-accent: #ffffff;
   --accent-bg: rgba(15, 122, 99, 0.1);
   --amber-bg: rgba(217, 119, 6, 0.14);
   --amber-text: #92400e;
@@ -33,6 +34,7 @@
     --accent: #4fd1b0;
     --accent-strong: #7ae3c8;
     --accent-bg: rgba(79, 209, 176, 0.14);
+    --on-accent: #0b1412;
     --amber-bg: rgba(245, 158, 11, 0.18);
     --amber-text: #fbbf24;
     --danger: #ff8a7a;
@@ -51,6 +53,7 @@
   --accent: #4fd1b0;
   --accent-strong: #7ae3c8;
   --accent-bg: rgba(79, 209, 176, 0.14);
+  --on-accent: #0b1412;
   --amber-bg: rgba(245, 158, 11, 0.18);
   --amber-text: #fbbf24;
   --danger: #ff8a7a;
