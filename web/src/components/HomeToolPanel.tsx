@@ -41,6 +41,12 @@ const LEGAL_DISCLAIMER = {
   en: "For information only, not legal advice. Consult a lawyer if needed.",
 } as const;
 
+const GOVT_DISCLAIMER = {
+  hi: "योजना और नियम बदलते रहते हैं। अंतिम जानकारी आधिकारिक सरकारी वेबसाइट पर जाँचें। Aadhaar, PAN, बैंक या OTP की जानकारी किसी को न दें।",
+  hinglish: "Yojana aur niyam badalte rehte hain. Antim jaankari aadhikarik sarkari website par jaanchen. Aadhaar, PAN, bank ya OTP kisi ko na dein.",
+  en: "Schemes and rules change. Confirm the final details on the official government website. Never share Aadhaar, PAN, bank details or OTP.",
+} as const;
+
 const ADD_ROLE = { hi: "+ रोल", hinglish: "+ Rol", en: "+ Roles" } as const;
 const ADD_ROLE_ARIA = { hi: "रोल चुनें", hinglish: "Rol chunein", en: "Choose roles" } as const;
 
@@ -162,6 +168,7 @@ export function HomeToolPanel({
             ))}
           </div>
           {active === "legal" && <p className="htp-disclaimer">{LEGAL_DISCLAIMER[lang]}</p>}
+          {active === "govt" && <p className="htp-disclaimer">{GOVT_DISCLAIMER[lang]}</p>}
         </div>
       )}
 

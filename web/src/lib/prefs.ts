@@ -11,7 +11,7 @@ export type ThemeChoice = "dark" | "light" | "system" | "eye_care";
 
 // User jo rol (tab) chun sakta hai. "voice" yahan nahi, wo flag se chalta hai.
 // developer aur research abhi picker mein hain, default mein nahi. API baad mein jodenge.
-export const PICKABLE_ROLES = ["general", "seller", "shop", "creator", "study", "legal", "developer", "research"] as const;
+export const PICKABLE_ROLES = ["general", "seller", "shop", "creator", "study", "legal", "govt", "developer", "research"] as const;
 export type PickableRole = (typeof PICKABLE_ROLES)[number];
 export const MAX_PICKED_ROLES = 4;
 // Naya user onboarding mein ek hi rol chunta hai. Pehla rol yahi hai, baaki rol "+ रोल" se jodte hain.

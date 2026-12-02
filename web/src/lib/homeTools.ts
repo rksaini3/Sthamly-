@@ -6,7 +6,7 @@ import type { SupportedLanguage } from "./languages";
 
 type Localized = Record<SupportedLanguage, string>;
 
-export type HomeCategoryId = "voice" | "seller" | "general" | "shop" | "creator" | "study" | "legal" | "developer" | "research";
+export type HomeCategoryId = "voice" | "seller" | "general" | "shop" | "creator" | "study" | "legal" | "govt" | "developer" | "research";
 
 export interface HomeCategory {
   id: HomeCategoryId;
@@ -34,6 +34,7 @@ export const HOME_CATEGORIES: HomeCategory[] = [
   { id: "creator", label: { hi: "क्रिएटर", hinglish: "Creator", en: "Creator" } },
   { id: "study", label: { hi: "पढ़ाई", hinglish: "Padhai", en: "Study" } },
   { id: "legal", label: { hi: "कानूनी", hinglish: "Kaanooni", en: "Legal" } },
+  { id: "govt", label: { hi: "सरकारी काम", hinglish: "Sarkari kaam", en: "Government" } },
   { id: "developer", label: { hi: "डेवलपर", hinglish: "Developer", en: "Developer" } },
   { id: "research", label: { hi: "रिसर्चर", hinglish: "Researcher", en: "Researcher" } },
 ];
@@ -222,6 +223,37 @@ export const HOME_TOOLS: Record<HomeCategoryId, HomeTool[]> = {
       title: { hi: "कहाँ शिकायत करें", hinglish: "Kahan shikayat karein", en: "Where to complain" },
       hint: { hi: "सही विभाग या फ़ोरम", hinglish: "Sahi vibhag ya forum", en: "The right office or forum" },
       prompt: { hi: "इस मामले में शिकायत किस विभाग, फ़ोरम या अधिकारी के पास करनी चाहिए, और पहले क्या कदम उठाएँ? शांत रहकर सरल भाषा में बताओ: ", hinglish: "Is mamle mein shikayat kis vibhag, forum ya adhikari ke paas karni chahiye, aur pehle kya kadam uthayein? Shaant rehkar saral bhasha mein batao: ", en: "For this matter, which office, forum or authority should I complain to, and what steps come first? Explain calmly in simple words: " },
+      icon: "doc",
+    },
+  ],
+  govt: [
+    {
+      id: "govt_scheme_find",
+      title: { hi: "मेरे लिए योजना", hinglish: "Mere liye yojana", en: "Find a scheme" },
+      hint: { hi: "उम्र, राज्य, काम के हिसाब से योजनाएँ", hinglish: "Umar, rajya, kaam ke hisaab se yojanaayein", en: "Schemes that fit your age, state and work" },
+      prompt: { hi: "मेरी जानकारी के हिसाब से सरकारी योजनाएँ बताओ। पहले मेरी उम्र, राज्य, काम और आय की श्रेणी पूछो, फिर योजनाएँ बताओ। नियम: योजना का नाम, पात्रता और आवेदन की जगह आधिकारिक सरकारी वेबसाइट (.gov.in) से जाँचो। राशि, तारीख या शर्तें अपनी याद से मत लिखो; जो पक्का न हो उस पर 'आधिकारिक वेबसाइट पर जाँचें' लिखो। Aadhaar, PAN, बैंक खाता, OTP या पासवर्ड कभी मत माँगो: ", hinglish: "Meri jaankari ke hisaab se sarkari yojanaayein batao. Pehle meri umar, rajya, kaam aur aay ki shreni poochho, phir yojanaayein batao. Niyam: yojana ka naam, paatrata aur aavedan ki jagah aadhikarik sarkari website (.gov.in) se jaancho. Rashi, tareekh ya shartein apni yaad se mat likho; jo pakka na ho uspar 'aadhikarik website par jaanchen' likho. Aadhaar, PAN, bank khata, OTP ya password kabhi mat maango: ", en: "Suggest government schemes that fit me. First ask my age, state, work and income category, then list schemes. Rules: check the scheme name, eligibility and application place on the official government site (.gov.in). Do not write amounts, dates or conditions from memory; where unsure, write 'verify on the official website'. Never ask for Aadhaar, PAN, bank account, OTP or password: " },
+      icon: "chat",
+    },
+    {
+      id: "govt_form_help",
+      title: { hi: "फ़ॉर्म भरने में मदद", hinglish: "Form bharne mein madad", en: "Help filling a form" },
+      hint: { hi: "फ़ोटो भेजें, हर खाने का मतलब समझें", hinglish: "Photo bhejein, har khane ka matlab samjhein", en: "Send a photo, understand each field" },
+      prompt: { hi: "इस सरकारी फ़ॉर्म में हर खाने का मतलब सरल भाषा में समझाओ, और बताओ कि कौन सी जानकारी और दस्तावेज़ चाहिए। नियम: किसी खाने की भरी जानकारी मत बनाओ; भरने का सही तरीका बताओ। मेरा Aadhaar, PAN, बैंक खाता नंबर या OTP मत लिखो या माँगो। जो बात फ़ॉर्म में साफ़ न हो, उस पर 'फ़ॉर्म के निर्देश या आधिकारिक वेबसाइट जाँचें' लिखो: ", hinglish: "Is sarkari form mein har khane ka matlab saral bhasha mein samjhao, aur batao ki kaun si jaankari aur dastavez chahiye. Niyam: kisi khane ki bhari hui jaankari mat banao; bharne ka sahi tareeka batao. Mera Aadhaar, PAN, bank khata number ya OTP mat likho ya maango. Jo baat form mein saaf na ho, uspar 'form ke nirdesh ya aadhikarik website jaanchen' likho: ", en: "Explain each field of this government form in simple words, and say which information and documents are needed. Rules: do not invent values for any field; explain how to fill it correctly. Never write or ask for my Aadhaar, PAN, bank account number or OTP. Where the form is unclear, write 'check the form instructions or the official website': " },
+      photo: true,
+      icon: "doc",
+    },
+    {
+      id: "govt_docs_checklist",
+      title: { hi: "ज़रूरी दस्तावेज़ों की सूची", hinglish: "Zaroori dastavezon ki soochi", en: "Documents checklist" },
+      hint: { hi: "किस काम के लिए कौन से कागज़", hinglish: "Kis kaam ke liye kaun se kaagaz", en: "Which papers for which task" },
+      prompt: { hi: "इस सरकारी काम के लिए ज़रूरी दस्तावेज़ों की सूची बनाओ: मूल और फ़ोटोकॉपी अलग-अलग बताओ, और बताओ कि कौन से कागज़ किस ऑफ़िस में चलते हैं। नियम: दस्तावेज़ों की सूची आधिकारिक वेबसाइट पर जाँचने को कहो, क्योंकि ये राज्य और नियम के हिसाब से बदलते हैं। काम है: ", hinglish: "Is sarkari kaam ke liye zaroori dastavezon ki soochi banao: mool aur photocopy alag batao, aur batao ki kaun se kaagaz kis office mein chalte hain. Niyam: dastavez ki soochi aadhikarik website par jaanchne ko kaho, kyonki ye rajya aur niyam ke hisaab se badalte hain. Kaam hai: ", en: "Make a checklist of documents needed for this government task: separate originals and photocopies, and say which papers go to which office. Rules: tell me to confirm the list on the official website, since it varies by state and rule. Task: " },
+      icon: "doc",
+    },
+    {
+      id: "govt_grievance",
+      title: { hi: "शिकायत कहाँ करें", hinglish: "Shikayat kahan karein", en: "Where to complain" },
+      hint: { hi: "सही पोर्टल, सही विभाग और कदम", hinglish: "Sahi portal, sahi vibhag aur kadam", en: "The right portal, office and steps" },
+      prompt: { hi: "मेरे सरकारी काम में देरी या दिक्कत है। शांत रहकर बताओ: किस विभाग या पोर्टल पर शिकायत करें (जैसे CPGRAMS या राज्य की शिकायत वेबसाइट), शिकायत का सरल ड्राफ़्ट लिखो, और पहले कौन से कदम उठाएँ। नियम: पोर्टल का नाम और लिंक आधिकारिक सरकारी स्रोत से जाँचने को कहो। मेरी समस्या: ", hinglish: "Mere sarkari kaam mein deri ya dikkat hai. Shaant rehkar batao: kis vibhag ya portal par shikayat karein (jaise CPGRAMS ya rajya ki shikayat website), shikayat ka saral draft likho, aur pehle kaun se kadam uthayein. Niyam: portal ka naam aur link aadhikarik sarkari srot se jaanchne ko kaho. Meri samasya: ", en: "I have a delay or problem with a government task. Calmly tell me: which department or portal to complain to (such as CPGRAMS or the state grievance website), write a simple draft complaint, and which steps come first. Rules: tell me to confirm the portal name and link from an official government source. My problem: " },
       icon: "doc",
     },
   ],
