@@ -68,7 +68,7 @@ function BoltIcon() {
 }
 
 // Home screen ki tagline: har bhasha mein English hi default hai.
-const HOME_TAGLINE = "Less Talk, More Play — This Family Makes Your Day!";
+const HOME_TAGLINE = "Less Typing, More Action — Choose Your Role, Get Work Done!";
 
 // Rol ka naam, bhasha ke hisaab se, tab par dikhne ke liye.
 function greeting(cat: HomeCategory | undefined, lang: keyof typeof ADD_ROLE): string {

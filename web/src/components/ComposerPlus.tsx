@@ -29,6 +29,8 @@ interface ComposerPlusProps {
 // Parent (ChatPage) "+" menu ko bahar se khol sakta hai, click ke andar (browser ki file-picker ki shart).
 export interface ComposerPlusHandle {
   openMenu: () => void;
+  // Seedha phone ki gallery khol deta hai (card dabane par). Browser ki shart: click ke andar hi bulaayein.
+  openPhoto: () => void;
 }
 
 interface ComposerChipProps {
@@ -106,7 +108,14 @@ export const ComposerPlus = forwardRef<ComposerPlusHandle, ComposerPlusProps>(fu
   const cameraRef = useRef<HTMLInputElement | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
 
-  useImperativeHandle(ref, () => ({ openMenu: () => setOpen(true) }), []);
+  useImperativeHandle(
+    ref,
+    () => ({
+      openMenu: () => setOpen(true),
+      openPhoto: () => photoRef.current?.click(),
+    }),
+    [],
+  );
 
   useEffect(() => {
     if (!open) return;
