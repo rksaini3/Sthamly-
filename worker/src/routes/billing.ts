@@ -114,7 +114,31 @@ function requireRazorpay(env: Env): { keyId: string; keySecret: string } {
   return { keyId, keySecret };
 }
 
-// Razorpay ko POST. Error par sirf status log hota hai, body nahi.
+// Key ka mode (test ya live), sirf prefix se. Key ki value kabhi log nahi hoti.
+function razorpayMode(keyId: string): "live" | "test" | "unknown" {
+  if (keyId.startsWith("rzp_live_")) return "live";
+  if (keyId.startsWith("rzp_test_")) return "test";
+  return "unknown";
+}
+
+// Razorpay ke error body se sirf code, description aur reason lete hain (keys ya payload nahi).
+// Jaise "BAD_REQUEST_ERROR: The id provided does not exist" ka matlab plan id ya key mode ka mismatch hai.
+async function razorpayErrorDetail(res: Response): Promise<Record<string, string>> {
+  try {
+    const body = (await res.json()) as unknown;
+    if (!isRecord(body) || !isRecord(body.error)) return {};
+    const detail: Record<string, string> = {};
+    for (const field of ["code", "description", "reason"] as const) {
+      const value = body.error[field];
+      if (typeof value === "string") detail[`rzp_${field}`] = value.slice(0, 200);
+    }
+    return detail;
+  } catch {
+    return {};
+  }
+}
+
+// Razorpay ko POST. Error par status, mode aur Razorpay ka error code/description log hota hai.
 async function razorpayPost<T>(
   env: Env,
   path: string,
@@ -130,7 +154,15 @@ async function razorpayPost<T>(
     body: JSON.stringify(body),
   });
   if (!res.ok) {
-    console.error(JSON.stringify({ event: "razorpay_request_failed", path, status: res.status }));
+    console.error(
+      JSON.stringify({
+        event: "razorpay_request_failed",
+        path,
+        status: res.status,
+        mode: razorpayMode(keyId),
+        ...(await razorpayErrorDetail(res)),
+      }),
+    );
     throw new ApiError("provider_unavailable");
   }
   return (await res.json()) as T;
