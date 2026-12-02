@@ -12,11 +12,20 @@
   opacity: 0.7;
 }
 
+/* Sawal ke neeche ka ⋮: chhota, ChatGPT jaisa, bubble ke andar bhari jagah nahi. */
+.bubble.user .um-trigger {
+  width: 28px;
+  min-width: 28px;
+  height: 28px;
+  padding: 0;
+  line-height: 1;
+  font-size: 16px;
+}
+
+/* Menu fixed hai (body mein portal); top/left JS se aate hain, taaki screen se bahar na jaaye. */
 .um-menu {
-  position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
-  z-index: 20;
+  position: fixed;
+  z-index: 90;
   min-width: 200px;
   padding: 6px;
   border-radius: 14px;
