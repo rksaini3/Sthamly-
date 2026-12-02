@@ -16,8 +16,8 @@ import { ProviderError } from "../providers/types";
 import { createSupabase, type SupabaseClient } from "../supabase";
 
 const ROUTE = "/api/document-chat/ask";
-// Pehla raasta: Gemini seedha PDF padhta hai (scan aur table bhi). Model model_registry ke saath milta hai.
-const GEMINI_DOC_MODEL = "gemini-3.8-flash";
+// Gemini seedha PDF padhta hai (scan aur table bhi). Pehla model fail ho to dusra (dono model_registry mein enabled).
+const GEMINI_DOC_MODELS = ["gemini-3.8-flash", "gemini-2.5-flash"] as const;
 // Doosra raasta (Gemini fail ho to): Groq text model. llama-3.3-70b-versatile 16 Aug 2026 ko band ho gaya.
 const GROQ_TEXT_MODEL = "openai/gpt-oss-120b";
 const DOC_SYSTEM =
@@ -147,39 +147,51 @@ interface DocAnswer {
   model: string;
 }
 
-// PDF par jawab. Gemini pehle; fail ho to PDF se text (Cloudflare) aur phir Groq.
+// PDF par jawab. Gemini ke models ek-ek karke; sab fail ho to PDF se text (Cloudflare) aur phir Groq.
 async function answerFromPdf(
   env: Env,
   pdfBase64: string,
   prompt: string,
   signal: AbortSignal,
 ): Promise<DocAnswer> {
-  try {
-    const text = await askAboutPdf(env, {
-      model: GEMINI_DOC_MODEL,
-      prompt: `${DOC_SYSTEM}\n\n${prompt}`,
-      pdfBase64,
-      signal,
-    });
-    return { text, provider: "gemini", model: GEMINI_DOC_MODEL };
-  } catch (err) {
-    // Client ne band kiya to fallback nahi.
-    if (signal.aborted) throw err;
-    console.error(
-      JSON.stringify({ event: "pdf_gemini_failed", status: err instanceof ProviderError ? err.status : null }),
-    );
+  for (const model of GEMINI_DOC_MODELS) {
+    try {
+      const text = await askAboutPdf(env, {
+        model,
+        prompt: `${DOC_SYSTEM}\n\n${prompt}`,
+        pdfBase64,
+        signal,
+      });
+      return { text, provider: "gemini", model };
+    } catch (err) {
+      // Client ne band kiya to aage kuch nahi.
+      if (signal.aborted) throw err;
+      console.error(
+        JSON.stringify({ event: "pdf_gemini_failed", model, status: err instanceof ProviderError ? err.status : null }),
+      );
+    }
   }
 
-  const pdfText = await pdfToText(env, pdfBase64);
-  const clipped = Array.from(pdfText).slice(0, PDF_TEXT_CHARS).join("");
-  const text = await askGroqText(env, {
-    model: GROQ_TEXT_MODEL,
-    system: DOC_SYSTEM,
-    user: `${prompt}\n\n--- PDF का text ---\n${clipped}`,
-    maxTokens: 2048,
-    signal,
-  });
-  return { text, provider: "groq", model: GROQ_TEXT_MODEL };
+  try {
+    const pdfText = await pdfToText(env, pdfBase64);
+    const clipped = Array.from(pdfText).slice(0, PDF_TEXT_CHARS).join("");
+    const text = await askGroqText(env, {
+      model: GROQ_TEXT_MODEL,
+      system: DOC_SYSTEM,
+      user: `${prompt}\n\n--- PDF का text ---\n${clipped}`,
+      maxTokens: 2048,
+      signal,
+    });
+    return { text, provider: "groq", model: GROQ_TEXT_MODEL };
+  } catch (err) {
+    if (signal.aborted) throw err;
+    // Saaf Hindi sandesh, taaki user ko pata chale ki PDF ka kya karna hai.
+    console.error(JSON.stringify({ event: "pdf_fallback_failed", error: err instanceof Error ? err.name : "unknown" }));
+    throw new ApiError(
+      "provider_unavailable",
+      "इस PDF को अभी नहीं पढ़ पा रहे। थोड़ी देर बाद फिर कोशिश करें। अगर PDF छोटी है तो दूसरी कोशिश करें, या स्कैन की जगह टाइप की हुई PDF डालें।",
+    );
+  }
 }
 
 export async function handleDocumentChat(
