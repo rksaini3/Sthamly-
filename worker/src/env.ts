@@ -19,6 +19,8 @@ export interface Env {
   // ---- Secrets (wrangler secret put) ----
   SUPABASE_SERVICE_ROLE_KEY: string;
   GROQ_API_KEY: string;
+  // Agmarknet mandi bhaav (data.gov.in). Missing ho to kisan mandi card par saaf "abhi uplabdh nahi" dikhe, crash nahi.
+  AGMARKNET_API_KEY?: string;
   // GEMINI_API_KEY: type mein string rakha hai taaki purane Gemini code type-safe rahe. Runtime par ye khaali ho sakta hai:
   // billing ke baad hi zaroori hai, aur sirf us call par check hota hai jo ise use karta hai. Startup par nahi.
   GEMINI_API_KEY: string;
