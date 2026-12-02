@@ -38,7 +38,7 @@ const USD_TO_INR = 93;
 
 // Guest ka plan free jaisa hai. Guest ko login wale plan ke fayde nahi milte.
 const GUEST_PLAN = "free";
-const GUEST_MAX_OUTPUT_TOKENS = 1024;
+const GUEST_MAX_OUTPUT_TOKENS = 4096;
 const GUEST_LANGUAGE: UserContext["language"] = "hi";
 
 // Server-side system prompt. Client ise nahi bhej sakta.
