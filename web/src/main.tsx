@@ -33,6 +33,13 @@ window.addEventListener("resize", syncAppHeight);
 window.visualViewport?.addEventListener("resize", syncAppHeight);
 window.visualViewport?.addEventListener("scroll", syncAppHeight);
 
+// App chal gayi: auto-reload ka nishan hata do, taaki agli baar phir se madad mile.
+try {
+  sessionStorage.removeItem("sthamly-chunk-reload");
+} catch {
+  // sessionStorage na ho to chup.
+}
+
 const rootElement = document.getElementById("root");
 
 if (!rootElement) {
