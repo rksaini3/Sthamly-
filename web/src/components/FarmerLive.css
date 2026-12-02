@@ -1,0 +1,23 @@
+/* Sthamly AI web: kisan panel. Rang accent se aate hain, taaki chameleon rang saath badle. */
+.fl { display: grid; gap: 12px; margin-top: 12px; }
+.fl-card { background: var(--surface, #fff); border: 1px solid var(--border, #e5e7eb); border-radius: 14px; padding: 14px; }
+.fl-title { margin: 0 0 4px; font-size: 1.05rem; color: var(--accent-strong); }
+.fl-hint, .fl-meta, .fl-sub, .fl-empty { color: var(--muted, #6b7280); font-size: 0.85rem; margin: 4px 0; }
+.fl-form { display: grid; gap: 8px; margin-top: 8px; }
+.fl-form-row { grid-template-columns: 1fr auto; }
+.fl-input { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border, #d1d5db); font: inherit; min-width: 0; }
+.fl-btn { padding: 10px 14px; border: 0; border-radius: 10px; background: var(--accent); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+.fl-btn:disabled { opacity: 0.5; cursor: default; }
+.fl-error { color: #b91c1c; font-size: 0.9rem; margin: 8px 0 0; }
+.fl-table-wrap { overflow-x: auto; margin-top: 8px; }
+.fl-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.fl-table th, .fl-table td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border, #eee); }
+.fl-table th { color: var(--muted, #6b7280); font-weight: 600; }
+.fl-market { display: block; font-weight: 600; }
+.fl-modal { color: var(--accent-strong); font-weight: 700; }
+.fl-days { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 6px; }
+.fl-day { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; padding: 8px 10px; border-radius: 10px; background: var(--accent-bg); }
+.fl-day-name { font-weight: 600; }
+.fl-day-temp { font-weight: 700; color: var(--accent-strong); }
+.fl-day-rain { grid-column: 1 / -1; color: var(--muted, #6b7280); font-size: 0.85rem; }
+@media (max-width: 480px) { .fl-form-row { grid-template-columns: 1fr; } }

@@ -48,6 +48,7 @@ import { handleMarket } from "./routes/market";
 import { handleExperts } from "./routes/experts";
 import { handleForms } from "./routes/forms";
 import { handleBilling } from "./routes/billing";
+import { handleFarmer } from "./routes/farmer";
 import { grantYearlyMonthlyCredits } from "./yearly-credits";
 import { runDueSchedules } from "./schedules";
 import { createSupabase } from "./supabase";
@@ -80,7 +81,8 @@ type Route =
   | "notebook"
   | "schedules"
   | "push"
-  | "market";
+  | "market"
+  | "farmer";
 
 // Request ke Origin ko allowed list se milata hai. Na mile to null.
 function allowedOrigin(request: Request, config: Config): string | null {
@@ -188,6 +190,7 @@ function routeFor(pathname: string): Route | null {
   if (pathname === "/api/schedules" || pathname.startsWith("/api/schedules/")) return "schedules";
   if (pathname === "/api/push" || pathname.startsWith("/api/push/")) return "push";
   if (pathname === "/api/market/price") return "market";
+  if (pathname === "/api/farmer" || pathname.startsWith("/api/farmer/")) return "farmer";
   if (pathname === "/api/experts" || pathname.startsWith("/api/experts/")) return "experts";
   if (pathname.startsWith("/api/forms/")) return "forms";
   if (pathname.startsWith("/api/billing/")) return "billing";
@@ -279,6 +282,9 @@ export default {
           break;
         case "market":
           response = await handleMarket(request, env);
+          break;
+        case "farmer":
+          response = await handleFarmer(request, env);
           break;
         case "experts":
           response = await handleExperts(request, env);
