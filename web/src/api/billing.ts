@@ -65,11 +65,12 @@ function createSubscription(
   });
 }
 
-function createTopupOrder(token: string, pack: TopupPackId): Promise<TopupOrder> {
+function createTopupOrder(token: string, pack: TopupPackId, coupon?: string): Promise<TopupOrder> {
+  const code = coupon?.trim() ?? "";
   return requestJson<TopupOrder>("/api/billing/topup", {
     token,
     method: "POST",
-    body: { pack },
+    body: code.length > 0 ? { pack, coupon: code } : { pack },
   });
 }
 
@@ -154,8 +155,8 @@ export async function buySubscription(
 }
 
 // Booster kharidna: pehle Worker se order (amount server tay karta hai), phir Razorpay popup.
-export async function buyTopup(token: string, pack: TopupPackId): Promise<CheckoutResult> {
-  const order = await createTopupOrder(token, pack);
+export async function buyTopup(token: string, pack: TopupPackId, coupon?: string): Promise<CheckoutResult> {
+  const order = await createTopupOrder(token, pack, coupon);
   return openCheckout({
     key: order.key_id,
     order_id: order.order_id,
