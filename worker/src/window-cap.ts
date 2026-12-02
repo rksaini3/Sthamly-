@@ -5,6 +5,8 @@
 export const WINDOW_MS = 5 * 60 * 60 * 1000;
 // Mahine ke credits ka kitna hissa ek 5 ghante ki window mein ja sakta hai.
 export const CAP_SHARE = 0.15;
+// Free plan: 5 ghante mein kitne jawab (credits ke bina).
+export const FREE_ANSWERS_PER_WINDOW = 20;
 
 export interface SpendRow {
   // Kharch ka samay (epoch ms).

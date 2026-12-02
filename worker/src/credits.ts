@@ -4,7 +4,7 @@
 // Charge ref unique hota hai (request id), isliye retry se double charge nahi hota.
 
 import { ApiError } from "./errors";
-import { capFor, WINDOW_MS, windowVerdict } from "./window-cap";
+import { capFor, FREE_ANSWERS_PER_WINDOW, WINDOW_MS, windowVerdict } from "./window-cap";
 import type { SupabaseClient } from "./supabase";
 
 // Ek cheez ki kimat credits mein. Ye Sthamly ki price table se match karti hain.
@@ -14,8 +14,8 @@ export const CREDITS_LIVE_EXTRA = 1;
 // Tasveer: ₹3.5 ki lagat (Gemini, ~$0.039). 30 credit par har plan par kamai lagat se upar rehti hai:
 // Basic ₹8.97, Pro ₹4.98, Super ₹3.75 (credit ki kimat plan ke hisaab se). Booster ₹9.90. 10 par ghata tha.
 export const CREDITS_IMAGE = 30;
-// Naye user ko ek hi baar, sirf trial ke liye.
-export const TRIAL_CREDITS = 40;
+// Pehle trial credits (40) ek hi baar milte the. Ab 0: free plan credits ke bina chalta hai (5 ghante ki seema se).
+export const TRIAL_CREDITS = 0;
 
 export interface Balance {
   plan: number;
@@ -51,6 +51,7 @@ export async function getBalance(db: SupabaseClient, userId: string): Promise<Ba
 
 // Pehli baar wallet banata hai, trial credits ke saath. Ek user ke liye ek hi baar (ref fixed hai).
 export async function ensureWallet(db: SupabaseClient, userId: string): Promise<void> {
+  if (TRIAL_CREDITS <= 0) return;
   const existing = await getBalance(db, userId);
   if (existing !== null) return;
   await db.rpc<number>("grant_plan_credits", {
@@ -60,30 +61,51 @@ export async function ensureWallet(db: SupabaseClient, userId: string): Promise<
   });
 }
 
-// Kaam shuru karne se pehle: kaafi credits hain ya nahi. Nahi to 'credits_exhausted'.
+// Kaam shuru karne se pehle. Do rasta:
+// 1) Kaafi credits hain (plan ya booster): credits se chalega; paid plan par 5 ghante ki seema bhi lagegi.
+// 2) Credits nahi: paid ko 'credits_exhausted'. Free ko credits nahi, balki free seema (5 ghante mein FREE_ANSWERS_PER_WINDOW jawab).
 export async function assertCredits(
   db: SupabaseClient,
   userId: string,
   needed: number,
 ): Promise<void> {
-  await ensureWallet(db, userId);
   const balance = await getBalance(db, userId);
-  if (balance === null || balance.total < needed) {
-    throw new ApiError("credits_exhausted");
+  const plan = await paidPlanOf(db, userId);
+  if (balance !== null && balance.total >= needed) {
+    if (plan !== null) await assertRollingWindow(db, userId, plan, needed);
+    return;
   }
-  await assertRollingWindow(db, userId, needed);
+  if (plan !== null) throw new ApiError("credits_exhausted");
+  await assertFreeAllowance(db, userId);
 }
 
-// Paid plan ki 5 ghante ki seema: mahine ke credits ka ek hissa, pichhle 5 ghante ke kharch se.
-// Free plan (0 credits) par lagu nahi: uski apni rozana quota hai.
-async function assertRollingWindow(db: SupabaseClient, userId: string, needed: number): Promise<void> {
+// Free plan: 5 ghante mein itne jawab. Ginti usage_logs se, sirf feature 'chat' (tasveer/voice nahi).
+async function assertFreeAllowance(db: SupabaseClient, userId: string): Promise<void> {
+  const since = new Date(Date.now() - WINDOW_MS).toISOString();
+  const rows = await db.select<{ created_at: string }>(
+    "usage_logs",
+    `user_id=eq.${userId}&feature=eq.chat&created_at=gt.${encodeURIComponent(since)}&select=created_at&order=created_at.desc&limit=${FREE_ANSWERS_PER_WINDOW}`,
+  );
+  if (rows.length < FREE_ANSWERS_PER_WINDOW) return;
+  const oldest = Date.parse(rows[rows.length - 1]?.created_at ?? "");
+  const retryAt = (Number.isNaN(oldest) ? Date.now() : oldest) + WINDOW_MS;
+  throw new ApiError(
+    "rate_limited",
+    `मुफ़्त प्लान की 5 घंटे की सीमा पूरी हो गई है। लगभग ${istTime(retryAt)} बजे के बाद फिर कोशिश करें। बेसिक या प्रो में ये सीमा बड़ी है।`,
+  );
+}
+
+// Subscription ka plan (active ya payment baaki). Free ho to null.
+async function paidPlanOf(db: SupabaseClient, userId: string): Promise<string | null> {
   const subs = await db.select<{ plan: string }>(
     "subscriptions",
     `user_id=eq.${userId}&status=in.(active,past_due)&select=plan&limit=1`,
   );
-  const plan = subs[0]?.plan;
-  if (plan === undefined) return;
+  return subs[0]?.plan ?? null;
+}
 
+// Paid plan ki 5 ghante ki seema: mahine ke credits ka ek hissa, pichhle 5 ghante ke kharch se.
+async function assertRollingWindow(db: SupabaseClient, userId: string, plan: string, needed: number): Promise<void> {
   const cap = capFor(await monthlyCreditsFor(db, plan));
   if (cap <= 0) return;
 
