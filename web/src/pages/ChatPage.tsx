@@ -227,6 +227,10 @@ export function ChatPage() {
   const [mode, setMode] = useState<ModeKey>("general");
   // Chat mein bhejne ke liye chuni hui tasveer ya PDF (composer ke chip mein dikhti hai).
   const [attachment, setAttachment] = useState<Attachment | null>(null);
+  // Chat ki "yaad rakhi" product photo: pehli photo, ya tasveer badalne ka naya nateeja. Chip se dikhti hai.
+  const [product, setProduct] = useState<Attachment | null>(null);
+  const productRef = useRef<Attachment | null>(null);
+  productRef.current = product;
   // Edit button se chuni tasveer ho to agla sandesh edit hoga.
   const [editNext, setEditNext] = useState(false);
   // Jo AI ki tasveer full-screen dekhi ja rahi hai.
@@ -462,6 +466,7 @@ export function ChatPage() {
     abortRef.current?.abort();
     loadedIdRef.current = null;
     setMessages([]);
+    setProduct(null);
     setError(null);
     setInput("");
     setSidebarOpen(false);
@@ -643,6 +648,9 @@ export function ChatPage() {
     const controller = new AbortController();
     abortRef.current = controller;
 
+    // Pehli photo yaad ho jaye: bina chuni hui (chip wali) photo bhi product hi hai.
+    if (att.kind === "image" && att !== productRef.current) setProduct(att);
+
     try {
       const token = await authToken();
       if (att.kind === "image") {
@@ -664,6 +672,12 @@ export function ChatPage() {
               : m,
           ),
         );
+        // Naya nateeja (jaise safed background) ab nayi product photo: agla kadam isi par. Na mile to purani hi rahe.
+        if (res.download_url) {
+          imageToAttachment(res.download_url, "product.png")
+            .then((next) => setProduct(next))
+            .catch(() => undefined);
+        }
       } else {
         const res = await askDocument(token, {
           pdfDataUrl: att.dataUrl,
@@ -679,7 +693,7 @@ export function ChatPage() {
         // User ne roka: sandesh aur cheez dono wapas, taaki wo dobara bhej sake. Error nahi dikhana.
         setMessages((prev) => prev.filter((m) => m.key !== userKey && m.key !== assistantKey));
         setInput(opts.restoreText);
-        setAttachment((prev) => prev ?? att);
+        if (att !== productRef.current) setAttachment((prev) => prev ?? att);
         return;
       }
       const msg = errorText(err);
@@ -688,7 +702,7 @@ export function ChatPage() {
       setCreditsError(err instanceof ApiClientError && err.code === "credits_exhausted" ? msg : null);
       setMessages((prev) => prev.filter((m) => m.key !== userKey && m.key !== assistantKey));
       setInput(opts.restoreText);
-      setAttachment((prev) => prev ?? att);
+      if (att !== productRef.current) setAttachment((prev) => prev ?? att);
     } finally {
       if (abortRef.current === controller) abortRef.current = null;
       setSending(false);
@@ -738,12 +752,14 @@ export function ChatPage() {
   // override: dobara banane ke liye (text + wahan tak ke messages). Na ho to input se bhejte hain.
   async function handleSend(override?: { text: string; base: DisplayMessage[] }): Promise<void> {
     // Chuni hui tasveer ya PDF ho to wahi AI ko jaati hai (text ke saath, ya bina text ke).
-    if (override === undefined && attachment !== null) {
+    // Chip par dikhi photo (yaad wali product) ya naya chuna attachment: dono par sawal usi tasveer par jaata hai.
+    const pending = override === undefined ? (attachment ?? product) : null;
+    if (pending !== null) {
       if (sending || !ready || guestBlocked) return;
       await sendAttachment({
         label: input,
         prompt: input,
-        att: attachment,
+        att: pending,
         restoreText: input,
       });
       return;
@@ -1172,6 +1188,23 @@ export function ChatPage() {
           <div className="composer-box">
             {attachment !== null && (
               <ComposerChip attachment={attachment} onClear={clearAttachment} />
+            )}
+            {attachment === null && product !== null && (
+              <div className="product-memory" role="group" aria-label="इस चैट की फ़ोटो">
+                <ComposerChip attachment={product} onClear={() => setProduct(null)} />
+                <span className="product-memory-note">इसी फ़ोटो पर</span>
+                <button
+                  type="button"
+                  className="product-memory-new"
+                  disabled={sending}
+                  onClick={() => {
+                    setProduct(null);
+                    composerPlusRef.current?.openPhoto();
+                  }}
+                >
+                  📸 नया प्रोडक्ट
+                </button>
+              </div>
             )}
             <div className="composer-row">
               <ComposerPlus
