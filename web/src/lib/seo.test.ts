@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PAGES, pageForPath } from "./seo";
 import { TOOL_PAGES } from "./toolPages";
+import { TOOL_META } from "./toolMeta";
 
 describe("pageForPath", () => {
   it("public pages index hote hain", () => {
@@ -58,5 +59,13 @@ describe("pageForPath", () => {
   it("anjaan tool path 404 hai", () => {
     expect(pageForPath("/tools/kuch-nahi").indexable).toBe(false);
     expect(pageForPath("/meesho-title-generator-x").indexable).toBe(false);
+  });
+});
+
+describe("toolMeta sync", () => {
+  it("TOOL_META, toolPages ke path, title aur description se milta hai", () => {
+    expect(TOOL_META.map((t) => ({ path: t.path, title: t.title, description: t.description }))).toEqual(
+      TOOL_PAGES.map((t) => ({ path: t.path, title: t.title, description: t.description })),
+    );
   });
 });
