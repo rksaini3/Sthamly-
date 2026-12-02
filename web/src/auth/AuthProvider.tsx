@@ -4,8 +4,9 @@
 // Worker ko token getAccessToken() se milta hai. Token kabhi console ya log mein nahi jaata.
 // Raw Supabase error UI tak nahi jaata, sirf Hindi message jaata hai.
 
-import { GoTrueClient } from "@supabase/auth-js";
+import type { GoTrueClient } from "@supabase/auth-js";
 import type { AuthError, Session, User } from "@supabase/supabase-js";
+import { hasAuthParamsIn, hasStoredSessionIn } from "./session-hints";
 import {
   createContext,
   useCallback,
@@ -28,25 +29,53 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
 // Lock seedha chalane se getSession kabhi na ruke. Trade-off: do tabs ek saath token refresh karein to dono chalenge.
 const SESSION_WAIT_MS = 8_000;
 
-// Sirf auth ka client banate hain (supabase-js ka poora client nahi, taaki Realtime/Storage/DB ka code bundle mein na aaye).
+// Auth ka client (@supabase/auth-js) pehli screen ke liye zaroori nahi. Ye sirf tab load hota hai jab:
+// (a) browser mein pehle ka session saved ho, (b) URL mein login ka code aaya ho (Google / reset link), ya
+// (c) user khud login, signup ya OTP kare. Naye visitor ke pehle load mein ye bundle nahi jaata.
 // Options wahi hain jo supabase-js auth ko deta hai: anon key headers, wahi storage key (purane login nahi tootenge).
 // Sirf anon key browser mein jaati hai (public). Service role key kabhi nahi.
 const SUPABASE_HOST_REF = new URL(SUPABASE_URL).hostname.split(".")[0];
-const supabase = {
-  auth: new GoTrueClient({
-    url: `${SUPABASE_URL}/auth/v1`,
-    headers: {
-      Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-      apikey: SUPABASE_ANON_KEY,
-    },
-    storageKey: `sb-${SUPABASE_HOST_REF}-auth-token`,
-    persistSession: true,
-    autoRefreshToken: true,
-    detectSessionInUrl: true,
-    flowType: "pkce",
-    lock: async <R,>(_name: string, _acquireTimeout: number, fn: () => Promise<R>): Promise<R> => fn(),
-  }),
-};
+const AUTH_STORAGE_KEY = `sb-${SUPABASE_HOST_REF}-auth-token`;
+
+type AuthEventHandler = (event: string, session: Session | null) => void;
+let authPromise: Promise<GoTrueClient> | null = null;
+// Client ke events isi handler ko jaate hain (provider mount ho to set hota hai).
+let authEventHandler: AuthEventHandler | null = null;
+
+function loadAuth(): Promise<GoTrueClient> {
+  if (authPromise === null) {
+    authPromise = import("@supabase/auth-js").then(({ GoTrueClient: Client }) => {
+      const auth = new Client({
+        url: `${SUPABASE_URL}/auth/v1`,
+        headers: {
+          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+          apikey: SUPABASE_ANON_KEY,
+        },
+        storageKey: AUTH_STORAGE_KEY,
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: true,
+        flowType: "pkce",
+        lock: async <R,>(_name: string, _acquireTimeout: number, fn: () => Promise<R>): Promise<R> => fn(),
+      });
+      auth.onAuthStateChange((event, session) => authEventHandler?.(event, session));
+      return auth;
+    });
+    // Load fail ho to agli koshish naye sire se ho.
+    authPromise.catch(() => {
+      authPromise = null;
+    });
+  }
+  return authPromise;
+}
+
+function savedSessionStorage(): { getItem(key: string): string | null } | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD = 8;
@@ -177,15 +206,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
 
     // Pehle listener, taaki koi change miss na ho (token refresh, Google redirect, doosre tab se logout).
-    const { data: subscription } = supabase.auth.onAuthStateChange((event, session) => {
+    authEventHandler = (event, session) => {
+      if (!active) return;
       if (event === "PASSWORD_RECOVERY" && !suppressRecovery.current) setRecovering(true);
       apply(session);
-    });
+    };
 
-    supabase.auth
-      .getSession()
-      .then(({ data }) => apply(data.session))
-      .catch(() => apply(null));
+    if (
+      hasStoredSessionIn(savedSessionStorage(), AUTH_STORAGE_KEY) ||
+      hasAuthParamsIn(window.location.search, window.location.hash)
+    ) {
+      loadAuth()
+        .then((auth) => auth.getSession())
+        .then(({ data }) => apply(data.session))
+        .catch(() => apply(null));
+    } else {
+      // Naya visitor: koi session nahi, client load karne ki zaroorat nahi. Guest ki tarah turant khulta hai.
+      apply(null);
+    }
 
     // Safety: agar session kuch seconds mein tay na ho, to screen 'loading' par na atke.
     // Guest ki tarah khulta hai. Baad mein listener sahi session aane par status apne aap sudhar jaata hai.
@@ -196,7 +234,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       active = false;
       clearTimeout(timer);
-      subscription.subscription.unsubscribe();
+      authEventHandler = null;
     };
   }, []);
 
@@ -207,7 +245,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       throw new Error("पासवर्ड सही नहीं है।");
     }
 
-    const { error } = await supabase.auth.signInWithPassword({
+    const { error } = await (await loadAuth()).signInWithPassword({
       email: cleanEmail,
       password,
     });
@@ -226,7 +264,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         throw new Error(`नाम ${MAX_NAME} अक्षर से ज़्यादा नहीं हो सकता।`);
       }
 
-      const { data, error } = await supabase.auth.signUp({
+      const { data, error } = await (await loadAuth()).signUp({
         email: cleanEmail,
         password,
         options: {
@@ -246,7 +284,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const cleanEmail = normalizeEmail(email);
     if (!EMAIL_RE.test(cleanEmail)) throw new Error("सही ईमेल डालें।");
 
-    const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
+    const { error } = await (await loadAuth()).resetPasswordForEmail(cleanEmail, {
       redirectTo: `${window.location.origin}/reset-password`,
     });
     if (error) {
@@ -257,7 +295,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const updatePassword = useCallback(async (password: string): Promise<void> => {
     if (password.length < 8) throw new Error("पासवर्ड कम से कम 8 अक्षर का हो।");
 
-    const { error } = await supabase.auth.updateUser({ password });
+    const { error } = await (await loadAuth()).updateUser({ password });
     if (error) {
       throw friendlyError(error, "पासवर्ड नहीं बदला जा सका। रीसेट लिंक दोबारा खोलें।");
     }
@@ -273,7 +311,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       suppressRecovery.current = true;
       try {
-        const { error: verifyError } = await supabase.auth.verifyOtp({
+        const { error: verifyError } = await (await loadAuth()).verifyOtp({
           email: cleanEmail,
           token: code.trim(),
           type: "recovery",
@@ -282,7 +320,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           throw friendlyError(verifyError, "कोड गलत है या खत्म हो गया है। नया कोड मँगवाएँ।");
         }
 
-        const { error: updateError } = await supabase.auth.updateUser({ password });
+        const { error: updateError } = await (await loadAuth()).updateUser({ password });
         if (updateError) {
           throw friendlyError(updateError, "पासवर्ड नहीं बदला जा सका। दोबारा कोशिश करें।");
         }
@@ -298,7 +336,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const cleanEmail = normalizeEmail(email);
     if (!EMAIL_RE.test(cleanEmail)) throw new Error("सही ईमेल डालें।");
 
-    const { error } = await supabase.auth.resend({
+    const { error } = await (await loadAuth()).resend({
       type: "signup",
       email: cleanEmail,
       options: { emailRedirectTo: `${window.location.origin}/chat` },
@@ -311,7 +349,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Google se login. Browser Google par jaata hai, wapas aane par Supabase session bana deta hai.
   // Ye page ko redirect karta hai, isliye successful hone par ye function kuch return nahi karta.
   const signInWithGoogle = useCallback(async (): Promise<void> => {
-    const { error } = await supabase.auth.signInWithOAuth({
+    const { error } = await (await loadAuth()).signInWithOAuth({
       provider: "google",
       options: {
         redirectTo: `${window.location.origin}/chat`,
@@ -326,7 +364,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const e164 = toIndiaE164(phone);
     if (!e164) throw new Error("सही 10 अंकों का मोबाइल नंबर डालें।");
 
-    const { error } = await supabase.auth.signInWithOtp({ phone: e164 });
+    const { error } = await (await loadAuth()).signInWithOtp({ phone: e164 });
     if (error) throw friendlyError(error, "OTP नहीं भेजा जा सका। थोड़ी देर बाद कोशिश करें।");
     return e164;
   }, []);
@@ -335,7 +373,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const clean = token.replace(/\D/g, "");
     if (clean.length < 4) throw new Error("OTP सही नहीं है।");
 
-    const { error } = await supabase.auth.verifyOtp({
+    const { error } = await (await loadAuth()).verifyOtp({
       phone: e164Phone,
       token: clean,
       type: "sms",
@@ -345,14 +383,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Sirf is device ka session hatata hai. Doosre devices par login rehta hai.
   const signOut = useCallback(async (): Promise<void> => {
-    const { error } = await supabase.auth.signOut({ scope: "local" });
+    const { error } = await (await loadAuth()).signOut({ scope: "local" });
     setRecovering(false);
     if (error) throw new Error("लॉग-आउट नहीं हो सका। दोबारा कोशिश करें।");
   }, []);
 
   // Worker ko bhejne ke liye current token. supabase-js zaroorat padne par khud refresh karta hai.
   const getAccessToken = useCallback(async (): Promise<string | null> => {
-    const { data } = await supabase.auth.getSession();
+    if (!hasStoredSessionIn(savedSessionStorage(), AUTH_STORAGE_KEY)) return null;
+    const { data } = await (await loadAuth()).getSession();
     return data.session?.access_token ?? null;
   }, []);
 
