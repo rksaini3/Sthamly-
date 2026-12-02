@@ -4,7 +4,7 @@
 // Chat conversation ke URL user-specific hain, isliye noindex. Login aur private pages bhi noindex.
 // Naya public page jodne par: PAGES mein entry, public/sitemap.xml mein URL, aur public/robots.txt check karein.
 
-import { TOOL_PAGES } from "./toolPages";
+import { TOOL_META } from "./toolMeta";
 
 export const SITE_URL = "https://www.sthamly.com";
 const OG_IMAGE = `${SITE_URL}/og-image.png`;
@@ -116,7 +116,7 @@ export function pageForPath(pathname: string): PageDef {
   if (p === "/seo-tools") {
     return { title: "मुफ़्त SEO टूल्स: Keyword Planner, Bing, PageSpeed · Sthamly", description: "Google Keyword Planner, Bing Webmaster Tools और PageSpeed Insights कैसे इस्तेमाल करें। छोटी दुकान और प्रोडक्ट के लिए मुफ़्त SEO गाइड।", indexable: true, path: "/seo-tools" };
   }
-  const tool = TOOL_PAGES.find((t) => t.path === p);
+  const tool = TOOL_META.find((t) => t.path === p);
   if (tool) return { title: tool.title, description: tool.description, indexable: true, path: tool.path };
   if (PRIVATE_EXACT.includes(p)) return PAGES.private;
   return PAGES.notFound;
