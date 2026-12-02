@@ -300,8 +300,9 @@ export function ChatPage() {
   useEffect(() => {
     if (ready && isMember) flushRef.current();
   }, [ready, isMember]);
+  // Profile abhi load ho rahi ho to bhi likhna aur bhejna chalta hai: sandesh outbox mein jaata hai, profile aate hi.
   const canSend =
-    ready && !guestBlocked && (input.trim().length > 0 || attachment !== null) && !sending;
+    !guestBlocked && (input.trim().length > 0 || attachment !== null) && !sending;
   // "दोबारा बनाएँ" abhi sirf wahin, jahan chat server par save nahi hoti (guest, ya history band).
   // Saved chat mein dobara banane par purana jawab DB mein rehta, isliye wahan nahi dikhate.
   const canRegenerate =
@@ -775,7 +776,20 @@ export function ChatPage() {
     }
 
     const text = (override ? override.text : input).trim();
-    if (!text || sending || !ready || guestBlocked) return;
+    if (!text || sending || guestBlocked) return;
+
+    // Profile abhi nahi aayi (login user): sandesh outbox mein rakho, input turant khaali. Profile aate hi apne-aap jaayega.
+    if (!ready && override === undefined) {
+      if (text.length > MAX_INPUT_CHARS) {
+        setError(`संदेश ${MAX_INPUT_CHARS} अक्षर से ज़्यादा नहीं हो सकता।`);
+        return;
+      }
+      enqueue({ text, conversationId: activeId, mode });
+      // Sawal turant dikhe; flushOutbox ise bhejte waqt hata kar naya bubble banata hai.
+      setMessages((prev) => [...prev, { key: crypto.randomUUID(), role: "user", content: text }]);
+      setInput("");
+      return;
+    }
 
     if (text.length > MAX_INPUT_CHARS) {
       setError(`संदेश ${MAX_INPUT_CHARS} अक्षर से ज़्यादा नहीं हो सकता।`);
@@ -989,9 +1003,7 @@ export function ChatPage() {
   const profileFailed = isMember && profile === null && error !== null;
   const placeholder = profileFailed
     ? "प्रोफ़ाइल नहीं खुली। ऊपर का संदेश देखें।"
-    : !ready
-      ? "लोड हो रहा है…"
-      : guestBlocked
+    : guestBlocked
         ? "आज के मुफ़्त संदेश खत्म हो गए"
         : t(uiLang, "composerPlaceholder");
 
@@ -1226,7 +1238,7 @@ export function ChatPage() {
               <ComposerPlus
                 ref={composerPlusRef}
                 modeLabel={findMode(mode).label}
-                disabled={sending || !ready || guestBlocked}
+                disabled={sending || guestBlocked}
                 isGuest={isGuest}
                 onFile={(file) => void handleFile(file)}
               />
@@ -1242,7 +1254,7 @@ export function ChatPage() {
                 onKeyDown={handleKeyDown}
                 placeholder={placeholder}
                 maxLength={MAX_INPUT_CHARS}
-                disabled={!ready || guestBlocked}
+                disabled={guestBlocked}
                 aria-label="संदेश"
               />
 
