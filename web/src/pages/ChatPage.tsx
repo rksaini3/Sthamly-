@@ -525,6 +525,11 @@ export function ChatPage() {
       const m = base[i];
       if (m !== undefined && m.role === "user" && m.content === first.text) {
         base.splice(i, 1);
+        // Us sandesh ka pending placeholder bhi hatao, warna naya jawab ke saath dobara dikhega.
+        const next = base[i];
+        if (next !== undefined && next.role === "assistant" && next.pending === true && next.content === "") {
+          base.splice(i, 1);
+        }
         break;
       }
     }
@@ -784,9 +789,25 @@ export function ChatPage() {
         setError(`संदेश ${MAX_INPUT_CHARS} अक्षर से ज़्यादा नहीं हो सकता।`);
         return;
       }
+      // Profile load hi nahi hui (error aaya): outbox mein rakhne se sandesh atak jaata hai.
+      // Text input mein wapas rakho aur saaf bataao, taaki user ka sawal gayab na lage.
+      if (errorInfo !== null) {
+        setError("प्रोफ़ाइल लोड नहीं हुई, इसलिए संदेश नहीं भेजा गया। ऊपर से फिर कोशिश करें।");
+        return;
+      }
       enqueue({ text, conversationId: activeId, mode });
-      // Sawal turant dikhe; flushOutbox ise bhejte waqt hata kar naya bubble banata hai.
-      setMessages((prev) => [...prev, { key: crypto.randomUUID(), role: "user", content: text }]);
+      // Sawal aur ek saaf status line turant dikhe; flushOutbox dono ko hata kar asli bubble banata hai.
+      setMessages((prev) => [
+        ...prev,
+        { key: crypto.randomUUID(), role: "user", content: text },
+        {
+          key: crypto.randomUUID(),
+          role: "assistant",
+          content: "",
+          pending: true,
+          status: "प्रोफ़ाइल लोड हो रही है… जवाब अपने-आप आएगा।",
+        },
+      ]);
       setInput("");
       return;
     }
