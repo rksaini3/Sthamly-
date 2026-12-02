@@ -19,7 +19,7 @@ export interface ImageDecision {
 const DECIDE_MODEL = "llama-3.3-70b-versatile";
 const DECIDE_MAX_TOKENS = 220;
 const ROLE_MAX_TOKENS = 6;
-const IMAGE_PROMPT_MAX_CHARS = 400;
+const IMAGE_PROMPT_MAX_CHARS = 600;
 
 const IMAGE_SYSTEM = `You decide what the user wants to do with an attached picture. The user may write in Hindi, Hinglish or English.
 Reply with ONLY one JSON object and nothing else:
@@ -29,7 +29,17 @@ Reply with ONLY one JSON object and nothing else:
 - "edit": the user wants a NEW or CHANGED picture: add, include, make, create, banao, bana do, poster, collage, change, improve, edit, style, a scene, "without text".
 - "remove_bg": the user only wants the background removed or made white.
 
-For "edit" or "remove_bg", image_prompt is a short ENGLISH instruction for an image model (under 60 words). Say exactly what to show. Keep the main product or object from the picture. If the user said "without text" or "बिना टेक्स्ट", add: "no text, no letters, no words".`;
+For "edit" or "remove_bg", image_prompt is an ENGLISH instruction for an image model (under 90 words). Say exactly what to show.
+
+Product photo rules (apply them to every edit):
+- Keep the main product exactly as in the picture: same shape, colour, pattern, material, logo and proportions. Never redesign it.
+- Show the whole product, sharp and in focus, never cut off.
+- Use clean, realistic, even light. No harsh shadows, no fake reflections, no extra objects that compete with the product.
+- White background means pure white, with at most a soft natural shadow under the product.
+- Model photo: a realistic-looking person wearing the product in a natural pose, with the product fully visible.
+- Lifestyle photo: a realistic everyday setting that suits the product, with the product as the clear hero.
+- Do not add prices, watermarks or brand names unless the user asks for them.
+If the user said "without text" or "बिना टेक्स्ट", add: "no text, no letters, no words".`;
 
 const ROLE_SYSTEM =
   "Classify the user's chat message into exactly one word: general, shop, study, legal or creator. " +
