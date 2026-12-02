@@ -1286,7 +1286,12 @@ export function ChatPage() {
 
       {viewing !== null && (
         <Suspense fallback={null}>
-          <ImageViewer src={viewing.src} alt={viewing.alt} onClose={() => setViewing(null)} />
+          <ImageViewer
+            src={viewing.src}
+            alt={viewing.alt}
+            onClose={() => setViewing(null)}
+            watermark={plan === null || plan.name === "free"}
+          />
         </Suspense>
       )}
     </div>
