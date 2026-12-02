@@ -237,6 +237,8 @@ export function ChatPage() {
   // Chal rahi request ka controller. Stop, chat badalne aur screen band hone par abort hota hai.
   const abortRef = useRef<AbortController | null>(null);
   const composerPlusRef = useRef<ComposerPlusHandle | null>(null);
+  // Credits khatm hone wala error ka sandesh: upgrade link ke liye.
+  const [creditsError, setCreditsError] = useState<string | null>(null);
   // Photo card se khuli gallery: photo chunne par chat apne-aap shuru ho. Typing par ye band.
   const autoSendAfterPhotoRef = useRef(false);
   // Kaunsi conversation ke messages abhi loaded hain. Naya chat bante hi reload se bachne ke liye.
@@ -680,7 +682,10 @@ export function ChatPage() {
         setAttachment((prev) => prev ?? att);
         return;
       }
-      setError(errorText(err));
+      const msg = errorText(err);
+      setError(msg);
+      // Credits khatm: upgrade ka link sirf isi error par dikhe (kisi aur error par nahi).
+      setCreditsError(err instanceof ApiClientError && err.code === "credits_exhausted" ? msg : null);
       setMessages((prev) => prev.filter((m) => m.key !== userKey && m.key !== assistantKey));
       setInput(opts.restoreText);
       setAttachment((prev) => prev ?? att);
@@ -1136,6 +1141,11 @@ export function ChatPage() {
           <div className="chat-error chat-error-row" role="alert" style={{ margin: "0 16px 8px" }}>
             <div className="chat-error-body">
               <p style={{ margin: 0 }}>{error}</p>
+              {creditsError !== null && error === creditsError && (
+                <Link to="/plans" className="btn-ghost" style={{ marginTop: 8, display: "inline-block" }}>
+                  प्लान देखें / Upgrade करें
+                </Link>
+              )}
               {profileFailed && (
                 <button
                   type="button"
