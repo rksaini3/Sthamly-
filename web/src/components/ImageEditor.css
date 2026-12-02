@@ -1,0 +1,148 @@
+/* Sthamly AI web: viewer ke andar crop aur markup ka layout. Rang tokens dark aur light dono mein. */
+
+.ie-root {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(92vw, 720px);
+  max-height: 100%;
+  color: #f5f5f7;
+}
+
+.ie-loading {
+  color: #c7c7cc;
+  text-align: center;
+  padding: 24px 0;
+}
+
+.ie-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  flex: 1 1 auto;
+  max-height: 62vh;
+}
+
+.ie-crop-canvas {
+  display: block;
+  max-width: 100%;
+  max-height: 62vh;
+  width: auto;
+  height: auto;
+  border-radius: 10px;
+}
+
+.ie-markup-wrap {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  max-height: 62vh;
+  line-height: 0;
+}
+
+.ie-markup-img {
+  display: block;
+  max-width: 100%;
+  max-height: 62vh;
+  width: auto;
+  height: auto;
+  border-radius: 10px;
+  user-select: none;
+}
+
+.ie-markup-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.ie-ratios {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+
+.ie-chip {
+  appearance: none;
+  border: 1px solid #3a3a3c;
+  background: #1c1c1e;
+  color: #f5f5f7;
+  border-radius: 999px;
+  padding: 8px 14px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.ie-chip[aria-checked="true"] {
+  background: #f5f5f7;
+  color: #000;
+  border-color: #f5f5f7;
+}
+
+.ie-chip:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.ie-hint {
+  margin: 0;
+  text-align: center;
+  color: #aeaeb2;
+  font-size: 13px;
+}
+
+.ie-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.ie-colors {
+  display: flex;
+  gap: 10px;
+}
+
+.ie-swatch {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid #3a3a3c;
+  cursor: pointer;
+  padding: 0;
+}
+
+.ie-swatch[aria-checked="true"] {
+  outline: 2px solid #f5f5f7;
+  outline-offset: 2px;
+}
+
+.ie-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+}
+
+.ie-action {
+  appearance: none;
+  border: none;
+  background: #f5f5f7;
+  color: #000;
+  border-radius: 999px;
+  padding: 10px 22px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ie-action-ghost {
+  background: transparent;
+  color: #f5f5f7;
+  border: 1px solid #3a3a3c;
+}
