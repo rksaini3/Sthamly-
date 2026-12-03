@@ -2,6 +2,9 @@
 import type { Env } from "../env";
 import { createConnectLink } from "../composio/client";
 import { AUTH_CONFIG_ENV, isPlatform, PLATFORMS } from "../composio/platforms";
+import { createSupabase } from "../supabase";
+import { runTool } from "../tools/gateway";
+import { FARM_HANDLERS } from "../tools/farmer-tools";
 
 export const PROTOCOL_VERSION = "2025-06-18";
 export const SERVER_INFO = { name: "sthamly", version: "0.1.0" } as const;
@@ -12,6 +15,8 @@ export type JsonRpcId = string | number | null;
 export interface ToolContext {
   userId: string;
   env: Env;
+  // Client ka rol (header se, allowlist mein). Registry ke roles isi se milate hain.
+  role?: string;
 }
 
 export type ToolDef = {
@@ -28,7 +33,41 @@ function configuredFor(env: ToolContext["env"], platform: string): boolean {
   return Boolean(key && env[key]);
 }
 
+// Registry se chalne wale tools. Har call gateway se hoke jaati hai (enabled, role, cap, audit).
+function gatewayTool(name: string, description: string, properties: Record<string, unknown>): ToolDef {
+  return {
+    name,
+    description,
+    inputSchema: { type: "object", properties, additionalProperties: false },
+    handler: async (args, ctx) => {
+      const out = await runTool(
+        { userId: ctx.userId, role: ctx.role ?? "general", tool: name, args },
+        { db: createSupabase(ctx.env), env: ctx.env, handlers: FARM_HANDLERS },
+      );
+      return out.ok ? { ok: true, data: out.data } : { ok: false, outcome: out.outcome, message: out.message };
+    },
+  };
+}
+
 export const TOOLS: ToolDef[] = [
+  gatewayTool(
+    "farm_mandi_prices",
+    "Agmarknet se mandi ke taaze bhaav. commodity angrezi mein (Potato), state aur district optional.",
+    {
+      commodity: { type: "string", maxLength: 60 },
+      state: { type: "string", maxLength: 60 },
+      district: { type: "string", maxLength: 60 },
+    },
+  ),
+  gatewayTool(
+    "farm_weather_forecast",
+    "Open-Meteo se 7 din ka mausam aur barish. place (jagah ka naam) ya lat/lon.",
+    {
+      place: { type: "string", maxLength: 80 },
+      lat: { type: "number" },
+      lon: { type: "number" },
+    },
+  ),
   {
     name: "platforms_list",
     description: "Kaun se e-commerce platforms supported hain aur kaun sa server par set-up hai (sirf true/false, koi secret nahi).",
