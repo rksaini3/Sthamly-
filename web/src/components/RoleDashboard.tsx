@@ -10,7 +10,8 @@ import { FarmerLive } from "./FarmerLive";
 import { RolePicker } from "./RolePicker";
 import "./RoleDashboard.css";
 
-const COLLAPSE_KEY = "sthamly.roleDash.collapsed";
+// Naya key: purani "band" wali pasand ab lagu nahi hoti, dashboard hamesha khula shuru hota hai.
+const COLLAPSE_KEY = "sthamly.roleDash.open.v2";
 
 // Chat ke upar kaun se rol ka dashboard dikhe. Voice aur chhupe rol nahi.
 export const DASHBOARD_ROLES: readonly HomeCategoryId[] = ["general", "seller", "farmer"];
@@ -32,6 +33,7 @@ const NEWS_TITLE: Partial<Record<HomeCategoryId, string>> = {
 
 const NEWS_SHOWN = 3;
 
+// Default khula. Sirf wahi "band" hota hai jo user ne v2 mein khud band kiya.
 function readCollapsed(): boolean {
   try {
     return localStorage.getItem(COLLAPSE_KEY) === "1";
