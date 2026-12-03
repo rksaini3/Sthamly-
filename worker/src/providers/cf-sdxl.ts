@@ -73,3 +73,40 @@ export async function runSdxl(
   if (!mimeType) throw new ApiError("provider_unavailable");
   return { bytes: buffer, mimeType };
 }
+
+// Cloudflare ka free text model: user ka (Hindi bhi ho sakta) edit nirdesh ek chhote angrezi image-prompt mein.
+// SDXL angrezi prompt samajhta hai. Fail ho to null, caller generic prompt use karta hai.
+export const CF_TEXT_MODEL = "@cf/meta/llama-3.1-8b-instruct";
+const TRANSLATE_TIMEOUT_MS = 20_000;
+const MAX_PROMPT_CHARS = 600;
+
+export async function englishImagePrompt(env: Env, request: string, signal: AbortSignal): Promise<string | null> {
+  const ai = (env as AiEnv).AI;
+  if (!ai) return null;
+  try {
+    const out = await withTimeout(
+      ai.run(CF_TEXT_MODEL, {
+        messages: [
+          {
+            role: "system",
+            content:
+              "You turn a user's image request (it may be in Hindi) into ONE concise English prompt for an image model. " +
+              "Keep the product's color, design and logo unchanged. Describe the requested scene, model, lighting and background. " +
+              "Output only the prompt, with no quotes and no explanation.",
+          },
+          { role: "user", content: request.slice(0, 1000) },
+        ],
+        max_tokens: 150,
+      }),
+      TRANSLATE_TIMEOUT_MS,
+      signal,
+    );
+    const text =
+      typeof out === "object" && out !== null && typeof (out as { response?: unknown }).response === "string"
+        ? (out as { response: string }).response.trim()
+        : "";
+    return text.length > 0 && text.length <= MAX_PROMPT_CHARS ? text : null;
+  } catch {
+    return null;
+  }
+}

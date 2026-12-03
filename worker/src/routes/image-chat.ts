@@ -16,7 +16,7 @@ import { cleanImagePrompt } from "../providers/image";
 import type { InputImage } from "../providers/image-types";
 import { removeBackgroundWithCloudflare } from "../providers/cf-image";
 import { editImageWithGemini } from "../providers/gemini-image";
-import { runSdxl } from "../providers/cf-sdxl";
+import { englishImagePrompt, runSdxl } from "../providers/cf-sdxl";
 import { geminiFallbackOn } from "../providers/fallback-flags";
 import type { EditedImage } from "../providers/image-types";
 import { CF_EDIT_MODEL, editImageWithCloudflare } from "../providers/cf-image-edit";
@@ -331,9 +331,7 @@ async function editWithFallback(
   p: { intent: EditIntent; prompt: string; image: InputImage; signal: AbortSignal },
 ): Promise<EditedImage> {
   const dataUri = `data:${p.image.mimeType};base64,${p.image.base64}`;
-  const sdxlPrompt = /^[\x00-\x7F]+$/.test(p.prompt)
-    ? `${p.prompt}, high quality photo`
-    : "high quality photo of the same subject, clean professional background";
+  const GENERIC_SDXL_PROMPT = "high quality photo of the same product, natural light, clean background";
 
   const attempts: Array<() => Promise<EditedImage>> =
     p.intent === "remove_bg"
@@ -344,7 +342,9 @@ async function editWithFallback(
       : [
           () => editImageWithCloudflare(env, { prompt: p.prompt, image: p.image }),
           async () => {
-            const out = await runSdxl(env, { prompt: sdxlPrompt, image_b64: p.image.base64, strength: 0.6 }, p.signal);
+            // Hindi nirdesh ko pehle angrezi prompt mein badlo (free text model), warna generic prompt.
+            const prompt = (await englishImagePrompt(env, p.prompt, p.signal)) ?? GENERIC_SDXL_PROMPT;
+            const out = await runSdxl(env, { prompt, image_b64: p.image.base64, strength: 0.75 }, p.signal);
             return { bytes: out.bytes, mimeType: out.mimeType, text: null };
           },
         ];
