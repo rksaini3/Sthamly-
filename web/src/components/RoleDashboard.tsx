@@ -56,12 +56,20 @@ interface RoleDashboardProps {
   onChangeCategory: (id: HomeCategoryId) => void;
   onPickTool: (tool: HomeTool) => void;
   onAskAboutNews: (text: string) => void;
+  // Har badlav par (chat bheji ya khabar chuni) dashboard chhup jaata hai. Ye sirf ginti badhane ka signal hai.
+  collapseTick: number;
   onSaveRoles: (roles: PickableRole[]) => void;
   getToken: () => Promise<string | null>;
 }
 
-export function RoleDashboard({ active, roles, onChangeCategory, onPickTool, onAskAboutNews, onSaveRoles, getToken }: RoleDashboardProps) {
+export function RoleDashboard({ active, roles, onChangeCategory, onPickTool, onAskAboutNews, onSaveRoles, getToken, collapseTick }: RoleDashboardProps) {
   const [collapsed, setCollapsed] = useState<boolean>(() => readCollapsed());
+
+  useEffect(() => {
+    if (collapseTick === 0) return;
+    setCollapsed(true);
+    writeCollapsed(true);
+  }, [collapseTick]);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [newsLoading, setNewsLoading] = useState(false);
   const [news, setNews] = useState<NewsState>({ status: "empty" });
@@ -152,7 +160,11 @@ export function RoleDashboard({ active, roles, onChangeCategory, onPickTool, onA
                   key={item.link}
                   type="button"
                   className="role-dash-news-item"
-                  onClick={() => onAskAboutNews(`इस खबर के बारे में आसान भाषा में बताओ, और बताओ इसका मेरे काम पर क्या असर हो सकता है: "${item.title}"`)}
+                  onClick={() => {
+                    setCollapsed(true);
+                    writeCollapsed(true);
+                    onAskAboutNews(`इस खबर का आसान भाषा में छोटा सार दो, और बताओ इसका मेरे काम पर क्या असर हो सकता है: "${item.title}"`);
+                  }}
                 >
                   <span className="role-dash-news-title">{item.title}</span>
                   {item.source && <span className="role-dash-news-source">{item.source}</span>}

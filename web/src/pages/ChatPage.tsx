@@ -236,6 +236,7 @@ export function ChatPage() {
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [messages, setMessages] = useState<DisplayMessage[]>([]);
   const [input, setInput] = useState("");
+  const [dashCollapseTick, setDashCollapseTick] = useState(0);
   // "एक्सपर्ट से जुड़ें" (⋮ menu) ke liye sawal. null ho to sheet band.
   const [expertQuestion, setExpertQuestion] = useState<string | null>(null);
   const closeExpert = useCallback(() => setExpertQuestion(null), []);
@@ -832,6 +833,8 @@ export function ChatPage() {
 
     const text = (override ? override.text : input).trim();
     if (!text || sending || guestBlocked) return;
+    // Chat bhejte hi rol ka dashboard chhup jaata hai, taaki jawab padhne mein dikkat na ho.
+    setDashCollapseTick((n) => n + 1);
 
     // Profile abhi nahi aayi (login user): sandesh outbox mein rakho, input turant khaali. Profile aate hi apne-aap jaayega.
     if (!ready && override === undefined) {
@@ -1118,7 +1121,8 @@ export function ChatPage() {
               setMode(modeForRole(id));
             }}
             onPickTool={handlePickTool}
-            onAskAboutNews={(text) => setInput(text)}
+            collapseTick={dashCollapseTick}
+            onAskAboutNews={(text) => void handleSend({ text, base: messages })}
             onSaveRoles={(roles) => {
               const next = settleRoles(roles, prefs.lastRole);
               setPrefs({ ...prefs, roles: next.roles, lastRole: next.lastRole });
