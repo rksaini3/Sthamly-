@@ -334,6 +334,15 @@ async function editWithFallback(
   // Edit models sirf angrezi prompt samajhte hain. Background hatana ka nirdesh pehle se angrezi hai.
   const englishEdit = p.intent === "remove_bg" ? p.prompt : await promptForImageModel(env, p.prompt, p.signal);
 
+  // Gemini ek hi kadam mein instruction samajhta hai (jaise "model par pehnao"), isliye edit mein sabse pehle.
+  // Null aaye to error bana kar agle raaste par jaate hain.
+  const geminiFirst = async (): Promise<EditedImage> => {
+    const g = await editImageWithGemini(env, { prompt: englishEdit, image: p.image, signal: p.signal });
+    if (!g) throw new ApiError("provider_unavailable");
+    return g;
+  };
+  const useGemini = geminiFallbackOn(env);
+
   const attempts: Array<() => Promise<EditedImage>> =
     p.intent === "remove_bg"
       ? [
@@ -342,6 +351,7 @@ async function editWithFallback(
           () => editImageWithCloudflare(env, { prompt: BG_REMOVE_PROMPT, image: p.image, model: CF_EDIT_MODEL_LARGE }),
         ]
       : [
+          ...(useGemini ? [geminiFirst] : []),
           () => editImageWithCloudflare(env, { prompt: englishEdit, image: p.image, model: CF_EDIT_MODEL }),
           () => editImageWithCloudflare(env, { prompt: englishEdit, image: p.image, model: CF_EDIT_MODEL_LARGE }),
           async () => {
@@ -360,14 +370,6 @@ async function editWithFallback(
     }
   }
 
-  if (geminiFallbackOn(env)) {
-    const fallback = await editImageWithGemini(env, {
-      prompt: p.intent === "remove_bg" ? BG_REMOVE_PROMPT : p.prompt,
-      image: p.image,
-      signal: p.signal,
-    });
-    if (fallback) return fallback;
-  }
   throw firstErr ?? new ApiError("provider_unavailable");
 }
 
