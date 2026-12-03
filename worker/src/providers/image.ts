@@ -7,6 +7,7 @@
 import type { Env } from "../env";
 import { ApiError } from "../errors";
 import { CF_SDXL_MODEL, promptForImageModel, runSdxl } from "./cf-sdxl";
+import { textToImageWithFlux2Dev } from "./cf-image-edit";
 
 const LEONARDO_PHOENIX = "@cf/leonardo/phoenix-1.0";
 const LEONARDO_LUCID = "@cf/leonardo/lucid-origin";
@@ -182,13 +183,19 @@ export async function generateImage(
   }
 
   // Cloudflare ke free fallback, sasta pehle: SDXL Lightning (~kam neurons), phir Leonardo (mehenge, ~530-636 neurons/tile).
-  const cfFallbacks = [CF_SDXL_MODEL, LEONARDO_PHOENIX, LEONARDO_LUCID];
-  for (const model of cfFallbacks) {
+  // Sasta pehle. FLUX.2 dev (~mehenga) SDXL ke baad; Leonardo (sabse mehenga) aakhir mein.
+  const cfFallbacks: Array<{ name: string; run: () => Promise<{ bytes: ArrayBuffer; mimeType: "image/png" | "image/jpeg" | "image/webp" }> }> = [
+    { name: CF_SDXL_MODEL, run: () => runSdxl(env, { prompt: opts.prompt }, opts.signal, CF_SDXL_MODEL) },
+    { name: "@cf/black-forest-labs/flux-2-dev", run: () => textToImageWithFlux2Dev(env, { prompt: opts.prompt }) },
+    { name: LEONARDO_PHOENIX, run: () => runSdxl(env, { prompt: opts.prompt }, opts.signal, LEONARDO_PHOENIX) },
+    { name: LEONARDO_LUCID, run: () => runSdxl(env, { prompt: opts.prompt }, opts.signal, LEONARDO_LUCID) },
+  ];
+  for (const fb of cfFallbacks) {
     try {
-      const out = await runSdxl(env, { prompt: opts.prompt }, opts.signal, model);
+      const out = await fb.run();
       return { bytes: out.bytes, mimeType: out.mimeType, inputTokens: 0, outputTokens: 0 };
     } catch (err) {
-      console.error(JSON.stringify({ event: "image_cf_fallback_failed", model, detail: errorDetailOf(err) }));
+      console.error(JSON.stringify({ event: "image_cf_fallback_failed", model: fb.name, detail: errorDetailOf(err) }));
     }
   }
 
