@@ -6,7 +6,7 @@
 import type { Env } from "../env";
 import { ApiError } from "../errors";
 import { assertPublicHttpsUrl } from "../untrusted";
-import type { EditedImage } from "./gemini-image";
+import type { EditedImage } from "./image-types";
 
 const MODEL = "bria/remove-background";
 const AI_TIMEOUT_MS = 60_000;

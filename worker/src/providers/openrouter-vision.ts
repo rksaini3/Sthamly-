@@ -6,7 +6,7 @@
 
 import type { Env } from "../env";
 import { ApiError } from "../errors";
-import type { InputImage } from "./gemini-image";
+import type { InputImage } from "./image-types";
 
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 const SITE_TITLE = "Sthamly";
@@ -14,7 +14,6 @@ const SITE_TITLE = "Sthamly";
 // Free vision models, pehla sabse pasand. Sirf :free IDs.
 // Free models badalte rahte hain, isliye OpenRouter ki free list se time-time par check karein.
 export const OPENROUTER_VISION_MODELS = [
-  "google/gemma-4-26b-a4b-it:free",
   "nvidia/nemotron-3.5-super-vl:free",
 ] as const;
 

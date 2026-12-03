@@ -6,7 +6,7 @@
 
 import type { Env } from "../env";
 import { ApiError } from "../errors";
-import type { EditedImage, InputImage } from "./gemini-image";
+import type { EditedImage, InputImage } from "./image-types";
 
 // Cloudflare ka model naam, exact.
 export const CF_EDIT_MODEL = "@cf/black-forest-labs/flux-2-klein-4b";

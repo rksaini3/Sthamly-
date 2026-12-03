@@ -1,6 +1,6 @@
 // Sthamly AI Worker: POST /api/images (Blueprint 4.0, Phase 1, image banana)
 // Sirf login user. Guest ko image nahi milti (Blueprint section 4).
-// Order: login -> prompt -> daily limit -> budget -> pending row -> Gemini -> storage -> ready -> signed link.
+// Order: login -> prompt -> daily limit -> budget -> pending row -> FLUX -> storage -> ready -> signed link.
 // Nakaam hone par row 'failed' hoti hai, aur failed row limit mein nahi ginti (slot wapas aata hai).
 // Image ka cost chat se alag, aur ye usage_logs mein feature 'image' se darj hota hai.
 // Raw provider error, prompt aur image bytes kabhi log ya client tak nahi jaate.
@@ -160,7 +160,7 @@ async function recordImageUsage(
       user_id: p.userId,
       request_id: p.requestId,
       feature: IMAGE_FEATURE,
-      provider: "gemini",
+      provider: "cloudflare",
       model: p.model,
       input_tokens: p.inputTokens,
       output_tokens: p.outputTokens,
