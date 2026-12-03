@@ -70,7 +70,7 @@ describe("generateImage: prompt hamesha angrezi, FLUX pehle", () => {
     expect(run.mock.calls.every(([m]) => m === TEXT_MODEL)).toBe(true);
   });
 
-  it("Gemini flag band ho to sab fail par bhi Gemini ko call nahi", async () => {
+  it("Gemini flag 'false' ho to sab fail par Gemini ko call nahi", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const fetchSpy = vi.fn();
     vi.stubGlobal("fetch", fetchSpy);
@@ -78,11 +78,13 @@ describe("generateImage: prompt hamesha angrezi, FLUX pehle", () => {
       if (model === TEXT_MODEL) return { response: ENGLISH };
       throw new Error("boom");
     });
-    await expect(generateImage(env(run), { model: "x", prompt: "onion", signal: signal() })).rejects.toBeDefined();
+    await expect(
+      generateImage(env(run, { ENABLE_GEMINI_FALLBACK: "false" }), { model: "x", prompt: "onion", signal: signal() }),
+    ).rejects.toBeDefined();
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
-  it("Gemini flag on ho to hi last fallback ke roop mein Gemini chalta hai", async () => {
+  it("Gemini default chalu hai: sab Cloudflare fail par last fallback ke roop mein Gemini chalta hai", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const fetchSpy = vi.fn(async () =>
       new Response(
@@ -95,7 +97,7 @@ describe("generateImage: prompt hamesha angrezi, FLUX pehle", () => {
       if (model === TEXT_MODEL) return { response: ENGLISH };
       throw new Error("boom");
     });
-    const out = await generateImage(env(run, { ENABLE_GEMINI_FALLBACK: "true" }), {
+    const out = await generateImage(env(run), {
       model: "x",
       prompt: "onion",
       signal: signal(),
