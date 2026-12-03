@@ -81,12 +81,26 @@ export async function editImageWithCloudflare(
 
   const multipart = buildMultipart(form);
 
-  const output = await withTimeout(
-    ai.run(CF_EDIT_MODEL, {
-      multipart: { body: multipart.body, contentType: multipart.contentType },
-    }),
-    AI_TIMEOUT_MS,
-  );
+  let output: unknown;
+  try {
+    output = await withTimeout(
+      ai.run(CF_EDIT_MODEL, {
+        multipart: { body: multipart.body, contentType: multipart.contentType },
+      }),
+      AI_TIMEOUT_MS,
+    );
+  } catch (err) {
+    // Timeout ya model ki galti: ye "internal" nahi, "provider_unavailable" hai (user ko sahi sandesh mile).
+    // Asli kaaran sirf log mein, user ko raw message nahi.
+    if (err instanceof ApiError) throw err;
+    console.error(
+      JSON.stringify({
+        event: "cf_image_edit_failed",
+        detail: err instanceof Error ? `${err.name}: ${err.message}`.slice(0, 300) : "non-error",
+      }),
+    );
+    throw new ApiError("provider_unavailable");
+  }
 
   if (!isRecord(output) || typeof output.image !== "string" || output.image.length === 0) {
     throw new ApiError("provider_unavailable");
