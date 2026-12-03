@@ -17,6 +17,8 @@ import "./HomeVoice.css";
 import "./HomeFloat.css";
 
 interface HomeToolPanelProps {
+  // Dashboard chalu ho to yahan sirf rol ka pehla popup bachta hai (stage aur tabs dashboard dikhata hai).
+  dashboardOn?: boolean;
   active: HomeCategoryId;
   onChangeCategory: (id: HomeCategoryId) => void;
   onPickTool: (tool: HomeTool) => void;
@@ -85,6 +87,7 @@ function greeting(cat: HomeCategory | undefined, lang: keyof typeof ADD_ROLE): s
 }
 
 export function HomeToolPanel({
+  dashboardOn = false,
   active,
   onChangeCategory,
   onPickTool,
@@ -147,7 +150,7 @@ export function HomeToolPanel({
           </Suspense>
           <p className="htp-voice-hint">बोलिए, Sthamly अपने-आप काम कर देगा</p>
         </div>
-      ) : (
+      ) : dashboardOn ? null : (
         <div className="hf-stage">
           <p className="hf-tagline">{HOME_TAGLINE}</p>
           <p className="hf-greet">{greeting(HOME_CATEGORIES.find((c) => c.id === active), lang)}</p>
@@ -171,7 +174,7 @@ export function HomeToolPanel({
         </div>
       )}
 
-      <div className="hf-tabbar">
+      {!dashboardOn && <div className="hf-tabbar">
         <div className="hf-tabs" role="tablist" aria-label={t(lang, "categoriesAria")}>
         {tabs.map((cat) => {
           const selected = cat.id === active;
@@ -200,7 +203,7 @@ export function HomeToolPanel({
           >
             {ADD_ROLE[lang]}
           </button>
-      </div>
+      </div>}
 
       {pickerOpen && (
         <RolePicker
