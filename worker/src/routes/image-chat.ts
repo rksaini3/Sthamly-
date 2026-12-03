@@ -18,6 +18,7 @@ import { removeBackgroundWithCloudflare } from "../providers/cf-image";
 import { editImageWithGemini } from "../providers/gemini-image";
 import { promptForImageModel, runSdxl } from "../providers/cf-sdxl";
 import { geminiFallbackOn } from "../providers/fallback-flags";
+import { openAiImage, paidImageOn } from "../providers/cf-openai-image";
 import type { EditedImage } from "../providers/image-types";
 import { CF_EDIT_MODEL, CF_EDIT_MODEL_DEV, CF_EDIT_MODEL_LARGE, editImageWithCloudflare } from "../providers/cf-image-edit";
 import { askImageAnswer } from "../providers/vision-ask";
@@ -342,6 +343,10 @@ async function editWithFallback(
     return g;
   };
   const useGemini = geminiFallbackOn(env);
+  // Paid (gpt-image-2): sirf flag on hone par, aur sabse pehle (ChatGPT jaisi quality).
+  const paidFirst = async (): Promise<EditedImage> =>
+    p.intent === "remove_bg" ? Promise.reject(new ApiError("provider_unavailable")) : openAiImage(env, { prompt: englishEdit, image: p.image, signal: p.signal });
+  const usePaid = paidImageOn(env);
 
   const attempts: Array<() => Promise<EditedImage>> =
     p.intent === "remove_bg"
@@ -352,6 +357,7 @@ async function editWithFallback(
           () => editImageWithCloudflare(env, { prompt: BG_REMOVE_PROMPT, image: p.image, model: CF_EDIT_MODEL_LARGE }),
         ]
       : [
+          ...(usePaid ? [paidFirst] : []),
           ...(useGemini ? [geminiFirst] : []),
           // Sasta pehle: 4B (~100 neurons), phir SDXL (sasta), phir dev, aur sabse mehenga 9B (~1364 neurons/MP) aakhir mein.
           () => editImageWithCloudflare(env, { prompt: englishEdit, image: p.image, model: CF_EDIT_MODEL }),

@@ -26,6 +26,8 @@ export interface Env {
   GEMINI_API_KEY: string;
   // "true" ho to hi Gemini image/vision fallback chalta hai. Default band (billing ke baad on karenge).
   ENABLE_GEMINI_FALLBACK?: string;
+  // "true" par hi paid Cloudflare OpenAI image (gpt-image-2) chalta hai. Default band (billing ke baad).
+  ENABLE_PAID_IMAGE?: string;
   OPENROUTER_API_KEY?: string;        // free vision (tasveer se sawal). Missing ho to saaf error, crash nahi.
   TAVILY_API_KEY?: string;            // live search (train, hotel, khabar). Missing ho to live search band, chat chalti rahti hai.
   TOKEN_ENCRYPTION_KEY: string;
