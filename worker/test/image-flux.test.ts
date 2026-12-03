@@ -14,8 +14,8 @@ function env(extra: Record<string, unknown> = {}) {
 
 afterEach(() => vi.restoreAllMocks());
 
-describe("generateImage: sirf FLUX", () => {
-  it("FLUX se image milti hai, aur koi Gemini network call nahi", async () => {
+describe("generateImage: FLUX pehle, fail ho to Gemini", () => {
+  it("FLUX se image milti hai, to Gemini call nahi hota", async () => {
     const fetchSpy = vi.fn();
     vi.stubGlobal("fetch", fetchSpy);
     const e = env();
@@ -25,14 +25,27 @@ describe("generateImage: sirf FLUX", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
-  it("FLUX fail ho to seedha error, Gemini par fallback nahi", async () => {
-    const fetchSpy = vi.fn();
+  it("FLUX fail ho to Gemini se image milti hai", async () => {
+    const fetchSpy = vi.fn(async () =>
+      new Response(
+        JSON.stringify({ candidates: [{ content: { parts: [{ inlineData: { mimeType: "image/png", data: PNG_B64 } }] } }] }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    );
     vi.stubGlobal("fetch", fetchSpy);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const e = env({ AI: { run: vi.fn(async () => { throw new Error("boom"); }) } });
+    const out = await generateImage(e, { model: "x", prompt: "onion", signal: new AbortController().signal });
+    expect(out.mimeType).toBe("image/png");
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("FLUX aur Gemini dono fail ho to FLUX ka error hi", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("no", { status: 500 })));
     vi.spyOn(console, "error").mockImplementation(() => {});
     const e = env({ AI: { run: vi.fn(async () => { throw new Error("boom"); }) } });
     await expect(
       generateImage(e, { model: "x", prompt: "onion", signal: new AbortController().signal }),
-    ).rejects.toBeDefined();
-    expect(fetchSpy).not.toHaveBeenCalled();
+    ).rejects.toMatchObject({ code: "provider_unavailable" });
   });
 });

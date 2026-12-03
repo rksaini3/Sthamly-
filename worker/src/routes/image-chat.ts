@@ -15,6 +15,8 @@ import { loadUserContext, type UserContext } from "../plan";
 import { cleanImagePrompt } from "../providers/image";
 import type { InputImage } from "../providers/image-types";
 import { removeBackgroundWithCloudflare } from "../providers/cf-image";
+import { editImageWithGemini } from "../providers/gemini-image";
+import type { EditedImage } from "../providers/image-types";
 import { CF_EDIT_MODEL, editImageWithCloudflare } from "../providers/cf-image-edit";
 import { askImageAnswer } from "../providers/vision-ask";
 import { classifyImageRequest, type ImageDecision, type ResolvedIntent } from "../providers/intent";
@@ -316,6 +318,30 @@ async function askImage(
   }
 }
 
+const BG_REMOVE_PROMPT =
+  "Remove the background of this image: keep the main subject exactly as it is and make the background plain white.";
+
+// Cloudflare par edit/background; fail ho to Gemini. Dono fail ho to Cloudflare ka hi error.
+async function editWithFallback(
+  env: Env,
+  p: { intent: EditIntent; prompt: string; image: InputImage; signal: AbortSignal },
+): Promise<EditedImage> {
+  try {
+    return p.intent === "remove_bg"
+      ? await removeBackgroundWithCloudflare(env, `data:${p.image.mimeType};base64,${p.image.base64}`)
+      : await editImageWithCloudflare(env, { prompt: p.prompt, image: p.image });
+  } catch (err) {
+    console.error(JSON.stringify({ event: "image_edit_fallback", from: "cloudflare", detail: errorDetail(err) }));
+    const fallback = await editImageWithGemini(env, {
+      prompt: p.intent === "remove_bg" ? BG_REMOVE_PROMPT : p.prompt,
+      image: p.image,
+      signal: p.signal,
+    });
+    if (fallback) return fallback;
+    throw err;
+  }
+}
+
 // Intent "edit" ya "remove_bg": tasveer banti hai, storage mein jaati hai, link milta hai.
 async function editImage(
   env: Env,
@@ -328,6 +354,7 @@ async function editImage(
   modelPrompt: string | null,
   traceId: string,
   execCtx: ExecutionContext,
+  signal: AbortSignal,
 ): Promise<Response> {
   // Title user ke apne shabdon se. Image model ko English nirdesh (modelPrompt) mil sakta hai.
   const editPrompt = modelPrompt ?? (prompt.trim().length > 0 ? prompt : DEFAULT_EDIT);
@@ -357,10 +384,7 @@ async function editImage(
 
   try {
     // Background hatana: bria. Baaki edit: FLUX.2 klein. Dono Cloudflare Workers AI par (free tier).
-    const edited =
-      intent === "remove_bg"
-        ? await removeBackgroundWithCloudflare(env, `data:${image.mimeType};base64,${image.base64}`)
-        : await editImageWithCloudflare(env, { prompt: editPrompt, image });
+    const edited = await editWithFallback(env, { intent, prompt: editPrompt, image, signal });
 
     const stored = await uploadObject(env, {
       userId: ctx.userId,
@@ -441,6 +465,7 @@ async function runImageChat(
     decision.imagePrompt,
     traceId,
     execCtx,
+    request.signal,
   );
 }
 

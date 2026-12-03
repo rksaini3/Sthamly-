@@ -89,6 +89,36 @@ function precedingUserText(list: readonly DisplayMessage[], m: DisplayMessage): 
   return "";
 }
 
+// Tasveer banne ke baad agle kadam ke suggestion.
+function imageFollowUps(src: string): FollowUp[] {
+  return [
+    {
+      label: "बैकग्राउंड हटाओ",
+      text: "इस तस्वीर का बैकग्राउंड हटाओ। मुख्य चीज़ को जैसा है वैसा रखो, और बैकग्राउंड को साफ़ सफ़ेद कर दो।",
+      intent: "remove_bg",
+      src,
+    },
+    { label: "और बेहतर बनाओ", text: "इस तस्वीर को और बेहतर बनाओ।", intent: "edit", src },
+    { label: "रंग बदलो", text: "इस तस्वीर के रंग बदल दो, बनावट वैसी ही रहे।", intent: "edit", src },
+  ];
+}
+
+// Tasveer ke sawal ke jawab ke baad ke suggestion: nayi tasveer, ya aur vistaar se jawab.
+function askFollowUps(src: string): FollowUp[] {
+  return [
+    { label: "इसकी नई तस्वीर बनाओ", text: "इस तस्वीर जैसी एक नई तस्वीर बनाओ।", intent: "edit", src },
+    { label: "और विस्तार से बताओ", text: "इस तस्वीर के बारे में और विस्तार से बताओ।", intent: "ask", src },
+  ];
+}
+
+// Suggestion: src = tasveer ka link/data, text = user ka sawal (wrap mode hint sendAttachment karta hai).
+interface FollowUp {
+  label: string;
+  text: string;
+  intent: ImageIntent;
+  src: string;
+}
+
 interface DisplayMessage {
   key: string;
   role: "user" | "assistant";
@@ -104,6 +134,8 @@ interface DisplayMessage {
   // Pending sandesh ka shuru hone ka samay aur andaaza (ms). Progress % isi se banta hai.
   startedAt?: number;
   estimateMs?: number;
+  // Tasveer ke baad agle kadam ke suggestion buttons (chat mein hi, click par apne-aap chalte hain).
+  followUps?: FollowUp[];
   // 🔍 Live search: maanga gaya tha? mila? aur kaun se स्रोत.
   liveRequested?: boolean;
   liveFound?: boolean;
@@ -238,10 +270,6 @@ export function ChatPage() {
   const [mode, setMode] = useState<ModeKey>(() => modeForRole(startRole(readPrefs())));
   // Chat mein bhejne ke liye chuni hui tasveer ya PDF (composer ke chip mein dikhti hai).
   const [attachment, setAttachment] = useState<Attachment | null>(null);
-  // Chat ki "yaad rakhi" product photo: pehli photo, ya tasveer badalne ka naya nateeja. Chip se dikhti hai.
-  const [product, setProduct] = useState<Attachment | null>(null);
-  const productRef = useRef<Attachment | null>(null);
-  productRef.current = product;
   // Edit button se chuni tasveer ho to agla sandesh edit hoga.
   const [editNext, setEditNext] = useState(false);
   // Jo AI ki tasveer full-screen dekhi ja rahi hai.
@@ -478,7 +506,6 @@ export function ChatPage() {
     abortRef.current?.abort();
     loadedIdRef.current = null;
     setMessages([]);
-    setProduct(null);
     setError(null);
     setInput("");
     setSidebarOpen(false);
@@ -665,9 +692,6 @@ export function ChatPage() {
     const controller = new AbortController();
     abortRef.current = controller;
 
-    // Pehli photo yaad ho jaye: bina chuni hui (chip wali) photo bhi product hi hai.
-    if (att.kind === "image" && att !== productRef.current) setProduct(att);
-
     try {
       const token = await authToken();
       if (att.kind === "image") {
@@ -677,6 +701,7 @@ export function ChatPage() {
           intent,
           signal: controller.signal,
         });
+        const nextSrc = res.download_url ?? null;
         setMessages((prev) =>
           prev.map((m) =>
             m.key === assistantKey
@@ -684,17 +709,12 @@ export function ChatPage() {
                   ...m,
                   pending: false,
                   content: res.text ?? "",
-                  image: res.download_url ?? undefined,
+                  image: nextSrc ?? undefined,
+                  followUps: nextSrc ? imageFollowUps(nextSrc) : askFollowUps(att.dataUrl),
                 }
               : m,
           ),
         );
-        // Naya nateeja (jaise safed background) ab nayi product photo: agla kadam isi par. Na mile to purani hi rahe.
-        if (res.download_url) {
-          imageToAttachment(res.download_url, "product.png")
-            .then((next) => setProduct(next))
-            .catch(() => undefined);
-        }
       } else {
         const res = await askDocument(token, {
           pdfDataUrl: att.dataUrl,
@@ -710,16 +730,32 @@ export function ChatPage() {
         // User ne roka: sandesh aur cheez dono wapas, taaki wo dobara bhej sake. Error nahi dikhana.
         setMessages((prev) => prev.filter((m) => m.key !== userKey && m.key !== assistantKey));
         setInput(opts.restoreText);
-        if (att !== productRef.current) setAttachment((prev) => prev ?? att);
+        setAttachment((prev) => prev ?? att);
         return;
       }
       const msg = errorText(err);
+      if (att.kind === "image" && !(err instanceof ApiClientError && err.code === "credits_exhausted")) {
+        // Tasveer: upar banner nahi, chat mein hi saaf jawab + dobara banane ka button. Sandesh aur tasveer dono rahte hain.
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.key === assistantKey
+              ? {
+                  ...m,
+                  pending: false,
+                  content: "इस बार तस्वीर नहीं बन पाई। नीचे से दोबारा कोशिश करें।",
+                  followUps: [{ label: "फिर से कोशिश करें", text: typed, intent, src: att.dataUrl }],
+                }
+              : m,
+          ),
+        );
+        return;
+      }
       setError(msg);
       // Credits khatm: upgrade ka link sirf isi error par dikhe (kisi aur error par nahi).
       setCreditsError(err instanceof ApiClientError && err.code === "credits_exhausted" ? msg : null);
       setMessages((prev) => prev.filter((m) => m.key !== userKey && m.key !== assistantKey));
       setInput(opts.restoreText);
-      if (att !== productRef.current) setAttachment((prev) => prev ?? att);
+      setAttachment((prev) => prev ?? att);
     } finally {
       if (abortRef.current === controller) abortRef.current = null;
       setSending(false);
@@ -762,6 +798,18 @@ export function ChatPage() {
     }
   }
 
+  // Tasveer ke jawab ke neeche ke suggestion: chuni tasveer par wahi kaam, bina input ko chhuye.
+  async function runFollowUp(f: FollowUp): Promise<void> {
+    if (sending) return;
+    setError(null);
+    try {
+      const next = await imageToAttachment(f.src, "Sthamly-tasveer.jpg");
+      await sendAttachment({ label: f.label, prompt: f.text, att: next, restoreText: "", intent: f.intent });
+    } catch {
+      setError("यह तस्वीर अभी नहीं खुल पा रही। डाउनलोड करके फिर से चुनें।");
+    }
+  }
+
   function openImage(src: string): void {
     setViewing({ src, alt: "बनाई गई तस्वीर" });
   }
@@ -769,8 +817,7 @@ export function ChatPage() {
   // override: dobara banane ke liye (text + wahan tak ke messages). Na ho to input se bhejte hain.
   async function handleSend(override?: { text: string; base: DisplayMessage[] }): Promise<void> {
     // Chuni hui tasveer ya PDF ho to wahi AI ko jaati hai (text ke saath, ya bina text ke).
-    // Chip par dikhi photo (yaad wali product) ya naya chuna attachment: dono par sawal usi tasveer par jaata hai.
-    const pending = override === undefined ? (attachment ?? product) : null;
+    const pending = override === undefined ? attachment : null;
     if (pending !== null) {
       if (sending || !ready || guestBlocked) return;
       await sendAttachment({
@@ -1132,6 +1179,21 @@ export function ChatPage() {
                   )}
                 </div>
               )}
+              {m.role === "assistant" && !m.pending && m.followUps !== undefined && m.followUps.length > 0 && (
+                <div className="msg-actions follow-ups" role="group" aria-label="अगला कदम">
+                  {m.followUps.map((f) => (
+                    <button
+                      key={f.label}
+                      type="button"
+                      className="msg-action"
+                      disabled={sending}
+                      onClick={() => void runFollowUp(f)}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
+                </div>
+              )}
               {m.role === "assistant" && m.liveRequested === true && !m.pending && (
                 <LiveSources found={m.liveFound === true} sources={m.sources ?? []} />
               )}
@@ -1236,23 +1298,6 @@ export function ChatPage() {
         )}
 
         <form className="composer-form" onSubmit={handleSubmit}>
-        {attachment === null && product !== null && (
-          <div className="product-memory" role="group" aria-label="इस चैट की फ़ोटो">
-            <ComposerChip attachment={product} onClear={() => setProduct(null)} />
-            <span className="product-memory-note">इसी फ़ोटो पर</span>
-            <button
-              type="button"
-              className="product-memory-new"
-              disabled={sending}
-              onClick={() => {
-                setProduct(null);
-                composerPlusRef.current?.openPhoto();
-              }}
-            >
-              📸 नया प्रोडक्ट
-            </button>
-          </div>
-        )}
           <div className="composer-box">
             {attachment !== null && (
               <ComposerChip attachment={attachment} onClear={clearAttachment} />
