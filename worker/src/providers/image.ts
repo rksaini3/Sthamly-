@@ -6,7 +6,10 @@
 
 import type { Env } from "../env";
 import { ApiError } from "../errors";
-import { runSdxl } from "./cf-sdxl";
+import { CF_SDXL_MODEL, englishImagePrompt, runSdxl } from "./cf-sdxl";
+
+const LEONARDO_PHOENIX = "@cf/leonardo/phoenix-1.0";
+const LEONARDO_LUCID = "@cf/leonardo/lucid-origin";
 import { geminiFallbackOn } from "./fallback-flags";
 
 // Workers AI ka FLUX model. Source: Cloudflare Workers AI model catalog.
@@ -174,11 +177,20 @@ export async function generateImage(
     console.error(JSON.stringify({ event: "image_flux_failed_fallback", detail: errorDetailOf(err) }));
   }
 
-  try {
-    const out = await runSdxl(env, { prompt: opts.prompt }, opts.signal);
-    return { bytes: out.bytes, mimeType: out.mimeType, inputTokens: 0, outputTokens: 0 };
-  } catch (err) {
-    console.error(JSON.stringify({ event: "image_sdxl_failed_fallback", detail: errorDetailOf(err) }));
+  // Fallback models angrezi prompt samajhte hain: Hindi ho to pehle angrezi mein badlo.
+  const prompt = /[^\x00-\x7F]/.test(opts.prompt)
+    ? ((await englishImagePrompt(env, opts.prompt, opts.signal)) ?? opts.prompt)
+    : opts.prompt;
+
+  // Cloudflare ke free fallback, sasta pehle: SDXL Lightning (~kam neurons), phir Leonardo (mehenge, ~530-636 neurons/tile).
+  const cfFallbacks = [CF_SDXL_MODEL, LEONARDO_PHOENIX, LEONARDO_LUCID];
+  for (const model of cfFallbacks) {
+    try {
+      const out = await runSdxl(env, { prompt }, opts.signal, model);
+      return { bytes: out.bytes, mimeType: out.mimeType, inputTokens: 0, outputTokens: 0 };
+    } catch (err) {
+      console.error(JSON.stringify({ event: "image_cf_fallback_failed", model, detail: errorDetailOf(err) }));
+    }
   }
 
   if (geminiFallbackOn(env)) {
