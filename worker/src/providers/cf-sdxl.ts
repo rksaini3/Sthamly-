@@ -112,3 +112,14 @@ export async function englishImagePrompt(env: Env, request: string, signal: Abor
     return null;
   }
 }
+
+// Har image model ko angrezi prompt hi jaata hai (Hindi ya Roman Hindi ho to bhi badalta hai).
+// Do baar koshish, phir bhi na bane to provider_unavailable (galat prompt model ko nahi jaata).
+export async function promptForImageModel(env: Env, text: string, signal: AbortSignal): Promise<string> {
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const english = await englishImagePrompt(env, text, signal);
+    if (english !== null) return english;
+  }
+  throw new ApiError("provider_unavailable");
+}
+
