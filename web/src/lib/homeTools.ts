@@ -6,7 +6,7 @@ import type { SupportedLanguage } from "./languages";
 
 type Localized = Record<SupportedLanguage, string>;
 
-export type HomeCategoryId = "voice" | "seller" | "general" | "shop" | "creator" | "farmer" | "study" | "legal" | "govt" | "developer" | "research";
+export type HomeCategoryId = "voice" | "seller" | "general" | "shop" | "creator" | "farmer" | "study" | "legal" | "govt" | "developer" | "research" | "science" | "technology";
 
 export interface HomeCategory {
   id: HomeCategoryId;
@@ -34,6 +34,8 @@ export const HOME_CATEGORIES: HomeCategory[] = [
   { id: "creator", label: { hi: "क्रिएटर", hinglish: "Creator", en: "Creator" } },
   { id: "study", label: { hi: "पढ़ाई", hinglish: "Padhai", en: "Study" } },
   { id: "legal", label: { hi: "कानूनी", hinglish: "Kaanooni", en: "Legal" } },
+  { id: "science", label: { hi: "विज्ञान", hinglish: "Vigyan", en: "Science" } },
+  { id: "technology", label: { hi: "टेक्नोलॉजी", hinglish: "Technology", en: "Technology" } },
   { id: "farmer", label: { hi: "किसान", hinglish: "Kisan", en: "Farmer" } },
   { id: "govt", label: { hi: "सरकारी काम", hinglish: "Sarkari kaam", en: "Government" } },
   { id: "developer", label: { hi: "डेवलपर", hinglish: "Developer", en: "Developer" } },
@@ -41,6 +43,66 @@ export const HOME_CATEGORIES: HomeCategory[] = [
 ];
 
 export const HOME_TOOLS: Record<HomeCategoryId, HomeTool[]> = {
+  science: [
+    {
+      id: "sci_explain",
+      title: { hi: "विषय आसान समझाएँ", hinglish: "Vishay aasan samjhayein", en: "Explain a topic" },
+      hint: { hi: "कोई वैज्ञानिक बात सरल भाषा में", hinglish: "Koi vaigyanik baat saral bhasha mein", en: "A science idea in simple words" },
+      prompt: { hi: "", hinglish: "", en: "" },
+      icon: "chat",
+    },
+    {
+      id: "sci_experiment",
+      title: { hi: "घर पर प्रयोग", hinglish: "Ghar par prayog", en: "Home experiment" },
+      hint: { hi: "सुरक्षित और सरल प्रयोग", hinglish: "Surakshit aur saral prayog", en: "A safe, simple experiment" },
+      prompt: { hi: "", hinglish: "", en: "" },
+      icon: "chat",
+    },
+    {
+      id: "sci_compare",
+      title: { hi: "तुलना टेबल", hinglish: "Tulna table", en: "Comparison table" },
+      hint: { hi: "दो चीज़ों का फ़र्क", hinglish: "Do cheezon ka farq", en: "Difference between two things" },
+      prompt: { hi: "", hinglish: "", en: "" },
+      icon: "chart",
+    },
+    {
+      id: "sci_facts",
+      title: { hi: "रोचक तथ्य", hinglish: "Rochak tathya", en: "Fun facts" },
+      hint: { hi: "विज्ञान के रोचक तथ्य", hinglish: "Vigyan ke rochak tathya", en: "Interesting science facts" },
+      prompt: { hi: "", hinglish: "", en: "" },
+      icon: "chat",
+    },
+  ],
+  technology: [
+    {
+      id: "tech_explain",
+      title: { hi: "तकनीक आसान करें", hinglish: "Takneek aasan karein", en: "Simplify tech" },
+      hint: { hi: "AI या कोई तकनीक समझें", hinglish: "AI ya koi takneek samjhein", en: "Understand AI or any tech" },
+      prompt: { hi: "", hinglish: "", en: "" },
+      icon: "chat",
+    },
+    {
+      id: "tech_phone",
+      title: { hi: "फ़ोन की मदद", hinglish: "Phone ki madad", en: "Phone help" },
+      hint: { hi: "फ़ोन की सेटिंग के कदम", hinglish: "Phone ki setting ke kadam", en: "Steps for phone settings" },
+      prompt: { hi: "", hinglish: "", en: "" },
+      icon: "doc",
+    },
+    {
+      id: "tech_scam",
+      title: { hi: "धोखे से बचाव", hinglish: "Dhokhe se bachav", en: "Scam safety" },
+      hint: { hi: "ऑनलाइन धोखे की जाँच", hinglish: "Online dhokhe ki jaanch", en: "Check for online scams" },
+      prompt: { hi: "", hinglish: "", en: "" },
+      icon: "chat",
+    },
+    {
+      id: "tech_compare",
+      title: { hi: "गैजेट की तुलना", hinglish: "Gadget ki tulna", en: "Gadget compare" },
+      hint: { hi: "दो फ़ोन या लैपटॉप की तुलना", hinglish: "Do phone ya laptop ki tulna", en: "Compare two phones or laptops" },
+      prompt: { hi: "", hinglish: "", en: "" },
+      icon: "chart",
+    },
+  ],
   voice: [],
   seller: [
     {
@@ -143,6 +205,34 @@ export const HOME_TOOLS: Record<HomeCategoryId, HomeTool[]> = {
   ],
   study: [
     {
+      id: "stu_summary",
+      title: { hi: "अध्याय का सारांश", hinglish: "Adhyay ka saransh", en: "Chapter summary" },
+      hint: { hi: "किसी अध्याय को छोटे नोट्स में", hinglish: "Kisi adhyay ko chhote notes mein", en: "Turn a chapter into short notes" },
+      prompt: { hi: "", hinglish: "", en: "" },
+      icon: "doc",
+    },
+    {
+      id: "stu_timetable",
+      title: { hi: "पढ़ाई का टाइम-टेबल", hinglish: "Padhai ka time-table", en: "Study timetable" },
+      hint: { hi: "परीक्षा के लिए हफ़्ते का प्लान", hinglish: "Pariksha ke liye hafte ka plan", en: "A weekly plan for exams" },
+      prompt: { hi: "", hinglish: "", en: "" },
+      icon: "chart",
+    },
+    {
+      id: "stu_essay",
+      title: { hi: "निबंध का ढाँचा", hinglish: "Nibandh ka dhancha", en: "Essay outline" },
+      hint: { hi: "विषय पर निबंध की रूपरेखा", hinglish: "Vishay par nibandh ki roopreikha", en: "An outline for an essay" },
+      prompt: { hi: "", hinglish: "", en: "" },
+      icon: "doc",
+    },
+    {
+      id: "stu_doubt",
+      title: { hi: "शंका का समाधान", hinglish: "Shanka ka samadhan", en: "Doubt solving" },
+      hint: { hi: "कोई सवाल आसान भाषा में हल करें", hinglish: "Koi sawal aasan bhasha mein hal karein", en: "Solve any question step by step" },
+      prompt: { hi: "", hinglish: "", en: "" },
+      icon: "chat",
+    },
+    {
       id: "stu_photo",
       title: { hi: "सवाल के संकेत", hinglish: "Sawal ke sanket", en: "Hints for a question" },
       hint: { hi: "पहले संकेत, फिर हल", hinglish: "Pehle sanket, phir hal", en: "Hints first, then the solution" },
@@ -174,6 +264,27 @@ export const HOME_TOOLS: Record<HomeCategoryId, HomeTool[]> = {
     },
   ],
   legal: [
+    {
+      id: "leg_complaint",
+      title: { hi: "शिकायत पत्र", hinglish: "Shikayat patra", en: "Complaint letter" },
+      hint: { hi: "सरकारी दफ़्तर को शिकायत लिखें", hinglish: "Sarkari daftar ko shikayat likhein", en: "Write a complaint to a government office" },
+      prompt: { hi: "", hinglish: "", en: "" },
+      icon: "doc",
+    },
+    {
+      id: "leg_rti",
+      title: { hi: "RTI आवेदन", hinglish: "RTI aavedan", en: "RTI application" },
+      hint: { hi: "सूचना माँगने का आवेदन", hinglish: "Soochna maangne ka aavedan", en: "An application to seek information" },
+      prompt: { hi: "", hinglish: "", en: "" },
+      icon: "doc",
+    },
+    {
+      id: "leg_rent_agree",
+      title: { hi: "किराया एग्रीमेंट", hinglish: "Kiraya agreement", en: "Rent agreement" },
+      hint: { hi: "किराए के समझौते का ढाँचा", hinglish: "Kiraye ke samjhauté ka dhancha", en: "A rent agreement outline" },
+      prompt: { hi: "", hinglish: "", en: "" },
+      icon: "doc",
+    },
     {
       id: "leg_notice",
       title: { hi: "शिकायत पत्र / एप्लीकेशन", hinglish: "Shikayat patra / application", en: "Complaint letter / application" },
