@@ -19,7 +19,7 @@ import { editImageWithGemini } from "../providers/gemini-image";
 import { promptForImageModel, runSdxl } from "../providers/cf-sdxl";
 import { geminiFallbackOn } from "../providers/fallback-flags";
 import type { EditedImage } from "../providers/image-types";
-import { CF_EDIT_MODEL, CF_EDIT_MODEL_LARGE, editImageWithCloudflare } from "../providers/cf-image-edit";
+import { CF_EDIT_MODEL, CF_EDIT_MODEL_DEV, CF_EDIT_MODEL_LARGE, editImageWithCloudflare } from "../providers/cf-image-edit";
 import { askImageAnswer } from "../providers/vision-ask";
 import { classifyImageRequest, type ImageDecision, type ResolvedIntent } from "../providers/intent";
 import { ProviderError } from "../providers/types";
@@ -349,11 +349,13 @@ async function editWithFallback(
           () => removeBackgroundWithCloudflare(env, dataUri),
           () => editImageWithCloudflare(env, { prompt: BG_REMOVE_PROMPT, image: p.image, model: CF_EDIT_MODEL }),
           () => editImageWithCloudflare(env, { prompt: BG_REMOVE_PROMPT, image: p.image, model: CF_EDIT_MODEL_LARGE }),
+          () => editImageWithCloudflare(env, { prompt: BG_REMOVE_PROMPT, image: p.image, model: CF_EDIT_MODEL_DEV }),
         ]
       : [
           ...(useGemini ? [geminiFirst] : []),
           () => editImageWithCloudflare(env, { prompt: englishEdit, image: p.image, model: CF_EDIT_MODEL }),
           () => editImageWithCloudflare(env, { prompt: englishEdit, image: p.image, model: CF_EDIT_MODEL_LARGE }),
+          () => editImageWithCloudflare(env, { prompt: englishEdit, image: p.image, model: CF_EDIT_MODEL_DEV }),
           async () => {
             const out = await runSdxl(env, { prompt: englishEdit, image_b64: p.image.base64, strength: 0.75 }, p.signal);
             return { bytes: out.bytes, mimeType: out.mimeType, text: null };

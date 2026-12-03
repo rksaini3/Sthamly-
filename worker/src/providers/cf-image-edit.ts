@@ -12,6 +12,8 @@ import type { EditedImage, InputImage } from "./image-types";
 export const CF_EDIT_MODEL = "@cf/black-forest-labs/flux-2-klein-4b";
 // Bada aur behtar FLUX.2 klein: same multipart input. Pehle wala fail ho to ye (Cloudflare par).
 export const CF_EDIT_MODEL_LARGE = "@cf/black-forest-labs/flux-2-klein-9b";
+// FLUX.2 dev: same multipart input (input_image_0). Cloudflare ke hisaab se input 512x512 se chhota hona chahiye.
+export const CF_EDIT_MODEL_DEV = "@cf/black-forest-labs/flux-2-dev";
 const AI_TIMEOUT_MS = 90_000;
 const MAX_RESULT_BYTES = 10 * 1024 * 1024;
 
