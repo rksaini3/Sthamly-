@@ -16,7 +16,7 @@ function fakeAi(behaviour: Record<string, "ok" | "fail">) {
 }
 
 function env(run: ReturnType<typeof fakeAi>, extra: Record<string, unknown> = {}) {
-  return { GEMINI_API_KEY: "should-not-be-used", AI: { run }, ...extra } as any;
+  return { AI: { run }, ...extra } as any;
 }
 
 const signal = () => new AbortController().signal;
@@ -82,7 +82,7 @@ describe("generateImage: prompt hamesha angrezi, FLUX pehle", () => {
     expect(run.mock.calls.every(([m]) => m === TEXT_MODEL)).toBe(true);
   });
 
-  it("Gemini flag 'false' ho to sab fail par Gemini ko call nahi", async () => {
+  it("image chain mein Gemini kabhi call nahi hota (sab fail par bhi)", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const fetchSpy = vi.fn();
     vi.stubGlobal("fetch", fetchSpy);
@@ -90,31 +90,7 @@ describe("generateImage: prompt hamesha angrezi, FLUX pehle", () => {
       if (model === TEXT_MODEL) return { response: ENGLISH };
       throw new Error("boom");
     });
-    await expect(
-      generateImage(env(run, { ENABLE_GEMINI_FALLBACK: "false" }), { model: "x", prompt: "onion", signal: signal() }),
-    ).rejects.toBeDefined();
+    await expect(generateImage(env(run), { model: "x", prompt: "onion", signal: signal() })).rejects.toBeDefined();
     expect(fetchSpy).not.toHaveBeenCalled();
-  });
-
-  it("Gemini default chalu hai: sab Cloudflare fail par last fallback ke roop mein Gemini chalta hai", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
-    const fetchSpy = vi.fn(async () =>
-      new Response(
-        JSON.stringify({ candidates: [{ content: { parts: [{ inlineData: { mimeType: "image/png", data: PNG_B64 } }] } }] }),
-        { status: 200, headers: { "Content-Type": "application/json" } },
-      ),
-    );
-    vi.stubGlobal("fetch", fetchSpy);
-    const run = vi.fn(async (model: string) => {
-      if (model === TEXT_MODEL) return { response: ENGLISH };
-      throw new Error("boom");
-    });
-    const out = await generateImage(env(run), {
-      model: "x",
-      prompt: "onion",
-      signal: signal(),
-    });
-    expect(out.mimeType).toBe("image/png");
-    expect(fetchSpy).toHaveBeenCalledTimes(1);
   });
 });

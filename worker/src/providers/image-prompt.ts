@@ -3,10 +3,9 @@
 // Prompt kabhi log nahi hota.
 
 import type { Env } from "../env";
-import { askGroqText } from "./groq-text";
+import { askGeminiText } from "./gemini-text";
 import { MAX_IMAGE_PROMPT_CHARS } from "./image";
 
-const ENHANCE_MODEL = "llama-3.3-70b-versatile";
 const ENHANCE_TIMEOUT_MS = 15_000;
 const ENHANCE_MAX_TOKENS = 200;
 
@@ -36,13 +35,13 @@ export function tidyEnhancedPrompt(raw: string): string | null {
 export async function enhanceImagePrompt(env: Env, userPrompt: string, signal: AbortSignal): Promise<string> {
   try {
     const timeout = AbortSignal.timeout(ENHANCE_TIMEOUT_MS);
-    const raw = await askGroqText(env, {
-      model: ENHANCE_MODEL,
+    const raw = await askGeminiText(env, {
       system: SYSTEM_PROMPT,
       user: userPrompt,
       maxTokens: ENHANCE_MAX_TOKENS,
       signal: AbortSignal.any([signal, timeout]),
     });
+    if (raw === null) return userPrompt;
     return tidyEnhancedPrompt(raw) ?? userPrompt;
   } catch {
     return userPrompt;
