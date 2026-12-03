@@ -10,6 +10,8 @@ import type { EditedImage, InputImage } from "./image-types";
 
 // Cloudflare ka model naam, exact.
 export const CF_EDIT_MODEL = "@cf/black-forest-labs/flux-2-klein-4b";
+// Bada aur behtar FLUX.2 klein: same multipart input. Pehle wala fail ho to ye (Cloudflare par).
+export const CF_EDIT_MODEL_LARGE = "@cf/black-forest-labs/flux-2-klein-9b";
 const AI_TIMEOUT_MS = 90_000;
 const MAX_RESULT_BYTES = 10 * 1024 * 1024;
 
@@ -65,7 +67,7 @@ function buildMultipart(form: FormData): { body: ReadableStream<Uint8Array> | nu
 // Tasveer + prompt bhejkar edit ki hui tasveer lautata hai.
 export async function editImageWithCloudflare(
   env: Env,
-  opts: { prompt: string; image: InputImage },
+  opts: { prompt: string; image: InputImage; model?: string },
 ): Promise<EditedImage> {
   const ai = (env as AiEnv).AI;
   if (!ai) throw new ApiError("provider_unavailable");
@@ -84,7 +86,7 @@ export async function editImageWithCloudflare(
   let output: unknown;
   try {
     output = await withTimeout(
-      ai.run(CF_EDIT_MODEL, {
+      ai.run(opts.model ?? CF_EDIT_MODEL, {
         multipart: { body: multipart.body, contentType: multipart.contentType },
       }),
       AI_TIMEOUT_MS,

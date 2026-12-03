@@ -17,3 +17,21 @@ describe("editImageWithCloudflare errors", () => {
     expect((err as ApiError).code).toBe("provider_unavailable");
   });
 });
+
+describe("editImageWithCloudflare model choice", () => {
+  it("model diya ho to wahi chalta hai, warna default klein 4B", async () => {
+    const seen: string[] = [];
+    const env = {
+      AI: {
+        run: async (model: string) => {
+          seen.push(model);
+          return { image: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0, 0, 0, 0, 0, 0, 0, 0]).toString("base64") };
+        },
+      },
+    } as never;
+    await editImageWithCloudflare(env, { prompt: "x", image, model: "@cf/black-forest-labs/flux-2-klein-9b" }).catch(() => undefined);
+    await editImageWithCloudflare(env, { prompt: "x", image }).catch(() => undefined);
+    expect(seen[0]).toBe("@cf/black-forest-labs/flux-2-klein-9b");
+    expect(seen[1]).toBe("@cf/black-forest-labs/flux-2-klein-4b");
+  });
+});
