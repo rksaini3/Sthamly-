@@ -132,7 +132,9 @@ function isAbort(err: unknown): boolean {
 
 function errorText(err: unknown): string {
   if (err instanceof ApiClientError) return err.message;
-  return "कुछ गड़बड़ हो गई। दोबारा कोशिश करें।";
+  // Raw message kabhi nahi; sirf error ka prakaar (jaise TypeError), taaki sahi kaaran pakdne mein madad ho.
+  const kind = err instanceof Error ? err.name : "unknown";
+  return `कुछ गड़बड़ हो गई (${kind})। दोबारा कोशिश करें।`;
 }
 
 function toDisplay(m: StoredMessage): DisplayMessage {
@@ -1234,26 +1236,26 @@ export function ChatPage() {
         )}
 
         <form className="composer-form" onSubmit={handleSubmit}>
+        {attachment === null && product !== null && (
+          <div className="product-memory" role="group" aria-label="इस चैट की फ़ोटो">
+            <ComposerChip attachment={product} onClear={() => setProduct(null)} />
+            <span className="product-memory-note">इसी फ़ोटो पर</span>
+            <button
+              type="button"
+              className="product-memory-new"
+              disabled={sending}
+              onClick={() => {
+                setProduct(null);
+                composerPlusRef.current?.openPhoto();
+              }}
+            >
+              📸 नया प्रोडक्ट
+            </button>
+          </div>
+        )}
           <div className="composer-box">
             {attachment !== null && (
               <ComposerChip attachment={attachment} onClear={clearAttachment} />
-            )}
-            {attachment === null && product !== null && (
-              <div className="product-memory" role="group" aria-label="इस चैट की फ़ोटो">
-                <ComposerChip attachment={product} onClear={() => setProduct(null)} />
-                <span className="product-memory-note">इसी फ़ोटो पर</span>
-                <button
-                  type="button"
-                  className="product-memory-new"
-                  disabled={sending}
-                  onClick={() => {
-                    setProduct(null);
-                    composerPlusRef.current?.openPhoto();
-                  }}
-                >
-                  📸 नया प्रोडक्ट
-                </button>
-              </div>
             )}
             <div className="composer-row">
               <ComposerPlus

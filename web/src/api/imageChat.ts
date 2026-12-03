@@ -91,7 +91,12 @@ export async function editImageInChat(
 
   if (!res.ok) throw await errorFrom(res);
 
-  const body: unknown = await res.json();
+  let body: unknown = null;
+  try {
+    body = await res.json();
+  } catch {
+    body = null;
+  }
   if (!isRecord(body) || typeof body.request_id !== "string") {
     throw new ApiClientError("internal", "जवाब समझ नहीं आया। दोबारा कोशिश करें।", true, null);
   }
