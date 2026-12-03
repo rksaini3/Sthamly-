@@ -25,7 +25,34 @@ describe("generateImage: FLUX pehle, fail ho to Gemini", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
-  it("FLUX fail ho to Gemini se image milti hai", async () => {
+  it("FLUX fail ho to Cloudflare SDXL se image milti hai, Gemini nahi", async () => {
+    const fetchSpy = vi.fn();
+    vi.stubGlobal("fetch", fetchSpy);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const run = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("flux down"))
+      .mockResolvedValueOnce({ image: PNG_B64 });
+    const e = env({ AI: { run } });
+    const out = await generateImage(e, { model: "x", prompt: "onion", signal: new AbortController().signal });
+    expect(out.mimeType).toBe("image/png");
+    expect(run).toHaveBeenCalledTimes(2);
+    expect(run.mock.calls[1]?.[0]).toBe("@cf/bytedance/stable-diffusion-xl-lightning");
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("Gemini flag band ho to FLUX aur SDXL dono fail par bhi Gemini call nahi", async () => {
+    const fetchSpy = vi.fn();
+    vi.stubGlobal("fetch", fetchSpy);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const e = env({ AI: { run: vi.fn(async () => { throw new Error("boom"); }) } });
+    await expect(
+      generateImage(e, { model: "x", prompt: "onion", signal: new AbortController().signal }),
+    ).rejects.toBeDefined();
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("Gemini flag on ho to hi last fallback ke roop mein Gemini chalta hai", async () => {
     const fetchSpy = vi.fn(async () =>
       new Response(
         JSON.stringify({ candidates: [{ content: { parts: [{ inlineData: { mimeType: "image/png", data: PNG_B64 } }] } }] }),
@@ -34,7 +61,7 @@ describe("generateImage: FLUX pehle, fail ho to Gemini", () => {
     );
     vi.stubGlobal("fetch", fetchSpy);
     vi.spyOn(console, "error").mockImplementation(() => {});
-    const e = env({ AI: { run: vi.fn(async () => { throw new Error("boom"); }) } });
+    const e = env({ ENABLE_GEMINI_FALLBACK: "true", AI: { run: vi.fn(async () => { throw new Error("boom"); }) } });
     const out = await generateImage(e, { model: "x", prompt: "onion", signal: new AbortController().signal });
     expect(out.mimeType).toBe("image/png");
     expect(fetchSpy).toHaveBeenCalledTimes(1);

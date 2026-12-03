@@ -24,6 +24,8 @@ export interface Env {
   // GEMINI_API_KEY: type mein string rakha hai taaki purane Gemini code type-safe rahe. Runtime par ye khaali ho sakta hai:
   // billing ke baad hi zaroori hai, aur sirf us call par check hota hai jo ise use karta hai. Startup par nahi.
   GEMINI_API_KEY: string;
+  // "true" ho to hi Gemini image/vision fallback chalta hai. Default band (billing ke baad on karenge).
+  ENABLE_GEMINI_FALLBACK?: string;
   OPENROUTER_API_KEY?: string;        // free vision (tasveer se sawal). Missing ho to saaf error, crash nahi.
   TAVILY_API_KEY?: string;            // live search (train, hotel, khabar). Missing ho to live search band, chat chalti rahti hai.
   TOKEN_ENCRYPTION_KEY: string;
