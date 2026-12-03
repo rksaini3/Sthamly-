@@ -29,7 +29,7 @@ import { ErrorPanel } from "../components/ErrorPanel";
 import { PartnerHome, type PartnerAction } from "../components/PartnerHome";
 import { HomeTopBar } from "../components/HomeTopBar";
 import { HomeToolPanel } from "../components/HomeToolPanel";
-import { RoleDashboard } from "../components/RoleDashboard";
+import { isDashboardRole, RoleDashboard } from "../components/RoleDashboard";
 import { useLang } from "../lib/langContext";
 import { isLangChoice } from "../lib/lang";
 import { t } from "../lib/uiText";
@@ -1108,7 +1108,7 @@ export function ChatPage() {
           onNewChat={handleNewChat}
         />
 
-        {prefs.role === "user" && activeCategory !== "voice" && (
+        {prefs.role === "user" && isDashboardRole(activeCategory) && (
           <RoleDashboard
             active={activeCategory}
             roles={prefs.roles}
@@ -1118,6 +1118,15 @@ export function ChatPage() {
               setMode(modeForRole(id));
             }}
             onPickTool={handlePickTool}
+            onAskAboutNews={(text) => setInput(text)}
+            onSaveRoles={(roles) => {
+              const next = settleRoles(roles, prefs.lastRole);
+              setPrefs({ ...prefs, roles: next.roles, lastRole: next.lastRole });
+              if (next.lastRole !== null && next.lastRole !== activeCategory) {
+                setHomeCategory(next.lastRole);
+                setMode(modeForRole(next.lastRole));
+              }
+            }}
             getToken={() => getAccessToken()}
           />
         )}
@@ -1139,6 +1148,7 @@ export function ChatPage() {
             ) : (
               <div className="home-calm">
                 <HomeToolPanel
+                  dashboardOn={prefs.role === "user" && isDashboardRole(activeCategory)}
                   active={activeCategory}
                   onChangeCategory={(id) => {
                     setHomeCategory(id);

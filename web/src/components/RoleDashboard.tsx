@@ -1,22 +1,36 @@
 // Sthamly AI web: rol ka dashboard, chat ke ऊपर हमेशा. Rol badlo to yahin ka hissa badlta hai.
-// Chat neeche waise hi chalti hai (ChatGPT jaisi). Dashboard sirf shortcut aur rol ki jaankari dikhata hai.
-// Naye numbers ya fake data yahan nahi hai. Jo data hai (jaise mandi/mausam) wahi dikhta hai.
+// Chat neeche waise hi chalti hai (ChatGPT jaisi). Dashboard mein: rol ke tabs, "+ रोल", khabron ki patti, aur rol ke shortcut.
+// Naye numbers ya fake data yahan nahi hai. Khabar par tap karne se chat mein sawal pehle se bhar jaata hai, bhejna user ke haath mein.
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { fetchNews, type NewsItem } from "../api/news";
 import { HOME_CATEGORIES, HOME_TOOLS, type HomeCategoryId, type HomeTool } from "../lib/homeTools";
+import type { PickableRole } from "../lib/prefs";
 import { FarmerLive } from "./FarmerLive";
+import { RolePicker } from "./RolePicker";
 import "./RoleDashboard.css";
 
 const COLLAPSE_KEY = "sthamly.roleDash.collapsed";
 
 // Chat ke upar kaun se rol ka dashboard dikhe. Voice aur chhupe rol nahi.
-const DASHBOARD_ROLES: readonly HomeCategoryId[] = ["general", "seller", "farmer"];
+export const DASHBOARD_ROLES: readonly HomeCategoryId[] = ["general", "seller", "farmer"];
+export function isDashboardRole(id: HomeCategoryId): boolean {
+  return DASHBOARD_ROLES.includes(id);
+}
 
 const ROLE_TAGLINE: Partial<Record<HomeCategoryId, string>> = {
   general: "कुछ भी पूछो, नीचे लिखकर बात करो",
   seller: "अपने प्रोडक्ट की लिस्टिंग और फ़ोटो का काम यहाँ से",
   farmer: "मंडी भाव और मौसम, सीधे ऊपर",
 };
+
+const NEWS_TITLE: Partial<Record<HomeCategoryId, string>> = {
+  general: "आज की ताज़ा खबरें",
+  seller: "सेलर के लिए ताज़ा खबरें",
+  farmer: "किसानों के लिए ताज़ा खबरें",
+};
+
+const NEWS_SHOWN = 3;
 
 function readCollapsed(): boolean {
   try {
@@ -36,20 +50,34 @@ function writeCollapsed(value: boolean): void {
 
 interface RoleDashboardProps {
   active: HomeCategoryId;
-  roles: readonly HomeCategoryId[];
+  roles: PickableRole[];
   onChangeCategory: (id: HomeCategoryId) => void;
   onPickTool: (tool: HomeTool) => void;
+  onAskAboutNews: (text: string) => void;
+  onSaveRoles: (roles: PickableRole[]) => void;
   getToken: () => Promise<string | null>;
 }
 
-export function RoleDashboard({ active, roles, onChangeCategory, onPickTool, getToken }: RoleDashboardProps) {
+export function RoleDashboard({ active, roles, onChangeCategory, onPickTool, onAskAboutNews, onSaveRoles, getToken }: RoleDashboardProps) {
   const [collapsed, setCollapsed] = useState<boolean>(() => readCollapsed());
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [news, setNews] = useState<NewsItem[]>([]);
 
-  if (!DASHBOARD_ROLES.includes(active)) return null;
+  useEffect(() => {
+    if (!isDashboardRole(active)) return;
+    const ctrl = new AbortController();
+    setNews([]);
+    void fetchNews(active, ctrl.signal).then((items) => {
+      if (!ctrl.signal.aborted) setNews(items.slice(0, NEWS_SHOWN));
+    });
+    return () => ctrl.abort();
+  }, [active]);
+
+  if (!isDashboardRole(active)) return null;
 
   const category = HOME_CATEGORIES.find((c) => c.id === active);
   const tools = HOME_TOOLS[active].slice(0, 4);
-  const tabs = HOME_CATEGORIES.filter((c) => c.id !== "voice" && roles.includes(c.id));
+  const tabs = HOME_CATEGORIES.filter((c) => c.id !== "voice" && roles.includes(c.id as PickableRole));
 
   function toggle(): void {
     const next = !collapsed;
@@ -82,11 +110,15 @@ export function RoleDashboard({ active, roles, onChangeCategory, onPickTool, get
             {cat.label.hi}
           </button>
         ))}
+        <button type="button" className="role-dash-tab role-dash-tab-add" onClick={() => setPickerOpen(true)}>
+          + रोल
+        </button>
       </div>
 
       {!collapsed && (
         <div className="role-dash-body">
           {active === "farmer" && <FarmerLive getToken={getToken} />}
+
           {tools.length > 0 && (
             <div className="role-dash-actions" role="list">
               {tools.map((tool) => (
@@ -97,7 +129,35 @@ export function RoleDashboard({ active, roles, onChangeCategory, onPickTool, get
               ))}
             </div>
           )}
+
+          {news.length > 0 && (
+            <div className="role-dash-news" aria-label={NEWS_TITLE[active] ?? "खबरें"}>
+              <span className="role-dash-news-head">{NEWS_TITLE[active]}</span>
+              {news.map((item) => (
+                <button
+                  key={item.link}
+                  type="button"
+                  className="role-dash-news-item"
+                  onClick={() => onAskAboutNews(`इस खबर के बारे में आसान भाषा में बताओ, और बताओ इसका मेरे काम पर क्या असर हो सकता है: "${item.title}"`)}
+                >
+                  <span className="role-dash-news-title">{item.title}</span>
+                  {item.source && <span className="role-dash-news-source">{item.source}</span>}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
+      )}
+
+      {pickerOpen && (
+        <RolePicker
+          selected={roles}
+          onClose={() => setPickerOpen(false)}
+          onSave={(next) => {
+            onSaveRoles(next);
+            setPickerOpen(false);
+          }}
+        />
       )}
     </section>
   );
