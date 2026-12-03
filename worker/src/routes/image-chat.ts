@@ -19,7 +19,7 @@ import { editImageWithGemini } from "../providers/gemini-image";
 import { englishImagePrompt, runSdxl } from "../providers/cf-sdxl";
 import { geminiFallbackOn } from "../providers/fallback-flags";
 import type { EditedImage } from "../providers/image-types";
-import { CF_EDIT_MODEL, editImageWithCloudflare } from "../providers/cf-image-edit";
+import { CF_EDIT_MODEL, CF_EDIT_MODEL_LARGE, editImageWithCloudflare } from "../providers/cf-image-edit";
 import { askImageAnswer } from "../providers/vision-ask";
 import { classifyImageRequest, type ImageDecision, type ResolvedIntent } from "../providers/intent";
 import { ProviderError } from "../providers/types";
@@ -325,7 +325,7 @@ const BG_REMOVE_PROMPT =
 
 // Cloudflare ke free raaste, ek ke baad ek. Gemini sirf flag on ho to, aur sabse aakhir mein.
 // Sab fail ho to pehla error jaata hai.
-// edit: FLUX.2 klein -> SDXL img2img. remove_bg: bria -> FLUX.2 klein (background wala nirdesh).
+// edit: FLUX.2 klein 4B -> FLUX.2 klein 9B -> SDXL img2img. remove_bg: bria -> klein 4B -> klein 9B (background wala nirdesh).
 async function editWithFallback(
   env: Env,
   p: { intent: EditIntent; prompt: string; image: InputImage; signal: AbortSignal },
@@ -337,10 +337,12 @@ async function editWithFallback(
     p.intent === "remove_bg"
       ? [
           () => removeBackgroundWithCloudflare(env, dataUri),
-          () => editImageWithCloudflare(env, { prompt: BG_REMOVE_PROMPT, image: p.image }),
+          () => editImageWithCloudflare(env, { prompt: BG_REMOVE_PROMPT, image: p.image, model: CF_EDIT_MODEL }),
+          () => editImageWithCloudflare(env, { prompt: BG_REMOVE_PROMPT, image: p.image, model: CF_EDIT_MODEL_LARGE }),
         ]
       : [
-          () => editImageWithCloudflare(env, { prompt: p.prompt, image: p.image }),
+          () => editImageWithCloudflare(env, { prompt: p.prompt, image: p.image, model: CF_EDIT_MODEL }),
+          () => editImageWithCloudflare(env, { prompt: p.prompt, image: p.image, model: CF_EDIT_MODEL_LARGE }),
           async () => {
             // Hindi nirdesh ko pehle angrezi prompt mein badlo (free text model), warna generic prompt.
             const prompt = (await englishImagePrompt(env, p.prompt, p.signal)) ?? GENERIC_SDXL_PROMPT;
