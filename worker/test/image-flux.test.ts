@@ -45,16 +45,28 @@ describe("generateImage: prompt hamesha angrezi, FLUX pehle", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
-  it("FLUX, SDXL aur Phoenix fail ho to Lucid chalta hai", async () => {
+  it("FLUX, SDXL, FLUX.2 dev aur Phoenix fail ho to Lucid chalta hai", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const run = fakeAi({
       "@cf/black-forest-labs/flux-1-schnell": "fail",
       "@cf/bytedance/stable-diffusion-xl-lightning": "fail",
+      "@cf/black-forest-labs/flux-2-dev": "fail",
       "@cf/leonardo/phoenix-1.0": "fail",
     });
     const out = await generateImage(env(run), { model: "x", prompt: "onion", signal: signal() });
     expect(out.mimeType).toBe("image/png");
-    expect(run.mock.calls[4]?.[0]).toBe("@cf/leonardo/lucid-origin");
+    expect(run.mock.calls[5]?.[0]).toBe("@cf/leonardo/lucid-origin");
+  });
+
+  it("FLUX fail, SDXL fail ho to FLUX.2 dev chalta hai", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const run = fakeAi({
+      "@cf/black-forest-labs/flux-1-schnell": "fail",
+      "@cf/bytedance/stable-diffusion-xl-lightning": "fail",
+    });
+    const out = await generateImage(env(run), { model: "x", prompt: "onion", signal: signal() });
+    expect(out.mimeType).toBe("image/png");
+    expect(run.mock.calls[3]?.[0]).toBe("@cf/black-forest-labs/flux-2-dev");
   });
 
   it("anuvad fail ho to model ko Hindi nahi jaata, provider_unavailable aata hai", async () => {

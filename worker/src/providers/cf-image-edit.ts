@@ -121,3 +121,39 @@ export async function editImageWithCloudflare(
     text: null,
   };
 }
+// FLUX.2 dev se sirf prompt se tasveer banana (text-to-image). Multipart mein sirf prompt jaata hai.
+export async function textToImageWithFlux2Dev(
+  env: Env,
+  opts: { prompt: string },
+): Promise<{ bytes: ArrayBuffer; mimeType: "image/png" | "image/jpeg" | "image/webp" }> {
+  const ai = (env as AiEnv).AI;
+  if (!ai) throw new ApiError("provider_unavailable");
+
+  const form = new FormData();
+  form.append("prompt", opts.prompt);
+  const multipart = buildMultipart(form);
+
+  let output: unknown;
+  try {
+    output = await withTimeout(
+      ai.run(CF_EDIT_MODEL_DEV, { multipart: { body: multipart.body, contentType: multipart.contentType } }),
+      AI_TIMEOUT_MS,
+    );
+  } catch (err) {
+    if (err instanceof ApiError) throw err;
+    console.error(
+      JSON.stringify({
+        event: "cf_flux2dev_text_failed",
+        detail: err instanceof Error ? `${err.name}: ${err.message}`.slice(0, 300) : "non-error",
+      }),
+    );
+    throw new ApiError("provider_unavailable");
+  }
+
+  if (!isRecord(output) || typeof output.image !== "string" || output.image.length === 0) {
+    throw new ApiError("provider_unavailable");
+  }
+  const bytes = base64ToBytes(output.image.replace(/\s/g, ""));
+  if (bytes.byteLength === 0 || bytes.byteLength > MAX_RESULT_BYTES) throw new ApiError("provider_unavailable");
+  return { bytes: bytes.buffer as ArrayBuffer, mimeType: sniffMime(bytes) };
+}
