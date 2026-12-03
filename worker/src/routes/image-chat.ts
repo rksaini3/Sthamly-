@@ -325,7 +325,7 @@ const BG_REMOVE_PROMPT =
 
 // Cloudflare ke free raaste, ek ke baad ek. Gemini sirf flag on ho to, aur sabse aakhir mein.
 // Sab fail ho to pehla error jaata hai.
-// edit: FLUX.2 klein 4B -> FLUX.2 klein 9B -> SDXL img2img. remove_bg: bria -> klein 4B -> klein 9B (background wala nirdesh).
+// edit: Gemini -> FLUX.2 4B -> SDXL img2img -> FLUX.2 dev -> FLUX.2 9B. remove_bg: bria -> 4B -> dev -> 9B.
 async function editWithFallback(
   env: Env,
   p: { intent: EditIntent; prompt: string; image: InputImage; signal: AbortSignal },
@@ -348,18 +348,19 @@ async function editWithFallback(
       ? [
           () => removeBackgroundWithCloudflare(env, dataUri),
           () => editImageWithCloudflare(env, { prompt: BG_REMOVE_PROMPT, image: p.image, model: CF_EDIT_MODEL }),
-          () => editImageWithCloudflare(env, { prompt: BG_REMOVE_PROMPT, image: p.image, model: CF_EDIT_MODEL_LARGE }),
           () => editImageWithCloudflare(env, { prompt: BG_REMOVE_PROMPT, image: p.image, model: CF_EDIT_MODEL_DEV }),
+          () => editImageWithCloudflare(env, { prompt: BG_REMOVE_PROMPT, image: p.image, model: CF_EDIT_MODEL_LARGE }),
         ]
       : [
           ...(useGemini ? [geminiFirst] : []),
+          // Sasta pehle: 4B (~100 neurons), phir SDXL (sasta), phir dev, aur sabse mehenga 9B (~1364 neurons/MP) aakhir mein.
           () => editImageWithCloudflare(env, { prompt: englishEdit, image: p.image, model: CF_EDIT_MODEL }),
-          () => editImageWithCloudflare(env, { prompt: englishEdit, image: p.image, model: CF_EDIT_MODEL_LARGE }),
-          () => editImageWithCloudflare(env, { prompt: englishEdit, image: p.image, model: CF_EDIT_MODEL_DEV }),
           async () => {
             const out = await runSdxl(env, { prompt: englishEdit, image_b64: p.image.base64, strength: 0.75 }, p.signal);
             return { bytes: out.bytes, mimeType: out.mimeType, text: null };
           },
+          () => editImageWithCloudflare(env, { prompt: englishEdit, image: p.image, model: CF_EDIT_MODEL_DEV }),
+          () => editImageWithCloudflare(env, { prompt: englishEdit, image: p.image, model: CF_EDIT_MODEL_LARGE }),
         ];
 
   let firstErr: unknown = null;
