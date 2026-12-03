@@ -15,6 +15,10 @@ interface Feed {
 const BBC_HINDI = "https://feeds.bbci.co.uk/hindi/rss.xml";
 
 const FARM_RE = /किसान|खेत|फ़सल|फसल|मंडी|मौसम|बारिश|बीज|खाद|कृषि|अनाज|पशु|दूध|सिंचाई|आलू|प्याज|गेहूँ|गेहूं|चावल/;
+const STUDY_RE = /पढ़ाई|शिक्षा|स्कूल|कॉलेज|छात्र|विश्वविद्यालय|परीक्षा|नीट|जेईई|स्कॉलरशिप|यूनिवर्सिटी|बोर्ड/;
+const LEGAL_RE = /कानून|अदालत|सुप्रीम कोर्ट|हाईकोर्ट|न्यायालय|फ़ैसला|फैसला|विधेयक|बिल|संसद|जमानत|सज़ा|सजा|गिरफ़्तार|गिरफ्तार|वारंट|पुलिस/;
+const SCIENCE_RE = /विज्ञान|वैज्ञानिक|अंतरिक्ष|इसरो|शोध|अनुसंधान|वैक्सीन|जलवायु|उपग्रह|स्वास्थ्य|खोज/;
+const TECH_RE = /टेक्नोलॉजी|तकनीक|\bAI\b|एआई|इंटरनेट|स्मार्टफ़ोन|स्मार्टफोन|मोबाइल|साइबर|ऐप|सॉफ़्टवेयर|सॉफ्टवेयर|गूगल|चिप|रोबोट/i;
 const SELLER_RE = /व्यापार|बाज़ार|बाजार|कारोबार|ई-कॉमर्स|ई कॉमर्स|उद्योग|निर्यात|GST|जीएसटी|महंगाई|बिक्री|दुकान|उपभोक्ता|कंपनी|कंपनियों|व्यवसाय|आयात|शेयर|निवेश/i;
 
 // Har topic ke liye kai स्रोत, क्रम से. Pehla jo chale, wahi. Har fail ka kaaran jawab mein jaata hai.
@@ -25,6 +29,10 @@ const FEEDS: Record<string, Feed[]> = {
   ],
   seller: [{ url: BBC_HINDI, label: "BBC Hindi", keep: SELLER_RE }],
   farmer: [{ url: BBC_HINDI, label: "BBC Hindi", keep: FARM_RE }],
+  study: [{ url: BBC_HINDI, label: "BBC Hindi", keep: STUDY_RE }],
+  legal: [{ url: BBC_HINDI, label: "BBC Hindi", keep: LEGAL_RE }],
+  science: [{ url: BBC_HINDI, label: "BBC Hindi", keep: SCIENCE_RE }],
+  technology: [{ url: BBC_HINDI, label: "BBC Hindi", keep: TECH_RE }],
 };
 const TTL_SECONDS = 30 * 60;
 const TIMEOUT_MS = 6000;
@@ -57,7 +65,7 @@ async function trySource(feed: Feed): Promise<{ items: NewsItem[] } | Attempt> {
 }
 
 async function loadTopic(env: Env, topic: string): Promise<Loaded> {
-  const key = `news:v3:${topic}`;
+  const key = `news:v4:${topic}`;
   try {
     const hit = await env.STATE.get(key, "json");
     if (hit !== null) return hit as Loaded;
