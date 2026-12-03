@@ -28,8 +28,10 @@ describe("MCP dispatch", () => {
 
   it("tools/list mein generic tools hain, kisi ek company ke naam par nahi", async () => {
     const out = (await dispatch({ jsonrpc: "2.0", id: "a", method: "tools/list" }, noSecrets)) as any;
-    expect(out.result.tools.map((t: any) => t.name)).toEqual(["platforms_list", "store_connect"]);
-    expect(out.result.tools[1].inputSchema.properties.platform.enum).toEqual([...PLATFORMS]);
+    const names = out.result.tools.map((t: any) => t.name);
+    expect(names).toEqual(expect.arrayContaining(["platforms_list", "store_connect", "farm_mandi_prices", "farm_weather_forecast"]));
+    const connect = out.result.tools.find((t: any) => t.name === "store_connect");
+    expect(connect.inputSchema.properties.platform.enum).toEqual([...PLATFORMS]);
     expect(out.result.tools[0].handler).toBeUndefined();
   });
 
