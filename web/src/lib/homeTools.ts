@@ -44,30 +44,6 @@ export const HOME_TOOLS: Record<HomeCategoryId, HomeTool[]> = {
   voice: [],
   seller: [
     {
-      id: "seller_green_screen",
-      title: { hi: "सफ़ेद बैकग्राउंड", hinglish: "Safed background", en: "White background" },
-      hint: { hi: "फ़ोटो का बैकग्राउंड साफ़ और सफ़ेद", hinglish: "Photo ka background saaf aur safed", en: "Clean white background for your photo" },
-      prompt: { hi: "इस फ़ोटो का ग्रीन स्क्रीन साफ़ करके सफ़ेद बैकग्राउंड बनाओ। प्रोडक्ट का आकार, रंग, डिज़ाइन और किनारे बिल्कुल वैसे ही रखो। कोई परछाईं, दाग या नया टेक्स्ट न जोड़ो। ", hinglish: "Is photo ka green screen saaf karke safed background banao. Product ka aakar, rang, design aur kinare bilkul waise hi rakho. Koi parchhai, daag ya naya text mat jodo. ", en: "Remove the green screen from this photo and make a clean, pure white background. Keep the product's shape, colour, design and edges exactly as they are. Do not add shadows, stains or any new text. " },
-      photo: true,
-      icon: "image",
-    },
-    {
-      id: "seller_model_wear",
-      title: { hi: "मॉडल पर पहनाएं", hinglish: "Model par pehnayein", en: "Put on a model" },
-      hint: { hi: "प्रोडक्ट को मॉडल पर दिखाएं", hinglish: "Product ko model par dikhayein", en: "Show your product on a model" },
-      prompt: { hi: "इस प्रोडक्ट को एक असली दिखने वाले मॉडल पर पहनाकर दिखाओ। प्रोडक्ट का रंग, डिज़ाइन और लोगो बदले नहीं, और पूरा प्रोडक्ट साफ़ दिखे। सादा बैकग्राउंड और प्राकृतिक रोशनी रखो। ", hinglish: "Is product ko ek asli dikhne wale model par pehnakar dikhao. Product ka rang, design aur logo na badle, aur pura product saaf dikhe. Saada background aur prakritik roshni rakho. ", en: "Show this product worn by a realistic-looking model. Keep the product's colour, design and logo unchanged, and keep the whole product clearly visible. Use a plain background and natural light. " },
-      photo: true,
-      icon: "image",
-    },
-    {
-      id: "seller_use_case",
-      title: { hi: "लाइफ़स्टाइल फ़ोटो", hinglish: "Lifestyle photo", en: "Lifestyle photo" },
-      hint: { hi: "प्रोडक्ट इस्तेमाल होते हुए दिखाएं", hinglish: "Product istemaal hote hue dikhayein", en: "Show the product in real use" },
-      prompt: { hi: "इस प्रोडक्ट की लाइफ़स्टाइल फ़ोटो बनाओ, जिसमें प्रोडक्ट असली इस्तेमाल में दिखे। प्रोडक्ट मुख्य हो, उसका रंग और आकार न बदले। प्राकृतिक रोशनी और रोज़मर्रा के माहौल में रखो। ", hinglish: "Is product ki lifestyle photo banao, jisme product asli istemaal mein dikhe. Product mukhya ho, uska rang aur aakar na badle. Prakritik roshni aur roz-marra ke mahaul mein rakho. ", en: "Create a lifestyle photo of this product being used in real life. The product must stay the clear hero, with its colour and shape unchanged. Use natural light and an everyday setting. " },
-      photo: true,
-      icon: "image",
-    },
-    {
       id: "seller_ecom_listing",
       title: { hi: "ई-कॉमर्स लिस्टिंग", hinglish: "E-commerce listing", en: "E-commerce listing" },
       hint: { hi: "Meesho, Amazon, Flipkart आदि के लिए टाइटल और विवरण", hinglish: "Meesho, Amazon, Flipkart etc. ke liye title aur vivran", en: "Title and details for Meesho, Amazon, Flipkart and more" },
