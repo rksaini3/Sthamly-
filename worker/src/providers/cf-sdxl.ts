@@ -122,7 +122,13 @@ export async function englishImagePrompt(env: Env, request: string, signal: Abor
 // Har image model ko angrezi prompt hi jaata hai (Hindi ya Roman Hindi ho to bhi badalta hai).
 // Do baar koshish, phir bhi na bane to provider_unavailable (galat prompt model ko nahi jaata).
 // Anuvad Gemini (prompt ka kaam) se; wo fail ho to Cloudflare ka free text model backup.
+// Pehle Cloudflare ka free text model (Llama) se angrezi prompt. Gemini sirf aakhri sahara hai.
 export async function promptForImageModel(env: Env, text: string, signal: AbortSignal): Promise<string> {
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const english = await englishImagePrompt(env, text, signal);
+    if (english !== null) return english;
+  }
+
   const viaGemini = await askGeminiText(env, {
     system: TRANSLATE_SYSTEM,
     user: text.slice(0, 1000),
@@ -130,11 +136,6 @@ export async function promptForImageModel(env: Env, text: string, signal: AbortS
     signal,
   });
   if (viaGemini !== null && viaGemini.length <= MAX_PROMPT_CHARS) return viaGemini;
-
-  for (let attempt = 0; attempt < 2; attempt += 1) {
-    const english = await englishImagePrompt(env, text, signal);
-    if (english !== null) return english;
-  }
   throw new ApiError("provider_unavailable");
 }
 
