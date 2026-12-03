@@ -11,7 +11,6 @@ import { textToImageWithFlux2Dev } from "./cf-image-edit";
 
 const LEONARDO_PHOENIX = "@cf/leonardo/phoenix-1.0";
 const LEONARDO_LUCID = "@cf/leonardo/lucid-origin";
-import { geminiFallbackOn } from "./fallback-flags";
 
 // Workers AI ka FLUX model. Source: Cloudflare Workers AI model catalog.
 const WORKERS_AI_MODEL = "@cf/black-forest-labs/flux-1-schnell";
@@ -106,64 +105,6 @@ function withTimeout<T>(work: Promise<T>, ms: number, signal: AbortSignal): Prom
   });
 }
 
-// Gemini image generation (fallback). Kaam na ho to null, caller pehla error hi rakhta hai.
-const GEMINI_IMAGE_MODEL = "gemini-2.5-flash-image";
-const GEMINI_IMAGE_URL = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_IMAGE_MODEL}:generateContent`;
-
-interface GeminiInlinePart {
-  inlineData?: { mimeType?: unknown; data?: unknown };
-}
-
-async function generateWithGemini(
-  env: Env,
-  opts: { prompt: string; signal: AbortSignal },
-): Promise<GeneratedImage | null> {
-  const key = env.GEMINI_API_KEY;
-  if (!key) return null;
-
-  let res: Response;
-  try {
-    res = await fetch(GEMINI_IMAGE_URL, {
-      method: "POST",
-      headers: { "x-goog-api-key": key, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: opts.prompt }] }],
-        generationConfig: { responseModalities: ["IMAGE"] },
-      }),
-      signal: AbortSignal.any([opts.signal, AbortSignal.timeout(IMAGE_TIMEOUT_MS)]),
-    });
-  } catch {
-    console.error(JSON.stringify({ event: "image_gemini_failed", reason: "network" }));
-    return null;
-  }
-  if (!res.ok) {
-    await res.body?.cancel().catch(() => {});
-    console.error(JSON.stringify({ event: "image_gemini_failed", status: res.status }));
-    return null;
-  }
-
-  let body: { candidates?: { content?: { parts?: GeminiInlinePart[] } }[] };
-  try {
-    body = (await res.json()) as typeof body;
-  } catch {
-    return null;
-  }
-  const parts = body.candidates?.[0]?.content?.parts ?? [];
-  const inline = parts.find((p) => typeof p.inlineData?.data === "string")?.inlineData;
-  if (!inline || typeof inline.data !== "string") return null;
-
-  let bytes: Uint8Array;
-  try {
-    bytes = decodeBase64Image(inline.data);
-  } catch {
-    return null;
-  }
-  if (bytes.length === 0 || bytes.length > MAX_OUTPUT_BYTES) return null;
-  const mimeType = detectImageMime(bytes);
-  if (!mimeType) return null;
-  return { bytes: bytes.buffer as ArrayBuffer, mimeType, inputTokens: 0, outputTokens: 0 };
-}
-
 // Tasveer banwati hai: pehle FLUX, fail ho to Cloudflare SDXL (free). Gemini sirf flag on ho to, aur tabhi last mein.
 // Sab fail ho to pehla (FLUX) error hi jaata hai.
 export async function generateImage(
@@ -199,10 +140,6 @@ export async function generateImage(
     }
   }
 
-  if (geminiFallbackOn(env)) {
-    const fromGemini = await generateWithGemini(env, opts);
-    if (fromGemini) return fromGemini;
-  }
   throw firstErr;
 }
 

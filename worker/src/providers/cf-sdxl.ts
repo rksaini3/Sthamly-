@@ -6,6 +6,12 @@
 import type { Env } from "../env";
 import { ApiError } from "../errors";
 import type { OutputMime } from "./image-types";
+import { askGeminiText } from "./gemini-text";
+
+const TRANSLATE_SYSTEM =
+  "You turn a user's image request (it may be in Hindi or Roman Hindi) into ONE concise English prompt for an image model. " +
+  "Keep the product's color, design and logo unchanged. Describe the requested scene, model, lighting and background. " +
+  "Output only the prompt, with no quotes and no explanation.";
 
 export const CF_SDXL_MODEL = "@cf/bytedance/stable-diffusion-xl-lightning";
 const SDXL_TIMEOUT_MS = 60_000;
@@ -115,7 +121,16 @@ export async function englishImagePrompt(env: Env, request: string, signal: Abor
 
 // Har image model ko angrezi prompt hi jaata hai (Hindi ya Roman Hindi ho to bhi badalta hai).
 // Do baar koshish, phir bhi na bane to provider_unavailable (galat prompt model ko nahi jaata).
+// Anuvad Gemini (prompt ka kaam) se; wo fail ho to Cloudflare ka free text model backup.
 export async function promptForImageModel(env: Env, text: string, signal: AbortSignal): Promise<string> {
+  const viaGemini = await askGeminiText(env, {
+    system: TRANSLATE_SYSTEM,
+    user: text.slice(0, 1000),
+    maxTokens: 150,
+    signal,
+  });
+  if (viaGemini !== null && viaGemini.length <= MAX_PROMPT_CHARS) return viaGemini;
+
   for (let attempt = 0; attempt < 2; attempt += 1) {
     const english = await englishImagePrompt(env, text, signal);
     if (english !== null) return english;

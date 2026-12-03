@@ -15,9 +15,7 @@ import { loadUserContext, type UserContext } from "../plan";
 import { cleanImagePrompt } from "../providers/image";
 import type { InputImage } from "../providers/image-types";
 import { removeBackgroundWithCloudflare } from "../providers/cf-image";
-import { editImageWithGemini } from "../providers/gemini-image";
 import { promptForImageModel, runSdxl } from "../providers/cf-sdxl";
-import { geminiFallbackOn } from "../providers/fallback-flags";
 import { openAiImage, paidImageOn } from "../providers/cf-openai-image";
 import type { EditedImage } from "../providers/image-types";
 import { CF_EDIT_MODEL, CF_EDIT_MODEL_DEV, CF_EDIT_MODEL_LARGE, editImageWithCloudflare } from "../providers/cf-image-edit";
@@ -335,17 +333,9 @@ async function editWithFallback(
   // Edit models sirf angrezi prompt samajhte hain. Background hatana ka nirdesh pehle se angrezi hai.
   const englishEdit = p.intent === "remove_bg" ? p.prompt : await promptForImageModel(env, p.prompt, p.signal);
 
-  // Gemini ek hi kadam mein instruction samajhta hai (jaise "model par pehnao"), isliye edit mein sabse pehle.
-  // Null aaye to error bana kar agle raaste par jaate hain.
-  const geminiFirst = async (): Promise<EditedImage> => {
-    const g = await editImageWithGemini(env, { prompt: englishEdit, image: p.image, signal: p.signal });
-    if (!g) throw new ApiError("provider_unavailable");
-    return g;
-  };
-  const useGemini = geminiFallbackOn(env);
-  // Paid (gpt-image-2): sirf flag on hone par, aur sabse pehle (ChatGPT jaisi quality).
-  const paidFirst = async (): Promise<EditedImage> =>
-    p.intent === "remove_bg" ? Promise.reject(new ApiError("provider_unavailable")) : openAiImage(env, { prompt: englishEdit, image: p.image, signal: p.signal });
+  // Paid (gpt-image-2): sirf flag on hone par, aur sabse pehle. Background hatane mein nahi.
+  const paidFirst = (): Promise<EditedImage> =>
+    openAiImage(env, { prompt: englishEdit, image: p.image, signal: p.signal });
   const usePaid = paidImageOn(env);
 
   const attempts: Array<() => Promise<EditedImage>> =
@@ -358,7 +348,6 @@ async function editWithFallback(
         ]
       : [
           ...(usePaid ? [paidFirst] : []),
-          ...(useGemini ? [geminiFirst] : []),
           // Sasta pehle: 4B (~100 neurons), phir SDXL (sasta), phir dev, aur sabse mehenga 9B (~1364 neurons/MP) aakhir mein.
           () => editImageWithCloudflare(env, { prompt: englishEdit, image: p.image, model: CF_EDIT_MODEL }),
           async () => {

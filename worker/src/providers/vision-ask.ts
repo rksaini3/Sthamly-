@@ -6,16 +6,12 @@ import { ApiError } from "../errors";
 import type { InputImage } from "./image-types";
 import { askImageWithCloudflare, CF_VISION_MODEL } from "./cf-vision";
 import { askImageWithOpenRouter } from "./openrouter-vision";
-import { askAboutPdf } from "./gemini-document";
-import { geminiFallbackOn } from "./fallback-flags";
 
 const MAX_ANSWER_CHARS = 4000;
-const GEMINI_VISION_MODEL = "gemini-2.5-flash";
-const SIMPLE_HINDI = "तस्वीर को देखकर सवाल का जवाब सरल हिंदी में दो।\n\n";
 
 export interface ImageAnswer {
   text: string;
-  provider: "cloudflare" | "openrouter" | "gemini";
+  provider: "cloudflare" | "openrouter";
   model: string;
 }
 
@@ -49,17 +45,5 @@ export async function askImageAnswer(
     logFallback("openrouter", err);
   }
 
-  if (!geminiFallbackOn(env)) throw new ApiError("provider_unavailable");
-  const text = await askAboutPdf(env, {
-    model: GEMINI_VISION_MODEL,
-    prompt: SIMPLE_HINDI + opts.question,
-    pdfBase64: opts.image.base64,
-    mimeType: opts.image.mimeType,
-    signal: opts.signal,
-  });
-  return {
-    text: Array.from(text).slice(0, MAX_ANSWER_CHARS).join(""),
-    provider: "gemini",
-    model: GEMINI_VISION_MODEL,
-  };
+  throw new ApiError("provider_unavailable");
 }
