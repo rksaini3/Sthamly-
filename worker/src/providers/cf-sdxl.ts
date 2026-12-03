@@ -45,15 +45,17 @@ function withTimeout<T>(work: Promise<T>, ms: number, signal: AbortSignal): Prom
 }
 
 // SDXL chalata hai. Safal ho to bytes aur mime, warna ApiError.
+// Cloudflare ka koi bhi text-se-tasveer model chalata hai (default SDXL Lightning).
 export async function runSdxl(
   env: Env,
   input: Record<string, unknown>,
   signal: AbortSignal,
+  model: string = CF_SDXL_MODEL,
 ): Promise<{ bytes: ArrayBuffer; mimeType: OutputMime }> {
   const ai = (env as AiEnv).AI;
   if (!ai) throw new ApiError("provider_unavailable");
 
-  const output = await withTimeout(ai.run(CF_SDXL_MODEL, input), SDXL_TIMEOUT_MS, signal);
+  const output = await withTimeout(ai.run(model, input), SDXL_TIMEOUT_MS, signal);
 
   let buffer: ArrayBuffer;
   if (output instanceof ReadableStream) {

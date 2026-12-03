@@ -76,3 +76,22 @@ describe("generateImage: FLUX pehle, fail ho to Gemini", () => {
     ).rejects.toMatchObject({ code: "provider_unavailable" });
   });
 });
+
+describe("generateImage: Cloudflare fallback models ka kram", () => {
+  it("FLUX aur SDXL fail ho to Leonardo Phoenix chalta hai", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const run = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("flux down"))
+      .mockRejectedValueOnce(new Error("sdxl down"))
+      .mockResolvedValueOnce({ image: PNG_B64 });
+    const out = await generateImage(env({ AI: { run } }), {
+      model: "x",
+      prompt: "onion",
+      signal: new AbortController().signal,
+    });
+    expect(out.mimeType).toBe("image/png");
+    expect(run.mock.calls[2]?.[0]).toBe("@cf/leonardo/phoenix-1.0");
+  });
+});
+
