@@ -1,4 +1,4 @@
-// Sthamly AI Worker: image generation, sirf Cloudflare Workers AI FLUX.1 schnell (Gemini nahi).
+// Sthamly AI Worker: image generation. Pehle Cloudflare Workers AI FLUX.1 schnell, fail ho to Gemini (fallback).
 // Koi alag API key nahi. Worker ke wrangler.toml mein [ai] binding = "AI" hona zaroori hai.
 // Model Workers AI se base64 image deta hai, use decode karke bytes wapas dete hain.
 // Prompt, raw response aur koi bhi secret log ya client tak nahi jaate.
@@ -100,12 +100,81 @@ function withTimeout<T>(work: Promise<T>, ms: number, signal: AbortSignal): Prom
   });
 }
 
-// Tasveer banwati hai: sirf Workers AI FLUX. Gemini ka istemaal nahi.
+// Gemini image generation (fallback). Kaam na ho to null, caller pehla error hi rakhta hai.
+const GEMINI_IMAGE_MODEL = "gemini-2.5-flash-image";
+const GEMINI_IMAGE_URL = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_IMAGE_MODEL}:generateContent`;
+
+interface GeminiInlinePart {
+  inlineData?: { mimeType?: unknown; data?: unknown };
+}
+
+async function generateWithGemini(
+  env: Env,
+  opts: { prompt: string; signal: AbortSignal },
+): Promise<GeneratedImage | null> {
+  const key = env.GEMINI_API_KEY;
+  if (!key) return null;
+
+  let res: Response;
+  try {
+    res = await fetch(GEMINI_IMAGE_URL, {
+      method: "POST",
+      headers: { "x-goog-api-key": key, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: opts.prompt }] }],
+        generationConfig: { responseModalities: ["IMAGE"] },
+      }),
+      signal: AbortSignal.any([opts.signal, AbortSignal.timeout(IMAGE_TIMEOUT_MS)]),
+    });
+  } catch {
+    console.error(JSON.stringify({ event: "image_gemini_failed", reason: "network" }));
+    return null;
+  }
+  if (!res.ok) {
+    await res.body?.cancel().catch(() => {});
+    console.error(JSON.stringify({ event: "image_gemini_failed", status: res.status }));
+    return null;
+  }
+
+  let body: { candidates?: { content?: { parts?: GeminiInlinePart[] } }[] };
+  try {
+    body = (await res.json()) as typeof body;
+  } catch {
+    return null;
+  }
+  const parts = body.candidates?.[0]?.content?.parts ?? [];
+  const inline = parts.find((p) => typeof p.inlineData?.data === "string")?.inlineData;
+  if (!inline || typeof inline.data !== "string") return null;
+
+  let bytes: Uint8Array;
+  try {
+    bytes = decodeBase64Image(inline.data);
+  } catch {
+    return null;
+  }
+  if (bytes.length === 0 || bytes.length > MAX_OUTPUT_BYTES) return null;
+  const mimeType = detectImageMime(bytes);
+  if (!mimeType) return null;
+  return { bytes: bytes.buffer as ArrayBuffer, mimeType, inputTokens: 0, outputTokens: 0 };
+}
+
+// Tasveer banwati hai: pehle FLUX. FLUX fail ho to Gemini. Dono fail ho to FLUX ka hi error.
 export async function generateImage(
   env: Env,
   opts: { model: string; prompt: string; signal: AbortSignal },
 ): Promise<GeneratedImage> {
-  return generateWithFlux(env, opts);
+  try {
+    return await generateWithFlux(env, opts);
+  } catch (fluxErr) {
+    console.error(JSON.stringify({ event: "image_flux_failed_fallback", detail: errorDetailOf(fluxErr) }));
+    const fromGemini = await generateWithGemini(env, opts);
+    if (fromGemini) return fromGemini;
+    throw fluxErr;
+  }
+}
+
+function errorDetailOf(err: unknown): string {
+  return err instanceof Error ? `${err.name}: ${err.message}`.slice(0, 200) : "non-error";
 }
 
 // Workers AI FLUX se image. Ek hi image wapas aati hai.

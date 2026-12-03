@@ -1,17 +1,26 @@
-// Sthamly AI Worker: tasveer par sawal. Pehle Cloudflare Workers AI vision, fail ho to OpenRouter free vision.
-// Gemini ka istemaal nahi. Raw provider error, prompt aur image kabhi log ya client tak nahi jaate.
+// Sthamly AI Worker: tasveer par sawal. Cloudflare vision, fail ho to OpenRouter, fail ho to Gemini.
+// Raw provider error, prompt aur image kabhi log ya client tak nahi jaate.
 
 import type { Env } from "../env";
 import type { InputImage } from "./image-types";
 import { askImageWithCloudflare, CF_VISION_MODEL } from "./cf-vision";
 import { askImageWithOpenRouter } from "./openrouter-vision";
+import { askAboutPdf } from "./gemini-document";
 
 const MAX_ANSWER_CHARS = 4000;
+const GEMINI_VISION_MODEL = "gemini-2.5-flash";
+const SIMPLE_HINDI = "तस्वीर को देखकर सवाल का जवाब सरल हिंदी में दो।\n\n";
 
 export interface ImageAnswer {
   text: string;
-  provider: "cloudflare" | "openrouter";
+  provider: "cloudflare" | "openrouter" | "gemini";
   model: string;
+}
+
+function logFallback(from: string, err: unknown): void {
+  console.error(
+    JSON.stringify({ event: "vision_fallback", from, error: err instanceof Error ? err.name : "unknown" }),
+  );
 }
 
 export async function askImageAnswer(
@@ -26,13 +35,28 @@ export async function askImageAnswer(
       model: CF_VISION_MODEL,
     };
   } catch (err) {
-    // Client ne band kiya to fallback nahi.
     if (opts.signal.aborted) throw err;
-    console.error(
-      JSON.stringify({ event: "vision_cloudflare_failed", error: err instanceof Error ? err.name : "unknown" }),
-    );
+    logFallback("cloudflare", err);
   }
 
-  const answer = await askImageWithOpenRouter(env, { question: opts.question, image: opts.image });
-  return { text: answer.text, provider: "openrouter", model: answer.model };
+  try {
+    const answer = await askImageWithOpenRouter(env, { question: opts.question, image: opts.image });
+    return { text: answer.text, provider: "openrouter", model: answer.model };
+  } catch (err) {
+    if (opts.signal.aborted) throw err;
+    logFallback("openrouter", err);
+  }
+
+  const text = await askAboutPdf(env, {
+    model: GEMINI_VISION_MODEL,
+    prompt: SIMPLE_HINDI + opts.question,
+    pdfBase64: opts.image.base64,
+    mimeType: opts.image.mimeType,
+    signal: opts.signal,
+  });
+  return {
+    text: Array.from(text).slice(0, MAX_ANSWER_CHARS).join(""),
+    provider: "gemini",
+    model: GEMINI_VISION_MODEL,
+  };
 }
