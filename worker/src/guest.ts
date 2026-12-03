@@ -8,9 +8,10 @@ import type { Env } from "./env";
 import { ApiError } from "./errors";
 import { reserveDailySlot, type ReserveSlot } from "./daily-limiter";
 
-// Guest ke liye limits. Open decisions hain, yahin badalna.
-export const GUEST_MESSAGES_PER_DAY = 3;
-export const GUEST_IP_MESSAGES_PER_DAY = 15;
+// Guest ke liye limits. Web ke ChatPage.tsx mein bhi GUEST_MESSAGES_PER_DAY yahi hona chahiye.
+// Guest ko chhota "trailer" jawab milta hai (routes/chat.ts). Lamba aur poora jawab login par.
+export const GUEST_MESSAGES_PER_DAY = 6;
+export const GUEST_IP_MESSAGES_PER_DAY = 25;
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -49,7 +50,7 @@ export async function identifyGuest(request: Request, env: Env): Promise<GuestId
 
 // Guest ka ek message reserve karta hai. Limit paar ho to 'unauthenticated' (login maango).
 // Ginti Durable Object (DAILY_LIMITER) mein hoti hai: check aur badhana ek saath, isliye tez clicks se
-// 3 se zyada mufat call nahi hote. Pehle guest ki ginti, phir IP ki: guest ki limit khatam ho to
+// GUEST_MESSAGES_PER_DAY se zyada mufat call nahi hote. Pehle guest ki ginti, phir IP ki: guest ki limit khatam ho to
 // shared IP ka kota bekaar nahi jalta. Ginti request accept hote hi badhti hai, provider fail ho to bhi.
 // Ye jaan-boojh kar sahi hai: guest ko retry karke limit bypass nahi karne dena.
 export async function reserveGuestMessage(
