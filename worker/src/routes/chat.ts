@@ -38,7 +38,13 @@ const USD_TO_INR = 93;
 
 // Guest ka plan free jaisa hai. Guest ko login wale plan ke fayde nahi milte.
 const GUEST_PLAN = "free";
-const GUEST_MAX_OUTPUT_TOKENS = 4096;
+// Guest ka jawab chhota rehta hai (trailer). Poora aur lamba jawab login ke baad.
+const GUEST_MAX_OUTPUT_TOKENS = 700;
+// Guest ke liye model ko chhota, poora jawab dene ko kehte hain, aur aakhir mein login ki ek line.
+const GUEST_BRIEF_NOTE =
+  "This is a guest preview (the user is not logged in). Give a short but complete and useful answer: about 5 to 8 lines, " +
+  "no long lists, no full essays, no full documents or code files. Never cut a sentence in the middle. " +
+  "End with one short line, in the user's language, saying that the full and detailed answer is available after logging in.";
 const GUEST_LANGUAGE: UserContext["language"] = "hi";
 
 // Server-side system prompt. Client ise nahi bhej sakta.
@@ -148,10 +154,14 @@ function buildMessages(
   mode: ChatMode,
   prior: ChatMessage[],
   message: string,
+  guest = false,
 ): ChatMessage[] {
   const hint = MODE_HINTS[mode];
   const base = `${SYSTEM_PROMPTS[language]}\n\n${CAPABILITY_NOTE}`;
-  const system = hint === null ? base : `${base}\n\n${hint}`;
+  const parts = [base];
+  if (hint !== null) parts.push(hint);
+  if (guest) parts.push(GUEST_BRIEF_NOTE);
+  const system = parts.join("\n\n");
   return [
     { role: "system", content: system },
     ...prior,
@@ -777,7 +787,7 @@ async function handleGuestChat(
 
   const mode =
     body.mode === "general" ? await detectAutoRole(env, body.message, request.signal) : body.mode;
-  const messages = buildMessages(body.language ?? GUEST_LANGUAGE, mode, body.history, body.message);
+  const messages = buildMessages(body.language ?? GUEST_LANGUAGE, mode, body.history, body.message, true);
   const inputEstimate = estimateInput(messages);
 
   // Guest ke liye live search nahi (khoj ka kharcha sirf logged-in user par).

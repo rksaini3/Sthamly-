@@ -77,7 +77,8 @@ const TITLE_CHARS = 40;
 
 // Worker (guest.ts) ki limit se same rakhein. Ye sirf screen par dikhane aur pehle rokne ke liye hai.
 // Asli limit Worker lagata hai, isliye browser mein counter badalne se limit nahi tootti.
-const GUEST_MESSAGES_PER_DAY = 3;
+// worker/src/guest.ts ki GUEST_MESSAGES_PER_DAY ke saath hi badlein.
+const GUEST_MESSAGES_PER_DAY = 6;
 const GUEST_USAGE_KEY = "sthamly_guest_usage";
 
 // Jawab se theek pehle wale user ka sawal. Nahi mila to "" (engine notes aur ⋮ menu isi par chalte hain).
