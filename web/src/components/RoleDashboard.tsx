@@ -123,7 +123,12 @@ export function RoleDashboard({ active, roles, onChangeCategory, onPickTool, onA
 
       {!collapsed && (
         <div className="role-dash-body">
-          {active === "farmer" && <FarmerLive getToken={getToken} />}
+          {active === "farmer" && (
+            <details className="role-dash-farmer">
+              <summary>मंडी भाव और मौसम देखें</summary>
+              <FarmerLive getToken={getToken} />
+            </details>
+          )}
 
           {tools.length > 0 && (
             <div className="role-dash-actions" role="list">
