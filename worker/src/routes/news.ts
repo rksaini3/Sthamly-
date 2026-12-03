@@ -19,7 +19,8 @@ const STUDY_RE = /पढ़ाई|शिक्षा|स्कूल|कॉल�
 const LEGAL_RE = /कानून|अदालत|सुप्रीम कोर्ट|हाईकोर्ट|न्यायालय|फ़ैसला|फैसला|विधेयक|बिल|संसद|जमानत|सज़ा|सजा|गिरफ़्तार|गिरफ्तार|वारंट|पुलिस/;
 const SCIENCE_RE = /विज्ञान|वैज्ञानिक|अंतरिक्ष|इसरो|शोध|अनुसंधान|वैक्सीन|जलवायु|उपग्रह|स्वास्थ्य|खोज/;
 const TECH_RE = /टेक्नोलॉजी|तकनीक|\bAI\b|एआई|इंटरनेट|स्मार्टफ़ोन|स्मार्टफोन|मोबाइल|साइबर|ऐप|सॉफ़्टवेयर|सॉफ्टवेयर|गूगल|चिप|रोबोट/i;
-const SELLER_RE = /व्यापार|बाज़ार|बाजार|कारोबार|ई-कॉमर्स|ई कॉमर्स|उद्योग|निर्यात|GST|जीएसटी|महंगाई|बिक्री|दुकान|उपभोक्ता|कंपनी|कंपनियों|व्यवसाय|आयात|शेयर|निवेश/i;
+const BUSINESS_RE = /अर्थव्यवस्था|कारोबार|व्यापार|व्यवसाय|बाज़ार|बाजार|शेयर|निवेश|कंपनी|कंपनियों|उद्योग|निर्यात|आयात|GST|जीएसटी|महंगाई|बजट|सेंसेक्स|निफ़्टी|निफ्टी|स्टार्टअप/i;
+const SELLER_RE =/व्यापार|बाज़ार|बाजार|कारोबार|ई-कॉमर्स|ई कॉमर्स|उद्योग|निर्यात|GST|जीएसटी|महंगाई|बिक्री|दुकान|उपभोक्ता|कंपनी|कंपनियों|व्यवसाय|आयात|शेयर|निवेश/i;
 
 // Har topic ke liye kai स्रोत, क्रम से. Pehla jo chale, wahi. Har fail ka kaaran jawab mein jaata hai.
 const FEEDS: Record<string, Feed[]> = {
@@ -33,6 +34,7 @@ const FEEDS: Record<string, Feed[]> = {
   legal: [{ url: BBC_HINDI, label: "BBC Hindi", keep: LEGAL_RE }],
   science: [{ url: BBC_HINDI, label: "BBC Hindi", keep: SCIENCE_RE }],
   technology: [{ url: BBC_HINDI, label: "BBC Hindi", keep: TECH_RE }],
+  business: [{ url: BBC_HINDI, label: "BBC Hindi", keep: BUSINESS_RE }],
 };
 const TTL_SECONDS = 30 * 60;
 const TIMEOUT_MS = 6000;

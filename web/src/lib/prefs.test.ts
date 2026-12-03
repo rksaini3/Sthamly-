@@ -68,7 +68,7 @@ describe("parsePrefs", () => {
     expect(parsePrefs(raw).roles).toEqual(["general", "seller", "study", "legal"]);
   });
 
-  it("launch rol: sirf general, seller, farmer", () => {
-    expect([...LAUNCH_ROLES]).toEqual(["general", "seller", "farmer", "study", "legal", "science", "technology"]);
+  it("launch rol: general, seller, farmer, study, legal, science, technology, business", () => {
+    expect([...LAUNCH_ROLES]).toEqual(["general", "seller", "farmer", "study", "legal", "science", "technology", "business"]);
   });
 });
