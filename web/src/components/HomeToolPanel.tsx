@@ -3,7 +3,6 @@
 // "बोलकर" tab sirf tab dikhta hai jab showVoice = true (flag "voice" chalu ho).
 // Legal tab par chhota disclaimer dikhta hai. Shabd bhasha ke hisaab se (useLang).
 
-import { FarmerLive } from "./FarmerLive";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { useAuth } from "../auth/AuthProvider";
 const PushToTalkButton = lazy(() => import("../voice/PushToTalkButton").then((m) => ({ default: m.PushToTalkButton })));
@@ -169,7 +168,6 @@ export function HomeToolPanel({
           </div>
           {active === "legal" && <p className="htp-disclaimer">{LEGAL_DISCLAIMER[lang]}</p>}
           {active === "govt" && <p className="htp-disclaimer">{GOVT_DISCLAIMER[lang]}</p>}
-          {active === "farmer" && <FarmerLive getToken={getToken ?? (() => Promise.resolve(null))} />}
         </div>
       )}
 

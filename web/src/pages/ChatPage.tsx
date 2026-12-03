@@ -29,6 +29,7 @@ import { ErrorPanel } from "../components/ErrorPanel";
 import { PartnerHome, type PartnerAction } from "../components/PartnerHome";
 import { HomeTopBar } from "../components/HomeTopBar";
 import { HomeToolPanel } from "../components/HomeToolPanel";
+import { RoleDashboard } from "../components/RoleDashboard";
 import { useLang } from "../lib/langContext";
 import { isLangChoice } from "../lib/lang";
 import { t } from "../lib/uiText";
@@ -1106,6 +1107,20 @@ export function ChatPage() {
           onOpenMenu={() => setSidebarOpen(true)}
           onNewChat={handleNewChat}
         />
+
+        {prefs.role === "user" && activeCategory !== "voice" && (
+          <RoleDashboard
+            active={activeCategory}
+            roles={prefs.roles}
+            onChangeCategory={(id) => {
+              setHomeCategory(id);
+              setPrefs({ ...prefs, lastRole: id as PickableRole });
+              setMode(modeForRole(id));
+            }}
+            onPickTool={handlePickTool}
+            getToken={() => getAccessToken()}
+          />
+        )}
 
         <section className="chat-messages" aria-live="polite">
           {loadingMessages && <p className="muted">{t(uiLang, "chatLoading")}</p>}
