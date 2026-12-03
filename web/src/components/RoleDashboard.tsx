@@ -3,7 +3,7 @@
 // Naye numbers ya fake data yahan nahi hai. Khabar par tap karne se chat mein sawal pehle se bhar jaata hai, bhejna user ke haath mein.
 
 import { useEffect, useState } from "react";
-import { fetchNews, type NewsItem } from "../api/news";
+import { fetchNews, type NewsState } from "../api/news";
 import { HOME_CATEGORIES, HOME_TOOLS, type HomeCategoryId, type HomeTool } from "../lib/homeTools";
 import type { PickableRole } from "../lib/prefs";
 import { FarmerLive } from "./FarmerLive";
@@ -61,14 +61,18 @@ interface RoleDashboardProps {
 export function RoleDashboard({ active, roles, onChangeCategory, onPickTool, onAskAboutNews, onSaveRoles, getToken }: RoleDashboardProps) {
   const [collapsed, setCollapsed] = useState<boolean>(() => readCollapsed());
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [news, setNews] = useState<NewsItem[]>([]);
+  const [newsLoading, setNewsLoading] = useState(false);
+  const [news, setNews] = useState<NewsState>({ status: "empty" });
 
   useEffect(() => {
     if (!isDashboardRole(active)) return;
     const ctrl = new AbortController();
-    setNews([]);
-    void fetchNews(active, ctrl.signal).then((items) => {
-      if (!ctrl.signal.aborted) setNews(items.slice(0, NEWS_SHOWN));
+    setNews({ status: "empty" });
+    setNewsLoading(true);
+    void fetchNews(active, ctrl.signal).then((state) => {
+      if (ctrl.signal.aborted) return;
+      setNewsLoading(false);
+      setNews(state.status === "ok" ? { status: "ok", items: state.items.slice(0, NEWS_SHOWN) } : state);
     });
     return () => ctrl.abort();
   }, [active]);
@@ -130,10 +134,13 @@ export function RoleDashboard({ active, roles, onChangeCategory, onPickTool, onA
             </div>
           )}
 
-          {news.length > 0 && (
-            <div className="role-dash-news" aria-label={NEWS_TITLE[active] ?? "खबरें"}>
-              <span className="role-dash-news-head">{NEWS_TITLE[active]}</span>
-              {news.map((item) => (
+          <div className="role-dash-news" aria-label={NEWS_TITLE[active] ?? "खबरें"}>
+            <span className="role-dash-news-head">{NEWS_TITLE[active]}</span>
+            {newsLoading && <p className="role-dash-news-note">खबरें लोड हो रही हैं…</p>}
+            {!newsLoading && news.status === "empty" && <p className="role-dash-news-note">अभी कोई खबर नहीं मिली।</p>}
+            {!newsLoading && news.status === "error" && <p className="role-dash-news-note">खबरें अभी नहीं आ पा रहीं। थोड़ी देर बाद देखें।</p>}
+            {!newsLoading && news.status === "ok" &&
+              news.items.map((item) => (
                 <button
                   key={item.link}
                   type="button"
@@ -144,8 +151,7 @@ export function RoleDashboard({ active, roles, onChangeCategory, onPickTool, onA
                   {item.source && <span className="role-dash-news-source">{item.source}</span>}
                 </button>
               ))}
-            </div>
-          )}
+          </div>
         </div>
       )}
 

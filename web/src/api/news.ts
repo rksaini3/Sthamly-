@@ -8,13 +8,20 @@ export interface NewsItem {
   published_at: string | null;
 }
 
-export async function fetchNews(topic: string, signal?: AbortSignal): Promise<NewsItem[]> {
+export type NewsState =
+  | { status: "ok"; items: NewsItem[] }
+  | { status: "empty" }
+  | { status: "error"; code: string };
+
+export async function fetchNews(topic: string, signal?: AbortSignal): Promise<NewsState> {
   try {
     const res = await fetch(`${API_BASE}/api/news?topic=${encodeURIComponent(topic)}`, { signal });
-    if (!res.ok) return [];
+    if (!res.ok) return { status: "error", code: `http_${res.status}` };
     const body = (await res.json()) as { items?: NewsItem[] };
-    return Array.isArray(body.items) ? body.items : [];
-  } catch {
-    return [];
+    const items = Array.isArray(body.items) ? body.items : [];
+    return items.length > 0 ? { status: "ok", items } : { status: "empty" };
+  } catch (err) {
+    if (signal?.aborted) return { status: "empty" };
+    return { status: "error", code: err instanceof Error ? err.name : "network" };
   }
 }
