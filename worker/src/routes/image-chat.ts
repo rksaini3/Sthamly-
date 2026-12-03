@@ -16,7 +16,7 @@ import { cleanImagePrompt } from "../providers/image";
 import type { InputImage } from "../providers/image-types";
 import { removeBackgroundWithCloudflare } from "../providers/cf-image";
 import { editImageWithGemini } from "../providers/gemini-image";
-import { englishImagePrompt, runSdxl } from "../providers/cf-sdxl";
+import { promptForImageModel, runSdxl } from "../providers/cf-sdxl";
 import { geminiFallbackOn } from "../providers/fallback-flags";
 import type { EditedImage } from "../providers/image-types";
 import { CF_EDIT_MODEL, CF_EDIT_MODEL_LARGE, editImageWithCloudflare } from "../providers/cf-image-edit";
@@ -331,15 +331,8 @@ async function editWithFallback(
   p: { intent: EditIntent; prompt: string; image: InputImage; signal: AbortSignal },
 ): Promise<EditedImage> {
   const dataUri = `data:${p.image.mimeType};base64,${p.image.base64}`;
-  const GENERIC_SDXL_PROMPT = "high quality photo of the same product, natural light, clean background";
-  const isAscii = (t: string): boolean => /^[\x00-\x7F]+$/.test(t);
-
-  // Edit models angrezi prompt par achhe chalte hain. Hindi nirdesh ko pehle ek angrezi prompt mein badlo.
-  // Translation fail ho to jo hai wahi (Hindi bhi), taaki edit na ruke.
-  const englishEdit =
-    p.intent === "remove_bg" || isAscii(p.prompt)
-      ? p.prompt
-      : ((await englishImagePrompt(env, p.prompt, p.signal)) ?? p.prompt);
+  // Edit models sirf angrezi prompt samajhte hain. Background hatana ka nirdesh pehle se angrezi hai.
+  const englishEdit = p.intent === "remove_bg" ? p.prompt : await promptForImageModel(env, p.prompt, p.signal);
 
   const attempts: Array<() => Promise<EditedImage>> =
     p.intent === "remove_bg"
@@ -352,8 +345,7 @@ async function editWithFallback(
           () => editImageWithCloudflare(env, { prompt: englishEdit, image: p.image, model: CF_EDIT_MODEL }),
           () => editImageWithCloudflare(env, { prompt: englishEdit, image: p.image, model: CF_EDIT_MODEL_LARGE }),
           async () => {
-            const prompt = isAscii(englishEdit) ? englishEdit : GENERIC_SDXL_PROMPT;
-            const out = await runSdxl(env, { prompt, image_b64: p.image.base64, strength: 0.75 }, p.signal);
+            const out = await runSdxl(env, { prompt: englishEdit, image_b64: p.image.base64, strength: 0.75 }, p.signal);
             return { bytes: out.bytes, mimeType: out.mimeType, text: null };
           },
         ];
