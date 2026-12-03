@@ -1,21 +1,30 @@
 // Sthamly AI Worker: GET /api/news?topic=general|seller|farmer
 // Khula (login zaroori nahi). Topic allowlist se, user ka URL kabhi nahi chalta. 30 min KV cache.
+// Kisan aur seller ki khabren BBC Hindi ki isi feed se keyword filter karke aati hain (Google News Cloudflare se nahi chalta).
 import type { Env } from "../env";
 import { ApiError, toErrorResponse } from "../errors";
 import { parseRss, type NewsItem } from "../news/rss";
 
-// Har topic ke liye kai स्रोत, क्रम से. Pehla jo khabar de, wahi chalta hai. Har fail ka kaaran jawab mein jaata hai.
-const FEEDS: Record<string, string[]> = {
+interface Feed {
+  url: string;
+  label: string;
+  // Sirf in shabdon wali khabren. Na ho to feed ki sab khabren.
+  keep?: RegExp;
+}
+
+const BBC_HINDI = "https://feeds.bbci.co.uk/hindi/rss.xml";
+
+const FARM_RE = /किसान|खेत|फ़सल|फसल|मंडी|मौसम|बारिश|बीज|खाद|कृषि|अनाज|पशु|दूध|सिंचाई|आलू|प्याज|गेहूँ|गेहूं|चावल/;
+const SELLER_RE = /व्यापार|बाज़ार|बाजार|कारोबार|ई-कॉमर्स|ई कॉमर्स|उद्योग|निर्यात|GST|जीएसटी|महंगाई|बिक्री|दुकान|उपभोक्ता|कंपनी|कंपनियों|व्यवसाय|आयात|शेयर|निवेश/i;
+
+// Har topic ke liye kai स्रोत, क्रम से. Pehla jo chale, wahi. Har fail ka kaaran jawab mein jaata hai.
+const FEEDS: Record<string, Feed[]> = {
   general: [
-    "https://feeds.bbci.co.uk/hindi/rss.xml",
-    "https://news.google.com/rss?hl=hi&gl=IN&ceid=IN:hi",
+    { url: BBC_HINDI, label: "BBC Hindi" },
+    { url: "https://news.google.com/rss?hl=hi&gl=IN&ceid=IN:hi", label: "Google News" },
   ],
-  seller: [
-    "https://news.google.com/rss/search?q=" + encodeURIComponent("ई-कॉमर्स Meesho Flipkart Amazon sellers India") + "&hl=hi&gl=IN&ceid=IN:hi",
-  ],
-  farmer: [
-    "https://news.google.com/rss/search?q=" + encodeURIComponent("किसान मंडी भाव मौसम") + "&hl=hi&gl=IN&ceid=IN:hi",
-  ],
+  seller: [{ url: BBC_HINDI, label: "BBC Hindi", keep: SELLER_RE }],
+  farmer: [{ url: BBC_HINDI, label: "BBC Hindi", keep: FARM_RE }],
 };
 const TTL_SECONDS = 30 * 60;
 const TIMEOUT_MS = 6000;
@@ -28,35 +37,40 @@ function json(body: unknown, status = 200): Response {
 }
 
 type Attempt = { source: string; reason: string };
+type Loaded = { items: NewsItem[]; fetched_at: string; source: string };
 
-async function trySource(url: string): Promise<{ items: NewsItem[] } | Attempt> {
-  const source = new URL(url).host;
+// Feed chali to khabren (filter ke baad) lautata hai. Filter wali feed mein 0 khabar = "aaj koi khabar nahi", galti nahi.
+async function trySource(feed: Feed): Promise<{ items: NewsItem[] } | Attempt> {
+  const source = new URL(feed.url).host;
   let res: Response;
   try {
-    res = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS), headers: { Accept: "application/rss+xml, application/xml, text/xml" } });
+    res = await fetch(feed.url, { signal: AbortSignal.timeout(TIMEOUT_MS), headers: { Accept: "application/rss+xml, application/xml, text/xml" } });
   } catch (err) {
     return { source, reason: err instanceof Error ? err.name : "network" };
   }
   if (!res.ok) return { source, reason: `http_${res.status}` };
-  const items = parseRss(await res.text());
+  const parsed = parseRss(await res.text());
+  const kept = feed.keep ? parsed.filter((i) => feed.keep!.test(i.title)) : parsed;
+  const items = kept.map((i) => ({ ...i, source: i.source ?? feed.label }));
+  if (feed.keep) return { items };
   return items.length > 0 ? { items } : { source, reason: "no_items" };
 }
 
-async function loadTopic(env: Env, topic: string): Promise<{ items: NewsItem[]; fetched_at: string; source: string }> {
-  const key = `news:v2:${topic}`;
+async function loadTopic(env: Env, topic: string): Promise<Loaded> {
+  const key = `news:v3:${topic}`;
   try {
     const hit = await env.STATE.get(key, "json");
-    if (hit !== null) return hit as { items: NewsItem[]; fetched_at: string; source: string };
+    if (hit !== null) return hit as Loaded;
   } catch {
     // Cache na pade to seedha feed.
   }
-  const urls = FEEDS[topic];
-  if (!urls) throw new ApiError("invalid_request", "यह विषय नहीं है।");
+  const feeds = FEEDS[topic];
+  if (!feeds) throw new ApiError("invalid_request", "यह विषय नहीं है।");
   const attempts: Attempt[] = [];
-  for (const url of urls) {
-    const r = await trySource(url);
+  for (const feed of feeds) {
+    const r = await trySource(feed);
     if ("items" in r) {
-      const value = { items: r.items, fetched_at: new Date().toISOString(), source: new URL(url).host };
+      const value: Loaded = { items: r.items, fetched_at: new Date().toISOString(), source: feed.label };
       try {
         await env.STATE.put(key, JSON.stringify(value), { expirationTtl: TTL_SECONDS });
       } catch {

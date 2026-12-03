@@ -25,3 +25,14 @@ describe("RSS parser", () => {
     expect(parseRss(`<rss>${many}</rss>`)).toHaveLength(8);
   });
 });
+
+describe("topic filter (kisan / seller)", () => {
+  const FARM = /किसान|खेत|मंडी|मौसम|आलू|गेहूं|गेहूँ/;
+  it("kisan ki khabar rakhta hai, bakiyon ko hataata hai", () => {
+    const items = parseRss(`<rss>
+      <item><title>मंडी में आलू का भाव बढ़ा</title><link>https://n.example/1</link></item>
+      <item><title>संसद में बहस जारी</title><link>https://n.example/2</link></item>
+    </rss>`).filter((i) => FARM.test(i.title));
+    expect(items.map((i) => i.link)).toEqual(["https://n.example/1"]);
+  });
+});
