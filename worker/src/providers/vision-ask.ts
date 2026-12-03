@@ -2,10 +2,12 @@
 // Raw provider error, prompt aur image kabhi log ya client tak nahi jaate.
 
 import type { Env } from "../env";
+import { ApiError } from "../errors";
 import type { InputImage } from "./image-types";
 import { askImageWithCloudflare, CF_VISION_MODEL } from "./cf-vision";
 import { askImageWithOpenRouter } from "./openrouter-vision";
 import { askAboutPdf } from "./gemini-document";
+import { geminiFallbackOn } from "./fallback-flags";
 
 const MAX_ANSWER_CHARS = 4000;
 const GEMINI_VISION_MODEL = "gemini-2.5-flash";
@@ -47,6 +49,7 @@ export async function askImageAnswer(
     logFallback("openrouter", err);
   }
 
+  if (!geminiFallbackOn(env)) throw new ApiError("provider_unavailable");
   const text = await askAboutPdf(env, {
     model: GEMINI_VISION_MODEL,
     prompt: SIMPLE_HINDI + opts.question,

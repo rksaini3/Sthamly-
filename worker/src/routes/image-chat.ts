@@ -16,6 +16,8 @@ import { cleanImagePrompt } from "../providers/image";
 import type { InputImage } from "../providers/image-types";
 import { removeBackgroundWithCloudflare } from "../providers/cf-image";
 import { editImageWithGemini } from "../providers/gemini-image";
+import { runSdxl } from "../providers/cf-sdxl";
+import { geminiFallbackOn } from "../providers/fallback-flags";
 import type { EditedImage } from "../providers/image-types";
 import { CF_EDIT_MODEL, editImageWithCloudflare } from "../providers/cf-image-edit";
 import { askImageAnswer } from "../providers/vision-ask";
@@ -321,25 +323,51 @@ async function askImage(
 const BG_REMOVE_PROMPT =
   "Remove the background of this image: keep the main subject exactly as it is and make the background plain white.";
 
-// Cloudflare par edit/background; fail ho to Gemini. Dono fail ho to Cloudflare ka hi error.
+// Cloudflare ke free raaste, ek ke baad ek. Gemini sirf flag on ho to, aur sabse aakhir mein.
+// Sab fail ho to pehla error jaata hai.
+// edit: FLUX.2 klein -> SDXL img2img. remove_bg: bria -> FLUX.2 klein (background wala nirdesh).
 async function editWithFallback(
   env: Env,
   p: { intent: EditIntent; prompt: string; image: InputImage; signal: AbortSignal },
 ): Promise<EditedImage> {
-  try {
-    return p.intent === "remove_bg"
-      ? await removeBackgroundWithCloudflare(env, `data:${p.image.mimeType};base64,${p.image.base64}`)
-      : await editImageWithCloudflare(env, { prompt: p.prompt, image: p.image });
-  } catch (err) {
-    console.error(JSON.stringify({ event: "image_edit_fallback", from: "cloudflare", detail: errorDetail(err) }));
+  const dataUri = `data:${p.image.mimeType};base64,${p.image.base64}`;
+  const sdxlPrompt = /^[\x00-\x7F]+$/.test(p.prompt)
+    ? `${p.prompt}, high quality photo`
+    : "high quality photo of the same subject, clean professional background";
+
+  const attempts: Array<() => Promise<EditedImage>> =
+    p.intent === "remove_bg"
+      ? [
+          () => removeBackgroundWithCloudflare(env, dataUri),
+          () => editImageWithCloudflare(env, { prompt: BG_REMOVE_PROMPT, image: p.image }),
+        ]
+      : [
+          () => editImageWithCloudflare(env, { prompt: p.prompt, image: p.image }),
+          async () => {
+            const out = await runSdxl(env, { prompt: sdxlPrompt, image_b64: p.image.base64, strength: 0.6 }, p.signal);
+            return { bytes: out.bytes, mimeType: out.mimeType, text: null };
+          },
+        ];
+
+  let firstErr: unknown = null;
+  for (const attempt of attempts) {
+    try {
+      return await attempt();
+    } catch (err) {
+      if (firstErr === null) firstErr = err;
+      console.error(JSON.stringify({ event: "image_edit_fallback", detail: errorDetail(err) }));
+    }
+  }
+
+  if (geminiFallbackOn(env)) {
     const fallback = await editImageWithGemini(env, {
       prompt: p.intent === "remove_bg" ? BG_REMOVE_PROMPT : p.prompt,
       image: p.image,
       signal: p.signal,
     });
     if (fallback) return fallback;
-    throw err;
   }
+  throw firstErr ?? new ApiError("provider_unavailable");
 }
 
 // Intent "edit" ya "remove_bg": tasveer banti hai, storage mein jaati hai, link milta hai.

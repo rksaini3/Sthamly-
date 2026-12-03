@@ -6,6 +6,8 @@
 
 import type { Env } from "../env";
 import { ApiError } from "../errors";
+import { runSdxl } from "./cf-sdxl";
+import { geminiFallbackOn } from "./fallback-flags";
 
 // Workers AI ka FLUX model. Source: Cloudflare Workers AI model catalog.
 const WORKERS_AI_MODEL = "@cf/black-forest-labs/flux-1-schnell";
@@ -158,19 +160,32 @@ async function generateWithGemini(
   return { bytes: bytes.buffer as ArrayBuffer, mimeType, inputTokens: 0, outputTokens: 0 };
 }
 
-// Tasveer banwati hai: pehle FLUX. FLUX fail ho to Gemini. Dono fail ho to FLUX ka hi error.
+// Tasveer banwati hai: pehle FLUX, fail ho to Cloudflare SDXL (free). Gemini sirf flag on ho to, aur tabhi last mein.
+// Sab fail ho to pehla (FLUX) error hi jaata hai.
 export async function generateImage(
   env: Env,
   opts: { model: string; prompt: string; signal: AbortSignal },
 ): Promise<GeneratedImage> {
+  let firstErr: unknown;
   try {
     return await generateWithFlux(env, opts);
-  } catch (fluxErr) {
-    console.error(JSON.stringify({ event: "image_flux_failed_fallback", detail: errorDetailOf(fluxErr) }));
+  } catch (err) {
+    firstErr = err;
+    console.error(JSON.stringify({ event: "image_flux_failed_fallback", detail: errorDetailOf(err) }));
+  }
+
+  try {
+    const out = await runSdxl(env, { prompt: opts.prompt }, opts.signal);
+    return { bytes: out.bytes, mimeType: out.mimeType, inputTokens: 0, outputTokens: 0 };
+  } catch (err) {
+    console.error(JSON.stringify({ event: "image_sdxl_failed_fallback", detail: errorDetailOf(err) }));
+  }
+
+  if (geminiFallbackOn(env)) {
     const fromGemini = await generateWithGemini(env, opts);
     if (fromGemini) return fromGemini;
-    throw fluxErr;
   }
+  throw firstErr;
 }
 
 function errorDetailOf(err: unknown): string {

@@ -1,0 +1,75 @@
+// Sthamly AI Worker: Cloudflare Workers AI Stable Diffusion XL Lightning (free tier).
+// FLUX fail hone par text-se-tasveer aur img2img (tasveer se edit) ka fallback. Koi API key nahi, sirf binding.
+// Output ka format do tarah ho sakta hai (stream/bytes ya base64): dono sambhalte hain.
+// Raw error, prompt aur image bytes kabhi log ya client tak nahi jaate.
+
+import type { Env } from "../env";
+import { ApiError } from "../errors";
+import type { OutputMime } from "./image-types";
+
+export const CF_SDXL_MODEL = "@cf/bytedance/stable-diffusion-xl-lightning";
+const SDXL_TIMEOUT_MS = 60_000;
+const MAX_OUTPUT_BYTES = 8 * 1024 * 1024;
+
+interface AiBinding {
+  run(model: string, input: Record<string, unknown>): Promise<unknown>;
+}
+type AiEnv = Env & { AI?: AiBinding };
+
+function sniff(bytes: Uint8Array): OutputMime | null {
+  if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) return "image/png";
+  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "image/jpeg";
+  if (bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50) return "image/webp";
+  return null;
+}
+
+function fromBase64(payload: string): ArrayBuffer {
+  const binary = atob(payload.replace(/\s/g, ""));
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+  return bytes.buffer;
+}
+
+function withTimeout<T>(work: Promise<T>, ms: number, signal: AbortSignal): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const limit = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new ApiError("provider_unavailable")), ms);
+  });
+  const aborted = new Promise<never>((_, reject) => {
+    if (signal.aborted) reject(new ApiError("provider_unavailable"));
+    signal.addEventListener("abort", () => reject(new ApiError("provider_unavailable")), { once: true });
+  });
+  return Promise.race([work, limit, aborted]).finally(() => {
+    if (timer !== undefined) clearTimeout(timer);
+  });
+}
+
+// SDXL chalata hai. Safal ho to bytes aur mime, warna ApiError.
+export async function runSdxl(
+  env: Env,
+  input: Record<string, unknown>,
+  signal: AbortSignal,
+): Promise<{ bytes: ArrayBuffer; mimeType: OutputMime }> {
+  const ai = (env as AiEnv).AI;
+  if (!ai) throw new ApiError("provider_unavailable");
+
+  const output = await withTimeout(ai.run(CF_SDXL_MODEL, input), SDXL_TIMEOUT_MS, signal);
+
+  let buffer: ArrayBuffer;
+  if (output instanceof ReadableStream) {
+    buffer = await new Response(output).arrayBuffer();
+  } else if (output instanceof ArrayBuffer) {
+    buffer = output;
+  } else if (output instanceof Uint8Array) {
+    buffer = output.buffer.slice(output.byteOffset, output.byteOffset + output.byteLength) as ArrayBuffer;
+  } else if (typeof output === "object" && output !== null && typeof (output as { image?: unknown }).image === "string") {
+    buffer = fromBase64((output as { image: string }).image);
+  } else {
+    throw new ApiError("provider_unavailable");
+  }
+
+  if (buffer.byteLength === 0 || buffer.byteLength > MAX_OUTPUT_BYTES) throw new ApiError("provider_unavailable");
+  const mimeType = sniff(new Uint8Array(buffer));
+  if (!mimeType) throw new ApiError("provider_unavailable");
+  return { bytes: buffer, mimeType };
+}
