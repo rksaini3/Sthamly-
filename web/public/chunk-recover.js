@@ -8,7 +8,27 @@
     } catch (e) {
       return;
     }
-    location.reload();
+    // Purana cache (service worker, shell) hata do, taaki taaza HTML aaye.
+    var clear = Promise.resolve();
+    try {
+      if ("serviceWorker" in navigator) {
+        clear = clear.then(function () {
+          return navigator.serviceWorker.getRegistrations().then(function (regs) {
+            return Promise.all(regs.map(function (r) { return r.unregister(); }));
+          });
+        });
+      }
+      if ("caches" in window) {
+        clear = clear.then(function () {
+          return caches.keys().then(function (keys) {
+            return Promise.all(keys.map(function (k) { return caches.delete(k); }));
+          });
+        });
+      }
+    } catch (e) {
+      // Kuch na mile to bhi reload hoga.
+    }
+    clear.then(function () { location.reload(); }, function () { location.reload(); });
   }
   window.addEventListener("vite:preloadError", recover);
   window.addEventListener(
