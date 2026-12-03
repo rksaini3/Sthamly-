@@ -6,6 +6,7 @@
 
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { AppErrorBoundary } from "./components/AppErrorBoundary";
 import { BrowserRouter } from "react-router-dom";
 import App from "./App";
 import "./styles.css";
@@ -57,11 +58,13 @@ if (!rootElement) {
 if (canonicalNext === null) {
   createRoot(rootElement).render(
     <StrictMode>
-      <LangProvider>
-        <BrowserRouter>
-          <App />
-        </BrowserRouter>
-      </LangProvider>
+      <AppErrorBoundary>
+        <LangProvider>
+          <BrowserRouter>
+            <App />
+          </BrowserRouter>
+        </LangProvider>
+      </AppErrorBoundary>
     </StrictMode>,
   );
 }
