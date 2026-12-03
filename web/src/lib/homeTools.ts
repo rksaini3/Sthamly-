@@ -6,7 +6,7 @@ import type { SupportedLanguage } from "./languages";
 
 type Localized = Record<SupportedLanguage, string>;
 
-export type HomeCategoryId = "voice" | "seller" | "general" | "shop" | "creator" | "farmer" | "study" | "legal" | "govt" | "developer" | "research" | "science" | "technology";
+export type HomeCategoryId = "voice" | "seller" | "general" | "shop" | "creator" | "farmer" | "study" | "legal" | "govt" | "developer" | "research" | "science" | "technology" | "business";
 
 export interface HomeCategory {
   id: HomeCategoryId;
@@ -36,6 +36,7 @@ export const HOME_CATEGORIES: HomeCategory[] = [
   { id: "legal", label: { hi: "कानूनी", hinglish: "Kaanooni", en: "Legal" } },
   { id: "science", label: { hi: "विज्ञान", hinglish: "Vigyan", en: "Science" } },
   { id: "technology", label: { hi: "टेक्नोलॉजी", hinglish: "Technology", en: "Technology" } },
+  { id: "business", label: { hi: "बिज़नेस", hinglish: "Business", en: "Business" } },
   { id: "farmer", label: { hi: "किसान", hinglish: "Kisan", en: "Farmer" } },
   { id: "govt", label: { hi: "सरकारी काम", hinglish: "Sarkari kaam", en: "Government" } },
   { id: "developer", label: { hi: "डेवलपर", hinglish: "Developer", en: "Developer" } },
@@ -101,6 +102,36 @@ export const HOME_TOOLS: Record<HomeCategoryId, HomeTool[]> = {
       hint: { hi: "दो फ़ोन या लैपटॉप की तुलना", hinglish: "Do phone ya laptop ki tulna", en: "Compare two phones or laptops" },
       prompt: { hi: "", hinglish: "", en: "" },
       icon: "chart",
+    },
+  ],
+  business: [
+    {
+      id: "biz_plan",
+      title: { hi: "छोटे काम का प्लान", hinglish: "Chhote kaam ka plan", en: "Small business plan" },
+      hint: { hi: "नए काम की सरल योजना", hinglish: "Naye kaam ki saral yojana", en: "A simple plan for a new business" },
+      prompt: { hi: "", hinglish: "", en: "" },
+      icon: "doc",
+    },
+    {
+      id: "biz_pricing",
+      title: { hi: "दाम और मुनाफ़ा", hinglish: "Daam aur munafa", en: "Price and profit" },
+      hint: { hi: "लागत से सही दाम निकालें", hinglish: "Laagat se sahi daam nikalein", en: "Work out a fair price from cost" },
+      prompt: { hi: "मेरे प्रोडक्ट का सही दाम और मुनाफ़ा निकालने में मदद करो। लागत: , बेचने का तरीका: । नियम: बाज़ार का भाव अपने मन से मत लिखो। हिसाब दिखाकर बताओ।", hinglish: "Mere product ka sahi daam aur munafa nikalne mein madad karo. Laagat: , bechne ka tareeka: . Niyam: bazaar ka bhav apne man se mat likho. Hisaab dikhakar batao.", en: "Help me work out the right price and profit for my product. Cost: , how I sell it: . Rules: do not make up market prices. Show the calculation step by step." },
+      icon: "chart",
+    },
+    {
+      id: "biz_gst",
+      title: { hi: "GST और बिल", hinglish: "GST aur bill", en: "GST and bills" },
+      hint: { hi: "बिल और GST की आसान बात", hinglish: "Bill aur GST ki aasan baat", en: "Simple points on bills and GST" },
+      prompt: { hi: "", hinglish: "", en: "" },
+      icon: "chat",
+    },
+    {
+      id: "biz_proposal",
+      title: { hi: "ग्राहक को प्रस्ताव", hinglish: "Customer ko prastaav", en: "Proposal for a client" },
+      hint: { hi: "ग्राहक या पार्टनर के लिए छोटा प्रस्ताव", hinglish: "Customer ya partner ke liye chhota prastaav", en: "A short proposal for a client or partner" },
+      prompt: { hi: "इस काम के लिए ग्राहक को एक छोटा और साफ़ प्रस्ताव लिखो: ", hinglish: "Is kaam ke liye customer ko ek chhota aur saaf prastaav likho: ", en: "Write a short, clear proposal to the client for this work: " },
+      icon: "doc",
     },
   ],
   voice: [],

@@ -50,7 +50,7 @@ const SYSTEM_PROMPTS: Record<UserContext["language"], string> = {
 };
 
 // Role mode: web ke mode chip se aata hai. Ajnaat value aaye to 'general' maana jaata hai.
-export const CHAT_MODES = ["general", "shop", "study", "legal", "creator", "farmer", "govt", "science", "technology"] as const;
+export const CHAT_MODES = ["general", "shop", "study", "legal", "creator", "farmer", "govt", "science", "technology", "business"] as const;
 export type ChatMode = (typeof CHAT_MODES)[number];
 
 // Ye batata hai ki app kya-kya bana sakta hai, taaki model khud ko sirf text AI na kahe.
@@ -70,6 +70,8 @@ const MODE_HINTS: Record<ChatMode, string | null> = {
     "The user wants science explained simply, in Hindi or Hinglish as they write. Use a short everyday example and, where safe, a simple home experiment. State facts you are sure of; say so when you are not sure.",
   technology:
     "The user wants technology explained simply, in Hindi or Hinglish as they write. Give step-by-step phone and app steps. For online safety, warn about common scams (OTP, fake links, remote-access apps) and never ask for passwords or OTPs.",
+  business:
+    "The user runs or plans a small business in India. Give practical, short answers on pricing, profit, business plans and client proposals, and show the arithmetic step by step. For GST, tax or legal points, say the user should confirm with a CA or lawyer, and never invent a tax rate, deadline or section number.",
   shop:
     "The user is a small shopkeeper. Give practical, short answers for running a shop: offers, WhatsApp messages, simple bills, credit (udhaar) reminders. Keep wording polite and easy to copy-paste.",
   study:
