@@ -14,7 +14,7 @@ import "./RoleDashboard.css";
 const COLLAPSE_KEY = "sthamly.roleDash.open.v2";
 
 // Chat ke upar kaun se rol ka dashboard dikhe. Voice aur chhupe rol nahi.
-export const DASHBOARD_ROLES: readonly HomeCategoryId[] = ["general", "seller", "farmer"];
+export const DASHBOARD_ROLES: readonly HomeCategoryId[] = ["general", "seller", "farmer", "study", "legal", "science", "technology"];
 export function isDashboardRole(id: HomeCategoryId): boolean {
   return DASHBOARD_ROLES.includes(id);
 }
@@ -23,12 +23,20 @@ const ROLE_TAGLINE: Partial<Record<HomeCategoryId, string>> = {
   general: "कुछ भी पूछो, नीचे लिखकर बात करो",
   seller: "अपने प्रोडक्ट की लिस्टिंग और फ़ोटो का काम यहाँ से",
   farmer: "मंडी भाव और मौसम, सीधे ऊपर",
+  study: "पढ़ाई के नोट्स, सवाल और निबंध, एक जगह",
+  legal: "नोटिस, शिकायत और आवेदन के ढाँचे",
+  science: "विज्ञान आसान भाषा में, प्रयोग के साथ",
+  technology: "तकनीक, फ़ोन और ऑनलाइन सुरक्षा",
 };
 
 const NEWS_TITLE: Partial<Record<HomeCategoryId, string>> = {
   general: "आज की ताज़ा खबरें",
   seller: "सेलर के लिए ताज़ा खबरें",
   farmer: "किसानों के लिए ताज़ा खबरें",
+  study: "पढ़ाई से जुड़ी खबरें",
+  legal: "कानूनी ताज़ा खबरें",
+  science: "विज्ञान की ताज़ा खबरें",
+  technology: "टेक्नोलॉजी की ताज़ा खबरें",
 };
 
 const NEWS_SHOWN = 3;
@@ -90,7 +98,7 @@ export function RoleDashboard({ active, roles, onChangeCategory, onPickTool, onA
   if (!isDashboardRole(active)) return null;
 
   const category = HOME_CATEGORIES.find((c) => c.id === active);
-  const tools = HOME_TOOLS[active].slice(0, 4);
+  const tools = HOME_TOOLS[active];
   const tabs = HOME_CATEGORIES.filter((c) => c.id !== "voice" && roles.includes(c.id as PickableRole));
 
   function toggle(): void {
