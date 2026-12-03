@@ -4,7 +4,7 @@
 
 import type { Env } from "../env";
 import { ApiError } from "../errors";
-import type { InputImage } from "./gemini-image";
+import type { InputImage } from "./image-types";
 
 // Cloudflare ka vision model naam, exact.
 export const CF_VISION_MODEL = "@cf/meta/llama-3.2-11b-vision-instruct";
