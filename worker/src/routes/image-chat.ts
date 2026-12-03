@@ -15,8 +15,7 @@ import { loadUserContext, type UserContext } from "../plan";
 import { cleanImagePrompt } from "../providers/image";
 import type { InputImage } from "../providers/image-types";
 import { removeBackgroundWithCloudflare } from "../providers/cf-image";
-import { promptForImageModel, runSdxl } from "../providers/cf-sdxl";
-import { openAiImage, paidImageOn } from "../providers/cf-openai-image";
+import { promptForImageModel } from "../providers/cf-sdxl";
 import type { EditedImage } from "../providers/image-types";
 import { CF_EDIT_MODEL, CF_EDIT_MODEL_DEV, CF_EDIT_MODEL_LARGE, editImageWithCloudflare } from "../providers/cf-image-edit";
 import { askImageAnswer } from "../providers/vision-ask";
@@ -333,29 +332,14 @@ async function editWithFallback(
   // Edit models sirf angrezi prompt samajhte hain. Background hatana ka nirdesh pehle se angrezi hai.
   const englishEdit = p.intent === "remove_bg" ? p.prompt : await promptForImageModel(env, p.prompt, p.signal);
 
-  // Paid (gpt-image-2): sirf flag on hone par, aur sabse pehle. Background hatane mein nahi.
-  const paidFirst = (): Promise<EditedImage> =>
-    openAiImage(env, { prompt: englishEdit, image: p.image, signal: p.signal });
-  const usePaid = paidImageOn(env);
-
   const attempts: Array<() => Promise<EditedImage>> =
     p.intent === "remove_bg"
-      ? [
-          () => removeBackgroundWithCloudflare(env, dataUri),
-          () => editImageWithCloudflare(env, { prompt: BG_REMOVE_PROMPT, image: p.image, model: CF_EDIT_MODEL }),
-          () => editImageWithCloudflare(env, { prompt: BG_REMOVE_PROMPT, image: p.image, model: CF_EDIT_MODEL_DEV }),
-          () => editImageWithCloudflare(env, { prompt: BG_REMOVE_PROMPT, image: p.image, model: CF_EDIT_MODEL_LARGE }),
-        ]
+      ? [() => removeBackgroundWithCloudflare(env, dataUri)]
       : [
-          ...(usePaid ? [paidFirst] : []),
-          // Sasta pehle: 4B (~100 neurons), phir SDXL (sasta), phir dev, aur sabse mehenga 9B (~1364 neurons/MP) aakhir mein.
+          // FLUX.2 parivaar: sasta pehle (4B), phir bade (9B), phir dev.
           () => editImageWithCloudflare(env, { prompt: englishEdit, image: p.image, model: CF_EDIT_MODEL }),
-          async () => {
-            const out = await runSdxl(env, { prompt: englishEdit, image_b64: p.image.base64, strength: 0.75 }, p.signal);
-            return { bytes: out.bytes, mimeType: out.mimeType, text: null };
-          },
-          () => editImageWithCloudflare(env, { prompt: englishEdit, image: p.image, model: CF_EDIT_MODEL_DEV }),
           () => editImageWithCloudflare(env, { prompt: englishEdit, image: p.image, model: CF_EDIT_MODEL_LARGE }),
+          () => editImageWithCloudflare(env, { prompt: englishEdit, image: p.image, model: CF_EDIT_MODEL_DEV }),
         ];
 
   let firstErr: unknown = null;
