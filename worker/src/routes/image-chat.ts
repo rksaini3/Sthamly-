@@ -332,6 +332,14 @@ async function editWithFallback(
 ): Promise<EditedImage> {
   const dataUri = `data:${p.image.mimeType};base64,${p.image.base64}`;
   const GENERIC_SDXL_PROMPT = "high quality photo of the same product, natural light, clean background";
+  const isAscii = (t: string): boolean => /^[\x00-\x7F]+$/.test(t);
+
+  // Edit models angrezi prompt par achhe chalte hain. Hindi nirdesh ko pehle ek angrezi prompt mein badlo.
+  // Translation fail ho to jo hai wahi (Hindi bhi), taaki edit na ruke.
+  const englishEdit =
+    p.intent === "remove_bg" || isAscii(p.prompt)
+      ? p.prompt
+      : ((await englishImagePrompt(env, p.prompt, p.signal)) ?? p.prompt);
 
   const attempts: Array<() => Promise<EditedImage>> =
     p.intent === "remove_bg"
@@ -341,11 +349,10 @@ async function editWithFallback(
           () => editImageWithCloudflare(env, { prompt: BG_REMOVE_PROMPT, image: p.image, model: CF_EDIT_MODEL_LARGE }),
         ]
       : [
-          () => editImageWithCloudflare(env, { prompt: p.prompt, image: p.image, model: CF_EDIT_MODEL }),
-          () => editImageWithCloudflare(env, { prompt: p.prompt, image: p.image, model: CF_EDIT_MODEL_LARGE }),
+          () => editImageWithCloudflare(env, { prompt: englishEdit, image: p.image, model: CF_EDIT_MODEL }),
+          () => editImageWithCloudflare(env, { prompt: englishEdit, image: p.image, model: CF_EDIT_MODEL_LARGE }),
           async () => {
-            // Hindi nirdesh ko pehle angrezi prompt mein badlo (free text model), warna generic prompt.
-            const prompt = (await englishImagePrompt(env, p.prompt, p.signal)) ?? GENERIC_SDXL_PROMPT;
+            const prompt = isAscii(englishEdit) ? englishEdit : GENERIC_SDXL_PROMPT;
             const out = await runSdxl(env, { prompt, image_b64: p.image.base64, strength: 0.75 }, p.signal);
             return { bytes: out.bytes, mimeType: out.mimeType, text: null };
           },
