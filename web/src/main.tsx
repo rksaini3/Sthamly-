@@ -14,6 +14,13 @@ import "./styles/themes.css";
 import "./styles/viewport.css";
 import { applyPrefs, readPrefs } from "./lib/prefs";
 import { LangProvider } from "./lib/langContext";
+import { canonicalRedirectFor } from "./lib/canonicalOrigin";
+
+// Apex (sthamly.com) par khule to www par bhejo: login ek hi origin par poora ho (verifier wahi rehta hai).
+const canonicalNext = canonicalRedirectFor(window.location.href);
+if (canonicalNext !== null) {
+  window.location.replace(canonicalNext);
+}
 
 applyPrefs(readPrefs());
 
@@ -47,15 +54,17 @@ if (!rootElement) {
   throw new Error("Root element #root nahi mila. index.html check karein.");
 }
 
-createRoot(rootElement).render(
-  <StrictMode>
-    <LangProvider>
-      <BrowserRouter>
-        <App />
-      </BrowserRouter>
-    </LangProvider>
-  </StrictMode>,
-);
+if (canonicalNext === null) {
+  createRoot(rootElement).render(
+    <StrictMode>
+      <LangProvider>
+        <BrowserRouter>
+          <App />
+        </BrowserRouter>
+      </LangProvider>
+    </StrictMode>,
+  );
+}
 
 // Service worker: sirf browser support ho to, aur sirf production mein.
 // Register fail ho to app pe koi asar nahi (install na ho, bas).
