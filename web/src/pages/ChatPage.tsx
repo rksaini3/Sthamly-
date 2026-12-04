@@ -55,6 +55,7 @@ import { MessageActions } from "../components/MessageActions";
 import { UserMessageMenu } from "../components/UserMessageMenu";
 import { Markdown } from "../components/Markdown";
 import "../components/HomeCalm.css";
+import "../components/UserBubble.css";
 import { LiveSources } from "../components/LiveSources";
 import { ComposerChip, ComposerPlus, type ComposerPlusHandle } from "../components/ComposerPlus";
 const ImageViewer = lazy(() => import("../components/ImageViewer").then((m) => ({ default: m.ImageViewer })));
