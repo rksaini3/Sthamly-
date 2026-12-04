@@ -16,7 +16,7 @@ export interface ImageDecision {
   imagePrompt: string | null;
 }
 
-const DECIDE_MODEL = "llama-3.3-70b-versatile";
+const DECIDE_MODEL = "openai/gpt-oss-120b";
 const DECIDE_MAX_TOKENS = 220;
 const ROLE_MAX_TOKENS = 6;
 const IMAGE_PROMPT_MAX_CHARS = 600;
