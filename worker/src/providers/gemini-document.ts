@@ -11,13 +11,24 @@ const ASK_TIMEOUT_MS = 90_000;
 // Thinking wale Gemini models ke liye kaafi jagah, taaki jawab khaali na aaye.
 const MAX_OUTPUT_TOKENS = 8192;
 
+export type InlineMime =
+  | "application/pdf"
+  | "image/jpeg"
+  | "image/png"
+  | "image/webp"
+  | "audio/webm"
+  | "audio/mp4"
+  | "audio/mpeg"
+  | "audio/wav"
+  | "audio/ogg";
+
 interface AskOptions {
   model: string;
   prompt: string;
   // Base64 PDF bytes, bina "data:" prefix ke.
   pdfBase64: string;
-  // File ka mime. Default PDF. Tasveer ke liye image/jpeg, image/png ya image/webp.
-  mimeType?: "application/pdf" | "image/jpeg" | "image/png" | "image/webp";
+  // File ka mime. Default PDF. Tasveer ke liye image/jpeg, image/png ya image/webp. Awaaz ke liye audio/*.
+  mimeType?: InlineMime;
   signal: AbortSignal;
 }
 
@@ -59,7 +70,7 @@ function extractText(body: unknown): string {
   return joined;
 }
 
-// PDF par prompt chalata hai. Document part pehle, text baad mein (docs ki salah ke hisaab se).
+// PDF (ya tasveer, awaaz) par prompt chalata hai. Document part pehle, text baad mein (docs ki salah ke hisaab se).
 export async function askAboutPdf(env: Env, opts: AskOptions): Promise<string> {
   const connectController = new AbortController();
   const timer = setTimeout(() => connectController.abort(), ASK_TIMEOUT_MS);

@@ -11,6 +11,7 @@ import { assertBudget } from "../budget";
 import { assertSecretsPresent, loadConfig, type Config, type Env } from "../env";
 import { ApiError, toErrorResponse } from "../errors";
 import { loadUserContext, type UserContext } from "../plan";
+import { askAboutPdf, type InlineMime } from "../providers/gemini-document";
 import { ProviderError } from "../providers/types";
 import { AudioInputError, MAX_AUDIO_BYTES, transcribe } from "../providers/whisper";
 import { createSupabase, type SupabaseClient } from "../supabase";
@@ -309,7 +310,45 @@ async function transcribeWithFallback(
       lastErr = err;
     }
   }
+  // Whisper (Groq) sab fail: Gemini se awaaz ka text. Input ki galti par yahan nahi aate.
+  try {
+    const text = await transcribeWithGemini(env, input);
+    return { text, durationSeconds: 0, model: GEMINI_AUDIO_MODEL };
+  } catch (err) {
+    console.error(JSON.stringify({ event: "voice_gemini_failed", status: err instanceof ProviderError ? err.status : null }));
+  }
   throw lastErr;
+}
+
+const GEMINI_AUDIO_MODEL = "gemini-2.5-flash";
+const GEMINI_AUDIO_PROMPT =
+  "इस ऑडियो में जो बोला गया है, उसे सुनकर ठीक-ठीक लिखो। Hindi या Hinglish जैसा बोला गया, वैसा ही। " +
+  "सिर्फ़ बोली गई बात लिखो, कोई समझाना, शीर्षक या टिप्पणी नहीं। कुछ न सुनाई दे तो खाली छोड़ दो।";
+
+// Base64 bina stack overflow ke: bade buffer ko tukdon mein.
+function toBase64(buf: ArrayBuffer): string {
+  const bytes = new Uint8Array(buf);
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(bin);
+}
+
+async function transcribeWithGemini(
+  env: Env,
+  input: Omit<TranscribeInput, "model">,
+): Promise<string> {
+  const base = input.mimeType.split(";")[0]?.trim().toLowerCase() ?? "";
+  const mime = (base === "audio/x-wav" ? "audio/wav" : base) as InlineMime;
+  const text = await askAboutPdf(env, {
+    model: GEMINI_AUDIO_MODEL,
+    prompt: GEMINI_AUDIO_PROMPT,
+    pdfBase64: toBase64(input.audio),
+    mimeType: mime,
+    signal: input.signal,
+  });
+  return text.trim();
 }
 
 export async function handleVoice(
