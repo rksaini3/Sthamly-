@@ -7,8 +7,14 @@
   window.gtag = gtag;
   gtag("js", new Date());
   gtag("config", ID, { anonymize_ip: true });
-  var s = document.createElement("script");
-  s.async = true;
-  s.src = "https://www.googletagmanager.com/gtag/js?id=" + ID;
-  document.head.appendChild(s);
+  // Third-party script page load ke baad, taaki pehli screen ka JS aur network khaali na ho.
+  // Queue (dataLayer) pehle se bhar chuka hai, to page view kho nahi jaata.
+  function loadTag() {
+    var s = document.createElement("script");
+    s.async = true;
+    s.src = "https://www.googletagmanager.com/gtag/js?id=" + ID;
+    document.head.appendChild(s);
+  }
+  if (document.readyState === "complete") setTimeout(loadTag, 1500);
+  else window.addEventListener("load", function () { setTimeout(loadTag, 1500); }, { once: true });
 })();

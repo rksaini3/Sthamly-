@@ -45,7 +45,6 @@ import {
 } from "../lib/friendlyError";
 import { enqueue, readOutbox, removeFromOutbox } from "../lib/outbox";
 import { applyPrefs, readPrefs, settleRoles, startRole, writePrefs, type PickableRole, type Prefs } from "../lib/prefs";
-import { ChatSidebar } from "../components/ChatSidebar";
 import {
 } from "../lib/languages";
 import { findMode, modeForRole, type ModeKey } from "../lib/modes";
@@ -56,7 +55,8 @@ import { UserMessageMenu } from "../components/UserMessageMenu";
 import { Markdown } from "../components/Markdown";
 import "../components/HomeCalm.css";
 import "../components/UserBubble.css";
-import { LiveSources } from "../components/LiveSources";
+const LiveSources = lazy(() => import("../components/LiveSources").then((m) => ({ default: m.LiveSources })));
+const ChatSidebar = lazy(() => import("../components/ChatSidebar").then((m) => ({ default: m.ChatSidebar })));
 import { ComposerChip, ComposerPlus, type ComposerPlusHandle } from "../components/ComposerPlus";
 const ImageViewer = lazy(() => import("../components/ImageViewer").then((m) => ({ default: m.ImageViewer })));
 import { AiImageBlock, UserAttachment, type MessageAttachment } from "../components/ChatMedia";
@@ -267,6 +267,8 @@ export function ChatPage() {
   // Bada akshar aur partner mode: device par yaad rehta hai.
   const [prefs, setPrefs] = useState<Prefs>(() => readPrefs());
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  // Sidebar ka code pehli baar kholne par hi aata hai (shuru mein drawer band rehta hai).
+  const [sidebarMounted, setSidebarMounted] = useState(false);
   const [guestUsed, setGuestUsed] = useState<number>(() => readGuestCount());
   // Profile dobara load karne ke liye: badalne par profile effect phir chalta hai.
   const [profileRetry, setProfileRetry] = useState(0);
@@ -1101,6 +1103,8 @@ export function ChatPage() {
 
   return (
     <div className="chat-layout">
+      {sidebarMounted && (
+      <Suspense fallback={null}>
       <ChatSidebar
         open={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
@@ -1122,10 +1126,15 @@ export function ChatPage() {
         onLoadMore={() => void handleLoadMore()}
         onSignOut={() => void handleSignOut()}
       />
+      </Suspense>
+      )}
 
       <main className="chat-main">
         <HomeTopBar
-          onOpenMenu={() => setSidebarOpen(true)}
+          onOpenMenu={() => {
+            setSidebarMounted(true);
+            setSidebarOpen(true);
+          }}
           onNewChat={handleNewChat}
         />
 
@@ -1242,7 +1251,9 @@ export function ChatPage() {
                 </div>
               )}
               {m.role === "assistant" && m.liveRequested === true && !m.pending && (
-                <LiveSources found={m.liveFound === true} sources={m.sources ?? []} />
+                <Suspense fallback={null}>
+                  <LiveSources found={m.liveFound === true} sources={m.sources ?? []} />
+                </Suspense>
               )}
               {m.role === "assistant" && !m.pending && m.content.length > 0 && (
                 <EngineNotes userText={precedingUserText(messages, m)} mode={mode} />
