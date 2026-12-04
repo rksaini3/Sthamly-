@@ -96,13 +96,14 @@ export const PAGES = {
   },
 } satisfies Record<string, PageDef>;
 
-const PRIVATE_EXACT = ["/usage", "/settings", "/gallery", "/notebook", "/qr", "/"];
+const PRIVATE_EXACT = ["/usage", "/settings", "/gallery", "/notebook", "/qr"];
 
 // Path se page tay karta hai. Trailing slash hata kar milaata hai.
 export function pageForPath(pathname: string): PageDef {
   const p = pathname.replace(/\/+$/, "") || "/";
 
-  if (p === "/chat") return PAGES.chat;
+  // "/" seedha /chat par redirect hota hai, isliye uska SEO wahi hai jo /chat ka. Pehle yahan noindex lagta tha.
+  if (p === "/" || p === "/chat") return PAGES.chat;
   if (p.startsWith("/chat/")) return PAGES.private;
   if (p === "/create") return PAGES.create;
   if (p === "/plans") return PAGES.plans;
