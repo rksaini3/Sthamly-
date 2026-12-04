@@ -150,9 +150,9 @@ export function RoleDashboard({ active, roles, onChangeCategory, onPickTool, onA
           )}
 
           {tools.length > 0 && (
-            <div className="role-dash-actions" role="list">
+            <div className="role-dash-actions">
               {tools.map((tool) => (
-                <button key={tool.id} type="button" role="listitem" className="role-dash-action" onClick={() => onPickTool(tool)}>
+                <button key={tool.id} type="button" className="role-dash-action" onClick={() => onPickTool(tool)}>
                   <span className="role-dash-action-title">{tool.title.hi}</span>
                   <span className="role-dash-action-hint">{tool.hint.hi}</span>
                 </button>
