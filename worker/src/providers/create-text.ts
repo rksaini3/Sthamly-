@@ -120,6 +120,8 @@ async function groqText(
         max_tokens: opts.maxOutputTokens,
         temperature: 0.7,
         stream: false,
+        // gpt-oss reasoning model: chhota jawab jaldi aaye, reasoning mein tokens na jalen.
+        ...(opts.model.startsWith("openai/gpt-oss") ? { reasoning_effort: "low" } : {}),
         // JSON mode: sirf tab jab caller ko JSON chahiye (slides). Prompt mein "JSON" shabd hona zaroori hai.
         ...(opts.json ? { response_format: { type: "json_object" } } : {}),
       }),

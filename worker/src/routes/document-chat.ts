@@ -18,7 +18,7 @@ import { createSupabase, type SupabaseClient } from "../supabase";
 const ROUTE = "/api/document-chat/ask";
 // Gemini seedha PDF padhta hai (scan aur table bhi). Pehla model fail ho to dusra (dono model_registry mein enabled).
 const GEMINI_DOC_MODELS = ["gemini-3.8-flash", "gemini-2.5-flash"] as const;
-// Doosra raasta (Gemini fail ho to): Groq text model. llama-3.3-70b-versatile 16 Aug 2026 ko band ho gaya.
+// Doosra raasta (Gemini fail ho to): Groq text model. llama-3.3-70b-versatile 16 Aug 2026 ko band ho gaya (ab gpt-oss-120b).
 const GROQ_TEXT_MODEL = "openai/gpt-oss-120b";
 const DOC_SYSTEM =
   "तुम एक सहायक हो। PDF के आधार पर ही जवाब दो। जवाब सरल हिंदी या Hinglish में दो। " +

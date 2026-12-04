@@ -41,6 +41,8 @@ export async function askGroqText(env: Env, opts: GroqTextOptions): Promise<stri
         max_tokens: opts.maxTokens,
         temperature: 0.3,
         stream: false,
+        // gpt-oss reasoning model: chhota jawab jaldi aaye, reasoning mein tokens na jalen.
+        ...(opts.model.startsWith("openai/gpt-oss") ? { reasoning_effort: "low" } : {}),
       }),
       signal,
     });
