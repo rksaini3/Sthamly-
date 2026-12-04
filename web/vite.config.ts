@@ -4,6 +4,7 @@
 // Koi secret yahan nahi. Sirf VITE_ prefix wale public variables app tak jaate hain.
 
 import react from "@vitejs/plugin-react";
+import { fileURLToPath } from "node:url";
 import { defineConfig, loadEnv } from "vite";
 
 const WORKER_DEV_URL = "http://localhost:8787";
@@ -15,6 +16,16 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react()],
+
+    resolve: {
+      // react-router v7 ka default export development build hai (dev warnings sahit). Production build chunhte hain.
+      alias: [
+        {
+          find: /^react-router$/,
+          replacement: fileURLToPath(new URL("./node_modules/react-router/dist/production/index.mjs", import.meta.url)),
+        },
+      ],
+    },
 
     server: {
       port: 5173,
