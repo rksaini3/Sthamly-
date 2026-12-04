@@ -40,6 +40,7 @@ const NEWS_TITLE: Partial<Record<HomeCategoryId, string>> = {
 };
 
 const NEWS_SHOWN = 3;
+const NEWS_DELAY_MS = 1500;
 
 // Default khula. Sirf wahi "band" hota hai jo user ne v2 mein khud band kiya.
 function readCollapsed(): boolean {
@@ -87,12 +88,18 @@ export function RoleDashboard({ active, roles, onChangeCategory, onPickTool, onA
     const ctrl = new AbortController();
     setNews({ status: "empty" });
     setNewsLoading(true);
-    void fetchNews(active, ctrl.signal).then((state) => {
-      if (ctrl.signal.aborted) return;
-      setNewsLoading(false);
-      setNews(state.status === "ok" ? { status: "ok", items: state.items.slice(0, NEWS_SHOWN) } : state);
-    });
-    return () => ctrl.abort();
+    // Khabron ka fetch pehli screen (chat, greeting) ke baad. Ye network ki lambi chain mein LCP ko nahi rokta.
+    const timer = window.setTimeout(() => {
+      void fetchNews(active, ctrl.signal).then((state) => {
+        if (ctrl.signal.aborted) return;
+        setNewsLoading(false);
+        setNews(state.status === "ok" ? { status: "ok", items: state.items.slice(0, NEWS_SHOWN) } : state);
+      });
+    }, NEWS_DELAY_MS);
+    return () => {
+      window.clearTimeout(timer);
+      ctrl.abort();
+    };
   }, [active]);
 
   if (!isDashboardRole(active)) return null;
