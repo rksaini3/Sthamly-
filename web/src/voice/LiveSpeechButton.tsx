@@ -1,0 +1,210 @@
+import { useEffect, useRef, useState } from "react";
+import { MicIcon, ROUND_BUTTON_STYLE } from "./PushToTalkButton";
+
+// Live bolne ka button (ChatGPT / Claude ki tarah). Browser ka apna speech engine chalta hai (Chrome, Edge, Android).
+// Shabd input mein dikhte jaate hain. Thodi der chup rahne par apne-aap bhej diya jaata hai.
+// Audio hamare server par nahi jaata, isliye server ka kharcha nahi. Jahan ye nahi hai (Firefox), purana push-to-talk chalta hai.
+
+// Itni der bolna band ho to sandesh apne-aap bhej do.
+const PAUSE_MS = 1800;
+const LANG = "hi-IN";
+
+interface SpeechAlternative {
+  transcript: string;
+}
+interface SpeechResultLike {
+  isFinal: boolean;
+  0: SpeechAlternative;
+}
+interface SpeechResultEvent {
+  resultIndex: number;
+  results: { length: number; [index: number]: SpeechResultLike };
+}
+interface SpeechErrorEvent {
+  error: string;
+}
+interface SpeechRecognitionLike {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  onresult: ((e: SpeechResultEvent) => void) | null;
+  onerror: ((e: SpeechErrorEvent) => void) | null;
+  onend: (() => void) | null;
+  start(): void;
+  stop(): void;
+  abort(): void;
+}
+type SpeechCtor = new () => SpeechRecognitionLike;
+
+function getSpeechCtor(): SpeechCtor | null {
+  if (typeof window === "undefined") return null;
+  const w = window as unknown as { SpeechRecognition?: SpeechCtor; webkitSpeechRecognition?: SpeechCtor };
+  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
+}
+
+export function liveSpeechSupported(): boolean {
+  return getSpeechCtor() !== null;
+}
+
+// Speech engine ki galti ka Hindi sandesh. no-speech aur aborted par kuch nahi dikhate.
+function messageForError(error: string): string | null {
+  if (error === "no-speech" || error === "aborted") return null;
+  if (error === "not-allowed" || error === "service-not-allowed") {
+    return "माइक की इजाज़त नहीं मिली। ब्राउज़र सेटिंग में माइक चालू करें।";
+  }
+  if (error === "network") return "आवाज़ की पहचान अभी नहीं हो पा रही। नेटवर्क चेक करें।";
+  return "आवाज़ को लिखा नहीं जा सका। दोबारा कोशिश करें।";
+}
+
+export interface LiveSpeechButtonProps {
+  // Composer ka abhi ka text. Mic shuru hote waqt yahi aage jodte hain.
+  value: string;
+  onChange: (text: string) => void;
+  // Chup rehne par poora text bhejne ke liye.
+  onAutoSend: (text: string) => void;
+  onError: (message: string, code?: string) => void;
+  disabled?: boolean;
+}
+
+export function LiveSpeechButton({ value, onChange, onAutoSend, onError, disabled }: LiveSpeechButtonProps) {
+  const [listening, setListening] = useState(false);
+  const recRef = useRef<SpeechRecognitionLike | null>(null);
+  // Mic shuru hone se pehle ka text.
+  const baseRef = useRef("");
+  // Bole gaye pakke shabd, aur abhi ke adhure (interim) shabd.
+  const committedRef = useRef("");
+  const interimRef = useRef("");
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const stopByUserRef = useRef(false);
+  const sendOnEndRef = useRef(false);
+  const cbRef = useRef({ onChange, onAutoSend, onError });
+  cbRef.current = { onChange, onAutoSend, onError };
+
+  function clearTimer(): void {
+    if (timerRef.current !== null) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+  }
+
+  function spokenText(): string {
+    return `${committedRef.current} ${interimRef.current}`.replace(/\s+/g, " ").trim();
+  }
+
+  function composed(): string {
+    return [baseRef.current.trim(), spokenText()].filter((part) => part.length > 0).join(" ");
+  }
+
+  function restartPauseTimer(): void {
+    clearTimer();
+    timerRef.current = setTimeout(() => {
+      timerRef.current = null;
+      sendOnEndRef.current = true;
+      recRef.current?.stop();
+    }, PAUSE_MS);
+  }
+
+  function start(): void {
+    const Ctor = getSpeechCtor();
+    if (Ctor === null) return;
+    const rec = new Ctor();
+    rec.lang = LANG;
+    rec.continuous = true;
+    rec.interimResults = true;
+
+    baseRef.current = value;
+    committedRef.current = "";
+    interimRef.current = "";
+    stopByUserRef.current = false;
+    sendOnEndRef.current = false;
+
+    rec.onresult = (e) => {
+      let finalPart = "";
+      let interim = "";
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const r = e.results[i];
+        if (!r) continue;
+        if (r.isFinal) finalPart += r[0].transcript;
+        else interim += r[0].transcript;
+      }
+      committedRef.current = `${committedRef.current} ${finalPart}`.replace(/\s+/g, " ").trim();
+      interimRef.current = interim;
+      cbRef.current.onChange(composed());
+      if (spokenText().length > 0) restartPauseTimer();
+    };
+
+    rec.onerror = (e) => {
+      const message = messageForError(e.error);
+      // Galti ke baad adhura text nahi bhejte.
+      stopByUserRef.current = true;
+      if (message !== null) cbRef.current.onError(message, e.error);
+    };
+
+    rec.onend = () => {
+      clearTimer();
+      const spoken = spokenText();
+      // Pause par ya browser ne khud band kiya ho, to bhej do. User ne roka ho to nahi.
+      const send = spoken.length > 0 && (sendOnEndRef.current || !stopByUserRef.current);
+      recRef.current = null;
+      setListening(false);
+      if (send) {
+        const text = composed();
+        baseRef.current = "";
+        committedRef.current = "";
+        interimRef.current = "";
+        cbRef.current.onAutoSend(text);
+      }
+    };
+
+    recRef.current = rec;
+    setListening(true);
+    try {
+      rec.start();
+    } catch {
+      recRef.current = null;
+      setListening(false);
+      cbRef.current.onError("आवाज़ को लिखा नहीं जा सका। दोबारा कोशिश करें।");
+    }
+  }
+
+  function toggle(): void {
+    if (listening) {
+      // User ne khud roka: text input mein rahega, bhejna user ke haath mein.
+      stopByUserRef.current = true;
+      clearTimer();
+      recRef.current?.stop();
+      return;
+    }
+    start();
+  }
+
+  useEffect(() => {
+    return () => {
+      clearTimer();
+      recRef.current?.abort();
+      recRef.current = null;
+    };
+  }, []);
+
+  return (
+    <div style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+      <button
+        type="button"
+        className={listening ? "btn-stop" : "btn-ghost"}
+        style={ROUND_BUTTON_STYLE}
+        onClick={toggle}
+        disabled={disabled}
+        aria-label={listening ? "रोकें" : "बोलकर लिखें"}
+        aria-pressed={listening}
+        title={listening ? "रोकें" : "बोलें, थोड़ी देर चुप रहने पर अपने-आप भेज दिया जाएगा"}
+      >
+        <MicIcon />
+      </button>
+      {listening && (
+        <span className="muted small" aria-live="polite">
+          सुन रहा हूँ…
+        </span>
+      )}
+    </div>
+  );
+}
