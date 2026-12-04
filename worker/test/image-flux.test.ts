@@ -3,7 +3,7 @@ import { generateImage } from "../src/providers/image";
 
 // PNG ke shuru ke bytes (base64).
 const PNG_B64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
-const TEXT_MODEL = "@cf/meta/llama-3.1-8b-instruct";
+const TEXT_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 const FLUX_SCHNELL = "@cf/black-forest-labs/flux-1-schnell";
 const FLUX_DEV = "@cf/black-forest-labs/flux-2-dev";
 const ENGLISH = "a stainless steel skimmer on a white background";

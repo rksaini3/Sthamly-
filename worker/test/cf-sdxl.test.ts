@@ -8,7 +8,7 @@ describe("englishImagePrompt", () => {
     const run = vi.fn(async (_m: string, _i: Record<string, unknown>) => ({ response: "  a real model wearing the product, daylight  " }));
     const out = await englishImagePrompt({ AI: { run } } as any, "मॉडल पर पहनाकर दिखाओ", ctrl());
     expect(out).toBe("a real model wearing the product, daylight");
-    expect(run.mock.calls[0]?.[0]).toBe("@cf/meta/llama-3.1-8b-instruct");
+    expect(run.mock.calls[0]?.[0]).toBe("@cf/meta/llama-3.3-70b-instruct-fp8-fast");
   });
 
   it("AI binding na ho ya fail ho to null", async () => {
