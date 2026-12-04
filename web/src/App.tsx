@@ -26,7 +26,6 @@ const ResetPasswordPage = lazy(() => import("./pages/ResetPasswordPage").then((m
 const PolicyPage = lazy(() => import("./pages/PolicyPage").then((m) => ({ default: m.PolicyPage })));
 const FaqPage = lazy(() => import("./pages/FaqPage").then((m) => ({ default: m.FaqPage })));
 const ToolPage = lazy(() => import("./pages/ToolPage").then((m) => ({ default: m.ToolPage })));
-const SeoToolsPage = lazy(() => import("./pages/SeoToolsPage").then((m) => ({ default: m.SeoToolsPage })));
 const NotFoundPage = lazy(() => import("./pages/NotFoundPage").then((m) => ({ default: m.NotFoundPage })));
 import { useFeatureState, type FeatureName } from "./lib/features";
 import { PageMeta } from "./components/PageMeta";
@@ -115,7 +114,6 @@ function AppRoutes() {
       <Route path="/delete-account" element={<PolicyPage kind="delete" />} />
       <Route path="/faq" element={<FaqPage />} />
       <Route path="/tools/:slug" element={<ToolPage />} />
-      <Route path="/seo-tools" element={<SeoToolsPage />} />
       <Route path="/meesho-title-generator" element={<ToolPage slug="meesho-title-generator" />} />
       <Route path="/product-photo-white-background" element={<ToolPage slug="product-photo-white-background" />} />
       <Route path="/dukan-offer-poster-maker" element={<ToolPage slug="dukan-offer-poster-maker" />} />
