@@ -82,9 +82,9 @@ export async function runSdxl(
   return { bytes: buffer, mimeType };
 }
 
-// Cloudflare ka free text model: user ka (Hindi bhi ho sakta) edit nirdesh ek chhote angrezi image-prompt mein.
+// Cloudflare ka free text model (llama-3.1-8b 30 May 2026 ko band hua, isliye 3.3 70b fp8-fast): user ka (Hindi bhi ho sakta) edit nirdesh ek chhote angrezi image-prompt mein.
 // SDXL angrezi prompt samajhta hai. Fail ho to null, caller generic prompt use karta hai.
-export const CF_TEXT_MODEL = "@cf/meta/llama-3.1-8b-instruct";
+export const CF_TEXT_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 const TRANSLATE_TIMEOUT_MS = 20_000;
 const MAX_PROMPT_CHARS = 600;
 
