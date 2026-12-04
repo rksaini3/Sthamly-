@@ -104,7 +104,9 @@ export function LiveSpeechButton({ value, onChange, onAutoSend, onError, disable
     }, PAUSE_MS);
   }
 
-  function start(): void {
+  // resume: browser ne khud session band kiya (Android/Chrome bolne ke beech mein bhi karta hai).
+  // Tab text ko base maan kar sunna jaari rakhte hain, aur sirf pause timer ke baad bhejte hain.
+  function start(resume: boolean): void {
     const Ctor = getSpeechCtor();
     if (Ctor === null) return;
     const rec = new Ctor();
@@ -112,7 +114,11 @@ export function LiveSpeechButton({ value, onChange, onAutoSend, onError, disable
     rec.continuous = true;
     rec.interimResults = true;
 
-    baseRef.current = value;
+    if (resume) {
+      baseRef.current = composed();
+    } else {
+      baseRef.current = value;
+    }
     committedRef.current = "";
     interimRef.current = "";
     stopByUserRef.current = false;
@@ -135,25 +141,28 @@ export function LiveSpeechButton({ value, onChange, onAutoSend, onError, disable
 
     rec.onerror = (e) => {
       const message = messageForError(e.error);
-      // Galti ke baad adhura text nahi bhejte.
-      stopByUserRef.current = true;
-      if (message !== null) cbRef.current.onError(message, e.error);
+      // Asli galti par session rok do, aur adhura text nahi bhejte. no-speech jaisi baat par kuch nahi.
+      if (message !== null) {
+        stopByUserRef.current = true;
+        cbRef.current.onError(message, e.error);
+      }
     };
 
     rec.onend = () => {
-      clearTimer();
-      const spoken = spokenText();
-      // Pause par ya browser ne khud band kiya ho, to bhej do. User ne roka ho to nahi.
-      const send = spoken.length > 0 && (sendOnEndRef.current || !stopByUserRef.current);
       recRef.current = null;
-      setListening(false);
-      if (send) {
-        const text = composed();
-        baseRef.current = "";
-        committedRef.current = "";
-        interimRef.current = "";
-        cbRef.current.onAutoSend(text);
+      // Browser ne khud band kiya, user ne nahi, aur pause timer abhi chalu nahi: sunna jaari rakho.
+      if (!stopByUserRef.current && !sendOnEndRef.current && composed().length > 0) {
+        start(true);
+        return;
       }
+      clearTimer();
+      const text = composed();
+      const send = text.length > 0 && (sendOnEndRef.current || !stopByUserRef.current);
+      setListening(false);
+      baseRef.current = "";
+      committedRef.current = "";
+      interimRef.current = "";
+      if (send) cbRef.current.onAutoSend(text);
     };
 
     recRef.current = rec;
@@ -175,7 +184,7 @@ export function LiveSpeechButton({ value, onChange, onAutoSend, onError, disable
       recRef.current?.stop();
       return;
     }
-    start();
+    start(false);
   }
 
   useEffect(() => {
