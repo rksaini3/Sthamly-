@@ -1,6 +1,8 @@
 // Sthamly AI web: build ke waqt public pages ka static HTML banane ke liye (pre-rendering).
-// Google aur Bing bina JavaScript ke bhi content padh sakein. Ye sirf wahi pages hain jinka content fixed hai.
-// Chat, login aur private pages yahan nahi hain. scripts/prerender.mjs isse chalakar dist/ mein HTML likhta hai.
+// Google aur Bing bina JavaScript ke bhi content padh sakein. Har indexable page ka apna title, description aur canonical hona zaroori hai,
+// warna static HTML mein sab pages ka canonical homepage ban jaata hai (Google inhe duplicate maan leta hai).
+// Jin pages ka content fixed hai, unka body bhi likha jaata hai. Baaki (chat, plans, legal) ka sirf head likha jaata hai.
+// Chat conversation aur private pages yahan nahi hain. scripts/prerender.mjs isse chalakar dist/ mein HTML likhta hai.
 
 import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -10,17 +12,32 @@ import { ToolPage } from "./pages/ToolPage";
 import { TOOL_PAGES } from "./lib/toolPages";
 import { pageForPath } from "./lib/seo";
 
-export const PRERENDER_PATHS: string[] = [...TOOL_PAGES.map((t) => t.path), "/faq"];
+// Sirf indexable public pages. /chat/:id, /login aur private pages noindex hain, unhe yahan nahi likhte.
+export const PRERENDER_PATHS: string[] = [
+  ...TOOL_PAGES.map((t) => t.path),
+  "/faq",
+  "/chat",
+  "/create",
+  "/plans",
+  "/terms",
+  "/privacy",
+  "/refund",
+  "/contact",
+  "/delete-account",
+];
 
-function elementFor(path: string): ReactElement {
+function elementFor(path: string): ReactElement | null {
   if (path === "/faq") return <FaqPage />;
   const tool = TOOL_PAGES.find((t) => t.path === path);
-  return <ToolPage slug={tool?.slug} />;
+  if (tool) return <ToolPage slug={tool.slug} />;
+  return null;
 }
 
-// Us path ka rendered HTML (body ke andar ka hissa).
+// Us path ka rendered HTML (body ke andar ka hissa). Jis page ka content fixed nahi, uska body khaali rehta hai.
 export function renderBody(path: string): string {
-  return renderToStaticMarkup(<StaticRouter location={path}>{elementFor(path)}</StaticRouter>);
+  const el = elementFor(path);
+  if (!el) return "";
+  return renderToStaticMarkup(<StaticRouter location={path}>{el}</StaticRouter>);
 }
 
 // Us path ka title aur description, wahi jo client par PageMeta lagata hai.
