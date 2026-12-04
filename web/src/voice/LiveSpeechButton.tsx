@@ -42,6 +42,19 @@ function getSpeechCtor(): SpeechCtor | null {
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 }
 
+// Do tukde jodta hai. Agla tukda pichle tukde ke aakhri shabdon se shuru ho to wahi shabd na dohrayein.
+export function mergeChunk(prev: string, next: string): string {
+  const a = prev.split(/\s+/).filter((w) => w.length > 0);
+  const b = next.split(/\s+/).filter((w) => w.length > 0);
+  if (a.length === 0) return b.join(" ");
+  if (b.length === 0) return a.join(" ");
+  let overlap = Math.min(a.length, b.length);
+  for (; overlap > 0; overlap--) {
+    if (a.slice(a.length - overlap).join(" ") === b.slice(0, overlap).join(" ")) break;
+  }
+  return [...a, ...b.slice(overlap)].join(" ");
+}
+
 export function liveSpeechSupported(): boolean {
   return getSpeechCtor() !== null;
 }
@@ -123,13 +136,14 @@ export function LiveSpeechButton({ value, onChange, onAutoSend, onError, disable
     sendOnEndRef.current = false;
 
     rec.onresult = (e) => {
-      // Android/Chrome har event mein poori list bhejte hain. Sirf naya hissa jodne se shabd dohrate the.
+      // Browser har event mein shabd ke tukde bhejta hai, kabhi purane tukde dohraate hue. Har tukda jodte waqt
+      // jo shabd pehle se aa chuke hain unhe dobara nahi jodte.
       let all = "";
       for (let i = 0; i < e.results.length; i++) {
         const r = e.results[i];
-        if (r) all += r[0].transcript;
+        if (r) all = mergeChunk(all, r[0].transcript);
       }
-      spokenRef.current = all.replace(/\s+/g, " ").trim();
+      spokenRef.current = all;
       cbRef.current.onChange(composed());
       if (spokenText().length > 0) restartPauseTimer();
     };
