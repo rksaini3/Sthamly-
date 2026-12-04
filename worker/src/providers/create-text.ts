@@ -28,16 +28,76 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-export async function generateText(
+type TextOpts = {
+  model: string;
+  system: string;
+  user: string;
+  json: boolean;
+  maxOutputTokens: number;
+  signal: AbortSignal;
+};
+
+// Cloudflare Workers AI ka text model (fallback). Groq fail ho to yahi chalta hai.
+const CF_TEXT_FALLBACK_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+
+interface AiBinding {
+  run(model: string, input: Record<string, unknown>): Promise<unknown>;
+}
+
+// Pehle Groq (free). Koi bhi Groq fail ho (rate limit, server, key) to Cloudflare Workers AI se wahi kaam.
+export async function generateText(env: Env, opts: TextOpts): Promise<TextResult> {
+  try {
+    return await groqText(env, opts);
+  } catch (err) {
+    if (!(err instanceof ProviderError)) throw err;
+    console.error(JSON.stringify({ event: "create_text_groq_failed_fallback", status: err.status }));
+  }
+  return cloudflareText(env, opts);
+}
+
+async function cloudflareText(env: Env, opts: TextOpts): Promise<TextResult> {
+  const ai = (env as Env & { AI?: AiBinding }).AI;
+  if (!ai) throw new ApiError("provider_unavailable");
+
+  const system = opts.json ? `${opts.system}\nReply with valid JSON only, no other text.` : opts.system;
+  let out: unknown;
+  try {
+    out = await withTimeout(
+      ai.run(CF_TEXT_FALLBACK_MODEL, {
+        messages: [
+          { role: "system", content: system },
+          { role: "user", content: opts.user },
+        ],
+        max_tokens: opts.maxOutputTokens,
+      }),
+      TIMEOUT_MS,
+      opts.signal,
+    );
+  } catch {
+    throw new ApiError("provider_unavailable");
+  }
+
+  const response = isRecord(out) && typeof out.response === "string" ? out.response.trim() : "";
+  if (response.length === 0) throw new ApiError("provider_unavailable");
+  return { text: response, inputTokens: 0, outputTokens: 0 };
+}
+
+function withTimeout<T>(work: Promise<T>, ms: number, signal: AbortSignal): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error("timeout")), ms);
+  });
+  const aborted = new Promise<never>((_, reject) => {
+    signal.addEventListener("abort", () => reject(new Error("aborted")), { once: true });
+  });
+  return Promise.race([work, timeout, aborted]).finally(() => {
+    if (timer !== undefined) clearTimeout(timer);
+  });
+}
+
+async function groqText(
   env: Env,
-  opts: {
-    model: string;
-    system: string;
-    user: string;
-    json: boolean;
-    maxOutputTokens: number;
-    signal: AbortSignal;
-  },
+  opts: TextOpts,
 ): Promise<TextResult> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
