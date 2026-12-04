@@ -85,7 +85,7 @@ function labelFor(phase: Phase): string {
   return "आवाज़ से लिखें";
 }
 
-function MicIcon() {
+export function MicIcon() {
   return (
     <svg
       width="18"
@@ -105,7 +105,7 @@ function MicIcon() {
   );
 }
 
-const ROUND_BUTTON_STYLE = {
+export const ROUND_BUTTON_STYLE = {
   width: 42,
   height: 42,
   padding: 0,

@@ -24,6 +24,7 @@ import {
   type StoredMessage,
 } from "../api/client";
 // Ye tab hi load hote hain jab zaroorat ho, taaki chat ka pehla bundle chhota rahe.
+import { LiveSpeechButton, liveSpeechSupported } from "../voice/LiveSpeechButton";
 const PushToTalkButton = lazy(() => import("../voice/PushToTalkButton").then((m) => ({ default: m.PushToTalkButton })));
 import { ErrorPanel } from "../components/ErrorPanel";
 import { PartnerHome, type PartnerAction } from "../components/PartnerHome";
@@ -594,8 +595,22 @@ export function ChatPage() {
     autoSendAfterPhotoRef.current = false;
     void handleSend();
     // handleSend har render par nayi banti hai; yahan sirf attachment badalne par chalna hai.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [attachment]);
+
+  // Bol kar bheja gaya sandesh: input mein daal kar effect se bhejte hain (taaki handleSend ko naya input mile).
+  const [voiceSendTick, setVoiceSendTick] = useState(0);
+  const voiceAutoSendRef = useRef(false);
+  useEffect(() => {
+    if (!voiceAutoSendRef.current) return;
+    voiceAutoSendRef.current = false;
+    void handleSend();
+    // handleSend har render par naya banta hai; sirf tick badalne par chalana hai.
+  }, [voiceSendTick]);
+  function handleVoiceAutoSend(text: string): void {
+    setInput(text);
+    voiceAutoSendRef.current = true;
+    setVoiceSendTick((n) => n + 1);
+  }
 
   function handleTranscript(text: string): void {
     setInput((prev) => (prev.trim().length > 0 ? `${prev.trim()} ${text}` : text));
@@ -1359,14 +1374,27 @@ export function ChatPage() {
 
               {isMember && (
                 <span className="composer-mic">
-                  <Suspense fallback={null}>
-                    <PushToTalkButton
-                      getToken={() => getAccessToken()}
-                      onTranscript={handleTranscript}
+                  {liveSpeechSupported() ? (
+                    <LiveSpeechButton
+                      value={input}
+                      onChange={(text) => {
+                        autoSendAfterPhotoRef.current = false;
+                        setInput(text);
+                      }}
+                      onAutoSend={handleVoiceAutoSend}
                       onError={handleMicError}
                       disabled={!ready || sending}
                     />
-                  </Suspense>
+                  ) : (
+                    <Suspense fallback={null}>
+                      <PushToTalkButton
+                        getToken={() => getAccessToken()}
+                        onTranscript={handleTranscript}
+                        onError={handleMicError}
+                        disabled={!ready || sending}
+                      />
+                    </Suspense>
+                  )}
                 </span>
               )}
 
