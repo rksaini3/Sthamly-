@@ -15,9 +15,28 @@
       "source": "/pages/contact",
       "destination": "/contact",
       "permanent": true
+    },
+    {
+      "source": "/pricing",
+      "destination": "/plans",
+      "permanent": true
+    },
+    {
+      "source": "/home",
+      "destination": "/",
+      "permanent": true
     }
   ],
   "headers": [
+    {
+      "source": "/((?!$|chat$|create$|plans$|terms$|privacy$|refund$|contact$|delete-account$|faq$|tools/|meesho-title-generator$|product-photo-white-background$|dukan-offer-poster-maker$|whatsapp-payment-reminder$|assets/|robots\\.txt$|sitemap\\.xml$|llms\\.txt$).*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
     {
       "source": "/(.*)",
       "headers": [
