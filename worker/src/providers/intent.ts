@@ -28,6 +28,7 @@ Reply with ONLY one JSON object and nothing else:
 - "ask": the user asks a question ABOUT the picture (what is written, what is this, read it, explain, summarise, price, how to use). Answer in text. Use image_prompt "".
 - "edit": the user wants a NEW or CHANGED picture: add, include, make, create, banao, bana do, poster, collage, change, improve, edit, style, a scene, "without text".
 - "remove_bg": the user only wants the background removed or made white.
+- If the user wants the background removed AND a new picture, scene, use case or poster made, choose "edit" and put both in image_prompt (keep the product exact, remove the background, show it in the described use case). Understand the request even when it does not say the word "image" (e.g. "isko kisi kitchen mein istemal hote hue dikhao"). Previous messages may describe the picture; use them for context.
 
 For "edit" or "remove_bg", image_prompt is an ENGLISH instruction for an image model (under 90 words). Say exactly what to show.
 
@@ -56,11 +57,16 @@ const REMOVE_BG_WORDS =
 const EDIT_WORDS =
   /बनाओ|बना\s*दो|बना\s*दे|बनाइए|जोड़ो|जोड़\s*दो|शामिल|include|add|बदलो|बदल\s*दो|बदल\s*करो|change|एडिट|edit|make|create|generate|design|poster|पोस्टर|collage|कोलाज|बिना\s*टेक्स्ट|without\s*text|बेहतर|सुधारो|सुधार\s*दो|improve|style|\bbn?a?n?ao\b|\bbanao\b|\bbna\s*do\b|\bbna\s*de\b|\bbnado\b|\bbnade\b|\bbana\s*do\b|\bbana\s*de\b/i;
 
+// Naya drishya / use case maangna ("bnao", "istemal", "use case"). Background hatana + ye ho to edit hai.
+const SCENE_WORDS =
+  /बनाओ|बना\s*दो|बना\s*दे|बनाइए|बनाइये|\bbn?a?n?ao\b|\bbana\s*do\b|\bbana\s*de\b|\bbnado\b|\bbnade\b|इस्तेमाल|istemal|use\s*case|usecase|scene|पोस्टर|poster|दिखाओ|dikhao/i;
+
 // Keyword se fallback intent. Sirf tab jab Groq se jawab na mile.
 export function keywordIntent(prompt: string): ResolvedIntent {
   // Spaces ek se zyada ho to bhi pakdo ("back ground", "change   karo").
   const text = prompt.replace(/\s+/g, " ");
-  if (REMOVE_BG_WORDS.test(text)) return "remove_bg";
+  // "background saaf karke use case ka image bnao": background ka shabd hai, par kaam naya drishya banana hai.
+  if (REMOVE_BG_WORDS.test(text)) return SCENE_WORDS.test(text) ? "edit" : "remove_bg";
   if (EDIT_WORDS.test(text)) return "edit";
   return "ask";
 }

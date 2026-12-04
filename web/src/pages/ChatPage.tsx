@@ -225,6 +225,10 @@ function writeGuestCount(count: number): void {
   }
 }
 
+// Pichli tasveer par badlaav ya sawal ke shabd. Inhe dekh kar follow-up tasveer ke raaste jaata hai.
+const VISUAL_FOLLOWUP_RE =
+  /बैकग्राउंड|background|back\s*ground|हटा|साफ़|साफ|सफ़ेद|सफेद|बदल|बनाओ|बना\s*दो|बना\s*दे|बनाइए|बनाइये|bnao|banao|bana\s*do|इस्तेमाल|istemal|use\s*case|scene|पोस्टर|poster|बेहतर|सुधार|change|edit|remove|जोड़|लगा|style/i;
+
 export function ChatPage() {
   const { status, user, getAccessToken, signOut } = useAuth();
   const navigate = useNavigate();
@@ -855,6 +859,21 @@ export function ChatPage() {
     if (!text || sending || guestBlocked) return;
     // Chat bhejte hi rol ka dashboard chhup jaata hai, taaki jawab padhne mein dikkat na ho.
     setDashCollapseTick((n) => n + 1);
+
+    // Tasveer ke baad ka badlaav wala sandesh (bina nayi tasveer ke): pichli tasveer par hi kaam, jaise chat mein.
+    const lastImage = override === undefined && ready
+      ? [...messagesRef.current].reverse().find((m) => m.role === "assistant" && m.image)?.image
+      : undefined;
+    if (lastImage && VISUAL_FOLLOWUP_RE.test(text)) {
+      setError(null);
+      try {
+        const next = await imageToAttachment(lastImage, "Sthamly-tasveer.jpg");
+        await sendAttachment({ label: text, prompt: text, att: next, restoreText: text, intent: "auto" });
+      } catch {
+        setError("यह तस्वीर अभी नहीं खुल पा रही। डाउनलोड करके फिर से चुनें।");
+      }
+      return;
+    }
 
     // Profile abhi nahi aayi (login user): sandesh outbox mein rakho, input turant khaali. Profile aate hi apne-aap jaayega.
     if (!ready && override === undefined) {
