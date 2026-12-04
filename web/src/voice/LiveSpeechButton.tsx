@@ -71,9 +71,8 @@ export function LiveSpeechButton({ value, onChange, onAutoSend, onError, disable
   const recRef = useRef<SpeechRecognitionLike | null>(null);
   // Mic shuru hone se pehle ka text.
   const baseRef = useRef("");
-  // Bole gaye pakke shabd, aur abhi ke adhure (interim) shabd.
-  const committedRef = useRef("");
-  const interimRef = useRef("");
+  // Is session mein bola gaya poora text (pakka + adhura). Browser results ki poori list deta hai, isliye hum jodte nahi.
+  const spokenRef = useRef("");
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const stopByUserRef = useRef(false);
   const sendOnEndRef = useRef(false);
@@ -88,7 +87,7 @@ export function LiveSpeechButton({ value, onChange, onAutoSend, onError, disable
   }
 
   function spokenText(): string {
-    return `${committedRef.current} ${interimRef.current}`.replace(/\s+/g, " ").trim();
+    return spokenRef.current;
   }
 
   function composed(): string {
@@ -119,22 +118,18 @@ export function LiveSpeechButton({ value, onChange, onAutoSend, onError, disable
     } else {
       baseRef.current = value;
     }
-    committedRef.current = "";
-    interimRef.current = "";
+    spokenRef.current = "";
     stopByUserRef.current = false;
     sendOnEndRef.current = false;
 
     rec.onresult = (e) => {
-      let finalPart = "";
-      let interim = "";
-      for (let i = e.resultIndex; i < e.results.length; i++) {
+      // Android/Chrome har event mein poori list bhejte hain. Sirf naya hissa jodne se shabd dohrate the.
+      let all = "";
+      for (let i = 0; i < e.results.length; i++) {
         const r = e.results[i];
-        if (!r) continue;
-        if (r.isFinal) finalPart += r[0].transcript;
-        else interim += r[0].transcript;
+        if (r) all += r[0].transcript;
       }
-      committedRef.current = `${committedRef.current} ${finalPart}`.replace(/\s+/g, " ").trim();
-      interimRef.current = interim;
+      spokenRef.current = all.replace(/\s+/g, " ").trim();
       cbRef.current.onChange(composed());
       if (spokenText().length > 0) restartPauseTimer();
     };
@@ -160,8 +155,7 @@ export function LiveSpeechButton({ value, onChange, onAutoSend, onError, disable
       const send = text.length > 0 && (sendOnEndRef.current || !stopByUserRef.current);
       setListening(false);
       baseRef.current = "";
-      committedRef.current = "";
-      interimRef.current = "";
+      spokenRef.current = "";
       if (send) cbRef.current.onAutoSend(text);
     };
 
