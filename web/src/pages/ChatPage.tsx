@@ -17,11 +17,11 @@ import {
   streamChat,
   updateProfile,
   type ChatTurn,
-  type LiveSource,
+
   type ConversationSummary,
   type ProfileResponse,
   type ProfileView,
-  type StoredMessage,
+
 } from "../api/client";
 // Ye tab hi load hote hain jab zaroorat ho, taaki chat ka pehla bundle chhota rahe.
 import { LiveSpeechButton, liveSpeechSupported } from "../voice/LiveSpeechButton";
@@ -73,163 +73,25 @@ import { EngineNotes } from "../components/EngineNotes";
 const ExpertSheet = lazy(() => import("../components/ExpertSheet").then((m) => ({ default: m.ExpertSheet })));
 import { ExpertRating } from "../components/ExpertRating";
 
-const CONVERSATION_PAGE = 30;
-const HISTORY_LIMIT = 20;
-const MAX_INPUT_CHARS = 4000;
-const TITLE_CHARS = 40;
-
-// Worker (guest.ts) ki limit se same rakhein. Ye sirf screen par dikhane aur pehle rokne ke liye hai.
-// Asli limit Worker lagata hai, isliye browser mein counter badalne se limit nahi tootti.
-const GUEST_MESSAGES_PER_DAY = 3;
-const GUEST_USAGE_KEY = "sthamly_guest_usage";
-
-// Jawab se theek pehle wale user ka sawal. Nahi mila to "" (engine notes aur ⋮ menu isi par chalte hain).
-function precedingUserText(list: readonly DisplayMessage[], m: DisplayMessage): string {
-  const idx = list.indexOf(m);
-  for (let i = idx - 1; i >= 0; i--) {
-    const prev = list[i];
-    if (prev !== undefined && prev.role === "user") return prev.content;
-  }
-  return "";
-}
-
-// Tasveer banne ke baad agle kadam ke suggestion.
-function imageFollowUps(src: string): FollowUp[] {
-  return [
-    {
-      label: "बैकग्राउंड हटाओ",
-      text: "इस तस्वीर का बैकग्राउंड हटाओ। मुख्य चीज़ को जैसा है वैसा रखो, और बैकग्राउंड को साफ़ सफ़ेद कर दो।",
-      intent: "remove_bg",
-      src,
-    },
-    { label: "और बेहतर बनाओ", text: "इस तस्वीर को और बेहतर बनाओ।", intent: "edit", src },
-    { label: "रंग बदलो", text: "इस तस्वीर के रंग बदल दो, बनावट वैसी ही रहे।", intent: "edit", src },
-  ];
-}
-
-// Tasveer ke sawal ke jawab ke baad ke suggestion: nayi tasveer, ya aur vistaar se jawab.
-function askFollowUps(src: string): FollowUp[] {
-  return [
-    { label: "इसकी नई तस्वीर बनाओ", text: "इस तस्वीर जैसी एक नई तस्वीर बनाओ।", intent: "edit", src },
-    { label: "और विस्तार से बताओ", text: "इस तस्वीर के बारे में और विस्तार से बताओ।", intent: "ask", src },
-  ];
-}
-
-// Suggestion: src = tasveer ka link/data, text = user ka sawal (wrap mode hint sendAttachment karta hai).
-interface FollowUp {
-  label: string;
-  text: string;
-  intent: ImageIntent;
-  src: string;
-}
-
-interface DisplayMessage {
-  key: string;
-  role: "user" | "assistant";
-  content: string;
-  pending?: boolean;
-  stopped?: boolean;
-  // User ne jo tasveer ya PDF bheji (sirf dikhane ke liye).
-  attachment?: MessageAttachment;
-  // AI ne jo tasveer banayi (signed link).
-  image?: string;
-  // Banne ke dauran dikhne wali status line (sirf pending sandesh mein).
-  status?: string;
-  // Pending sandesh ka shuru hone ka samay aur andaaza (ms). Progress % isi se banta hai.
-  startedAt?: number;
-  estimateMs?: number;
-  // Tasveer ke baad agle kadam ke suggestion buttons (chat mein hi, click par apne-aap chalte hain).
-  followUps?: FollowUp[];
-  // 🔍 Live search: maanga gaya tha? mila? aur kaun se स्रोत.
-  liveRequested?: boolean;
-  liveFound?: boolean;
-  sources?: LiveSource[];
-}
-
-// Role (mode) ke hisaab se tasveer aur PDF ke prompt mein chhota sandarbh.
-const MODE_HINT: Record<ModeKey, string> = {
-  general: "",
-  shop: "दुकान के प्रचार के लिए साफ़, आकर्षक और सही लगने वाला बनाओ। ",
-  study: "पढ़ाई के लिए साफ़, सीधा और आसानी से समझ आने वाला रखो। ",
-  legal: "सरकारी या कानूनी कागज़ जैसा साफ़, सादा और व्यवस्थित रखो। ",
-  creator: "सोशल मीडिया के लिए आकर्षक और ध्यान खींचने वाला बनाओ। ",
-  govt: "सरकारी काम के लिए सही, सादा और आधिकारिक स्रोत से जाँचने लायक जवाब दो। ",
-  farmer: "किसान के लिए सादी हिंदी और खेत के छोटे कदम दो। भाव और मौसम आधिकारिक स्रोत से जाँचने लायक रखो। ",
-  science: "विज्ञान को सरल भाषा में, सही तथ्यों के साथ और छोटे उदाहरण से समझाओ। ",
-  technology: "तकनीक को आसान भाषा में, कदम-दर-कदम और सुरक्षा का ध्यान रखते हुए समझाओ। ",
-};
-
-interface GuestUsage {
-  day: string;
-  count: number;
-}
-
-function isAbort(err: unknown): boolean {
-  return err instanceof DOMException && err.name === "AbortError";
-}
-
-function errorText(err: unknown): string {
-  if (err instanceof ApiClientError) return err.message;
-  // Raw message kabhi nahi; sirf error ka prakaar (jaise TypeError), taaki sahi kaaran pakdne mein madad ho.
-  const kind = err instanceof Error ? err.name : "unknown";
-  return `कुछ गड़बड़ हो गई (${kind})। दोबारा कोशिश करें।`;
-}
-
-function toDisplay(m: StoredMessage): DisplayMessage {
-  return {
-    key: m.id,
-    role: m.role === "assistant" ? "assistant" : "user",
-    content: m.content,
-  };
-}
-
-function titleFrom(text: string): string {
-  return Array.from(text.trim()).slice(0, TITLE_CHARS).join("");
-}
-
-// Aaj ka UTC din, jaise 2026-11-19. Worker ke din se match karta hai.
-function utcDay(): string {
-  return new Date().toISOString().slice(0, 10);
-}
-
-function isGuestUsage(value: unknown): value is GuestUsage {
-  if (typeof value !== "object" || value === null) return false;
-  const v = value as Record<string, unknown>;
-  return typeof v.day === "string" && typeof v.count === "number";
-}
-
-// Storage band ho to memory mein rakhte hain, taaki ek session mein count na bhoole.
-let memoryGuestUsage: GuestUsage | null = null;
-
-// Guest ne aaj kitne messages bheje (is device par).
-function readGuestCount(): number {
-  const today = utcDay();
-  try {
-    const raw = window.localStorage.getItem(GUEST_USAGE_KEY);
-    if (raw === null) return 0;
-    const parsed: unknown = JSON.parse(raw);
-    return isGuestUsage(parsed) && parsed.day === today ? parsed.count : 0;
-  } catch {
-    return memoryGuestUsage !== null && memoryGuestUsage.day === today
-      ? memoryGuestUsage.count
-      : 0;
-  }
-}
-
-function writeGuestCount(count: number): void {
-  const value: GuestUsage = { day: utcDay(), count };
-  memoryGuestUsage = value;
-  try {
-    window.localStorage.setItem(GUEST_USAGE_KEY, JSON.stringify(value));
-  } catch {
-    // Storage nahi chal rahi: memory mein count already hai.
-  }
-}
-
-// Pichli tasveer par badlaav ya sawal ke shabd. Inhe dekh kar follow-up tasveer ke raaste jaata hai.
-const VISUAL_FOLLOWUP_RE =
-  /बैकग्राउंड|background|back\s*ground|हटा|साफ़|साफ|सफ़ेद|सफेद|बदल|बनाओ|बना\s*दो|बना\s*दे|बनाइए|बनाइये|bnao|banao|bana\s*do|इस्तेमाल|istemal|use\s*case|scene|पोस्टर|poster|बेहतर|सुधार|change|edit|remove|जोड़|लगा|style/i;
-
+import {
+  CONVERSATION_PAGE,
+  HISTORY_LIMIT,
+  MAX_INPUT_CHARS,
+  GUEST_MESSAGES_PER_DAY,
+  MODE_HINT,
+  VISUAL_FOLLOWUP_RE,
+  askFollowUps,
+  imageFollowUps,
+  isAbort,
+  errorText,
+  precedingUserText,
+  readGuestCount,
+  titleFrom,
+  toDisplay,
+  writeGuestCount,
+  type DisplayMessage,
+  type FollowUp,
+} from "../lib/chatUtils";
 export function ChatPage() {
   const { status, user, getAccessToken, signOut } = useAuth();
   const navigate = useNavigate();
