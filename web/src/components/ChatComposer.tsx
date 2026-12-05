@@ -1,7 +1,7 @@
 // Sthamly AI web: chat ka neeche wala likhne ka dabba (composer). State ChatPage mein hi hai;
 // yahan sirf dikhana aur chhote events hain. Behaviour ChatPage jaisa hi rehta hai.
 
-import { Suspense, lazy, type FormEvent, type KeyboardEvent, type RefObject } from "react";
+import { Suspense, lazy, useLayoutEffect, type FormEvent, type KeyboardEvent, type RefObject } from "react";
 import { ComposerChip, ComposerPlus, type ComposerPlusHandle } from "./ComposerPlus";
 import { LiveSpeechButton, liveSpeechSupported } from "../voice/LiveSpeechButton";
 import type { Attachment } from "../lib/attachment";
@@ -61,6 +61,15 @@ export function ChatComposer(props: ChatComposerProps) {
     onTranscript,
     getAccessToken,
   } = props;
+
+  // Textarea apne-aap nahi badhta. Har badlaav par height ko reset karke content ke barabar karte hain।
+  // CSS ki max-height (200px) ke baad textarea scroll karta hai।
+  useLayoutEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
+  }, [input, textareaRef]);
 
   return (
     <form className="composer-form" onSubmit={onSubmit}>
