@@ -24,8 +24,6 @@ import {
 
 } from "../api/client";
 // Ye tab hi load hote hain jab zaroorat ho, taaki chat ka pehla bundle chhota rahe.
-import { LiveSpeechButton, liveSpeechSupported } from "../voice/LiveSpeechButton";
-const PushToTalkButton = lazy(() => import("../voice/PushToTalkButton").then((m) => ({ default: m.PushToTalkButton })));
 import { ErrorPanel } from "../components/ErrorPanel";
 import { PartnerHome, type PartnerAction } from "../components/PartnerHome";
 import { HomeTopBar } from "../components/HomeTopBar";
@@ -58,7 +56,7 @@ import "../components/HomeCalm.css";
 import "../components/UserBubble.css";
 const LiveSources = lazy(() => import("../components/LiveSources").then((m) => ({ default: m.LiveSources })));
 const ChatSidebar = lazy(() => import("../components/ChatSidebar").then((m) => ({ default: m.ChatSidebar })));
-import { ComposerChip, ComposerPlus, type ComposerPlusHandle } from "../components/ComposerPlus";
+import type { ComposerPlusHandle } from "../components/ComposerPlus";
 const ImageViewer = lazy(() => import("../components/ImageViewer").then((m) => ({ default: m.ImageViewer })));
 import { AiImageBlock, UserAttachment, type MessageAttachment } from "../components/ChatMedia";
 import { editImageInChat, type ImageIntent } from "../api/imageChat";
@@ -68,6 +66,7 @@ import {
   imageToAttachment,
   type Attachment,
 } from "../lib/attachment";
+import { ChatComposer } from "../components/ChatComposer";
 import { GenProgress } from "../components/GenProgress";
 import { EngineNotes } from "../components/EngineNotes";
 const ExpertSheet = lazy(() => import("../components/ExpertSheet").then((m) => ({ default: m.ExpertSheet })));
@@ -972,6 +971,12 @@ export function ChatPage() {
     void handleSend();
   }
 
+  // Likhne ya bolne par: photo ke baad apne-aap bhejne ka nishan hata do.
+  function handleComposerInput(text: string): void {
+    autoSendAfterPhotoRef.current = false;
+    setInput(text);
+  }
+
   function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>): void {
     // Enter bhejta hai, Shift+Enter nayi line. IME (Hindi keyboard) composition ke beech nahi bhejta.
     if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
@@ -1252,100 +1257,30 @@ export function ChatPage() {
           </div>
         )}
 
-        <form className="composer-form" onSubmit={handleSubmit}>
-          <div className="composer-box">
-            {attachment !== null && (
-              <ComposerChip attachment={attachment} onClear={clearAttachment} />
-            )}
-            <div className="composer-row">
-              <ComposerPlus
-                ref={composerPlusRef}
-                modeLabel={findMode(mode).label}
-                disabled={sending || guestBlocked}
-                isGuest={isGuest}
-                onFile={(file) => void handleFile(file)}
-              />
-              <textarea
-                ref={textareaRef}
-                className="composer-input"
-                rows={1}
-                value={input}
-                onChange={(e) => {
-                  autoSendAfterPhotoRef.current = false;
-                  setInput(e.target.value);
-                }}
-                onKeyDown={handleKeyDown}
-                placeholder={placeholder}
-                maxLength={MAX_INPUT_CHARS}
-                disabled={guestBlocked}
-                aria-label="संदेश"
-              />
-
-              {isMember && (
-                <span className="composer-mic">
-                  {liveSpeechSupported() ? (
-                    <LiveSpeechButton
-                      value={input}
-                      onChange={(text) => {
-                        autoSendAfterPhotoRef.current = false;
-                        setInput(text);
-                      }}
-                      onAutoSend={handleVoiceAutoSend}
-                      onError={handleMicError}
-                      disabled={!ready || sending}
-                    />
-                  ) : (
-                    <Suspense fallback={null}>
-                      <PushToTalkButton
-                        getToken={() => getAccessToken()}
-                        onTranscript={handleTranscript}
-                        onError={handleMicError}
-                        disabled={!ready || sending}
-                      />
-                    </Suspense>
-                  )}
-                </span>
-              )}
-
-              {sending ? (
-                <button
-                  type="button"
-                  className="composer-action"
-                  onClick={handleStop}
-                  aria-label="रोकें"
-                  title="रोकें"
-                >
-                  <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                    <rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor" />
-                  </svg>
-                </button>
-              ) : (
-                <button
-                  type="submit"
-                  className="composer-action"
-                  disabled={!canSend}
-                  aria-label="भेजें"
-                  title="भेजें"
-                >
-                  <svg
-                    width="18"
-                    height="18"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                    focusable="false"
-                  >
-                    <path d="M12 19V5M5 12l7-7 7 7" />
-                  </svg>
-                </button>
-              )}
-            </div>
-          </div>
-        </form>
+        <ChatComposer
+          input={input}
+          onInput={handleComposerInput}
+          onKeyDown={handleKeyDown}
+          onSubmit={handleSubmit}
+          onStop={handleStop}
+          placeholder={placeholder}
+          textareaRef={textareaRef}
+          composerPlusRef={composerPlusRef}
+          attachment={attachment}
+          onClearAttachment={clearAttachment}
+          onFile={(file) => void handleFile(file)}
+          modeLabel={findMode(mode).label}
+          sending={sending}
+          canSend={canSend}
+          guestBlocked={guestBlocked}
+          isGuest={isGuest}
+          isMember={isMember}
+          ready={ready}
+          onVoiceAutoSend={handleVoiceAutoSend}
+          onMicError={handleMicError}
+          onTranscript={handleTranscript}
+          getAccessToken={() => getAccessToken()}
+        />
       </main>
 
       {viewing !== null && (
