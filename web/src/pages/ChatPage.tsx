@@ -13,6 +13,7 @@ import {
   getProfile,
   isLoginRequired,
   listConversations,
+  searchConversationMessages,
   listMessages,
   streamChat,
   updateProfile,
@@ -1005,6 +1006,11 @@ export function ChatPage() {
         onClose={() => setSidebarOpen(false)}
         isGuest={isGuest}
         isMember={isMember}
+        searchMessages={async (term, signal) => {
+          const token = await getAccessToken();
+          if (!token) return [];
+          return (await searchConversationMessages(token, term, signal)).results;
+        }}
         email={isMember ? (user?.email ?? null) : null}
         planName={plan?.name ?? null}
         historyState={profile === null ? "loading" : profile.history_enabled ? "on" : "off"}

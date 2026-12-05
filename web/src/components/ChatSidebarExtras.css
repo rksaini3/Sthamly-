@@ -154,3 +154,29 @@
   text-decoration: underline;
   cursor: pointer;
 }
+
+/* Messages mein search ke result: title upar, matching tukda neeche, dono ek line mein kaate hue. */
+.cs-msg-hit {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  white-space: normal;
+}
+.cs-msg-title {
+  font-size: 13px;
+  color: var(--text);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cs-msg-snippet {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}

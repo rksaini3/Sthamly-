@@ -1,6 +1,7 @@
 // Sthamly AI Worker — chat history routes (Blueprint 3.0, section 6 "Conversations")
 // GET    /api/chat/history                        conversations ki list (naya pehle, cursor se paginate)
 // GET    /api/chat/history?conversation_id=<id>   ek conversation ke messages
+// GET    /api/chat/history?q=<shabd>              sari chats ke messages mein shabd (har chat ka ek naya match)
 // POST   /api/chat/history                        nayi khaali conversation banao
 // DELETE /api/chat/history?conversation_id=<id>   conversation delete (messages cascade se jaate hain)
 // Har query user_id se filter hoti hai. Ownership pehle check hoti hai.
@@ -19,6 +20,10 @@ const MAX_MESSAGES = 200;
 const TITLE_CHARS = 40;
 const DEFAULT_TITLE = "नई बातचीत";
 const MAX_TITLE_BODY_BYTES = 1024;
+const SEARCH_MIN_CHARS = 2;
+const SEARCH_MAX_CHARS = 100;
+const SEARCH_RESULTS = 30;
+const SNIPPET_RADIUS = 60;
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -143,6 +148,77 @@ async function listMessages(
   });
 }
 
+interface SearchRow {
+  conversation_id: string;
+  conversation_title: string;
+  conversation_updated_at: string;
+  message_id: string;
+  role: "user" | "assistant";
+  content: string;
+  created_at: string;
+}
+
+export interface SearchResult {
+  conversation_id: string;
+  title: string;
+  updated_at: string;
+  message_id: string;
+  role: "user" | "assistant";
+  created_at: string;
+  snippet: string;
+}
+
+// ?q= ki safai: control characters hatao, spaces ek karo. 2 se 100 characters ke beech.
+export function parseSearchTerm(url: URL): string {
+  const raw = url.searchParams.get("q") ?? "";
+  const cleaned = raw.replace(/[\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim();
+  const len = Array.from(cleaned).length;
+  if (len < SEARCH_MIN_CHARS || len > SEARCH_MAX_CHARS) throw invalid("कम से कम 2 अक्षर लिखें।");
+  return cleaned;
+}
+
+// Message ke us hisse ko dikhane ke liye jahan shabd mila. Lambi baat ka sirf chhota tukda.
+export function makeSnippet(content: string, term: string): string {
+  const flat = content.replace(/\s+/g, " ");
+  const idx = flat.toLowerCase().indexOf(term.toLowerCase());
+  if (idx < 0) return Array.from(flat).slice(0, SNIPPET_RADIUS * 2).join("");
+  const start = Math.max(0, idx - SNIPPET_RADIUS);
+  const end = Math.min(flat.length, idx + term.length + SNIPPET_RADIUS);
+  return (start > 0 ? "…" : "") + flat.slice(start, end).trim() + (end < flat.length ? "…" : "");
+}
+
+// Sab chats mein khojna. Database function har chat ke sabse naye matching messages deta hai;
+// yahan ek chat ka ek hi result rakhte hain, taaki list saaf rahe.
+export async function searchConversations(
+  db: SupabaseClient,
+  userId: string,
+  term: string,
+): Promise<Response> {
+  const rows = await db.rpc<SearchRow[]>("search_user_messages", {
+    p_user: userId,
+    p_term: term,
+    p_limit: SEARCH_RESULTS,
+  });
+
+  const seen = new Set<string>();
+  const results: SearchResult[] = [];
+  for (const row of rows) {
+    if (seen.has(row.conversation_id)) continue;
+    seen.add(row.conversation_id);
+    results.push({
+      conversation_id: row.conversation_id,
+      title: row.conversation_title,
+      updated_at: row.conversation_updated_at,
+      message_id: row.message_id,
+      role: row.role,
+      created_at: row.created_at,
+      snippet: makeSnippet(row.content, term),
+    });
+    if (results.length >= SEARCH_RESULTS) break;
+  }
+  return json({ results });
+}
+
 // Body optional hai. Title na ho to default. Title 40 characters tak.
 async function readTitle(request: Request): Promise<string> {
   const raw = await request.text();
@@ -213,6 +289,10 @@ export async function handleHistory(request: Request, env: Env): Promise<Respons
 
     switch (request.method) {
       case "GET": {
+        if (url.searchParams.has("q")) {
+          if (!userCtx.historyEnabled) return json({ results: [] });
+          return await searchConversations(db, user.id, parseSearchTerm(url));
+        }
         const hasConversationId = url.searchParams.has("conversation_id");
         if (!hasConversationId) {
           if (!userCtx.historyEnabled) return json({ conversations: [], next_cursor: null });

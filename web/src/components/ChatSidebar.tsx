@@ -4,6 +4,7 @@
 // Pin abhi is browser mein save hote hain (localStorage). Server par jaane ka kaam baad mein.
 // Desktop par bayen taraf hamesha khuli. Mobile par overlay: bahar tap ya Esc se band.
 
+import type { MessageSearchResult } from "../api/client";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useFeatureOn } from "../lib/features";
@@ -38,6 +39,8 @@ export interface ChatSidebarProps {
   onDelete: (id: string) => void;
   onLoadMore: () => void;
   onSignOut: () => void;
+  // Sab chats ke messages mein khojna (server). Sirf signed-in members ke liye.
+  searchMessages?: (q: string, signal: AbortSignal) => Promise<MessageSearchResult[]>;
   // Desktop par sidebar ko sirf icon wali patti mein sikodna. Mobile par ye prop nahi chalta.
   collapsed?: boolean;
   onToggleCollapse?: () => void;
@@ -136,6 +139,36 @@ export function ChatSidebar(p: ChatSidebarProps) {
   const [pins, setPins] = useState<string[]>(() => readPins());
   // "Hi" jaisi chhoti chats chhupi rehti hain, jab tak user "छोटी चैट दिखाएँ" na dabaye.
   const [showShort, setShowShort] = useState(false);
+  const [msgResults, setMsgResults] = useState<MessageSearchResult[]>([]);
+  const [msgState, setMsgState] = useState<"idle" | "loading" | "error">("idle");
+
+  // Messages mein khojna: 300ms ruk kar, aur naya shabd aate hi purana request radd.
+  useEffect(() => {
+    const term = query.trim();
+    if (!p.searchMessages || !p.isMember || p.historyState !== "on" || term.length < 2) {
+      setMsgResults([]);
+      setMsgState("idle");
+      return;
+    }
+    const ctrl = new AbortController();
+    setMsgState("loading");
+    const timer = window.setTimeout(() => {
+      p.searchMessages!(term, ctrl.signal)
+        .then((res) => {
+          setMsgResults(res);
+          setMsgState("idle");
+        })
+        .catch(() => {
+          if (!ctrl.signal.aborted) setMsgState("error");
+        });
+    }, 300);
+    return () => {
+      window.clearTimeout(timer);
+      ctrl.abort();
+    };
+    // p.searchMessages har render par naya banta hai; isliye sirf shabd aur mode par chalao.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query, p.isMember, p.historyState]);
 
   // Mobile par Esc dabane se band.
   useEffect(() => {
@@ -371,6 +404,37 @@ export function ChatSidebar(p: ChatSidebarProps) {
             </p>
           )}
 
+          {query.trim().length >= 2 && p.searchMessages && p.isMember && (
+            <section className="cs-group cs-msg-results" aria-label="संदेशों में मिला">
+              <p className="cs-group-label">संदेशों में मिला</p>
+              {msgState === "loading" && <p className="cs-note">खोज रहे हैं…</p>}
+              {msgState === "error" && <p className="cs-note">खोज नहीं हो पाई। फिर कोशिश करें।</p>}
+              {msgState === "idle" && msgResults.length === 0 && (
+                <p className="cs-note">इस शब्द का कोई संदेश नहीं मिला।</p>
+              )}
+              {msgResults.length > 0 && (
+                <ul className="cs-list">
+                  {msgResults.map((r) => (
+                    <li key={r.conversation_id} className="cs-item">
+                      <button
+                        type="button"
+                        className="cs-item-open cs-msg-hit"
+                        onClick={() => {
+                          p.onOpen(r.conversation_id);
+                          p.onClose();
+                        }}
+                        disabled={p.busy}
+                        title={r.title}
+                      >
+                        <span className="cs-msg-title">{r.title}</span>
+                        <span className="cs-msg-snippet">{r.snippet}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
           {p.historyState === "on" && pinned.length > 0 && (
             <section className="cs-group" aria-label={t(lang, "pinnedAria")}>
               <p className="cs-label">{t(lang, "pinnedGroup")}</p>
