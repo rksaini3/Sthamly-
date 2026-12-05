@@ -7,7 +7,9 @@ export type Inline =
   | { t: "b"; c: Inline[] }
   | { t: "i"; c: Inline[] }
   | { t: "code"; v: string }
-  | { t: "a"; href: string; c: Inline[] };
+  | { t: "a"; href: string; c: Inline[] }
+  // Formula: $...$ (inline) ya $$...$$ (display). Render KaTeX se hota hai (lib/mathRender.ts).
+  | { t: "math"; v: string; display: boolean };
 
 export type Block =
   | { t: "p"; c: Inline[] }
@@ -46,6 +48,12 @@ const PATTERNS: Pattern[] = [
   {
     re: /(?<![*\w])\*(\S(?:[^*\n]*?\S)?)\*(?![*\w])/,
     build: (m) => ({ t: "i", c: parseInline(m[1] ?? "") }),
+  },
+  // Display formula pehle, phir inline. Keemat (jaise $10 aur $20) formula nahi banti: band $ ke baad digit ya $ ho to nahi.
+  { re: /\$\$([^$\n]+?)\$\$/, build: (m) => ({ t: "math", v: (m[1] ?? "").trim(), display: true }) },
+  {
+    re: /(?<![\\$\w])\$(?!\s)([^$\n]*?[^\s$])\$(?![\d$\w])/,
+    build: (m) => ({ t: "math", v: m[1] ?? "", display: false }),
   },
   {
     re: /https?:\/\/[^\s<>()]*[^\s<>().,;:!?'"]/,

@@ -146,3 +146,12 @@
   font-family: var(--font-serif);
   font-weight: 500;
 }
+
+/* Formula: lambi display formula mobile par bahar nahi nikalti, andar scroll hoti hai. */
+.md-math-block {
+  display: block;
+  overflow-x: auto;
+  max-width: 100%;
+  padding: 4px 0;
+}
+.md-math .katex { font-size: 1.05em; }

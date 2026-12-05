@@ -112,3 +112,23 @@ describe("code block ki bhasha", () => {
     expect(block && "lang" in block).toBe(false);
   });
 });
+
+describe("math formulas", () => {
+  it("inline $...$ formula", () => {
+    expect(parseInline("x का वर्ग $x^2$ है")).toEqual([
+      { t: "text", v: "x का वर्ग " },
+      { t: "math", v: "x^2", display: false },
+      { t: "text", v: " है" },
+    ]);
+  });
+  it("display $$...$$ formula", () => {
+    expect(parseInline("$$a+b$$")).toEqual([{ t: "math", v: "a+b", display: true }]);
+  });
+  it("keemat formula nahi banti", () => {
+    const nodes = parseInline("₹5 से $10 और $20 तक");
+    expect(nodes.some((n) => n.t === "math")).toBe(false);
+  });
+  it("shabd ke beech $ formula nahi", () => {
+    expect(parseInline("a$b$c").some((n) => n.t === "math")).toBe(false);
+  });
+});

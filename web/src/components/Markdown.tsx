@@ -2,6 +2,8 @@
 // dangerouslySetInnerHTML kabhi nahi. Links sirf http/https, aur naye tab mein.
 
 import { useState, type ReactNode } from "react";
+import "katex/dist/katex.min.css";
+import { renderMath } from "../lib/mathRender";
 import { parseMarkdown, type Block, type Inline } from "../lib/markdown";
 import "./Markdown.css";
 
@@ -54,6 +56,15 @@ function renderInline(nodes: Inline[]): ReactNode[] {
           <a key={i} href={n.href} target="_blank" rel="noopener noreferrer">
             {renderInline(n.c)}
           </a>
+        );
+      case "math":
+        // KaTeX ka HTML (trust:false). Formula ka text pehle se escape hota hai.
+        return (
+          <span
+            key={i}
+            className={n.display ? "md-math md-math-block" : "md-math"}
+            dangerouslySetInnerHTML={{ __html: renderMath(n.v, n.display) }}
+          />
         );
     }
   });
