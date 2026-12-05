@@ -13,6 +13,10 @@ import "./styles.css";
 import "./styles/access.css";
 import "./styles/themes.css";
 import "./styles/viewport.css";
+// Public SEO pages ka CSS main bundle mein: prerender HTML mein inline hota hai, taaki JS se pehle bhi page styled dikhe.
+import "./pages/PolicyPage.css";
+import "./pages/HomeLanding.css";
+import "./pages/ToolPage.css";
 import { applyPrefs, readPrefs } from "./lib/prefs";
 import { LangProvider } from "./lib/langContext";
 import { canonicalRedirectFor } from "./lib/canonicalOrigin";
