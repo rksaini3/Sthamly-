@@ -33,6 +33,7 @@ function setMeta(html, attr, key, value) {
 function buildPage(path) {
   const head = headFor(path);
   let html = template;
+  html = html.replace(/<html lang="[^"]*"/, `<html lang="${head.lang}"`);
   html = html.replace(/<title>[\s\S]*?<\/title>/, `<title>${escapeText(head.title)}</title>`);
   html = setMeta(html, "name", "description", head.description);
   html = html.replace(/(<link\s+rel="canonical"\s+href=")[^"]*(")/, (_m, a, b) => `${a}${escapeAttr(head.url)}${b}`);
@@ -41,6 +42,14 @@ function buildPage(path) {
   html = setMeta(html, "property", "og:description", head.description);
   html = setMeta(html, "name", "twitter:title", head.title);
   html = setMeta(html, "name", "twitter:description", head.description);
+  html = setMeta(html, "property", "og:locale", head.lang === "en" ? "en_IN" : "hi_IN");
+  // hreflang: Hindi aur English ka page ek-dusre se jude, taaki Google sahi bhasha ka page dikhaye.
+  if (head.alternates.length > 0) {
+    const tags = head.alternates
+      .map((a) => `<link rel="alternate" hreflang="${a.hreflang}" href="${escapeAttr(a.href)}" />`)
+      .join("\n    ");
+    html = html.replace("</head>", `    ${tags}\n  </head>`);
+  }
   const body = renderBody(path);
   html = html.replace(/<div id="root">[\s\S]*?<\/div>\s*(?=<noscript>)/, `<div id="root">${body}</div>\n    `);
   return html;

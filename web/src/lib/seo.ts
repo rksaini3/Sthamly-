@@ -3,12 +3,15 @@
 // Social app (WhatsApp, Facebook) pehla HTML padhte hain, jo index.html ka hai. Isliye index.html mein bhi default tags hain.
 // Chat conversation ke URL user-specific hain, isliye noindex. Login aur private pages bhi noindex.
 // Naya public page jodne par: PAGES mein entry, public/sitemap.xml mein URL, aur public/robots.txt check karein.
+// English page (/en...): PAGES_EN aur toolMeta.ts ka TOOL_META_EN. Hindi-English jode PAGE_PAIRS mein hain (hreflang).
 
-import { TOOL_META } from "./toolMeta";
+import { TOOL_META, TOOL_META_EN, TOOL_PAIRS } from "./toolMeta";
 
 export const SITE_URL = "https://www.sthamly.com";
 const OG_IMAGE = `${SITE_URL}/og-image.png`;
 const SITE_NAME = "Sthamly";
+
+export type Lang = "hi" | "en";
 
 export interface PageDef {
   title: string;
@@ -16,6 +19,8 @@ export interface PageDef {
   indexable: boolean;
   // Canonical path (sirf indexable pages ke liye).
   path: string;
+  // Page ki bhasha. Na ho to hindi maani jaati hai.
+  lang?: Lang;
 }
 
 export const PAGES = {
@@ -103,14 +108,52 @@ export const PAGES = {
   },
 } satisfies Record<string, PageDef>;
 
+// English pages. Tool pages ka meta TOOL_META_EN mein hai.
+export const PAGES_EN = {
+  home: {
+    title: "Sthamly: AI helper for small shopkeepers and sellers",
+    description:
+      "AI helper in English, Hindi and Hinglish for small shopkeepers and online sellers. Write Meesho listings, offer posters and WhatsApp messages free.",
+    indexable: true,
+    path: "/en",
+    lang: "en",
+  },
+  faq: {
+    title: "Frequently asked questions · Sthamly",
+    description:
+      "Answers about Sthamly: how to start, photos and listings, payments, refunds, data, account deletion and support. In English.",
+    indexable: true,
+    path: "/en/faq",
+    lang: "en",
+  },
+} satisfies Record<string, PageDef>;
+
+// Hindi aur English ke ek-jaise pages. Index ke hisaab se nahi, path se milaate hain.
+export const PAGE_PAIRS: ReadonlyArray<{ hi: string; en: string }> = [
+  { hi: "/", en: "/en" },
+  { hi: "/faq", en: "/en/faq" },
+  ...TOOL_PAIRS,
+];
+
 const PRIVATE_EXACT = ["/usage", "/settings", "/gallery", "/notebook", "/qr"];
+
+function normalizePath(pathname: string): string {
+  return pathname.replace(/\/+$/, "") || "/";
+}
 
 // Path se page tay karta hai. Trailing slash hata kar milaata hai.
 export function pageForPath(pathname: string): PageDef {
-  const p = pathname.replace(/\/+$/, "") || "/";
+  const p = normalizePath(pathname);
 
   // "/" guest ke liye homepage hai, login user /chat par jaata hai (HomeGate).
   if (p === "/") return PAGES.home;
+  if (p === "/en") return PAGES_EN.home;
+  if (p === "/en/faq") return PAGES_EN.faq;
+  if (p.startsWith("/en/")) {
+    const tool = TOOL_META_EN.find((t) => t.path === p);
+    if (tool) return { title: tool.title, description: tool.description, indexable: true, path: tool.path, lang: "en" };
+    return PAGES.notFound;
+  }
   if (p === "/chat") return PAGES.chat;
   if (p.startsWith("/chat/")) return PAGES.private;
   if (p === "/create") return PAGES.create;
@@ -126,6 +169,24 @@ export function pageForPath(pathname: string): PageDef {
   if (tool) return { title: tool.title, description: tool.description, indexable: true, path: tool.path };
   if (PRIVATE_EXACT.includes(p)) return PAGES.private;
   return PAGES.notFound;
+}
+
+export interface Alternate {
+  hreflang: string;
+  href: string;
+}
+
+// Hindi aur English ka ek hi page ho to dono ke links (hreflang). Nahi to null.
+// x-default Hindi wale page ko jaata hai, kyunki Sthamly ki mukhya bhasha Hindi hai.
+export function alternatesFor(path: string): Alternate[] | null {
+  const p = normalizePath(path);
+  const pair = PAGE_PAIRS.find((x) => x.hi === p || x.en === p);
+  if (!pair) return null;
+  return [
+    { hreflang: "hi", href: `${SITE_URL}${pair.hi}` },
+    { hreflang: "en", href: `${SITE_URL}${pair.en}` },
+    { hreflang: "x-default", href: `${SITE_URL}${pair.hi}` },
+  ];
 }
 
 function setMeta(attr: "name" | "property", key: string, content: string): void {
@@ -156,18 +217,33 @@ function setCanonical(href: string | null): void {
   el.href = href;
 }
 
+function setAlternates(list: Alternate[] | null): void {
+  document.head.querySelectorAll('link[rel="alternate"][hreflang]').forEach((el) => el.remove());
+  if (!list) return;
+  for (const a of list) {
+    const el = document.createElement("link");
+    el.rel = "alternate";
+    el.hreflang = a.hreflang;
+    el.href = a.href;
+    document.head.appendChild(el);
+  }
+}
+
 // Page ke tags lagata hai. Browser ke DOM mein, React render ke baad.
 export function applyPageMeta(page: PageDef): void {
   const url = page.indexable ? `${SITE_URL}${page.path}` : null;
+  const lang = page.lang ?? "hi";
 
+  document.documentElement.lang = lang;
   document.title = page.title;
   setMeta("name", "description", page.description);
   setMeta("name", "robots", page.indexable ? "index, follow" : "noindex, nofollow");
   setCanonical(url);
+  setAlternates(page.indexable ? alternatesFor(page.path) : null);
 
   setMeta("property", "og:site_name", SITE_NAME);
   setMeta("property", "og:type", "website");
-  setMeta("property", "og:locale", "hi_IN");
+  setMeta("property", "og:locale", lang === "en" ? "en_IN" : "hi_IN");
   setMeta("property", "og:title", page.title);
   setMeta("property", "og:description", page.description);
   setMeta("property", "og:image", OG_IMAGE);

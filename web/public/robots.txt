@@ -12,6 +12,7 @@ Allow: /refund
 Allow: /contact
 Allow: /delete-account
 Allow: /faq
+Allow: /en
 Allow: /tools/
 Allow: /meesho-title-generator
 Allow: /product-photo-white-background
