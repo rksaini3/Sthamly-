@@ -1,0 +1,75 @@
+/* Sthamly homepage ke layout. Chhote phone par bhi ek column, 16px ka side gutter. */
+
+.home-landing {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 24px 16px 40px;
+}
+
+.home-hero {
+  padding: 16px 0 8px;
+}
+
+.home-eyebrow {
+  margin: 0 0 8px;
+  font-size: 14px;
+  color: var(--muted, #5a605d);
+}
+
+.home-lead {
+  font-size: 17px;
+  line-height: 1.6;
+}
+
+.home-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.home-cta {
+  display: inline-block;
+  padding: 12px 18px;
+  border-radius: 10px;
+  border: 1px solid currentColor;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.home-cta-primary {
+  background: #0f6b57;
+  border-color: #0f6b57;
+  color: #fff;
+}
+
+.home-steps {
+  padding-left: 20px;
+  line-height: 1.7;
+}
+
+.home-tool-grid {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.home-tool-grid li {
+  padding: 12px 14px;
+  border: 1px solid rgba(127, 127, 127, 0.3);
+  border-radius: 10px;
+}
+
+.home-tool-grid p {
+  margin: 4px 0 0;
+  font-size: 15px;
+  color: var(--muted, #5a605d);
+}
+
+@media (min-width: 640px) {
+  .home-tool-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}

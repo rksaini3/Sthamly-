@@ -26,6 +26,7 @@ const ResetPasswordPage = lazy(() => import("./pages/ResetPasswordPage").then((m
 const PolicyPage = lazy(() => import("./pages/PolicyPage").then((m) => ({ default: m.PolicyPage })));
 const FaqPage = lazy(() => import("./pages/FaqPage").then((m) => ({ default: m.FaqPage })));
 const ToolPage = lazy(() => import("./pages/ToolPage").then((m) => ({ default: m.ToolPage })));
+const HomeLanding = lazy(() => import("./pages/HomeLanding").then((m) => ({ default: m.HomeLanding })));
 const NotFoundPage = lazy(() => import("./pages/NotFoundPage").then((m) => ({ default: m.NotFoundPage })));
 import { useFeatureState, type FeatureName } from "./lib/features";
 import { PageMeta } from "./components/PageMeta";
@@ -54,6 +55,19 @@ function RedirectIfSignedIn({ children }: { children: React.ReactNode }) {
     return <Navigate to="/chat" replace />;
   }
   return <>{children}</>;
+}
+
+// "/" : login user seedha chat par. Guest ko homepage dikhta hai (jahan se chat shuru hoti hai).
+function HomeGate() {
+  const { status } = useAuth();
+
+  if (status === "loading") {
+    return <div className="boot">लोड हो रहा है…</div>;
+  }
+  if (status === "signed_in") {
+    return <Navigate to="/chat" replace />;
+  }
+  return <HomeLanding />;
 }
 
 // Feature band hai to seedha chat par. Chalu hai to bachcha page dikhta hai. Jaankari aane tak loading.
@@ -184,7 +198,7 @@ function AppRoutes() {
         }
       />
 
-      <Route path="/" element={<Navigate to="/chat" replace />} />
+      <Route path="/" element={<HomeGate />} />
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
     </Suspense>
