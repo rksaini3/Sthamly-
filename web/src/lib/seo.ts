@@ -19,6 +19,13 @@ export interface PageDef {
 }
 
 export const PAGES = {
+  home: {
+    title: "Sthamly: छोटे दुकानदारों और सेलर के लिए हिंदी सहायक",
+    description:
+      "Sthamly हिंदी और हिंग्लिश में छोटे दुकानदारों का सहायक है। फ़ोटो भेजें, Meesho लिस्टिंग, ऑफ़र पोस्टर और WhatsApp मैसेज मुफ़्त में बनाएँ।",
+    indexable: true,
+    path: "/",
+  },
   chat: {
     title: "Sthamly: छोटे दुकानदारों के लिए हिंदी सहायक",
     description:
@@ -102,8 +109,9 @@ const PRIVATE_EXACT = ["/usage", "/settings", "/gallery", "/notebook", "/qr"];
 export function pageForPath(pathname: string): PageDef {
   const p = pathname.replace(/\/+$/, "") || "/";
 
-  // "/" seedha /chat par redirect hota hai, isliye uska SEO wahi hai jo /chat ka. Pehle yahan noindex lagta tha.
-  if (p === "/" || p === "/chat") return PAGES.chat;
+  // "/" guest ke liye homepage hai, login user /chat par jaata hai (HomeGate).
+  if (p === "/") return PAGES.home;
+  if (p === "/chat") return PAGES.chat;
   if (p.startsWith("/chat/")) return PAGES.private;
   if (p === "/create") return PAGES.create;
   if (p === "/plans") return PAGES.plans;
