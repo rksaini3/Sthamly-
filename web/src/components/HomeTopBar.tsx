@@ -4,6 +4,7 @@
 // Pill par click karne se plan page (/plans) khulta hai.
 // Shabd bhasha ke hisaab se badalte hain (lib/uiText.ts).
 
+import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
@@ -17,9 +18,11 @@ interface HomeTopBarProps {
   onNewChat: () => void;
   // QR scanner kholne ke liye. Na mile to button chhupa rehta hai (feature band hai).
   onOpenScanner?: () => void;
+  // Chat export ka button (sirf jab chat mein sandesh hon). Na mile to kuch nahi dikhta.
+  exportSlot?: ReactNode;
 }
 
-export function HomeTopBar({ onOpenMenu, onNewChat, onOpenScanner }: HomeTopBarProps) {
+export function HomeTopBar({ onOpenMenu, onNewChat, onOpenScanner, exportSlot }: HomeTopBarProps) {
   const { status, getAccessToken } = useAuth();
   const { lang } = useLang();
   const [billing, setBilling] = useState<BillingStatus | null>(null);
@@ -95,6 +98,8 @@ export function HomeTopBar({ onOpenMenu, onNewChat, onOpenScanner }: HomeTopBarP
             </svg>
           </button>
         )}
+
+        {exportSlot}
 
         <button
           type="button"

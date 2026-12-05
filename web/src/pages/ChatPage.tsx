@@ -68,6 +68,7 @@ import {
   type Attachment,
 } from "../lib/attachment";
 import { ChatComposer } from "../components/ChatComposer";
+import { ExportChatButton } from "../components/ExportChatButton";
 import { GenProgress } from "../components/GenProgress";
 import { EngineNotes } from "../components/EngineNotes";
 const ExpertSheet = lazy(() => import("../components/ExpertSheet").then((m) => ({ default: m.ExpertSheet })));
@@ -997,6 +998,9 @@ export function ChatPage() {
         ? "आज के मुफ़्त संदेश खत्म हो गए"
         : t(uiLang, "composerPlaceholder");
 
+  // Export ki file ka naam: is chat ka title, nahi mila to default.
+  const conversationTitleForExport = conversations.find((c) => c.id === activeId)?.title ?? "Sthamly चैट";
+
   return (
     <div className="chat-layout">
       {sidebarMounted && (
@@ -1044,6 +1048,14 @@ export function ChatPage() {
             setSidebarOpen(true);
           }}
           onNewChat={handleNewChat}
+          exportSlot={
+            messages.some((m) => m.content.trim().length > 0 || m.image || m.attachment) ? (
+              <ExportChatButton
+                title={conversationTitleForExport}
+                messages={messages.filter((m) => !m.pending)}
+              />
+            ) : null
+          }
         />
 
         {prefs.role === "user" && isDashboardRole(activeCategory) && (
