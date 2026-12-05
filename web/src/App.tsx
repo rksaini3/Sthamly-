@@ -128,6 +128,11 @@ function AppRoutes() {
       <Route path="/delete-account" element={<PolicyPage kind="delete" />} />
       <Route path="/faq" element={<FaqPage />} />
       <Route path="/tools/:slug" element={<ToolPage />} />
+
+      {/* English public pages (/en...). Hindi-English ke jode seo.ts ke PAGE_PAIRS mein hain (hreflang). */}
+      <Route path="/en" element={<HomeLanding lang="en" />} />
+      <Route path="/en/faq" element={<FaqPage lang="en" />} />
+      <Route path="/en/tools/:slug" element={<ToolPage lang="en" />} />
       <Route path="/meesho-title-generator" element={<ToolPage slug="meesho-title-generator" />} />
       <Route path="/product-photo-white-background" element={<ToolPage slug="product-photo-white-background" />} />
       <Route path="/dukan-offer-poster-maker" element={<ToolPage slug="dukan-offer-poster-maker" />} />

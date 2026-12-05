@@ -1,37 +1,71 @@
-// Sthamly: ek tool ka search-friendly page (jaise "Meesho listing hindi"). Content lib/toolPages.ts mein hai.
+// Sthamly: ek tool ka search-friendly page (jaise "Meesho listing hindi"). Content lib/toolPages.ts (Hindi) aur toolPagesEn.ts (English) mein hai.
 // FAQ ke saath FAQPage schema aur baaki tools ke links hain, taaki Google aur AI in pages ko samajh sakein.
 
 import { Link, useParams } from "react-router-dom";
 import { PolicyLinks } from "../components/PolicyLinks";
+import type { Lang } from "../lib/seo";
 import { TOOL_PAGES, findToolPage } from "../lib/toolPages";
+import { TOOL_PAGES_EN, findToolPageEn } from "../lib/toolPagesEn";
 import "./PolicyPage.css";
 import "./ToolPage.css";
 
-// slug prop naye top-level routes ke liye hai. /tools/:slug route params se aata hai.
-export function ToolPage({ slug: slugProp }: { slug?: string }) {
+const LABELS = {
+  hi: {
+    back: "← चैट पर वापस",
+    steps: "कैसे करें",
+    example: "उदाहरण",
+    you: "आप लिखें:",
+    sample: "नमूना जवाब:",
+    note: "यह सिर्फ़ उदाहरण है। असली जवाब आपकी जानकारी पर निर्भर करता है।",
+    cta: "Sthamly पर मुफ़्त में आज़माएँ",
+    faq: "अक्सर पूछे जाने वाले सवाल",
+    more: "और टूल",
+    notFound: "यह टूल नहीं मिला",
+    toChat: "Sthamly चैट पर जाएँ",
+  },
+  en: {
+    back: "← Back to chat",
+    steps: "How to use",
+    example: "Example",
+    you: "You type:",
+    sample: "Sample reply:",
+    note: "This is only an example. Your real reply depends on your details.",
+    cta: "Try Sthamly free",
+    faq: "Frequently asked questions",
+    more: "More tools",
+    notFound: "Tool not found",
+    toChat: "Go to Sthamly chat",
+  },
+} as const;
+
+// slug prop naye top-level routes ke liye hai. /tools/:slug aur /en/tools/:slug route params se aata hai.
+export function ToolPage({ slug: slugProp, lang = "hi" }: { slug?: string; lang?: Lang }) {
   const params = useParams();
-  const tool = findToolPage(slugProp ?? params.slug);
+  const L = LABELS[lang];
+  const slug = slugProp ?? params.slug;
+  const tool = lang === "en" ? findToolPageEn(slug) : findToolPage(slug);
 
   if (!tool) {
     return (
       <div className="policy-page">
         <header className="policy-head">
-          <h1>यह टूल नहीं मिला</h1>
+          <h1>{L.notFound}</h1>
         </header>
         <p>
-          <Link to="/chat">Sthamly चैट पर जाएँ</Link>
+          <Link to="/chat">{L.toChat}</Link>
         </p>
       </div>
     );
   }
 
-  const others = TOOL_PAGES.filter((t) => t.slug !== tool.slug);
+  const all = lang === "en" ? TOOL_PAGES_EN : TOOL_PAGES;
+  const others = all.filter((t) => t.slug !== tool.slug);
 
   return (
-    <div className="policy-page tool-page">
+    <div className="policy-page tool-page" lang={lang}>
       <header className="policy-head">
         <Link to="/chat" className="policy-back">
-          ← चैट पर वापस
+          {L.back}
         </Link>
         <h1>{tool.h1}</h1>
       </header>
@@ -50,7 +84,7 @@ export function ToolPage({ slug: slugProp }: { slug?: string }) {
       ))}
 
       <section>
-        <h2>कैसे करें</h2>
+        <h2>{L.steps}</h2>
         <ol className="tool-steps">
           {tool.steps.map((s) => (
             <li key={s}>{s}</li>
@@ -59,26 +93,26 @@ export function ToolPage({ slug: slugProp }: { slug?: string }) {
       </section>
 
       <section>
-        <h2>उदाहरण</h2>
+        <h2>{L.example}</h2>
         <div className="tool-example">
           <p>
-            <strong>आप लिखें:</strong> {tool.example.input}
+            <strong>{L.you}</strong> {tool.example.input}
           </p>
           <p>
-            <strong>नमूना जवाब:</strong> {tool.example.output}
+            <strong>{L.sample}</strong> {tool.example.output}
           </p>
-          <p className="tool-note">यह सिर्फ़ उदाहरण है। असली जवाब आपकी जानकारी पर निर्भर करता है।</p>
+          <p className="tool-note">{L.note}</p>
         </div>
       </section>
 
       <section>
         <Link to="/chat" className="tool-cta">
-          Sthamly पर मुफ़्त में आज़माएँ
+          {L.cta}
         </Link>
       </section>
 
       <section>
-        <h2>अक्सर पूछे जाने वाले सवाल</h2>
+        <h2>{L.faq}</h2>
         {/* FAQPage schema: server par bhi bane, isliye inline script. */}
         <script
           type="application/ld+json"
@@ -105,7 +139,7 @@ export function ToolPage({ slug: slugProp }: { slug?: string }) {
       </section>
 
       <section>
-        <h2>और टूल</h2>
+        <h2>{L.more}</h2>
         <ul className="tool-links">
           {others.map((t) => (
             <li key={t.slug}>
@@ -115,7 +149,7 @@ export function ToolPage({ slug: slugProp }: { slug?: string }) {
         </ul>
       </section>
 
-      <PolicyLinks />
+      <PolicyLinks lang={lang} />
     </div>
   );
 }
