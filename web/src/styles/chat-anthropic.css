@@ -1,0 +1,164 @@
+/* Sthamly chat ka Claude/Anthropic jaisa look: warm neutral, serif headings, chaudi reading column,
+   chhota user bubble, bada composer. Ye sabse aakhir mein load hota hai (main.tsx), isliye iske rules purane component CSS ko override karte hain.
+   Rang tokens styles.css mein hain (light, dark). Brand ka hara accent wahi hai, sirf composer ke send button par bhi. */
+
+/* ---------- Header aur title ---------- */
+
+.chat-header {
+  background: var(--bg);
+  border-bottom: 1px solid transparent;
+  padding: 12px 20px;
+}
+
+.chat-title {
+  font-family: var(--font-serif);
+  font-weight: 500;
+  font-size: 17px;
+}
+
+/* ---------- Sidebar: halka aur kam bhida hua ---------- */
+
+.chat-sidebar {
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  padding: 14px 10px;
+  gap: 14px;
+}
+
+.sidebar-top .btn-primary {
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--border);
+  font-weight: 500;
+}
+
+.sidebar-top .btn-primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+
+.conv-open {
+  font-size: 14px;
+  color: var(--text);
+}
+
+.conv-item.active {
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+
+.sidebar-nav {
+  border-top: 1px solid var(--border);
+}
+
+.sidebar-nav a:hover {
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+
+/* ---------- Messages: AI ka jawab poori reading column mein, user ka sawal chhote bubble mein ---------- */
+
+.chat-messages {
+  padding: 28px 16px 16px;
+  gap: 22px;
+}
+
+.bubble {
+  max-width: 768px;
+  padding: 0;
+  line-height: 1.75;
+}
+
+.bubble.assistant {
+  font-size: 16px;
+  color: var(--text);
+}
+
+.bubble.user {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 10px 16px;
+  border-radius: 20px 20px 6px 20px;
+}
+
+.bubble.user .bubble-text {
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+/* Markdown: serif headings, saaf code block */
+
+.md .md-heading {
+  font-family: var(--font-serif);
+  font-weight: 500;
+}
+
+.md .md-pre {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 16px;
+  font-size: 14px;
+}
+
+.md .md-code {
+  background: var(--surface);
+}
+
+.empty-state h2 {
+  font-family: var(--font-serif);
+  font-weight: 500;
+  font-size: 28px;
+}
+
+/* ---------- Composer: bada, gola, centre mein ---------- */
+
+.composer-form {
+  padding: 8px 16px 18px;
+  border-top: none;
+  background: var(--bg);
+}
+
+.composer-box {
+  width: 100%;
+  max-width: 768px;
+  margin: 0 auto;
+  padding: 10px 10px 8px 16px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  box-shadow: 0 6px 28px rgba(20, 20, 19, 0.07);
+}
+
+.composer-box:focus-within {
+  border-color: var(--muted);
+  box-shadow: 0 6px 28px rgba(20, 20, 19, 0.12);
+}
+
+.composer-input {
+  font-size: 16px;
+  padding: 8px 4px;
+}
+
+.composer-action {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.composer-action:disabled {
+  background: var(--border);
+  color: var(--muted);
+  opacity: 1;
+}
+
+@media (max-width: 600px) {
+  .chat-messages {
+    padding: 20px 12px 12px;
+  }
+
+  .composer-form {
+    padding: 6px 10px 12px;
+  }
+
+  .chat-header {
+    padding: 10px 14px;
+  }
+}

@@ -17,6 +17,8 @@ import "./styles/viewport.css";
 import "./pages/PolicyPage.css";
 import "./pages/HomeLanding.css";
 import "./pages/ToolPage.css";
+// Chat ka Claude/Anthropic jaisa look. Sabse aakhir mein, taaki component CSS ko override kare.
+import "./styles/chat-anthropic.css";
 import { applyPrefs, readPrefs } from "./lib/prefs";
 import { LangProvider } from "./lib/langContext";
 import { canonicalRedirectFor } from "./lib/canonicalOrigin";
