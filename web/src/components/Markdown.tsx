@@ -1,9 +1,38 @@
 // Sthamly AI web: jawab ka markdown text React elements mein dikhata hai.
 // dangerouslySetInnerHTML kabhi nahi. Links sirf http/https, aur naye tab mein.
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { parseMarkdown, type Block, type Inline } from "../lib/markdown";
 import "./Markdown.css";
+
+// Code block: upar bhasha ka naam aur "कॉपी करें" button. Clipboard band ho to chup rehta hai.
+function CodeBlock({ code, lang }: { code: string; lang?: string }) {
+  const [copied, setCopied] = useState(false);
+
+  async function copy(): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1500);
+    } catch {
+      // Clipboard nahi mila: kuch nahi karte.
+    }
+  }
+
+  return (
+    <div className="md-codewrap">
+      <div className="md-codehead">
+        <span className="md-codelang">{lang ?? "कोड"}</span>
+        <button type="button" className="md-copy" onClick={() => void copy()} aria-live="polite">
+          {copied ? "कॉपी हो गया" : "कॉपी करें"}
+        </button>
+      </div>
+      <pre className="md-pre">
+        <code>{code}</code>
+      </pre>
+    </div>
+  );
+}
 
 function renderInline(nodes: Inline[]): ReactNode[] {
   return nodes.map((n, i) => {
@@ -75,11 +104,7 @@ function renderBlock(b: Block, i: number, onImageOpen?: ImageOpen): ReactNode {
         </ol>
       );
     case "code":
-      return (
-        <pre key={i} className="md-pre">
-          <code>{b.v}</code>
-        </pre>
-      );
+      return <CodeBlock key={i} code={b.v} lang={b.lang} />;
     case "table":
       return (
         <div key={i} className="md-table-wrap">
