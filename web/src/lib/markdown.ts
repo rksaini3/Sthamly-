@@ -15,7 +15,7 @@ export type Block =
   | { t: "ul"; items: Inline[][] }
   | { t: "ol"; items: Inline[][] }
   | { t: "table"; head: Inline[][]; rows: Inline[][][] }
-  | { t: "code"; v: string }
+  | { t: "code"; v: string; lang?: string }
   | { t: "img"; src: string; alt: string };
 
 // Sirf http aur https links. javascript: jaise koi bhi aur protocol link nahi banta.
@@ -88,6 +88,8 @@ const HEADING_RE = /^\s{0,3}(#{1,3})\s+(.*)$/;
 const UL_RE = /^\s*[-*•]\s+(.*)$/;
 const OL_RE = /^\s*\d{1,3}[.)]\s+(.*)$/;
 const FENCE_RE = /^\s*```/;
+// Fence ke saath bhasha ka naam: ```ts, ```python. Khaali ho to lang nahi jodte.
+const FENCE_LANG_RE = /^\s*```\s*([\w+#.-]*)/;
 // Poori line ek tasveer ho: ![alt](https://...). Sirf http/https; baaki safeHref se bahar.
 const IMAGE_LINE_RE = /^\s*!\[([^\]\n]*)\]\((https?:\/\/[^\s)]+)\)\s*$/;
 // Table: 'a | b' line ke baad '--- | ---' separator line.
@@ -119,6 +121,7 @@ export function parseMarkdown(source: string): Block[] {
     }
 
     if (FENCE_RE.test(line)) {
+      const lang = (FENCE_LANG_RE.exec(line)?.[1] ?? "").trim();
       const body: string[] = [];
       i += 1;
       // Fence band na hua ho (stream beech mein) to aakhir tak code maana jaata hai.
@@ -127,7 +130,7 @@ export function parseMarkdown(source: string): Block[] {
         i += 1;
       }
       i += 1;
-      blocks.push({ t: "code", v: body.join("\n") });
+      blocks.push(lang ? { t: "code", v: body.join("\n"), lang } : { t: "code", v: body.join("\n") });
       continue;
     }
 

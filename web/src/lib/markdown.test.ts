@@ -100,3 +100,15 @@ describe("tasveer (image line)", () => {
     expect(parseMarkdown("![x](javascript:alert(1))")).not.toContainEqual(expect.objectContaining({ t: "img" }));
   });
 });
+
+describe("code block ki bhasha", () => {
+  it("fence ke saath bhasha ka naam rakhta hai", () => {
+    expect(parseMarkdown("```ts\nconst a = 1\n```")).toEqual([{ t: "code", v: "const a = 1", lang: "ts" }]);
+  });
+
+  it("bina bhasha ke fence par lang nahi jodta", () => {
+    const [block] = parseMarkdown("```\nline\n```");
+    expect(block).toEqual({ t: "code", v: "line" });
+    expect(block && "lang" in block).toBe(false);
+  });
+});

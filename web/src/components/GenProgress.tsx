@@ -22,7 +22,11 @@ export function GenProgress({ status, startedAt, estimateMs }: Props) {
   if (startedAt === undefined || estimateMs === undefined || estimateMs <= 0) {
     return (
       <div className="gen-status" role="status">
-        <span className="gen-bar" aria-hidden="true" />
+        <span className="gen-dots" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </span>
         <span>{status}</span>
       </div>
     );
