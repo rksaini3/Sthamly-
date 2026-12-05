@@ -1,60 +1,85 @@
 // Sthamly: "/" (Hindi) aur "/en" (English) ka homepage. Sirf wo log dekhte hain jo login nahi hain (signed-in user seedha /chat par jaata hai).
-// Chat guest ke liye bhi khula hai, isliye yahan ek bada "चैट शुरू करें" / "Start chatting" button hai.
+// Design: Claude jaisa chat-first (bada composer), aur Anthropic jaisa saaf editorial layout. Font system ke hi hain (CSP mein Google Fonts band hai).
 
 import { Link } from "react-router-dom";
 import { PolicyLinks } from "../components/PolicyLinks";
 import type { Lang } from "../lib/seo";
 import { TOOL_PAGES } from "../lib/toolPages";
 import { TOOL_PAGES_EN } from "../lib/toolPagesEn";
-import "./PolicyPage.css";
 import "./HomeLanding.css";
 
 const T = {
   hi: {
-    eyebrow: "छोटे दुकानदारों और सेलर के लिए",
-    h1: "Sthamly: हिंदी और हिंग्लिश में आपका सहायक",
+    navTools: "टूल",
+    navFaq: "सवाल-जवाब",
+    navPlans: "प्लान",
+    login: "लॉग-इन",
+    cta: "चैट शुरू करें",
+    pill: "हिंदी · हिंग्लिश · English",
+    h1: "आपके दुकान का AI सहायक",
     lead: "फ़ोटो भेजिए या सवाल पूछिए। Sthamly आपका काम और रोल अपने-आप समझ लेता है, इसलिए लंबा प्रॉम्प्ट लिखने की ज़रूरत नहीं।",
-    cta1: "चैट शुरू करें",
-    cta2: "फ़ोटो और लिस्टिंग बनाएँ",
+    composerLabel: "चैट में सवाल लिखें",
+    composerPlaceholder: "जैसे: Meesho के लिए कुर्ती का टाइटल लिखो…",
+    chips: [
+      { label: "प्रोडक्ट फ़ोटो का बैकग्राउंड", path: "/product-photo-white-background" },
+      { label: "Meesho टाइटल", path: "/meesho-title-generator" },
+      { label: "पेमेंट रिमाइंडर", path: "/whatsapp-payment-reminder" },
+    ],
     howH2: "यह कैसे काम करता है",
     steps: [
-      "सवाल लिखें या फ़ोटो भेजें।",
-      "Sthamly काम और रोल चुनकर जवाब देता है।",
-      "जवाब पढ़ें, कॉपी करें, और ज़रूरत हो तो बदलवाएँ।",
+      { t: "सवाल लिखें या फ़ोटो भेजें", d: "हिंदी, हिंग्लिश या English, जैसे बोलते हैं वैसे।" },
+      { t: "Sthamly काम और रोल चुनता है", d: "आपको टूल ढूँढने या लंबा प्रॉम्प्ट लिखने की ज़रूरत नहीं।" },
+      { t: "जवाब पढ़ें, कॉपी करें", d: "ज़रूरत हो तो बदलवाएँ। सही-गलत की ज़िम्मेदारी आपकी जाँच पर है।" },
     ],
     toolsH2: "क्या-क्या कर सकता है",
-    planH2: "प्लान और सवाल-जवाब",
-    planBefore: "भुगतान और क्रेडिट की जानकारी ",
-    planLink: "प्लान",
-    planMid: " पर है। आम सवालों के जवाब ",
+    toolsLead: "छोटे काम, जो रोज़ के दुकान में आते हैं।",
+    bandH2: "आज ही शुरू करें",
+    bandP: "कुछ सुविधाएँ बिना लॉग-इन के भी चलती हैं। खाता बाद में बना सकते हैं।",
+    bandPrimary: "चैट शुरू करें",
+    bandSecondary: "प्लान देखें",
+    faqLine: "भुगतान और क्रेडिट की जानकारी प्लान पर है। आम सवालों के जवाब अक्सर पूछे सवाल पर हैं।",
     faqLink: "अक्सर पूछे सवाल",
-    planEnd: " पर हैं।",
-    faqPath: "/faq",
     switchTo: "Read this page in English",
     switchPath: "/en",
+    faqPath: "/faq",
+    homePath: "/",
+    copy: "© 2026 Sthamly",
   },
   en: {
-    eyebrow: "For small shopkeepers, sellers and creators",
-    h1: "Sthamly: an AI helper for small shopkeepers, in English, Hindi and Hinglish",
+    navTools: "Tools",
+    navFaq: "FAQ",
+    navPlans: "Plans",
+    login: "Log in",
+    cta: "Start chatting",
+    pill: "English · Hindi · Hinglish",
+    h1: "An AI helper for small shops",
     lead: "Send a photo or ask a question. Sthamly works out your task and role on its own, so you don't need a long prompt.",
-    cta1: "Start chatting",
-    cta2: "Make photos and listings",
+    composerLabel: "Type a question in the chat",
+    composerPlaceholder: "For example: write a Meesho title for a cotton kurti…",
+    chips: [
+      { label: "Clean a product photo", path: "/en/tools/product-photo-white-background" },
+      { label: "Meesho title", path: "/en/tools/meesho-title-generator" },
+      { label: "Payment reminder", path: "/en/tools/whatsapp-payment-reminder" },
+    ],
     howH2: "How it works",
     steps: [
-      "Type a question or send a photo.",
-      "Sthamly picks the right task and role, and answers.",
-      "Read the reply, copy it, and ask for changes if you need them.",
+      { t: "Type a question or send a photo", d: "In English, Hindi or Hinglish, the way you speak." },
+      { t: "Sthamly picks the task and role", d: "No need to find a tool or write a long prompt." },
+      { t: "Read, copy, and adjust", d: "Ask for changes if needed. Check the answer before you use it." },
     ],
     toolsH2: "What it can do",
-    planH2: "Plans and questions",
-    planBefore: "Pricing and credits are on the ",
-    planLink: "Plans",
-    planMid: " page. Answers to common questions are on the ",
+    toolsLead: "Small jobs that come up in a shop every day.",
+    bandH2: "Start today",
+    bandP: "Some features work without logging in. You can create an account later.",
+    bandPrimary: "Start chatting",
+    bandSecondary: "See plans",
+    faqLine: "Pricing and credits are on the Plans page. Answers to common questions are in the FAQ.",
     faqLink: "FAQ",
-    planEnd: " page.",
-    faqPath: "/en/faq",
     switchTo: "हिंदी में पढ़ें",
     switchPath: "/",
+    faqPath: "/en/faq",
+    homePath: "/en",
+    copy: "© 2026 Sthamly",
   },
 } as const;
 
@@ -63,57 +88,107 @@ export function HomeLanding({ lang = "hi" }: { lang?: Lang }) {
   const tools = lang === "en" ? TOOL_PAGES_EN : TOOL_PAGES;
 
   return (
-    <main className="policy-page home-landing" lang={lang}>
-      <section className="home-hero">
-        <p className="home-eyebrow">{t.eyebrow}</p>
-        <h1>{t.h1}</h1>
-        <p className="home-lead">{t.lead}</p>
-        <div className="home-cta-row">
-          <Link to="/chat" className="home-cta home-cta-primary">
-            {t.cta1}
+    <div className="home" lang={lang}>
+      <header className="home-nav">
+        <Link to={t.homePath} className="home-brand" aria-label="Sthamly">
+          <span className="home-mark" aria-hidden>S</span>
+          Sthamly
+        </Link>
+        <nav className="home-nav-links" aria-label={lang === "en" ? "Main" : "मुख्य मेनू"}>
+          <a href="#tools">{t.navTools}</a>
+          <Link to={t.faqPath}>{t.navFaq}</Link>
+          <Link to="/plans">{t.navPlans}</Link>
+        </nav>
+        <div className="home-nav-actions">
+          <Link to="/login" className="home-link">
+            {t.login}
           </Link>
-          <Link to="/create" className="home-cta">
-            {t.cta2}
+          <Link to="/chat" className="home-btn home-btn-dark">
+            {t.cta}
           </Link>
         </div>
-      </section>
+      </header>
 
-      <section>
-        <h2>{t.howH2}</h2>
-        <ol className="home-steps">
-          {t.steps.map((s) => (
-            <li key={s}>{s}</li>
-          ))}
-        </ol>
-      </section>
+      <main>
+        <section className="home-hero">
+          <p className="home-pill">{t.pill}</p>
+          <h1>{t.h1}</h1>
+          <p className="home-lead">{t.lead}</p>
 
-      <section>
-        <h2>{t.toolsH2}</h2>
-        <ul className="home-tool-grid">
-          {tools.map((tool) => (
-            <li key={tool.slug}>
-              <Link to={tool.path}>{tool.h1}</Link>
-              <p>{tool.description}</p>
-            </li>
-          ))}
-        </ul>
-      </section>
+          <Link to="/chat" className="home-composer" aria-label={t.composerLabel}>
+            <span className="home-composer-text">{t.composerPlaceholder}</span>
+            <span className="home-composer-send" aria-hidden>
+              ↑
+            </span>
+          </Link>
 
-      <section>
-        <h2>{t.planH2}</h2>
-        <p>
-          {t.planBefore}
-          <Link to="/plans">{t.planLink}</Link>
-          {t.planMid}
-          <Link to={t.faqPath}>{t.faqLink}</Link>
-          {t.planEnd}
-        </p>
-        <p>
-          <Link to={t.switchPath}>{t.switchTo}</Link>
-        </p>
-      </section>
+          <ul className="home-chips">
+            {t.chips.map((c) => (
+              <li key={c.path}>
+                <Link to={c.path}>{c.label}</Link>
+              </li>
+            ))}
+          </ul>
+        </section>
 
-      <PolicyLinks lang={lang} />
-    </main>
+        <section className="home-section">
+          <h2>{t.howH2}</h2>
+          <ol className="home-steps">
+            {t.steps.map((s, i) => (
+              <li key={s.t}>
+                <span className="home-step-num">{i + 1}</span>
+                <h3>{s.t}</h3>
+                <p>{s.d}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section id="tools" className="home-section">
+          <h2>{t.toolsH2}</h2>
+          <p className="home-section-lead">{t.toolsLead}</p>
+          <ul className="home-tool-grid">
+            {tools.map((tool) => (
+              <li key={tool.slug}>
+                <Link to={tool.path} className="home-tool-card">
+                  <span className="home-tool-title">{tool.h1}</span>
+                  <span className="home-tool-desc">{tool.description}</span>
+                  <span className="home-tool-arrow" aria-hidden>
+                    →
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="home-band">
+          <h2>{t.bandH2}</h2>
+          <p>{t.bandP}</p>
+          <div className="home-band-actions">
+            <Link to="/chat" className="home-btn home-btn-light">
+              {t.bandPrimary}
+            </Link>
+            <Link to="/plans" className="home-btn home-btn-outline">
+              {t.bandSecondary}
+            </Link>
+          </div>
+        </section>
+
+        <section className="home-section home-faq-line">
+          <p>
+            {t.faqLine} <Link to={t.faqPath}>{t.faqLink}</Link>
+          </p>
+          <p>
+            <Link to={t.switchPath}>{t.switchTo}</Link>
+          </p>
+        </section>
+      </main>
+
+      <footer className="home-footer">
+        <PolicyLinks lang={lang} />
+        <p className="home-copy">{t.copy}</p>
+      </footer>
+    </div>
   );
 }
