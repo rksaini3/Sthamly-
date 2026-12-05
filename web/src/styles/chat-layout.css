@@ -55,14 +55,14 @@
     margin: 0 auto;
     box-sizing: border-box;
   }
-}
 
-/* Khali chat: greeting aur composer ek saath beech mein. Pehla sandesh jaane par composer neeche chala jaata hai. */
-.chat-main--empty > .chat-messages {
-  flex: 0 0 auto;
-  margin-top: auto;
-}
+  /* Khali chat: greeting aur composer desktop par beech mein. Mobile par composer neeche hi rehta hai. */
+  .chat-main--empty > .chat-messages {
+    flex: 0 0 auto;
+    margin-top: auto;
+  }
 
-.chat-main--empty > .composer-form {
-  margin-bottom: auto;
+  .chat-main--empty > .composer-form {
+    margin-bottom: auto;
+  }
 }
