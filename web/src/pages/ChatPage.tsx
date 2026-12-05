@@ -34,6 +34,7 @@ import { isDashboardRole, RoleDashboard } from "../components/RoleDashboard";
 import { useLang } from "../lib/langContext";
 import { isLangChoice } from "../lib/lang";
 import { t } from "../lib/uiText";
+import { isDesktopLayout, readSidebarCollapsed, writeSidebarCollapsed } from "../lib/sidebarPref";
 import type { HomeCategoryId, HomeTool } from "../lib/homeTools";
 import { useFeatureOn } from "../lib/features";
 import {
@@ -271,8 +272,16 @@ export function ChatPage() {
   // Bada akshar aur partner mode: device par yaad rehta hai.
   const [prefs, setPrefs] = useState<Prefs>(() => readPrefs());
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  // Sidebar ka code pehli baar kholne par hi aata hai (shuru mein drawer band rehta hai).
-  const [sidebarMounted, setSidebarMounted] = useState(false);
+  // Sidebar ka code pehli baar kholne par hi aata hai (mobile par drawer band rehta hai).
+  // Desktop par sidebar shuru se dikhta hai, isliye wahan turant mount hota hai.
+  const [sidebarMounted, setSidebarMounted] = useState(() => isDesktopLayout());
+  // Desktop par sidebar icon-patti mein chhota ho sakta hai. Pasand device par yaad rehti hai.
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => readSidebarCollapsed());
+  function toggleSidebarCollapsed(): void {
+    const next = !sidebarCollapsed;
+    setSidebarCollapsed(next);
+    writeSidebarCollapsed(next);
+  }
   const [guestUsed, setGuestUsed] = useState<number>(() => readGuestCount());
   // Profile dobara load karne ke liye: badalne par profile effect phir chalta hai.
   const [profileRetry, setProfileRetry] = useState(0);
@@ -1144,13 +1153,20 @@ export function ChatPage() {
         onDelete={(id) => void handleDelete(id)}
         onLoadMore={() => void handleLoadMore()}
         onSignOut={() => void handleSignOut()}
+        collapsed={sidebarCollapsed}
+        onToggleCollapse={toggleSidebarCollapsed}
       />
       </Suspense>
       )}
 
-      <main className="chat-main">
+      <main className={`chat-main${!loadingMessages && messages.length === 0 ? " chat-main--empty" : ""}`}>
         <HomeTopBar
           onOpenMenu={() => {
+            // Desktop par menu button sidebar ko chhota/bada karta hai; mobile par drawer kholta hai.
+            if (isDesktopLayout()) {
+              toggleSidebarCollapsed();
+              return;
+            }
             setSidebarMounted(true);
             setSidebarOpen(true);
           }}
