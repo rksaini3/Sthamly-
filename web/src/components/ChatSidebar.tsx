@@ -38,6 +38,9 @@ export interface ChatSidebarProps {
   onDelete: (id: string) => void;
   onLoadMore: () => void;
   onSignOut: () => void;
+  // Desktop par sidebar ko sirf icon wali patti mein sikodna. Mobile par ye prop nahi chalta.
+  collapsed?: boolean;
+  onToggleCollapse?: () => void;
 }
 
 interface Group {
@@ -224,7 +227,10 @@ export function ChatSidebar(p: ChatSidebarProps) {
     <>
       <div className={`cs-scrim${open ? " open" : ""}`} onClick={onClose} aria-hidden="true" />
 
-      <aside className={`cs-root${open ? " open" : ""}`} aria-label={t(lang, "sidebarAria")}>
+      <aside
+        className={`cs-root${open ? " open" : ""}${p.collapsed ? " cs-collapsed" : ""}`}
+        aria-label={t(lang, "sidebarAria")}
+      >
         {/* Upar: brand aur icons */}
         <div className="cs-head">
           <div className="cs-brand">
@@ -234,6 +240,21 @@ export function ChatSidebar(p: ChatSidebarProps) {
             <span>Sthamly</span>
           </div>
           <div className="cs-head-actions">
+            {p.onToggleCollapse && (
+              <button
+                type="button"
+                className="cs-icon-btn cs-desktop-only"
+                onClick={p.onToggleCollapse}
+                aria-label={p.collapsed ? "साइडबार खोलें" : "साइडबार छोटा करें"}
+                aria-expanded={!p.collapsed}
+                title={p.collapsed ? "साइडबार खोलें" : "साइडबार छोटा करें"}
+              >
+                <Icon>
+                  <rect x="3" y="4" width="18" height="16" rx="3" />
+                  <path d="M9 4v16" />
+                </Icon>
+              </button>
+            )}
             <button
               type="button"
               className="cs-icon-btn"

@@ -1,0 +1,68 @@
+/* Chat ka layout: desktop sidebar ka icon-patti (chhota) mode, ek hi centre column wala header,
+   aur khali chat mein composer ka beech mein hona. Sabse aakhir mein load hota hai (main.tsx). */
+
+/* Collapse toggle sirf desktop par dikhta hai. Mobile ka close button iska ulta hai. */
+.cs-desktop-only {
+  display: none;
+}
+
+/* Desktop layout: wahi query jo lib/sidebarPref.ts (isDesktopLayout) mein hai. */
+@media (min-width: 769px) and (pointer: fine), (min-width: 1201px) {
+  .cs-desktop-only {
+    display: inline-grid;
+  }
+
+  /* Chhota sidebar: sirf icon. Naam, chat ki list aur search chhup jaate hain. */
+  .cs-root.cs-collapsed {
+    width: 60px;
+    padding: 10px 8px;
+  }
+
+  .cs-collapsed .cs-brand > span:not(.cs-logo),
+  .cs-collapsed .cs-head-actions > .cs-icon-btn:not(.cs-desktop-only),
+  .cs-collapsed .cs-search,
+  .cs-collapsed .cs-scroll,
+  .cs-collapsed .cs-nav-btn > span,
+  .cs-collapsed .cs-user-text,
+  .cs-collapsed .cs-chevron {
+    display: none;
+  }
+
+  .cs-collapsed .cs-head {
+    flex-direction: column;
+    gap: 8px;
+    padding: 2px 0 4px;
+  }
+
+  .cs-collapsed .cs-head-actions {
+    flex-direction: column;
+  }
+
+  .cs-collapsed .cs-nav-btn {
+    justify-content: center;
+  }
+
+  .cs-collapsed .cs-foot .cs-menu-wrap > button {
+    justify-content: center;
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  /* Header: menu, title aur credits pill ek hi 768px column mein, messages aur composer ke saath. */
+  .chat-main .htb-row {
+    max-width: 768px;
+    width: 100%;
+    margin: 0 auto;
+    box-sizing: border-box;
+  }
+}
+
+/* Khali chat: greeting aur composer ek saath beech mein. Pehla sandesh jaane par composer neeche chala jaata hai. */
+.chat-main--empty > .chat-messages {
+  flex: 0 0 auto;
+  margin-top: auto;
+}
+
+.chat-main--empty > .composer-form {
+  margin-bottom: auto;
+}
