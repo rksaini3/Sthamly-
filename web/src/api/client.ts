@@ -455,6 +455,30 @@ export function listConversations(
   });
 }
 
+export interface MessageSearchResult {
+  conversation_id: string;
+  title: string;
+  updated_at: string;
+  message_id: string;
+  role: "user" | "assistant";
+  created_at: string;
+  snippet: string;
+}
+
+// Sari chats ke messages mein shabd khojta hai. Server 2 se 100 characters maangta hai.
+export function searchConversationMessages(
+  token: string,
+  q: string,
+  signal?: AbortSignal,
+): Promise<{ results: MessageSearchResult[] }> {
+  const params = new URLSearchParams({ q });
+  return requestJson(`/api/chat/history?${params.toString()}`, {
+    token,
+    method: "GET",
+    signal,
+  });
+}
+
 export function listMessages(
   token: string,
   conversationId: string,
