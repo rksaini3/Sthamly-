@@ -4,12 +4,16 @@
 // GET    /api/user/usage     aaj ka token use aur pichhle 30 din ka summary (cost user ko nahi dikhta)
 // GET    /api/user/export    user ka poora data JSON mein (DPDP export)
 // DELETE /api/user/data      conversations aur messages hatana (account nahi, sirf data)
+// GET    /api/user/memories          सहेजी गई बातों की सूची
+// POST   /api/user/memories          नई बात जोड़ना ({ content }); memory_enabled on होना ज़रूरी
+// DELETE /api/user/memories/<id>     एक बात हटाना
 // Har query user_id se filter hoti hai. user_id hamesha login token se aata hai, body se nahi.
 
 import { authenticate, type AuthUser } from "../auth";
 import type { Env } from "../env";
 import { ApiError, toErrorResponse } from "../errors";
 import { loadUserContext, type UserContext } from "../plan";
+import { addMemory, deleteMemory, loadMemories, MEMORY_MAX_ITEMS, normalizeMemory, MEMORY_MAX_CHARS, type MemoryRow } from "../memory";
 import { createSupabase, type SupabaseClient } from "../supabase";
 
 const MAX_BODY_BYTES = 4 * 1024;
@@ -281,6 +285,8 @@ async function exportData(
     `user_id=eq.${ctx.userId}&select=plan,status,current_period_end`,
   );
 
+  const memories = await loadMemories(db, ctx.userId, MEMORY_MAX_ITEMS);
+
   const conversationRows = await db.select<ConversationRow>(
     "conversations",
     `user_id=eq.${ctx.userId}` +
@@ -325,6 +331,7 @@ async function exportData(
     subscription: subscriptions[0] ?? null,
     conversations,
     messages,
+    memories: memories.map((m) => ({ content: m.content, created_at: m.created_at })),
     usage,
     truncated: {
       conversations: conversationsTruncated,
@@ -356,6 +363,8 @@ async function deleteData(
     "conversations",
     `user_id=eq.${ctx.userId}&select=id`,
   );
+  // Sahi-ki-gayi yaadein bhi: "sara data" ka matlab sab kuch.
+  await db.delete<MemoryRow>("user_memories", `user_id=eq.${ctx.userId}&select=id`);
 
   // Log mein sirf count aur request id. Naam, title ya message kabhi nahi.
   console.info(
@@ -374,6 +383,30 @@ async function deleteData(
 }
 
 // Main entry: path ke hisaab se route chunta hai.
+async function listMemoriesRoute(db: SupabaseClient, ctx: UserContext): Promise<Response> {
+  const rows: MemoryRow[] = await loadMemories(db, ctx.userId, MEMORY_MAX_ITEMS);
+  return json({ memories: rows, enabled: ctx.memoryEnabled, limit: MEMORY_MAX_ITEMS });
+}
+
+async function addMemoryRoute(request: Request, db: SupabaseClient, ctx: UserContext): Promise<Response> {
+  if (!ctx.memoryEnabled) throw invalid("याददाश्त बंद है। सेटिंग्स में चालू करें।");
+  const body = await readJsonBody(request);
+  if (typeof body.content !== "string") throw invalid("याद रखने के लिए बात लिखें।");
+  const content = normalizeMemory(body.content);
+  if (content.length === 0) throw invalid("याद रखने के लिए बात लिखें।");
+  if (content.length > MEMORY_MAX_CHARS) throw invalid(`बात ${MEMORY_MAX_CHARS} अक्षर से ज़्यादा नहीं हो सकती।`);
+  const saved = await addMemory(db, ctx.userId, content);
+  if (!saved) throw invalid(`आप ज़्यादा से ज़्यादा ${MEMORY_MAX_ITEMS} बातें सहेज सकते हैं। कुछ हटाएँ।`);
+  return json({ ok: true });
+}
+
+async function deleteMemoryRoute(db: SupabaseClient, ctx: UserContext, id: string): Promise<Response> {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) throw invalid();
+  const removed = await deleteMemory(db, ctx.userId, id);
+  if (removed === 0) throw invalid("यह बात नहीं मिली।");
+  return json({ ok: true });
+}
+
 export async function handleUser(request: Request, env: Env): Promise<Response> {
   const traceId = crypto.randomUUID();
 
@@ -397,6 +430,17 @@ export async function handleUser(request: Request, env: Env): Promise<Response> 
 
     if (pathname === "/api/user/export") {
       if (method === "GET") return await exportData(db, ctx, user);
+      throw invalid();
+    }
+
+    if (pathname === "/api/user/memories") {
+      if (method === "GET") return await listMemoriesRoute(db, ctx);
+      if (method === "POST") return await addMemoryRoute(request, db, ctx);
+      throw invalid();
+    }
+
+    if (pathname.startsWith("/api/user/memories/")) {
+      if (method === "DELETE") return await deleteMemoryRoute(db, ctx, pathname.slice("/api/user/memories/".length));
       throw invalid();
     }
 

@@ -424,6 +424,24 @@ export function getProfile(token: string, signal?: AbortSignal): Promise<Profile
   return requestJson<ProfileResponse>("/api/user/profile", { token, method: "GET", signal });
 }
 
+export interface MemoryItem {
+  id: string;
+  content: string;
+  created_at: string;
+}
+
+export function listMemories(token: string): Promise<{ memories: MemoryItem[]; enabled: boolean; limit: number }> {
+  return requestJson("/api/user/memories", { token, method: "GET" });
+}
+
+export function addMemory(token: string, content: string): Promise<{ ok: boolean }> {
+  return requestJson("/api/user/memories", { token, method: "POST", body: { content } });
+}
+
+export function deleteMemory(token: string, id: string): Promise<{ ok: boolean }> {
+  return requestJson(`/api/user/memories/${encodeURIComponent(id)}`, { token, method: "DELETE" });
+}
+
 export function updateProfile(
   token: string,
   patch: Partial<Pick<ProfileView, "display_name" | "language" | "history_enabled" | "memory_enabled">>,

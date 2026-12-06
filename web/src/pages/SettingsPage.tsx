@@ -10,6 +10,7 @@ import { LANGUAGE_OPTIONS } from "../lib/languages";
 import { isLangChoice } from "../lib/lang";
 import { useLang } from "../lib/langContext";
 import { useAuth } from "../auth/AuthProvider";
+import { MemorySettings } from "../components/MemorySettings";
 import { enablePush, pushSupported } from "../lib/push";
 import {
   ApiClientError,
@@ -400,6 +401,11 @@ export function SettingsPage() {
                 </span>
               </span>
             </label>
+          </section>
+
+          <section className="card" aria-labelledby="memory-title">
+            <h2 id="memory-title">सहेजी गई बातें</h2>
+            <MemorySettings />
           </section>
 
           <section className="card" aria-labelledby="data-title">
