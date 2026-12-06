@@ -1,7 +1,7 @@
 // Sthamly AI web: neeche wali input patti. (+) photo ke liye, Mic voice ke liye, Send bhejne ke liye.
 // Enter se bhejna, Shift+Enter se nayi line.
 
-import type { KeyboardEvent } from "react";
+import { useLayoutEffect, useRef, type KeyboardEvent } from "react";
 
 interface HomeInputBarProps {
   value: string;
@@ -14,6 +14,15 @@ interface HomeInputBarProps {
 
 export function HomeInputBar({ value, onChange, onSend, onAttach, onMic, disabled = false }: HomeInputBarProps) {
   const canSend = !disabled && value.trim().length > 0;
+  const taRef = useRef<HTMLTextAreaElement>(null);
+
+  // Textarea apne-aap badhe: har badlaav par height reset karke content ke barabar karte hain (CSS max-height ke baad scroll).
+  useLayoutEffect(() => {
+    const el = taRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
+  }, [value]);
 
   function handleKey(e: KeyboardEvent<HTMLTextAreaElement>) {
     if (e.key === "Enter" && !e.shiftKey) {
@@ -32,6 +41,7 @@ export function HomeInputBar({ value, onChange, onSend, onAttach, onMic, disable
       </button>
 
       <textarea
+        ref={taRef}
         className="hib-input"
         rows={1}
         value={value}
