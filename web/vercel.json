@@ -6,6 +6,10 @@
   "installCommand": "npm install",
   "rewrites": [
     {
+      "source": "/blog/dpdp-act-2023",
+      "destination": "/blog/dpdp-act-2023.html"
+    },
+    {
       "source": "/((?!api/|assets/|\\.well-known/|llms\\.txt|favicon\\.svg|manifest\\.webmanifest|icon-.*\\.png|og-image\\.png|robots\\.txt|sitemap\\.xml).*)",
       "destination": "/index.html"
     }
