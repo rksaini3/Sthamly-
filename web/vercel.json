@@ -12,6 +12,17 @@
   ],
   "redirects": [
     {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "sthamly.com"
+        }
+      ],
+      "destination": "https://www.sthamly.com/:path*",
+      "permanent": true
+    },
+    {
       "source": "/pages/contact",
       "destination": "/contact",
       "permanent": true
