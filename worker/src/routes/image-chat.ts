@@ -328,6 +328,7 @@ async function askImage(
   }
 }
 
+const WHITE_BG_WORDS = /सफ़ेद|सफेद|safed|safaid|sfa|white/i;
 const BG_REMOVE_PROMPT =
   "Remove the background of this image: keep the main subject exactly as it is and make the background plain white.";
 
@@ -340,10 +341,17 @@ async function editWithFallback(
 ): Promise<EditedImage> {
   const dataUri = `data:${p.image.mimeType};base64,${p.image.base64}`;
   // Edit models sirf angrezi prompt samajhte hain. Background hatana ka nirdesh pehle se angrezi hai.
-  const englishEdit = p.intent === "remove_bg" ? p.prompt : await promptForImageModel(env, p.prompt, p.signal);
+  // "background safed/white karo": bria sirf background hatata hai (safed nahi karta), isliye edit models ko white ka nirdesh jaata hai.
+  const whiteBg = p.intent === "remove_bg" && WHITE_BG_WORDS.test(p.prompt);
+  const englishEdit =
+    p.intent === "remove_bg"
+      ? whiteBg
+        ? BG_REMOVE_PROMPT
+        : p.prompt
+      : await promptForImageModel(env, p.prompt, p.signal);
 
   const attempts: Array<() => Promise<EditedImage>> =
-    p.intent === "remove_bg"
+    p.intent === "remove_bg" && !whiteBg
       ? [() => removeBackgroundWithCloudflare(env, dataUri)]
       : [
           // FLUX.2 parivaar: sasta pehle (4B), phir bade (9B), phir dev.
