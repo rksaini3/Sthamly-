@@ -94,7 +94,7 @@ async function ownConversation(
 ): Promise<ConversationRow> {
   const rows = await db.select<ConversationRow>(
     "conversations",
-    `id=eq.${conversationId}&user_id=eq.${userId}&select=id,title,created_at,updated_at`,
+    `id=eq.${conversationId}&user_id=eq.${userId}&select=id,title,created_at,updated_at,project_id`,
   );
   const row = rows[0];
   if (!row) throw invalid("बातचीत नहीं मिली।");
@@ -112,7 +112,7 @@ async function listConversations(
   const rows = await db.select<ConversationRow>(
     "conversations",
     `user_id=eq.${userId}${beforeFilter}` +
-      `&select=id,title,created_at,updated_at` +
+      `&select=id,title,created_at,updated_at,project_id` +
       `&order=updated_at.desc&limit=${limit + 1}`,
   );
 

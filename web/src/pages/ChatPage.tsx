@@ -70,6 +70,7 @@ import {
 import { ChatComposer } from "../components/ChatComposer";
 import { ExportChatButton } from "../components/ExportChatButton";
 import { ShareChatControl } from "../components/ShareChatControl";
+import { ProjectPicker } from "../components/ProjectPicker";
 import { GenProgress } from "../components/GenProgress";
 import { EngineNotes } from "../components/EngineNotes";
 const ExpertSheet = lazy(() => import("../components/ExpertSheet").then((m) => ({ default: m.ExpertSheet })));
@@ -1051,6 +1052,13 @@ export function ChatPage() {
           onNewChat={handleNewChat}
           exportSlot={
             <>
+              {activeId !== null && isMember && (
+                <ProjectPicker
+                  conversationId={activeId}
+                  currentProjectId={conversations.find((c) => c.id === activeId)?.project_id ?? null}
+                  getAccessToken={getAccessToken}
+                />
+              )}
               {activeId !== null && isMember && messages.some((m) => !m.pending && m.content.trim().length > 0) && (
                 <ShareChatControl conversationId={activeId} getAccessToken={getAccessToken} />
               )}
