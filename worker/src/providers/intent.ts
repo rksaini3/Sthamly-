@@ -53,7 +53,7 @@ const ROLE_SYSTEM =
 const ROLES: readonly AutoRole[] = ["shop", "study", "legal", "creator", "general"];
 
 const REMOVE_BG_WORDS =
-  /बैकग्राउंड|back\s*ground|background|सफ़ेद कर|सफेद कर|सफ़ेद बना|सफेद बना|पीछे का हिस्सा|remove bg|remove background/i;
+  /बैकग्राउंड|back\s*ground|background|सफ़ेद|सफेद|safed|safaid|sfa|white|पीछे का हिस्सा|remove bg|remove background/i;
 const EDIT_WORDS =
   /बनाओ|बना\s*दो|बना\s*दे|बनाइए|जोड़ो|जोड़\s*दो|शामिल|include|add|बदलो|बदल\s*दो|बदल\s*करो|change|एडिट|edit|make|create|generate|design|poster|पोस्टर|collage|कोलाज|बिना\s*टेक्स्ट|without\s*text|बेहतर|सुधारो|सुधार\s*दो|improve|style|\bbn?a?n?ao\b|\bbanao\b|\bbna\s*do\b|\bbna\s*de\b|\bbnado\b|\bbnade\b|\bbana\s*do\b|\bbana\s*de\b/i;
 
