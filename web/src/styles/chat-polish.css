@@ -155,3 +155,11 @@
   padding: 4px 0;
 }
 .md-math .katex { font-size: 1.05em; }
+
+/* Settings: सहेजी गई बातें. */
+.memory-add { display: flex; gap: 8px; margin: 8px 0; }
+.memory-add input { flex: 1; min-width: 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; }
+.memory-add button, .memory-list button { padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; cursor: pointer; }
+.memory-list { list-style: none; padding: 0; margin: 8px 0 0; display: flex; flex-direction: column; gap: 6px; }
+.memory-list li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; }
+.memory-list li span { overflow-wrap: anywhere; }

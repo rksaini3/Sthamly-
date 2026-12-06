@@ -19,6 +19,7 @@ import { runProjectNow, type StepOutcome } from "./project";
 import { CREATE_TEXT_MODEL, type CreateKind } from "../creators";
 import { routeChat } from "../providers/router";
 import { estimateCostInr, type ChatMessage } from "../providers/types";
+import { addMemory, loadMemories, MEMORY_CONTEXT_ITEMS, MEMORY_MAX_ITEMS, parseRememberCommand, withMemoryContext } from "../memory";
 import { createSseResponse } from "../sse";
 import { signedDownloadUrl } from "../storage";
 import { createSupabase, type SupabaseClient } from "../supabase";
@@ -702,6 +703,16 @@ async function handleUserChat(
     }
   }
 
+  // Yaad rakhwana: "याद रखो: ..." likhne par ye baat user ki yaadon mein jaati hai (sirf memory on ho to).
+  const remembered = parseRememberCommand(body.message);
+  if (remembered !== null) {
+    if (!userCtx.memoryEnabled) throw invalid("याददाश्त बंद है। सेटिंग्स में चालू करें।");
+    if (remembered.length > 0) {
+      const saved = await addMemory(db, user.id, remembered);
+      if (!saved) throw invalid(`आप ज़्यादा से ज़्यादा ${MEMORY_MAX_ITEMS} बातें सहेज सकते हैं। कुछ हटाएँ।`);
+    }
+  }
+
   // Orchestrator: planner tay karta hai ki ye baatcheet hai ya kuch banana hai.
   const plan = await planOrChat(env, body.message, priorMessages, request.signal, traceId);
 
@@ -712,6 +723,10 @@ async function handleUserChat(
   // Mode "general" (default) ho to planner ka role lete hain. Chip se chuna role wahi rehta hai.
   const mode = body.mode === "general" ? plan.role : body.mode;
   let messages = buildMessages(body.language ?? userCtx.language, mode, priorMessages, body.message);
+  // Memory on ho to सहेजी बातें system message में जाती हैं। बंद हो तो कुछ नहीं जाता।
+  if (userCtx.memoryEnabled) {
+    messages = withMemoryContext(messages, await loadMemories(db, user.id, MEMORY_CONTEXT_ITEMS));
+  }
   // Live search: taaza jaankari wale sawal (aaj ka bhaav, train, hotel, khabar) par apne-aap.
   // Bina koi button ke. Nateeja mile to hi ⚡ extra kategta hai.
   const liveRequested = needsLiveInfo(body.message);
