@@ -166,6 +166,7 @@ export interface ConversationSummary {
   title: string;
   created_at: string;
   updated_at: string;
+  project_id?: string | null;
 }
 
 export interface StoredMessage {
@@ -473,6 +474,42 @@ export async function readSharedChat(shareToken: string): Promise<SharedChat> {
   }
   if (!res.ok) throw new Error("यह लिंक बंद है या मौजूद नहीं।");
   return (await res.json()) as SharedChat;
+}
+
+export interface ProjectItem {
+  id: string;
+  name: string;
+  instructions: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export function listProjects(token: string): Promise<{ projects: ProjectItem[]; limit: number }> {
+  return requestJson("/api/user/projects", { token, method: "GET" });
+}
+
+export function createProjectApi(token: string, name: string, instructions: string): Promise<{ project: ProjectItem }> {
+  return requestJson("/api/user/projects", { token, method: "POST", body: { name, instructions } });
+}
+
+export function updateProjectApi(
+  token: string,
+  id: string,
+  patch: { name?: string; instructions?: string },
+): Promise<{ project: ProjectItem }> {
+  return requestJson(`/api/user/projects/${encodeURIComponent(id)}`, { token, method: "PATCH", body: patch });
+}
+
+export function deleteProjectApi(token: string, id: string): Promise<{ ok: boolean }> {
+  return requestJson(`/api/user/projects/${encodeURIComponent(id)}`, { token, method: "DELETE" });
+}
+
+export function setConversationProject(token: string, conversationId: string, projectId: string | null): Promise<{ ok: boolean }> {
+  return requestJson(`/api/user/conversations/${encodeURIComponent(conversationId)}/project`, {
+    token,
+    method: "PATCH",
+    body: { project_id: projectId },
+  });
 }
 
 export function updateProfile(

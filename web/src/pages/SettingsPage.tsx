@@ -11,6 +11,7 @@ import { isLangChoice } from "../lib/lang";
 import { useLang } from "../lib/langContext";
 import { useAuth } from "../auth/AuthProvider";
 import { MemorySettings } from "../components/MemorySettings";
+import { ProjectsSettings } from "../components/ProjectsSettings";
 import { enablePush, pushSupported } from "../lib/push";
 import {
   ApiClientError,
@@ -401,6 +402,11 @@ export function SettingsPage() {
                 </span>
               </span>
             </label>
+          </section>
+
+          <section className="card" aria-labelledby="projects-title">
+            <h2 id="projects-title">प्रोजेक्ट</h2>
+            <ProjectsSettings />
           </section>
 
           <section className="card" aria-labelledby="memory-title">

@@ -20,6 +20,7 @@ import { CREATE_TEXT_MODEL, type CreateKind } from "../creators";
 import { routeChat } from "../providers/router";
 import { estimateCostInr, type ChatMessage } from "../providers/types";
 import { addMemory, loadMemories, MEMORY_CONTEXT_ITEMS, MEMORY_MAX_ITEMS, parseRememberCommand, withMemoryContext } from "../memory";
+import { loadConversationInstructions, withProjectInstructions } from "../projects";
 import { createSseResponse } from "../sse";
 import { signedDownloadUrl } from "../storage";
 import { createSupabase, type SupabaseClient } from "../supabase";
@@ -726,6 +727,10 @@ async function handleUserChat(
   // Memory on ho to सहेजी बातें system message में जाती हैं। बंद हो तो कुछ नहीं जाता।
   if (userCtx.memoryEnabled) {
     messages = withMemoryContext(messages, await loadMemories(db, user.id, MEMORY_CONTEXT_ITEMS));
+  }
+  // Chat kisi project mein ho to us project ke nirdesh.
+  if (userCtx.historyEnabled && body.conversationId !== null) {
+    messages = withProjectInstructions(messages, await loadConversationInstructions(db, user.id, body.conversationId));
   }
   // Live search: taaza jaankari wale sawal (aaj ka bhaav, train, hotel, khabar) par apne-aap.
   // Bina koi button ke. Nateeja mile to hi ⚡ extra kategta hai.

@@ -15,6 +15,17 @@ import { ApiError, toErrorResponse } from "../errors";
 import { loadUserContext, type UserContext } from "../plan";
 import { addMemory, deleteMemory, loadMemories, MEMORY_MAX_ITEMS, normalizeMemory, MEMORY_MAX_CHARS, type MemoryRow } from "../memory";
 import { createShare, getActiveShare, isUuid, revokeShare } from "../share";
+import {
+  assignConversationProject,
+  cleanInstructions,
+  cleanProjectName,
+  createProject,
+  deleteProject,
+  isProjectId,
+  listProjects,
+  PROJECT_MAX_COUNT,
+  updateProject,
+} from "../projects";
 import { createSupabase, type SupabaseClient } from "../supabase";
 
 const MAX_BODY_BYTES = 4 * 1024;
@@ -438,6 +449,57 @@ export async function handleUser(request: Request, env: Env): Promise<Response> 
       if (method === "GET") return await listMemoriesRoute(db, ctx);
       if (method === "POST") return await addMemoryRoute(request, db, ctx);
       throw invalid();
+    }
+
+    if (pathname === "/api/user/projects") {
+      if (method === "GET") {
+        return json({ projects: await listProjects(db, ctx.userId), limit: PROJECT_MAX_COUNT });
+      }
+      if (method === "POST") {
+        const body = await readJsonBody(request);
+        const project = await createProject(
+          db,
+          ctx.userId,
+          cleanProjectName(body.name),
+          body.instructions === undefined ? "" : cleanInstructions(body.instructions),
+        );
+        return json({ project });
+      }
+      throw invalid();
+    }
+
+    if (pathname.startsWith("/api/user/projects/")) {
+      const id = pathname.slice("/api/user/projects/".length);
+      if (!isProjectId(id)) throw invalid("प्रोजेक्ट की ID सही नहीं है।");
+      if (method === "PATCH") {
+        const body = await readJsonBody(request);
+        const patch: { name?: string; instructions?: string } = {};
+        if ("name" in body) patch.name = cleanProjectName(body.name);
+        if ("instructions" in body) patch.instructions = cleanInstructions(body.instructions);
+        if (Object.keys(patch).length === 0) throw invalid();
+        return json({ project: await updateProject(db, ctx.userId, id, patch) });
+      }
+      if (method === "DELETE") {
+        const removed = await deleteProject(db, ctx.userId, id);
+        if (removed === 0) throw invalid("यह प्रोजेक्ट नहीं मिला।");
+        return json({ ok: true });
+      }
+      throw invalid();
+    }
+
+    const convProject = /^\/api\/user\/conversations\/([^/]+)\/project$/.exec(pathname);
+    if (convProject) {
+      const conversationId = convProject[1] ?? "";
+      if (method !== "PATCH") throw invalid();
+      if (!isProjectId(conversationId)) throw invalid("चैट की ID सही नहीं है।");
+      const body = await readJsonBody(request);
+      let projectId: string | null = null;
+      if (body.project_id !== null) {
+        if (typeof body.project_id !== "string" || !isProjectId(body.project_id)) throw invalid("प्रोजेक्ट चुनें।");
+        projectId = body.project_id;
+      }
+      await assignConversationProject(db, ctx.userId, conversationId, projectId);
+      return json({ ok: true });
     }
 
     if (pathname === "/api/user/share") {
