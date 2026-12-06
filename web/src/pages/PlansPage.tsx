@@ -299,6 +299,24 @@ export function PlansPage() {
           <h2 id="pp-plans-title">मासिक प्लान</h2>
           <p>हर महीने अपने-आप नवीनीकरण। कभी भी रद्द करें।</p>
         </div>
+          <div className="pp-cycle" role="group" aria-label="बिलिंग का तरीका">
+            <button
+              type="button"
+              className={cycle === "monthly" ? "pp-btn pp-btn-small pp-btn-primary" : "pp-btn pp-btn-small"}
+              aria-pressed={cycle === "monthly"}
+              onClick={() => setCycle("monthly")}
+            >
+              मासिक
+            </button>
+            <button
+              type="button"
+              className={cycle === "yearly" ? "pp-btn pp-btn-small pp-btn-primary" : "pp-btn pp-btn-small"}
+              aria-pressed={cycle === "yearly"}
+              onClick={() => setCycle("yearly")}
+            >
+              सालाना (2 महीने फ्री)
+            </button>
+          </div>
         <div className="pp-grid">
           <article className="pp-card">
             <h3>{FREE_PLAN.title}</h3>
@@ -318,24 +336,6 @@ export function PlansPage() {
             </div>
           </article>
 
-          <div className="pp-cycle" role="group" aria-label="बिलिंग का तरीका">
-            <button
-              type="button"
-              className={cycle === "monthly" ? "pp-btn pp-btn-small pp-btn-primary" : "pp-btn pp-btn-small"}
-              aria-pressed={cycle === "monthly"}
-              onClick={() => setCycle("monthly")}
-            >
-              मासिक
-            </button>
-            <button
-              type="button"
-              className={cycle === "yearly" ? "pp-btn pp-btn-small pp-btn-primary" : "pp-btn pp-btn-small"}
-              aria-pressed={cycle === "yearly"}
-              onClick={() => setCycle("yearly")}
-            >
-              सालाना (2 महीने फ्री)
-            </button>
-          </div>
 
           {PAID_PLANS.map((plan) => (
             <article key={plan.id} className={plan.featured ? "pp-card pp-card-featured" : "pp-card"}>
