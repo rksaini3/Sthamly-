@@ -95,6 +95,16 @@ function errorDetail(err: unknown): string {
 }
 
 // Kis kadam par kya galat hua: "ask" (OpenRouter vision) ya "edit" (Cloudflare). Provider ka naam aur status bhi.
+// Provider ki asthai gadbad (ProviderError) par ek baar dobara koshish. Abort ho to turant ruk jaate hain.
+async function withOneRetry<T>(fn: () => Promise<T>, signal: AbortSignal): Promise<T> {
+  try {
+    return await fn();
+  } catch (err) {
+    if (!(err instanceof ProviderError) || signal.aborted) throw err;
+    return await fn();
+  }
+}
+
 function logStageFailure(stage: "ask" | "edit", err: unknown, traceId: string): void {
   const provider = err instanceof ProviderError ? err.provider : null;
   const status = err instanceof ProviderError ? err.status : null;
@@ -397,7 +407,11 @@ async function editImage(
 
   try {
     // Background hatana: bria. Baaki edit: FLUX.2 klein. Dono Cloudflare Workers AI par (free tier).
-    const edited = await editWithFallback(env, { intent, prompt: editPrompt, image, signal });
+    // Provider ki chhoti gadbad par ek baar aur koshish (user ko dobara bhejna na pade).
+    const edited = await withOneRetry(
+      () => editWithFallback(env, { intent, prompt: editPrompt, image, signal }),
+      signal,
+    );
 
     const stored = await uploadObject(env, {
       userId: ctx.userId,
