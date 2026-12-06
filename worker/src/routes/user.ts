@@ -14,6 +14,7 @@ import type { Env } from "../env";
 import { ApiError, toErrorResponse } from "../errors";
 import { loadUserContext, type UserContext } from "../plan";
 import { addMemory, deleteMemory, loadMemories, MEMORY_MAX_ITEMS, normalizeMemory, MEMORY_MAX_CHARS, type MemoryRow } from "../memory";
+import { createShare, getActiveShare, isUuid, revokeShare } from "../share";
 import { createSupabase, type SupabaseClient } from "../supabase";
 
 const MAX_BODY_BYTES = 4 * 1024;
@@ -436,6 +437,27 @@ export async function handleUser(request: Request, env: Env): Promise<Response> 
     if (pathname === "/api/user/memories") {
       if (method === "GET") return await listMemoriesRoute(db, ctx);
       if (method === "POST") return await addMemoryRoute(request, db, ctx);
+      throw invalid();
+    }
+
+    if (pathname === "/api/user/share") {
+      if (method === "POST") {
+        const body = await readJsonBody(request);
+        if (typeof body.conversation_id !== "string") throw invalid("चैट चुनें।");
+        const { token } = await createShare(db, user.id, body.conversation_id);
+        return json({ token, url: `/share/${token}` });
+      }
+      throw invalid();
+    }
+
+    if (pathname.startsWith("/api/user/share/")) {
+      const conversationId = pathname.slice("/api/user/share/".length);
+      if (!isUuid(conversationId)) throw invalid("चैट की ID सही नहीं है।");
+      if (method === "GET") return json({ token: await getActiveShare(db, user.id, conversationId) });
+      if (method === "DELETE") {
+        const count = await revokeShare(db, user.id, conversationId);
+        return json({ ok: true, revoked: count });
+      }
       throw invalid();
     }
 
