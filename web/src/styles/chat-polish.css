@@ -163,3 +163,14 @@
 .memory-list { list-style: none; padding: 0; margin: 8px 0 0; display: flex; flex-direction: column; gap: 6px; }
 .memory-list li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; }
 .memory-list li span { overflow-wrap: anywhere; }
+
+/* Share ki gayi chat ka public page. */
+.share-page { max-width: 720px; margin: 0 auto; padding: 16px; color: var(--text); }
+.share-head { display: flex; justify-content: space-between; align-items: center; padding-bottom: 12px; border-bottom: 1px solid var(--border); margin-bottom: 16px; }
+.share-brand { font-weight: 600; color: var(--text); text-decoration: none; }
+.share-title { font-size: 22px; margin: 0 0 4px; }
+.share-msg { margin: 0 0 16px; }
+.share-who { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+.share-msg.user .share-q { background: var(--surface); padding: 8px 12px; border-radius: 12px; margin: 0; white-space: pre-wrap; }
+.share-error { color: #b3261e; }
+.share-foot { margin-top: 24px; border-top: 1px solid var(--border); padding-top: 10px; }

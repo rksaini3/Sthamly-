@@ -442,6 +442,39 @@ export function deleteMemory(token: string, id: string): Promise<{ ok: boolean }
   return requestJson(`/api/user/memories/${encodeURIComponent(id)}`, { token, method: "DELETE" });
 }
 
+export interface SharedChat {
+  title: string;
+  created_at: string;
+  messages: { role: "user" | "assistant"; content: string }[];
+  truncated: boolean;
+}
+
+export function createShare(token: string, conversationId: string): Promise<{ token: string; url: string }> {
+  return requestJson("/api/user/share", { token, method: "POST", body: { conversation_id: conversationId } });
+}
+
+export function getShareToken(token: string, conversationId: string): Promise<{ token: string | null }> {
+  return requestJson(`/api/user/share/${encodeURIComponent(conversationId)}`, { token, method: "GET" });
+}
+
+export function revokeShare(token: string, conversationId: string): Promise<{ ok: boolean; revoked: number }> {
+  return requestJson(`/api/user/share/${encodeURIComponent(conversationId)}`, { token, method: "DELETE" });
+}
+
+// Public: login nahi chahiye. Band ya galat link par saaf sandesh.
+export async function readSharedChat(shareToken: string): Promise<SharedChat> {
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}/api/share/${encodeURIComponent(shareToken)}`, {
+      headers: { Accept: "application/json" },
+    });
+  } catch {
+    throw new Error("नेटवर्क की दिक्कत है। फिर कोशिश करें।");
+  }
+  if (!res.ok) throw new Error("यह लिंक बंद है या मौजूद नहीं।");
+  return (await res.json()) as SharedChat;
+}
+
 export function updateProfile(
   token: string,
   patch: Partial<Pick<ProfileView, "display_name" | "language" | "history_enabled" | "memory_enabled">>,
