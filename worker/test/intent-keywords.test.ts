@@ -6,6 +6,10 @@ describe("keywordIntent (Groq fail hone par fallback)", () => {
     expect(keywordIntent("back ground change kyu nahi kar sakte ho")).toBe("remove_bg");
     expect(keywordIntent("back ground change karo")).toBe("remove_bg");
   });
+  it("'safed' / 'sfa' (white) bhi background ka remove_bg maanta hai", () => {
+    expect(keywordIntent("Iska background sfa kro")).toBe("remove_bg");
+    expect(keywordIntent("iska safed background karo")).toBe("remove_bg");
+  });
   it("'change karo' edit maanta hai", () => {
     expect(keywordIntent("isko change karo")).toBe("edit");
     expect(keywordIntent("इसे बदल करो")).toBe("edit");
