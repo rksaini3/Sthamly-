@@ -17,6 +17,7 @@ const T = {
     cta: "चैट शुरू करें",
     pill: "हिंदी · हिंग्लिश · English",
     h1: "आपके दुकान का AI सहायक",
+    tagline: "",
     lead: "फ़ोटो भेजिए या सवाल पूछिए। Sthamly आपका काम और रोल अपने-आप समझ लेता है, इसलिए लंबा प्रॉम्प्ट लिखने की ज़रूरत नहीं।",
     composerLabel: "चैट में सवाल लिखें",
     composerPlaceholder: "जैसे: Meesho के लिए कुर्ती का टाइटल लिखो…",
@@ -53,6 +54,7 @@ const T = {
     cta: "Start chatting",
     pill: "English · Hindi · Hinglish",
     h1: "An AI helper for MSMEs and sellers",
+    tagline: "Sthamly—your dedicated partner in business.",
     lead: "Send a photo or ask a question. Sthamly works out your task and role on its own, so you don't need a long prompt.",
     composerLabel: "Type a question in the chat",
     composerPlaceholder: "For example: write a Meesho title for a cotton kurti…",
@@ -113,6 +115,7 @@ export function HomeLanding({ lang = "hi" }: { lang?: Lang }) {
         <section className="home-hero">
           <p className="home-pill">{t.pill}</p>
           <h1>{t.h1}</h1>
+          {t.tagline && <p className="home-tagline">{t.tagline}</p>}
           <p className="home-lead">{t.lead}</p>
 
           <Link to="/chat" className="home-composer" aria-label={t.composerLabel}>

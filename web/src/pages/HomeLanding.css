@@ -480,3 +480,10 @@
     display: none;
   }
 }
+
+.home-tagline {
+  margin: 6px 0 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--accent, #c96442);
+}
