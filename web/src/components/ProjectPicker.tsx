@@ -1,5 +1,6 @@
 // Sthamly AI web: chat ko project mein chunne ka chhota dropdown (top bar mein).
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { listProjects, setConversationProject, type ProjectItem } from "../api/client";
 import "./ExportChatButton.css";
 
@@ -33,7 +34,13 @@ export function ProjectPicker({ conversationId, currentProjectId, getAccessToken
     };
   }, [getAccessToken, conversationId]);
 
-  if (projects.length === 0) return null;
+  if (projects.length === 0) {
+    return (
+      <Link className="project-picker-empty" to="/settings#projects-title" title="प्रोजेक्ट बनाएँ">
+        प्रोजेक्ट बनाएँ
+      </Link>
+    );
+  }
 
   async function onChange(next: string): Promise<void> {
     if (busy) return;

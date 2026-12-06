@@ -42,3 +42,11 @@
   font: inherit;
   font-size: 13px;
 }
+
+.project-picker-empty {
+  font-size: 13px;
+  color: var(--accent, #c96442);
+  text-decoration: none;
+  white-space: nowrap;
+  padding: 6px 8px;
+}

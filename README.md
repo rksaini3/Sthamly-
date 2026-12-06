@@ -8,8 +8,8 @@ Cloudflare Worker gateway, React + Vite web app, aur baad mein Capacitor se Andr
 - **Role-Based AI Action Agent:** यह यूजर के पेशे (Student, Shopkeeper, Lawyer, Creator) की जरूरत को समझकर बिना लंबे प्रॉम्प्ट के सीधे काम पूरा करता है।
 - **Multi-Agent Orchestrator:** पर्दे के पीछे बैठा हमारा मुख्य इंजन जरूरत पड़ने पर किसी एक काम (जैसे सिर्फ इमेज एडिटिंग) को तुरंत निपटाता है, या फिर चारों विशेषज्ञ AI (इमेज, स्लाइड्स, वेबसाइट, दस्तावेज) को आपस में जोड़कर एक साथ पूरा प्रोजेक्ट डिलीवर करता है।
 
-> **Status:** Phase 1 (Core AI) ka code taiyaar hai: streaming chat, history, login, model routing, usage aur budget cap.
-> Live voice, connectors, memory, billing aur Android abhi baaki hain. Blueprint section 12 aur 13 dekhein.
+> **Status:** Core chat, history, login, model routing, usage aur budget cap ke saath. Ab tak ye bhi ho chuka hai: chat search, chat export (txt/PDF), math formula (KaTeX), memory (sirf user ki sahmati se), share link, projects, aur Hindi/English SEO pages aur blog (`/blog`).
+> Abhi baaki: live voice (guest ke liye), model choice aur "soch" mode, side panel, project files, aur Android app (Play Console account ke baad).
 
 ## Folder structure
 

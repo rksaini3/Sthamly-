@@ -27,6 +27,7 @@ export function PolicyLinks({ lang = "hi" }: { lang?: Lang }) {
       <Link to="/faq">सवाल-जवाब</Link>
       <Link to="/contact">संपर्क</Link>
       <Link to="/plans">प्लान</Link>
+      <a href="/blog">ब्लॉग</a>
     </nav>
   );
 }
