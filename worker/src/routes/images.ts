@@ -211,7 +211,9 @@ async function createImage(
   });
 
   // Credits: tasveer ke liye kam se kam CREDITS_IMAGE hon. Kharch sirf tasveer ban jaane par hota hai.
-  await assertCredits(db, ctx.userId, CREDITS_IMAGE);
+  // Free plan: roz ki tasveer ki seema (plans.daily_images) hi kaafi hai; credits ya chat ki window ki shart nahi.
+  // Paid plan ke liye credits check pehle jaisa.
+  if (ctx.plan.plan !== "free") await assertCredits(db, ctx.userId, CREDITS_IMAGE);
 
   // Pending row: ab ye slot pakad chuka hai.
   const row = await insertPending(db, ctx.userId, title, requestId);

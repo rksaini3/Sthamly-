@@ -404,7 +404,9 @@ async function editImage(
   }
 
   // Credits: tasveer edit / background hatana CREDITS_IMAGE (10) lega. Kharcha sirf safal hone par (neeche).
-  await assertCredits(db, ctx.userId, CREDITS_IMAGE);
+  // Free plan: roz ki tasveer ki seema (plans.daily_images) hi kaafi hai; credits ya chat ki window ki shart nahi.
+  // Paid plan ke liye credits check pehle jaisa.
+  if (ctx.plan.plan !== "free") await assertCredits(db, ctx.userId, CREDITS_IMAGE);
 
   await assertBudget(env, db, config, {
     feature: "image",
