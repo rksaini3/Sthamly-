@@ -6,6 +6,10 @@
   "installCommand": "npm install",
   "rewrites": [
     {
+      "source": "/blog",
+      "destination": "/blog/index.html"
+    },
+    {
       "source": "/blog/dpdp-act-2023",
       "destination": "/blog/dpdp-act-2023.html"
     },
@@ -44,7 +48,7 @@
   ],
   "headers": [
     {
-      "source": "/((?!$|chat$|create$|plans$|terms$|privacy$|refund$|contact$|delete-account$|faq$|tools/|en$|en/|meesho-title-generator$|product-photo-white-background$|dukan-offer-poster-maker$|whatsapp-payment-reminder$|blog/|assets/|\\.well-known/|[^/]+\\.[a-z0-9]+$).*)",
+      "source": "/((?!$|chat$|create$|plans$|terms$|privacy$|refund$|contact$|delete-account$|faq$|tools/|en$|en/|meesho-title-generator$|product-photo-white-background$|dukan-offer-poster-maker$|whatsapp-payment-reminder$|blog$|blog/|assets/|\\.well-known/|[^/]+\\.[a-z0-9]+$).*)",
       "headers": [
         {
           "key": "X-Robots-Tag",

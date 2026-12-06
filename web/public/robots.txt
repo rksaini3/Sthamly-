@@ -12,6 +12,7 @@ Allow: /refund
 Allow: /contact
 Allow: /delete-account
 Allow: /faq
+Allow: /blog
 Allow: /blog/
 Allow: /en
 Allow: /tools/
