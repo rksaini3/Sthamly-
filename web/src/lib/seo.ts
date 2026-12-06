@@ -111,7 +111,7 @@ export const PAGES = {
 // English pages. Tool pages ka meta TOOL_META_EN mein hai.
 export const PAGES_EN = {
   home: {
-    title: "Sthamly: AI helper for small shopkeepers and sellers",
+    title: "Sthamly: AI helper for MSMEs, shopkeepers and sellers",
     description:
       "AI helper in English, Hindi and Hinglish for small shopkeepers and online sellers. Write Meesho listings, offer posters and WhatsApp messages free.",
     indexable: true,

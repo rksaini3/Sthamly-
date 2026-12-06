@@ -52,7 +52,7 @@ const T = {
     login: "Log in",
     cta: "Start chatting",
     pill: "English · Hindi · Hinglish",
-    h1: "An AI helper for small shops",
+    h1: "An AI helper for MSMEs, shopkeepers and sellers",
     lead: "Send a photo or ask a question. Sthamly works out your task and role on its own, so you don't need a long prompt.",
     composerLabel: "Type a question in the chat",
     composerPlaceholder: "For example: write a Meesho title for a cotton kurti…",
