@@ -99,8 +99,6 @@ export function HomeTopBar({ onOpenMenu, onNewChat, onOpenScanner, exportSlot }:
           </button>
         )}
 
-        {exportSlot}
-
         <button
           type="button"
           className="htb-icon-btn"
@@ -113,6 +111,9 @@ export function HomeTopBar({ onOpenMenu, onNewChat, onOpenScanner, exportSlot }:
             <path d="M9.5 14.5l5.6-5.6a1.4 1.4 0 0 1 2 2L11.5 16.5l-2.6.6z" />
           </svg>
         </button>
+
+        {exportSlot}
+
       </div>
     </div>
   );
