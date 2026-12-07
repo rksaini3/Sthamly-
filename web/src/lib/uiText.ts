@@ -39,6 +39,7 @@ const UI = {
   myGallery: { hi: "मेरी गैलरी", hinglish: "Meri gallery", en: "My gallery" },
   plugins: { hi: "प्लगइन्स", hinglish: "Plugins", en: "Plugins" },
   schedule: { hi: "शेड्यूल", hinglish: "Schedule", en: "Schedule" },
+  simulator: { hi: "सिम्युलेटर", hinglish: "Simulator", en: "Simulator" },
   loading: { hi: "लोड हो रहा है…", hinglish: "Load ho raha hai…", en: "Loading…" },
   historyOff: { hi: "इतिहास बंद है। सेटिंग्स में चालू करें।", hinglish: "History band hai. Settings mein chalu karein.", en: "History is off. Turn it on in Settings." },
   noChatsFound: { hi: "कोई बातचीत नहीं मिली।", hinglish: "Koi baatcheet nahi mili.", en: "No chats found." },

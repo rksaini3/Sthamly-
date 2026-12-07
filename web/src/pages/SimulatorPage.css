@@ -1,0 +1,67 @@
+/* Simulator page: apne tokens, app ki theme se alag. Dark mode system setting se. */
+.sim {
+  --bg: #f3f5f9; --fg: #0e1726; --muted: #5b6679; --line: #d7dce6; --card: #ffffff;
+  --accent: #4b3fd8; --accent-2: #0c9a86; --accent-ink: #ffffff;
+  min-height: 100%;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: "Noto Sans Devanagari", "Segoe UI", system-ui, sans-serif;
+  line-height: 1.6;
+  font-size: 15px;
+}
+@media (prefers-color-scheme: dark) {
+  .sim {
+    --bg: #0b1020; --fg: #e7ebf5; --muted: #9aa4ba; --line: #262f47; --card: #141b2f;
+    --accent: #8b82ff; --accent-2: #3fd0b8; --accent-ink: #0b1020;
+  }
+}
+
+.sim-main {
+  max-width: 760px;
+  margin: 0 auto;
+  padding-block: 24px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid;
+  gap: 18px;
+}
+.sim h1 { font-size: 1.6rem; margin: 0; line-height: 1.3; }
+.sim h2 { font-size: 1.1rem; margin: 0 0 10px; }
+.sim p { margin: 0; }
+.sim ul, .sim ol { margin: 6px 0 0; padding-left: 20px; }
+.sim li { margin: 4px 0; }
+.sim-muted { color: var(--muted); }
+.sim-small { font-size: .9rem; }
+.sim-kicker { font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+.sim-back { color: var(--accent); text-decoration: none; font-weight: 600; font-size: .9rem; }
+.sim-head { display: grid; gap: 6px; }
+.sim-head p { margin-top: 2px; }
+.sim-card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; min-width: 0; }
+.sim-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+.sim button {
+  font: inherit; font-size: .9rem; color: var(--fg); background: transparent;
+  border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; cursor: pointer; min-height: 40px;
+}
+.sim button:hover { border-color: var(--accent); }
+.sim button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sim .sim-primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+.sim .sim-teal { border-color: var(--accent-2); color: var(--accent-2); }
+
+.sim-gates { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.sim-gates-label { width: 100%; font-size: .8rem; color: var(--muted); font-weight: 600; }
+.sim-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.sim-state-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+
+.sim-table-wrap { overflow-x: auto; margin-top: 12px; }
+.sim-table { width: 100%; border-collapse: collapse; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .9rem; }
+.sim-table th, .sim-table td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.sim-table th { font-family: "Noto Sans Devanagari", system-ui, sans-serif; font-size: .75rem; color: var(--muted); font-weight: 600; }
+.sim-bar-track { height: 10px; background: var(--line); border-radius: 6px; overflow: hidden; min-width: 80px; }
+.sim-bar { height: 100%; background: var(--accent); border-radius: 6px; transition: width .35s ease; }
+.sim-hl td { background: color-mix(in srgb, var(--accent-2) 14%, transparent); }
+
+.sim-result { margin-top: 12px; min-height: 1.6em; }
+.sim-result:empty { display: none; }
+.sim-log { margin-top: 8px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .85rem; color: var(--muted); overflow-x: auto; white-space: nowrap; }
+.sim-note { border-left: 3px solid var(--accent-2); padding: 8px 12px; background: color-mix(in srgb, var(--accent-2) 8%, transparent); border-radius: 8px; font-size: .88rem; color: var(--muted); }
