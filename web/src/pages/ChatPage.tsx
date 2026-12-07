@@ -1051,24 +1051,27 @@ export function ChatPage() {
           }}
           onNewChat={handleNewChat}
           exportSlot={
-            <>
-              {activeId !== null && isMember && (
-                <ProjectPicker
-                  conversationId={activeId}
-                  currentProjectId={conversations.find((c) => c.id === activeId)?.project_id ?? null}
-                  getAccessToken={getAccessToken}
-                />
-              )}
-              {activeId !== null && isMember && messages.some((m) => !m.pending && m.content.trim().length > 0) && (
-                <ShareChatControl conversationId={activeId} getAccessToken={getAccessToken} />
-              )}
-              {messages.some((m) => m.content.trim().length > 0 || m.image || m.attachment) && (
-                <ExportChatButton
-                  title={conversationTitleForExport}
-                  messages={messages.filter((m) => !m.pending)}
-                />
-              )}
-            </>
+            (activeId !== null && isMember) ||
+            messages.some((m) => m.content.trim().length > 0 || m.image || m.attachment) ? (
+              <>
+                {activeId !== null && isMember && (
+                  <ProjectPicker
+                    conversationId={activeId}
+                    currentProjectId={conversations.find((c) => c.id === activeId)?.project_id ?? null}
+                    getAccessToken={getAccessToken}
+                  />
+                )}
+                {activeId !== null && isMember && messages.some((m) => !m.pending && m.content.trim().length > 0) && (
+                  <ShareChatControl conversationId={activeId} getAccessToken={getAccessToken} />
+                )}
+                {messages.some((m) => m.content.trim().length > 0 || m.image || m.attachment) && (
+                  <ExportChatButton
+                    title={conversationTitleForExport}
+                    messages={messages.filter((m) => !m.pending)}
+                  />
+                )}
+              </>
+            ) : undefined
           }
         />
 
