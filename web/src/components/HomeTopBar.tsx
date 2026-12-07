@@ -11,6 +11,7 @@ import { useAuth } from "../auth/AuthProvider";
 import { fetchBillingStatus, type BillingStatus } from "../api/billing";
 import { useLang } from "../lib/langContext";
 import { t } from "../lib/uiText";
+import { HeaderOverflowMenu } from "./HeaderOverflowMenu";
 import "./HomeTopBar.css";
 
 interface HomeTopBarProps {
@@ -18,7 +19,7 @@ interface HomeTopBarProps {
   onNewChat: () => void;
   // QR scanner kholne ke liye. Na mile to button chhupa rehta hai (feature band hai).
   onOpenScanner?: () => void;
-  // Chat export ka button (sirf jab chat mein sandesh hon). Na mile to kuch nahi dikhta.
+  // Share, Export, Project ke buttons. ⋮ menu ke andar click par hi khulte hain. Na mile to ⋮ bhi nahi dikhta.
   exportSlot?: ReactNode;
 }
 
@@ -112,7 +113,7 @@ export function HomeTopBar({ onOpenMenu, onNewChat, onOpenScanner, exportSlot }:
           </svg>
         </button>
 
-        {exportSlot}
+        {exportSlot && <HeaderOverflowMenu>{exportSlot}</HeaderOverflowMenu>}
 
       </div>
     </div>
