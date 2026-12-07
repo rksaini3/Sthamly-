@@ -135,3 +135,31 @@
   border: none; background: transparent; border-radius: 6px;
 }
 .circ-x:hover { color: #b4540a; background: transparent; }
+
+/* ---- Live dikhawat (Bloch sphere) ---- */
+.sim-live { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: grid; gap: 12px; min-width: 0; }
+.sim-live-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.sim-live-head h2 { margin: 0; }
+.sim-live-dot { color: var(--accent-2); font-size: .8rem; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; }
+.sim-live-dot::before { content: ""; }
+@keyframes sim-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+.sim-live-dot { animation: sim-pulse 1.8s ease-in-out infinite; }
+.sim-live-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 520px) { .sim-live-grid { grid-template-columns: 1fr; } }
+.sim-qcard { border: 1px solid var(--line); border-radius: 12px; padding: 10px; display: grid; gap: 8px; justify-items: center; min-width: 0; }
+.sim-qname { margin: 0; font-weight: 600; font-size: .9rem; }
+.bl-svg { width: 100%; max-width: 200px; height: auto; display: block; }
+.bl-ball { fill: var(--bg); stroke: var(--line); stroke-width: 1.5; }
+.bl-eq { fill: none; stroke: var(--line); stroke-dasharray: 3 3; }
+.bl-axis { stroke: var(--line); stroke-width: 1; }
+.bl-vec { stroke: var(--accent); stroke-width: 3; stroke-linecap: round; }
+.bl-dot { fill: var(--accent-2); }
+.bl-lbl { fill: var(--muted); font-size: 11px; font-family: ui-monospace, Menlo, Consolas, monospace; }
+.sim-bars { width: 100%; display: grid; gap: 6px; }
+.sim-barrow { display: grid; grid-template-columns: 28px minmax(0, 1fr) 40px; align-items: center; gap: 6px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .8rem; }
+.sim-barrow .sim-bar-track { min-width: 0; }
+.sim-tag { font-size: .75rem; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); text-align: center; }
+.sim-tag-ent { border-color: var(--accent-2); color: var(--accent-2); }
+@media (prefers-reduced-motion: reduce) {
+  .sim-live-dot { animation: none; }
+}

@@ -235,6 +235,80 @@ const PALETTE_CNOT: Step[] = [
 const ROW_H = 48;
 const PLUS_H = 28;
 
+// ---- Live dikhawat: har qubit ka Bloch sphere ----
+type Vec = { x: number; y: number; z: number };
+const CX = 100, CY = 100, R = 64, TILT = 0.35;
+
+// Ek qubit ki avastha: poore system ko milakar us qubit ka reduced state (Bloch vector).
+// Lambaai 1 ho to qubit "shuddh" (dusre se bandha nahi). Kam ho to vo dusre qubit se ulajha hai.
+function blochOf(s: Amps, q: number): { v: Vec; p0: number; p1: number; len: number } {
+  const o = 1 - q;
+  const idx = (vq: number, vo: number) => (vq << q) | (vo << o);
+  let r00 = 0, r11 = 0, re01 = 0, im01 = 0;
+  for (let vo = 0; vo < 2; vo++) {
+    const a = s[idx(0, vo)] ?? ZERO;
+    const b = s[idx(1, vo)] ?? ZERO;
+    r00 += prob(a);
+    r11 += prob(b);
+    // a * conj(b)
+    re01 += a[0] * b[0] + a[1] * b[1];
+    im01 += a[1] * b[0] - a[0] * b[1];
+  }
+  const v: Vec = { x: 2 * re01, y: -2 * im01, z: r00 - r11 };
+  return { v, p0: r00, p1: r11, len: Math.hypot(v.x, v.y, v.z) };
+}
+
+// Sphere ko thoda jhuka kar dikhate hain, taaki gehraai dikhe.
+const project = (v: Vec) => ({ sx: v.x, sy: v.z * Math.cos(TILT) - v.y * Math.sin(TILT) });
+
+function BlochSphere({ v, label }: { v: Vec; label: string }) {
+  const lineRef = useRef<SVGLineElement | null>(null);
+  const dotRef = useRef<SVGCircleElement | null>(null);
+  const cur = useRef<Vec>({ x: 0, y: 0, z: 1 });
+  const { x: vx, y: vy, z: vz } = v;
+
+  // Naya nateeja aate hi tir dheere-dheere wahan jaata hai (live effect).
+  useEffect(() => {
+    let raf = 0;
+    const tick = () => {
+      const c = cur.current;
+      c.x += (vx - c.x) * 0.2;
+      c.y += (vy - c.y) * 0.2;
+      c.z += (vz - c.z) * 0.2;
+      const { sx, sy } = project(c);
+      const ex = (CX + R * sx).toFixed(2);
+      const ey = (CY - R * sy).toFixed(2);
+      lineRef.current?.setAttribute("x2", ex);
+      lineRef.current?.setAttribute("y2", ey);
+      dotRef.current?.setAttribute("cx", ex);
+      dotRef.current?.setAttribute("cy", ey);
+      const d = Math.abs(vx - c.x) + Math.abs(vy - c.y) + Math.abs(vz - c.z);
+      if (d > 0.002) {
+        raf = requestAnimationFrame(tick);
+      } else {
+        cur.current = { x: vx, y: vy, z: vz };
+      }
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [vx, vy, vz]);
+
+  return (
+    <svg viewBox="0 0 200 200" className="bl-svg" role="img" aria-label={`${label} का Bloch sphere`}>
+      <circle cx={CX} cy={CY} r={R} className="bl-ball" />
+      <ellipse cx={CX} cy={CY} rx={R} ry={R * Math.sin(TILT)} className="bl-eq" />
+      <line x1={CX} y1={CY - R} x2={CX} y2={CY + R} className="bl-axis" />
+      <line x1={CX - R} y1={CY} x2={CX + R} y2={CY} className="bl-axis" />
+      <text x={CX} y={CY - R - 6} textAnchor="middle" className="bl-lbl">|0⟩</text>
+      <text x={CX} y={CY + R + 14} textAnchor="middle" className="bl-lbl">|1⟩</text>
+      <text x={CX + R + 4} y={CY + 4} className="bl-lbl">|+⟩</text>
+      <text x={CX - R - 4} y={CY + 4} textAnchor="end" className="bl-lbl">|−⟩</text>
+      <line ref={lineRef} x1={CX} y1={CY} x2={CX} y2={CY - R} className="bl-vec" />
+      <circle ref={dotRef} cx={CX} cy={CY - R} r={5} className="bl-dot" />
+    </svg>
+  );
+}
+
 export function SimulatorPage() {
   const [circuit, setCircuit] = useState<Step[]>([]);
   const [armed, setArmed] = useState<Step | null>(null);
@@ -487,6 +561,43 @@ export function SimulatorPage() {
           <h1>Qubit Lab</h1>
           <p className="sim-muted">दो qubit (A और B) हैं। बोलकर, लिखकर या दिखाकर (सर्किट में जोड़कर) चलाइए। शुरू में दोनों 0 पर हैं।</p>
         </header>
+
+        <section className="sim-live" aria-label="लाइव दृश्य">
+          <div className="sim-live-head">
+            <h2>लाइव दृश्य</h2>
+            <span className="sim-live-dot">● लाइव</span>
+          </div>
+          <div className="sim-live-grid">
+            {[0, 1].map((q) => {
+              const b = blochOf(end, q);
+              const ent = b.len < 0.99;
+              return (
+                <div className="sim-qcard" key={q}>
+                  <p className="sim-qname">qubit {QUBIT_NAMES[q]}</p>
+                  <BlochSphere v={b.v} label={`qubit ${QUBIT_NAMES[q]}`} />
+                  <div className="sim-bars">
+                    <div className="sim-barrow">
+                      <span>|0⟩</span>
+                      <div className="sim-bar-track"><div className="sim-bar" style={{ width: `${(b.p0 * 100).toFixed(1)}%` }} /></div>
+                      <span>{Math.round(b.p0 * 100)}%</span>
+                    </div>
+                    <div className="sim-barrow">
+                      <span>|1⟩</span>
+                      <div className="sim-bar-track"><div className="sim-bar" style={{ width: `${(b.p1 * 100).toFixed(1)}%` }} /></div>
+                      <span>{Math.round(b.p1 * 100)}%</span>
+                    </div>
+                  </div>
+                  <span className={ent ? "sim-tag sim-tag-ent" : "sim-tag"}>
+                    {ent ? "उलझा हुआ (दूसरे qubit से बँधा)" : "अलग, स्वतंत्र"}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+          <p className="sim-small sim-muted">
+            गोले पर ऊपर |0⟩, नीचे |1⟩, दाएँ |+⟩ और बाएँ |−⟩ है। तीर बाहर की सतह पर हो तो qubit शुद्ध है। तीर बीच में सिमट जाए तो वह दूसरे qubit से उलझा है।
+          </p>
+        </section>
 
         <section className="sim-card sim-voice">
           <div className="sim-state-head">
