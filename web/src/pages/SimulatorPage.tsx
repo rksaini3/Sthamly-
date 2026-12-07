@@ -1,16 +1,22 @@
 // Qubit Lab: do qubit ka chhota quantum simulator, chhatron ke liye.
 // Sab kuch browser mein chalta hai. Server ya login ki zaroorat nahi.
 // Sidebar ke "Simulator" link se khulta hai (/simulator).
-// Bolkar chalana: browser ka live speech engine (Chrome, Edge, Android) hi-IN mein sunta hai.
-// Audio server par nahi jaata, isliye server ka kharcha nahi. Jahan ye nahi hai, wahan button chalte hain.
+// Teen tarike se banao: bolkar (live speech), likhkar (text box), dikhkar (sarkit mein gate jodo/hatao).
+// Teeno ek hi sarkit par chalte hain: sarkit = kadmon ki list, aur avastha usi se har baar dobara banti hai.
 
 import { useEffect, useRef, useState } from "react";
+import type { FormEvent, ReactElement } from "react";
 import { Link } from "react-router-dom";
 import "./SimulatorPage.css";
 
 type Complex = [number, number];
 type Amps = [Complex, Complex, Complex, Complex];
 type GateName = "H" | "X" | "Z" | "S";
+
+type Step =
+  | { kind: "gate"; name: GateName; q: number }
+  | { kind: "cnot"; c: number; t: number }
+  | { kind: "measure"; outcome?: number };
 
 const S = Math.SQRT1_2;
 const ZERO: Complex = [0, 0];
@@ -59,6 +65,43 @@ function applyCnot(s: Amps, c: number, t: number): Amps {
   return next;
 }
 
+// Measure: sirf ek basis avastha bachti hai. Agar stored parinam ki sambhavna ab zero hai
+// (kadam badalne ki wajah se), to sabse zyada sambhav parinam le lete hain.
+function collapse(s: Amps, outcome: number): Amps {
+  let target = outcome;
+  if (prob(s[outcome] ?? ZERO) < 1e-12) {
+    let best = 0;
+    for (let k = 1; k < 4; k++) if (prob(s[k] ?? ZERO) > prob(s[best] ?? ZERO)) best = k;
+    target = best;
+  }
+  const out: Amps = [ZERO, ZERO, ZERO, ZERO];
+  out[target] = [1, 0];
+  return out;
+}
+
+function sampleOutcome(s: Amps): number {
+  const r = Math.random();
+  let acc = 0;
+  let pick = 0;
+  for (let k = 0; k < 4; k++) {
+    acc += prob(s[k] ?? ZERO);
+    pick = k;
+    if (r < acc) break;
+  }
+  return pick;
+}
+
+// Sarkit ke sab kadam ek ke baad ek lagakar aakhri avastha.
+function replay(steps: Step[]): Amps {
+  let s = initial();
+  for (const st of steps) {
+    if (st.kind === "gate") s = applyOne(s, st.name, st.q);
+    else if (st.kind === "cnot") s = applyCnot(s, st.c, st.t);
+    else s = collapse(s, st.outcome ?? 0);
+  }
+  return s;
+}
+
 const fmt = (x: number) => (Math.abs(x) < 0.0005 ? "0.000" : x.toFixed(3));
 function fmtAmp(a: Complex): string {
   if (a[0] === 0 && a[1] === 0) return "0";
@@ -67,18 +110,13 @@ function fmtAmp(a: Complex): string {
   return `${fmt(a[0])} ${a[1] < 0 ? "−" : "+"} ${fmt(Math.abs(a[1]))}i`;
 }
 
-type Step =
-  | { kind: "gate"; name: GateName; q: number }
-  | { kind: "cnot"; c: number; t: number }
-  | { kind: "measure"; outcome: number };
-
 function stepText(s: Step): string {
-  if (s.kind === "measure") return `मापा (Measure): |${bitLabel(s.outcome)}⟩`;
+  if (s.kind === "measure") return s.outcome === undefined ? "मापा (Measure)" : `मापा (Measure): |${bitLabel(s.outcome)}⟩`;
   if (s.kind === "cnot") return `CNOT (${QUBIT_NAMES[s.c]}→${QUBIT_NAMES[s.t]})`;
   return `${s.name} on ${QUBIT_NAMES[s.q]}`;
 }
 
-// ---- Bolne ke command ----
+// ---- Bolne aur likhne ke command ----
 
 export type VoiceCommand =
   | { kind: "gate"; name: GateName; qs: number[] }
@@ -98,7 +136,7 @@ const GATE_WORDS: Record<GateName, string[]> = {
   S: ["s", "एस"],
 };
 
-// Bolne ka text samajhta hai. Samajh na aaye to null.
+// Bolne ya likhne ka text samajhta hai. Samajh na aaye to null.
 export function parseVoiceCommand(raw: string): VoiceCommand | null {
   const text = raw.toLowerCase().replace(/[.,!?।]/g, " ").replace(/\s+/g, " ").trim();
   if (!text) return null;
@@ -109,7 +147,6 @@ export function parseVoiceCommand(raw: string): VoiceCommand | null {
   if (has(["reset", "रीसेट", "दोबारा", "फिर से शुरू"])) return { kind: "reset" };
   if (has(["bell", "बेल"])) return { kind: "bell" };
 
-  // Qubit ke shabd, bolne ke kram mein.
   const qubitOrder: number[] = [];
   for (const tok of tokens) {
     if (QA.includes(tok)) qubitOrder.push(0);
@@ -118,7 +155,7 @@ export function parseVoiceCommand(raw: string): VoiceCommand | null {
 
   if (has(["cnot", "सीएनओटी", "सीनॉट", "सीएनॉट", "कनॉट"])) {
     if (qubitOrder.length < 2) return null;
-    // Jo pehle bola gaya, wahi control. "ulta" ho to dono ka kram badal jaata hai.
+    // Jo pehle bola gaya, wahi control.
     const [first, second] = qubitOrder;
     return { kind: "cnot", c: first ?? 0, t: second ?? 1 };
   }
@@ -139,7 +176,7 @@ export function parseVoiceCommand(raw: string): VoiceCommand | null {
   return null;
 }
 
-// Amplitude se seedhi Hinglish summary, bolne ke liye.
+// Avastha ki seedhi Hinglish summary, bolne aur padhne ke liye.
 function spokenState(amps: Amps): string {
   const parts: string[] = [];
   for (let k = 0; k < 4; k++) {
@@ -179,21 +216,44 @@ function getRecognitionCtor(): RecCtor | null {
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 }
 
+// Palette mein jo gate/CNOT/measure dikhte hain.
+const PALETTE_SINGLE: Step[] = [
+  { kind: "gate", name: "H", q: 0 },
+  { kind: "gate", name: "X", q: 0 },
+  { kind: "gate", name: "Z", q: 0 },
+  { kind: "gate", name: "S", q: 0 },
+  { kind: "gate", name: "H", q: 1 },
+  { kind: "gate", name: "X", q: 1 },
+  { kind: "gate", name: "Z", q: 1 },
+  { kind: "gate", name: "S", q: 1 },
+];
+const PALETTE_CNOT: Step[] = [
+  { kind: "cnot", c: 0, t: 1 },
+  { kind: "cnot", c: 1, t: 0 },
+];
+
+const ROW_H = 48;
+const PLUS_H = 28;
+
 export function SimulatorPage() {
-  const [amps, setAmps] = useState<Amps>(initial);
-  const [history, setHistory] = useState<Step[]>([]);
+  const [circuit, setCircuit] = useState<Step[]>([]);
+  const [armed, setArmed] = useState<Step | null>(null);
   const [result, setResult] = useState<string>("");
-  const [highlight, setHighlight] = useState<number | null>(null);
   const [listening, setListening] = useState(false);
   const [heard, setHeard] = useState("");
   const [voiceError, setVoiceError] = useState("");
+  const [textValue, setTextValue] = useState("");
   const [voiceSupported] = useState(() => getRecognitionCtor() !== null);
 
-  // Bolne ke handler ko hamesha taaza state chahiye, isliye ref se.
-  const ampsRef = useRef(amps);
-  ampsRef.current = amps;
+  // Handlers ko hamesha taaza sarkit chahiye, isliye ref se.
+  const circuitRef = useRef<Step[]>(circuit);
   const listeningRef = useRef(false);
   const speakingRef = useRef(false);
+
+  const commit = (next: Step[]) => {
+    circuitRef.current = next;
+    setCircuit(next);
+  };
 
   const say = (text: string) => {
     setResult(text);
@@ -205,89 +265,90 @@ export function SimulatorPage() {
     }, 1500);
   };
 
-  const apply = (step: Step) => {
-    const cur = ampsRef.current;
-    let next = cur;
-    if (step.kind === "cnot") next = applyCnot(cur, step.c, step.t);
-    else if (step.kind === "gate") next = applyOne(cur, step.name, step.q);
-    setAmps(next);
-    setHistory((h) => [...h, step]);
-    setHighlight(null);
-    return next;
+  // Sarkit mein kadam jodo. Measure ka parinam abhi ki avastha se tay hota hai.
+  const insertAt = (index: number, step: Step) => {
+    const cur = circuitRef.current;
+    const idx = Math.max(0, Math.min(index, cur.length));
+    let s: Step = step;
+    if (step.kind === "measure") {
+      s = { kind: "measure", outcome: sampleOutcome(replay(cur.slice(0, idx))) };
+    }
+    commit([...cur.slice(0, idx), s, ...cur.slice(idx)]);
   };
 
-  const measure = () => {
-    const cur = ampsRef.current;
-    const r = Math.random();
-    let acc = 0;
-    let pick = 0;
-    for (let k = 0; k < 4; k++) {
-      acc += prob(cur[k] ?? ZERO);
-      pick = k;
-      if (r < acc) break;
-    }
-    const collapsed: Amps = [ZERO, ZERO, ZERO, ZERO];
-    collapsed[pick] = [1, 0];
-    setAmps(collapsed);
-    setHistory((h) => [...h, { kind: "measure", outcome: pick }]);
-    setHighlight(pick);
-    const msg = `मापा गया परिणाम: |${bitLabel(pick)}⟩ (A=${pick & 1}, B=${(pick >> 1) & 1}). अब अवस्था इसी पर टिक गई है।`;
-    setResult(msg);
-    return msg;
+  const removeAt = (index: number) => {
+    commit(circuitRef.current.filter((_, k) => k !== index));
+    setResult("कदम हटाया गया। अवस्था दोबारा बनी।");
   };
 
   const reset = () => {
-    setAmps(initial());
-    setHistory([]);
-    setResult("");
-    setHighlight(null);
+    commit([]);
+    setArmed(null);
   };
 
-  const bell = () => {
-    const s = applyCnot(applyOne(initial(), "H", 0), 0, 1);
-    setAmps(s);
-    setHistory([{ kind: "gate", name: "H", q: 0 }, { kind: "cnot", c: 0, t: 1 }]);
-    setHighlight(null);
-    const msg = "Bell state तैयार है: |00⟩ और |11⟩ बराबर संभावना पर। मापें और कई बार देखें।";
-    setResult(msg);
-    return msg;
+  // Palette ka button: sarkit ke aakhir mein jodta hai aur chuna hua bhi rakhta hai.
+  const addPalette = (step: Step) => {
+    insertAt(circuitRef.current.length, step);
+    setArmed(step);
+    const end = replay(circuitRef.current);
+    setResult(`${stepText(circuitRef.current[circuitRef.current.length - 1] ?? step)} जोड़ा। ${spokenState(end)}`);
   };
 
-  // Ek command chalao, aur jo hua use screen aur awaaz dono par dikhao.
-  const runCommand = (cmd: VoiceCommand) => {
-    let msg = "";
-    if (cmd.kind === "gate") {
-      let next = ampsRef.current;
-      for (const q of cmd.qs) {
-        next = applyOne(next, cmd.name, q);
-        ampsRef.current = next;
-        setHistory((h) => [...h, { kind: "gate", name: cmd.name, q }]);
-      }
-      setAmps(next);
-      setHighlight(null);
-      const who = cmd.qs.length === 2 ? "A और B" : QUBIT_NAMES[cmd.qs[0] ?? 0];
-      msg = `${who} पर ${cmd.name} लगाया। ${spokenState(next)}`;
-      setResult(msg);
-    } else if (cmd.kind === "cnot") {
-      const next = apply({ kind: "cnot", c: cmd.c, t: cmd.t });
-      msg = `CNOT लगाया, ${QUBIT_NAMES[cmd.c]} नियंत्रक और ${QUBIT_NAMES[cmd.t]} लक्ष्य। ${spokenState(next)}`;
-      setResult(msg);
-    } else if (cmd.kind === "measure") {
-      msg = measure();
-    } else if (cmd.kind === "reset") {
-      reset();
-      msg = "अवस्था रीसेट हो गई। दोनों qubit 0 पर हैं।";
-      setResult(msg);
-    } else if (cmd.kind === "bell") {
-      msg = bell();
-    } else {
-      msg = spokenState(ampsRef.current) || "अभी कोई अवस्था नहीं है।";
-      setResult(msg);
+  // Sarkit ke kisi khaane par "+" : chuna hua gate yahan dalta hai.
+  const insertArmedAt = (index: number) => {
+    if (!armed) {
+      setResult("पहले कोई गेट या CNOT चुनें, फिर यहाँ "+" दबाएँ।");
+      return;
     }
-    say(msg);
+    insertAt(index, armed);
+    setResult(`${stepText(armed)} यहाँ जोड़ा गया। ${spokenState(replay(circuitRef.current))}`);
+  };
+
+  // Bolne ya likhne ka command chalao, aur jo hua uska message do.
+  const runCommand = (cmd: VoiceCommand): string => {
+    const endCount = () => circuitRef.current.length;
+    if (cmd.kind === "gate") {
+      for (const q of cmd.qs) insertAt(endCount(), { kind: "gate", name: cmd.name, q });
+      const who = cmd.qs.length === 2 ? "A और B" : QUBIT_NAMES[cmd.qs[0] ?? 0];
+      return `${who} पर ${cmd.name} जोड़ा। ${spokenState(replay(circuitRef.current))}`;
+    }
+    if (cmd.kind === "cnot") {
+      insertAt(endCount(), { kind: "cnot", c: cmd.c, t: cmd.t });
+      return `CNOT जोड़ा: ${QUBIT_NAMES[cmd.c]} नियंत्रक, ${QUBIT_NAMES[cmd.t]} लक्ष्य। ${spokenState(replay(circuitRef.current))}`;
+    }
+    if (cmd.kind === "measure") {
+      insertAt(endCount(), { kind: "measure" });
+      const last = circuitRef.current[circuitRef.current.length - 1];
+      const o = last && last.kind === "measure" ? last.outcome ?? 0 : 0;
+      return `मापा गया परिणाम: |${bitLabel(o)}⟩ (A=${o & 1}, B=${(o >> 1) & 1}). अब अवस्था इसी पर टिक गई है।`;
+    }
+    if (cmd.kind === "reset") {
+      reset();
+      return "सर्किट खाली हो गया। दोनों qubit 0 पर हैं।";
+    }
+    if (cmd.kind === "bell") {
+      commit([{ kind: "gate", name: "H", q: 0 }, { kind: "cnot", c: 0, t: 1 }]);
+      return "Bell state तैयार है: |00⟩ और |11⟩ बराबर संभावना पर। मापें और कई बार देखें।";
+    }
+    return spokenState(replay(circuitRef.current)) || "अभी कोई कदम नहीं है।";
+  };
+
+  const runVoice = (cmd: VoiceCommand) => say(runCommand(cmd));
+
+  const submitText = (e: FormEvent) => {
+    e.preventDefault();
+    const cmd = parseVoiceCommand(textValue);
+    if (!cmd) {
+      setResult("समझ नहीं आया। जैसे लिखें: A पर H, A से B CNOT, measure, Bell state।");
+      return;
+    }
+    setResult(runCommand(cmd));
+    setTextValue("");
   };
 
   // Bolne ka engine: sirf jab button on ho. Chrome kabhi-kabhi ruk jaata hai, to dobara shuru karte hain.
+  const runVoiceRef = useRef(runVoice);
+  runVoiceRef.current = runVoice;
   useEffect(() => {
     if (!listening) return;
     const Ctor = getRecognitionCtor();
@@ -307,11 +368,8 @@ export function SimulatorPage() {
         if (r.isFinal) {
           setHeard(t);
           const cmd = parseVoiceCommand(t);
-          if (cmd) {
-            runCommand(cmd);
-          } else {
-            say("समझ नहीं आया। फिर से बोलिए, जैसे A पर H या measure करो।");
-          }
+          if (cmd) runVoiceRef.current(cmd);
+          else say("समझ नहीं आया। फिर से बोलिए, जैसे A पर H या measure करो।");
         } else {
           interim += t;
         }
@@ -353,7 +411,6 @@ export function SimulatorPage() {
         // Pehle se band ho to theek hai.
       }
     };
-    // runCommand ref ke zariye taaza state padhta hai, isliye dependency nahi chahiye.
   }, [listening]);
 
   const toggleVoice = () => {
@@ -365,16 +422,60 @@ export function SimulatorPage() {
     }
   };
 
-  const gate = (name: GateName, q: number) => () => apply({ kind: "gate", name, q });
-  const cnot = (c: number, t: number) => () => apply({ kind: "cnot", c, t });
+  // ---- Dikhne wala sarkit ----
+  const end = replay(circuit);
+  const lastStep = circuit[circuit.length - 1];
+  const highlight = lastStep && lastStep.kind === "measure" && lastStep.outcome !== undefined ? lastStep.outcome : null;
 
-  const gateRow = (q: number) => (
-    <div className="sim-gates">
-      <span className="sim-gates-label">{QUBIT_NAMES[q]} पर</span>
-      {(["H", "X", "Z", "S"] as const).map((g) => (
-        <button key={g} type="button" onClick={gate(g, q)}>{g}</button>
-      ))}
-    </div>
+  // Har kadam ke aage ek "+" khaana, aur aakhir mein bhi. Beech mein kadam, har kadam ka ek column.
+  const columns: ReactElement[] = [];
+  for (let i = 0; i <= circuit.length; i++) {
+    columns.push(
+      <div className="circ-col circ-slot-col" key={`slot-${i}`}>
+        <button
+          type="button"
+          className="circ-plus"
+          onClick={() => insertArmedAt(i)}
+          aria-label={`यहाँ कदम जोड़ें (जगह ${i + 1})`}
+          title="यहाँ जोड़ें"
+        >
+          +
+        </button>
+        <div className="circ-cell" />
+        <div className="circ-cell" />
+      </div>
+    );
+    const step = circuit[i];
+    if (step) {
+      columns.push(
+        <div className="circ-col" key={`step-${i}`}>
+          <div className="circ-top" />
+          {[0, 1].map((qubit) => (
+            <div className="circ-cell" key={qubit}>
+              {step.kind === "gate" && step.q === qubit && <span className="circ-gate">{step.name}</span>}
+              {step.kind === "cnot" && step.c === qubit && <span className="circ-dot" aria-label="नियंत्रक" />}
+              {step.kind === "cnot" && step.t === qubit && <span className="circ-target" aria-label="लक्ष्य">⊕</span>}
+              {step.kind === "measure" && <span className="circ-meter">M</span>}
+            </div>
+          ))}
+          {step.kind === "cnot" && <span className="circ-conn" style={{ top: PLUS_H + ROW_H / 2, height: ROW_H }} />}
+          <button type="button" className="circ-x" onClick={() => removeAt(i)} aria-label={`${i + 1} वाला कदम हटाएँ`}>
+            हटाएँ
+          </button>
+        </div>
+      );
+    }
+  }
+
+  const gateBtn = (s: Step) => (
+    <button
+      key={JSON.stringify(s)}
+      type="button"
+      className={armed && JSON.stringify(armed) === JSON.stringify(s) ? "sim-pal sim-pal-on" : "sim-pal"}
+      onClick={() => addPalette(s)}
+    >
+      {stepText(s)}
+    </button>
   );
 
   return (
@@ -384,7 +485,7 @@ export function SimulatorPage() {
           <Link to="/chat" className="sim-back">← चैट पर लौटें</Link>
           <p className="sim-kicker">क्वांटम सिम्युलेटर · छात्रों के लिए</p>
           <h1>Qubit Lab</h1>
-          <p className="sim-muted">दो qubit (A और B) हैं। बोलकर चलाइए या बटन दबाइए। शुरू में दोनों 0 पर हैं।</p>
+          <p className="sim-muted">दो qubit (A और B) हैं। बोलकर, लिखकर या दिखाकर (सर्किट में जोड़कर) चलाइए। शुरू में दोनों 0 पर हैं।</p>
         </header>
 
         <section className="sim-card sim-voice">
@@ -393,8 +494,8 @@ export function SimulatorPage() {
               <h2>बोलकर चलाएँ</h2>
               <p className="sim-muted sim-small">
                 {voiceSupported
-                  ? "बटन दबाकर बोलिए। हर बोली गई बात पर सिम्युलेटर तुरंत चलेगा और नतीजा बोलकर सुनाएगा।"
-                  : "इस browser में बोलने की सुविधा नहीं है। नीचे के बटन इस्तेमाल करें। Chrome या Edge में यह चलती है।"}
+                  ? "बटन दबाकर बोलिए। हर बात पर कदम जुड़ेगा और नतीजा बोलकर सुनाया जाएगा।"
+                  : "इस browser में बोलने की सुविधा नहीं है। लिखकर या नीचे के बटन इस्तेमाल करें। Chrome या Edge में यह चलती है।"}
               </p>
             </div>
             {voiceSupported && (
@@ -414,33 +515,70 @@ export function SimulatorPage() {
           </div>
           {listening && <p className="sim-heard" aria-live="polite">सुना: {heard || "…"}</p>}
           {voiceError && <p className="sim-warn">{voiceError}</p>}
+        </section>
+
+        <section className="sim-card">
+          <h2>लिखकर चलाएँ</h2>
+          <form className="sim-form" onSubmit={submitText}>
+            <input
+              className="sim-input"
+              type="text"
+              value={textValue}
+              onChange={(e) => setTextValue(e.target.value)}
+              placeholder="जैसे: A पर H, A से B CNOT, measure करो"
+              aria-label="सिम्युलेटर को लिखकर आदेश दें"
+              enterKeyHint="send"
+            />
+            <button type="submit" className="sim-primary" disabled={!textValue.trim()}>चलाएँ</button>
+          </form>
           <p className="sim-small sim-muted">
-            ऐसे बोलें: "A पर H", "B पर X", "दोनों पर S", "A से B CNOT", "measure करो", "Bell state बनाओ", "reset", "अवस्था बताओ"।
+            बोलने या लिखने के शब्द एक जैसे हैं: "A पर H", "B पर X", "दोनों पर S", "A से B CNOT", "measure करो", "Bell state बनाओ", "reset", "अवस्था बताओ"।
           </p>
         </section>
 
         <section className="sim-card">
-          <h2>1. कदम चुनें (Gates)</h2>
-          {gateRow(0)}
-          {gateRow(1)}
-          <div className="sim-gates">
+          <h2>दिखाकर बनाएँ (सर्किट)</h2>
+          <p className="sim-muted sim-small">नीचे से कोई गेट चुनिए, वह सर्किट के आखिर में जुड़ जाएगा। किसी "+" पर दबाने से चुना हुआ गेट वहाँ आएगा। "हटाएँ" से कदम निकलेगा।</p>
+
+          <div className="sim-pal-group" aria-label="गेट चुनें">
+            <span className="sim-gates-label">A पर</span>
+            {PALETTE_SINGLE.filter((s) => s.kind === "gate" && s.q === 0).map(gateBtn)}
+          </div>
+          <div className="sim-pal-group">
+            <span className="sim-gates-label">B पर</span>
+            {PALETTE_SINGLE.filter((s) => s.kind === "gate" && s.q === 1).map(gateBtn)}
+          </div>
+          <div className="sim-pal-group">
             <span className="sim-gates-label">दोनों के बीच</span>
-            <button type="button" className="sim-teal" onClick={cnot(0, 1)}>CNOT: A नियंत्रक, B लक्ष्य</button>
-            <button type="button" className="sim-teal" onClick={cnot(1, 0)}>CNOT: B नियंत्रक, A लक्ष्य</button>
+            {PALETTE_CNOT.map(gateBtn)}
+            {gateBtn({ kind: "measure" })}
+          </div>
+
+          <p className="sim-small sim-muted" style={{ margin: "8px 0 0" }}>
+            चुना गया: {armed ? stepText(armed) : "कुछ नहीं"}
+          </p>
+
+          <div className="circ-scroll" role="region" aria-label="सर्किट" tabIndex={0}>
+            <div className="circ">
+              <div className="circ-labels" aria-hidden="true">
+                <span className="circ-label-top">A</span>
+                <span className="circ-label-bot">B</span>
+              </div>
+              <div className="circ-track">{columns}</div>
+            </div>
+          </div>
+          {circuit.length === 0 && <p className="sim-small sim-muted">अभी सर्किट खाली है। ऊपर से गेट चुनें।</p>}
+
+          <div className="sim-actions" style={{ marginTop: 10 }}>
+            <button type="button" className="sim-primary" onClick={() => addPalette({ kind: "measure" })}>मापें (Measure)</button>
+            <button type="button" onClick={() => say(runCommand({ kind: "bell" }))}>Bell state बनाएँ</button>
+            <button type="button" onClick={() => { reset(); setResult("सर्किट खाली हो गया। दोनों qubit 0 पर हैं।"); }}>रीसेट</button>
           </div>
         </section>
 
         <section className="sim-card">
-          <div className="sim-state-head">
-            <div>
-              <h2>2. अवस्था (State)</h2>
-              <p className="sim-muted sim-small">हर पंक्ति एक संभावित परिणाम है। % संभावना है।</p>
-            </div>
-            <div className="sim-actions">
-              <button type="button" className="sim-primary" onClick={() => say(measure())}>मापें (Measure)</button>
-              <button type="button" onClick={reset}>रीसेट</button>
-            </div>
-          </div>
+          <h2>अवस्था (State)</h2>
+          <p className="sim-muted sim-small">हर पंक्ति एक संभावित परिणाम है। % संभावना है।</p>
           <div className="sim-table-wrap">
             <table className="sim-table">
               <caption className="sim-sr">क्वांटम अवस्था</caption>
@@ -448,7 +586,7 @@ export function SimulatorPage() {
                 <tr><th scope="col">परिणाम (A B)</th><th scope="col">Amplitude</th><th scope="col">संभावना</th><th scope="col">बार</th></tr>
               </thead>
               <tbody>
-                {amps.map((a, k) => {
+                {end.map((a, k) => {
                   const p = prob(a);
                   return (
                     <tr key={k} className={highlight === k ? "sim-hl" : undefined}>
@@ -464,21 +602,13 @@ export function SimulatorPage() {
           </div>
           <p className="sim-result" aria-live="polite">{result}</p>
           <p className="sim-log">
-            {history.length ? "कदम: " + history.map(stepText).join("  →  ") : "कोई गेट नहीं लगा। अवस्था |00⟩ है।"}
+            {circuit.length ? "कदम: " + circuit.map(stepText).join("  →  ") : "कोई गेट नहीं लगा। अवस्था |00⟩ है।"}
           </p>
         </section>
 
         <section className="sim-card">
-          <h2>3. सीधा प्रयोग: Bell State (उलझाव)</h2>
-          <p className="sim-muted">एक बटन से पूरा प्रयोग: पहले A पर H, फिर A नियंत्रक और B लक्ष्य पर CNOT।</p>
-          <div className="sim-actions" style={{ marginTop: 10 }}>
-            <button type="button" className="sim-primary" onClick={() => say(bell())}>Bell state बनाएँ</button>
-          </div>
-          <ol className="sim-muted sim-small">
-            <li>H से A दो अवस्थाओं का मिश्रण बनता है (आधा 0, आधा 1)।</li>
-            <li>CNOT से B, A के साथ बँध जाता है। अब सिर्फ़ 00 और 11 बचते हैं।</li>
-            <li>मापने पर दोनों हमेशा एक जैसे निकलते हैं, भले ही पहले से तय न हों। यही उलझाव (entanglement) है।</li>
-          </ol>
+          <h2>Bell State (उलझाव)</h2>
+          <p className="sim-muted sim-small">पहले A पर H, फिर A नियंत्रक और B लक्ष्य पर CNOT। इससे सिर्फ़ 00 और 11 बचते हैं, और मापने पर दोनों हमेशा एक जैसे निकलते हैं। यही उलझाव (entanglement) है।</p>
         </section>
 
         <section className="sim-card">
@@ -487,7 +617,7 @@ export function SimulatorPage() {
             <li><strong>Qubit</strong> एक साथ 0 और 1 दोनों का मिश्रण हो सकता है। Amplitude का वर्ग संभावना देता है।</li>
             <li><strong>Measure</strong> करने पर अवस्था एक परिणाम पर टिक जाती है, मिश्रण खत्म हो जाता है।</li>
             <li><strong>H</strong> मिश्रण बनाता है, <strong>X</strong> उलटता है। <strong>Z</strong> और <strong>S</strong> फेज़ बदलते हैं, जो मापने पर सीधे नहीं दिखता।</li>
-            <li>असली क्वांटम कंप्यूटर में सैकड़ों qubit होते हैं। यहाँ सिर्फ़ दो हैं।</li>
+            <li>सर्किट में कदम का क्रम मायने रखता है। पहले H, फिर X, और उल्टे क्रम में अलग नतीजा आता है।</li>
           </ul>
         </section>
 

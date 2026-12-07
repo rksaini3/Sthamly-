@@ -75,3 +75,63 @@
 @media (prefers-color-scheme: dark) {
   .sim-warn { color: #f0a062; }
 }
+
+/* ---- Likhne ka box ---- */
+.sim-form { display: flex; gap: 8px; flex-wrap: wrap; }
+.sim-input {
+  flex: 1 1 220px; min-width: 0; font: inherit; font-size: .95rem; color: var(--fg);
+  background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; min-height: 42px;
+}
+.sim-input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.sim-form button:disabled { opacity: .5; cursor: default; }
+
+/* ---- Palette (gate chune) ---- */
+.sim-pal-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+.sim-pal-group .sim-gates-label { width: 100%; }
+.sim-pal {
+  font: inherit; font-size: .85rem; color: var(--fg); background: transparent;
+  border: 1px solid var(--line); border-radius: 999px; padding: 6px 11px; cursor: pointer; min-height: 36px;
+}
+.sim-pal:hover { border-color: var(--accent); }
+.sim-pal-on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); font-weight: 600; }
+
+/* ---- Sarkit (circuit) ---- */
+.circ-scroll { overflow-x: auto; margin-top: 12px; padding: 6px 2px 10px; border-radius: 10px; }
+.circ { display: flex; align-items: flex-start; min-width: max-content; }
+.circ-labels { display: flex; flex-direction: column; width: 22px; flex: 0 0 auto; padding-top: 28px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .85rem; color: var(--muted); }
+.circ-labels span { height: 48px; display: flex; align-items: center; }
+.circ-track { display: flex; align-items: flex-start; }
+.circ-col { position: relative; display: flex; flex-direction: column; width: 68px; flex: 0 0 auto; }
+.circ-slot-col { width: 40px; }
+.circ-top { height: 28px; }
+.circ-plus {
+  height: 28px; width: 28px; margin: 0 auto; padding: 0; min-height: 0; line-height: 1; font-size: 1rem;
+  border-radius: 50%; border: 1px dashed var(--line); color: var(--muted); display: block;
+}
+.circ-plus:hover { border-color: var(--accent); color: var(--accent); }
+.circ-cell { position: relative; height: 48px; display: flex; align-items: center; justify-content: center; }
+.circ-cell::after {
+  content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 2px; margin-top: -1px;
+  background: var(--line); z-index: 0;
+}
+.circ-cell > * { position: relative; z-index: 1; }
+.circ-gate {
+  min-width: 36px; height: 32px; padding: 0 8px; display: inline-flex; align-items: center; justify-content: center;
+  border: 2px solid var(--accent); border-radius: 8px; background: var(--card); color: var(--accent); font-weight: 700;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+}
+.circ-meter {
+  min-width: 36px; height: 32px; display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700;
+}
+.circ-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--accent-2); display: inline-block; }
+.circ-target {
+  width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--accent-2); color: var(--accent-2);
+  display: inline-flex; align-items: center; justify-content: center; font-weight: 700; background: var(--card); line-height: 1;
+}
+.circ-conn { position: absolute; left: 50%; width: 2px; margin-left: -1px; background: var(--accent-2); z-index: 0; }
+.circ-x {
+  margin: 8px auto 0; padding: 2px 6px; min-height: 0; font-size: .72rem; color: var(--muted);
+  border: none; background: transparent; border-radius: 6px;
+}
+.circ-x:hover { color: #b4540a; background: transparent; }
