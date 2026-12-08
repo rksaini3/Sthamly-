@@ -24,6 +24,8 @@ export interface HomeTool {
   icon: HomeIconName;
   // Tasveer chahiye: card dabane par photo ka menu khulta hai.
   photo?: boolean;
+  // Ye card chat ki jagah is app-path par le jaata hai (jaise plugins wale tool).
+  route?: string;
 }
 
 export const HOME_CATEGORIES: HomeCategory[] = [
@@ -63,6 +65,14 @@ export const HOME_TOOLS: Record<HomeCategoryId, HomeTool[]> = {
   ],
   voice: [],
   seller: [
+    {
+      id: "seller_optimizer",
+      title: { hi: "बजट और स्टॉक प्लानर", hinglish: "Budget aur stock planner", en: "Budget and stock planner" },
+      hint: { hi: "कम पूंजी में ज़्यादा फ़ायदा, बजट में सबसे अच्छा चुनाव", hinglish: "Kam poonji mein zyada faayda", en: "More profit from less capital" },
+      prompt: { hi: "", hinglish: "", en: "" },
+      icon: "chart",
+      route: "/plugins",
+    },
     {
       id: "seller_ecom_listing",
       title: { hi: "ई-कॉमर्स लिस्टिंग", hinglish: "E-commerce listing", en: "E-commerce listing" },

@@ -460,6 +460,10 @@ export function ChatPage() {
   // Mic se mila text input mein jaata hai, user dekh kar bheje.
   // Card dabane par uska shuruaati text input mein aata hai (bhasha ke hisaab se), user use badal sakta hai.
   function handlePickTool(tool: HomeTool): void {
+    if (tool.route) {
+      navigate(tool.route);
+      return;
+    }
     setInput(tool.prompt[uiLang] ?? "");
     // Tasveer wala card: seedha gallery khulti hai. Photo chunte hi chat apne-aap shuru hoti hai.
     if (tool.photo && isMember) {
