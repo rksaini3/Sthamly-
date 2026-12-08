@@ -31,6 +31,7 @@ import {
   type ProfitInput,
 } from "../lib/profitCalc";
 import { useFeatureOn } from "../lib/features";
+import { MAX_STOPS, optimizeRoute, parseStops } from "../lib/routeOptimizer";
 import { readPrefs, type PickableRole } from "../lib/prefs";
 import {
   calcDiscount,
@@ -584,6 +585,41 @@ function ProfitSheet({ onClose }: { onClose: () => void }) {
   );
 }
 
+function RouteTool() {
+  const [text, setText] = useState("घर, 0, 0\nदुकान A, 4, 3\nदुकान B, 8, 1\nग्राहक C, 6, 7");
+  const [result, setResult] = useState<ReturnType<typeof optimizeRoute> | null>(null);
+  const [stops, setStops] = useState<ReturnType<typeof parseStops>["stops"]>([]);
+  const [errors, setErrors] = useState<string[]>([]);
+
+  function run() {
+    const parsed = parseStops(text);
+    setErrors(parsed.errors);
+    setStops(parsed.stops);
+    if (parsed.errors.length > 0) { setResult(null); return; }
+    setResult(optimizeRoute(parsed.stops));
+  }
+
+  return (
+    <div className="pl-body">
+      <p className="pl-note">
+        हर लाइन में "नाम, x, y" लिखें (ज़्यादा से ज़्यादा {MAX_STOPS} स्टॉप)। पहला स्टॉप शुरुआत है और रास्ता वहीं लौटता है।
+        दूरी सीधी रेखा की है, सड़क की नहीं। यह साधारण गणित है, क्वांटम नहीं।
+      </p>
+      <label className="pl-label">स्टॉप
+        <textarea rows={5} value={text} onChange={(e) => setText(e.target.value)} />
+      </label>
+      <button type="button" className="pl-primary" onClick={run}>रूट निकालें</button>
+      {errors.map((e) => <p key={e} className="pl-note">{e}</p>)}
+      {result && (
+        <div className="pl-result">
+          <p>सबसे छोटा क्रम: {result.order.map((i) => stops[i]?.name ?? "").join(" → ")} → {stops[result.order[0] ?? 0]?.name ?? ""}</p>
+          <p>कुल दूरी: {result.bestLength.toFixed(1)} (पहले वाले तरीके से {result.startLength.toFixed(1)}, {result.savingPct.toFixed(1)}% कम)</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function ProfitTool() {
   const [open, setOpen] = useState(false);
   return (
@@ -849,6 +885,7 @@ export function PluginsPage() {
               {on && isOpen && p.id === "gstrate" && <GstRateTool />}
               {on && isOpen && p.id === "udhaar" && <UdhaarTool />}
               {on && isOpen && p.id === "profit" && <ProfitTool />}
+              {on && isOpen && p.id === "route" && <RouteTool />}
               {on && isOpen && p.id === "market" && <MarketTool />}
               {on && isOpen && p.id === "reminder" && <ReminderTool />}
               {on && isOpen && p.id === "notes" && (
