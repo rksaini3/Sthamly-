@@ -53,6 +53,7 @@ import { handleFarmer } from "./routes/farmer";
 import { handleNews } from "./routes/news";
 import { handleApiKeys } from "./routes/api-keys";
 import { handleOptimizeApi } from "./routes/optimize-api";
+import { handleDeviceApi } from "./routes/device-api";
 import { grantYearlyMonthlyCredits } from "./yearly-credits";
 import { runDueSchedules } from "./schedules";
 import { createSupabase } from "./supabase";
@@ -90,7 +91,8 @@ type Route =
   | "farmer"
   | "news"
   | "apiKeys"
-  | "optimizeApi";
+  | "optimizeApi"
+  | "deviceApi";
 
 // Request ke Origin ko allowed list se milata hai. Na mile to null.
 function allowedOrigin(request: Request, config: Config): string | null {
@@ -203,6 +205,7 @@ function routeFor(pathname: string): Route | null {
   if (pathname === "/api/news") return "news";
   if (pathname === "/api/keys" || pathname.startsWith("/api/keys/")) return "apiKeys";
   if (pathname.startsWith("/v1/optimize/")) return "optimizeApi";
+  if (pathname === "/v1/device/readings") return "deviceApi";
   if (pathname === "/api/experts" || pathname.startsWith("/api/experts/")) return "experts";
   if (pathname.startsWith("/api/forms/")) return "forms";
   if (pathname.startsWith("/api/billing/")) return "billing";
@@ -309,6 +312,9 @@ export default {
           break;
         case "optimizeApi":
           response = await handleOptimizeApi(request, env);
+          break;
+        case "deviceApi":
+          response = await handleDeviceApi(request, env);
           break;
         case "experts":
           response = await handleExperts(request, env);

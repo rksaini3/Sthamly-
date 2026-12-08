@@ -93,15 +93,19 @@ export function parseScheduleBody(v: unknown): Parsed<{ jobs: Job[] }> {
 
 // ---------- Auth + roz ki limit ----------
 
-async function authKey(request: Request, env: Env): Promise<{ keyId: string } | null> {
+// Key ka id aur malik (user_id). Device API bhi isi se auth karti hai.
+export async function authKey(request: Request, env: Env): Promise<{ keyId: string; userId: string } | null> {
   const header = request.headers.get("authorization") ?? "";
   const m = header.match(/^Bearer\s+(sk_sthamly_[0-9a-f]{48})$/);
   if (!m) return null;
   const hash = await sha256Hex(m[1] ?? "");
   const db = createSupabase(env);
-  const rows = await db.select<{ id: string }>("api_keys", `key_hash=eq.${hash}&revoked_at=is.null&select=id`);
-  const id = rows[0]?.id;
-  return id ? { keyId: id } : null;
+  const rows = await db.select<{ id: string; user_id: string }>(
+    "api_keys",
+    `key_hash=eq.${hash}&revoked_at=is.null&select=id,user_id`,
+  );
+  const row = rows[0];
+  return row ? { keyId: row.id, userId: row.user_id } : null;
 }
 
 export async function handleOptimizeApi(request: Request, env: Env): Promise<Response> {
