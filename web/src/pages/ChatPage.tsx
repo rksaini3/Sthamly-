@@ -53,6 +53,7 @@ import "../styles/roleTheme.css";
 import { MessageActions } from "../components/MessageActions";
 import { UserMessageMenu } from "../components/UserMessageMenu";
 import { Markdown } from "../components/Markdown";
+import { FormSubmitContext } from "../components/InlineForm";
 import "../components/HomeCalm.css";
 import "../components/UserBubble.css";
 const LiveSources = lazy(() => import("../components/LiveSources").then((m) => ({ default: m.LiveSources })));
@@ -464,11 +465,16 @@ export function ChatPage() {
       navigate(tool.route);
       return;
     }
-    setInput(tool.prompt[uiLang] ?? "");
+    const text = (tool.prompt[uiLang] ?? "").trim();
     // Tasveer wala card: seedha gallery khulti hai. Photo chunte hi chat apne-aap shuru hoti hai.
     if (tool.photo && isMember) {
       autoSendAfterPhotoRef.current = true;
       composerPlusRef.current?.openPhoto();
+      return;
+    }
+    // Seedha chat mein bhejo: user ko input mein kuch copy nahi karna.
+    if (text.length > 0) {
+      void handleSend({ text, base: messages });
       return;
     }
     requestAnimationFrame(() => textareaRef.current?.focus());
@@ -1168,7 +1174,11 @@ export function ChatPage() {
                 <GenProgress status={m.status} startedAt={m.startedAt} estimateMs={m.estimateMs} />
               ) : (
                 <div className={m.role === "assistant" ? "bubble-text bubble-md" : "bubble-text"}>
-                  {m.role === "assistant" ? <Markdown text={m.content} onImageOpen={openImage} /> : m.content}
+                  {m.role === "assistant" ? (
+                    <FormSubmitContext.Provider value={(t: string) => void handleSend({ text: t, base: messages })}>
+                      <Markdown text={m.content} onImageOpen={openImage} />
+                    </FormSubmitContext.Provider>
+                  ) : m.content}
                   {m.pending && (
                     <span className="cursor" aria-hidden="true">
                       ▍

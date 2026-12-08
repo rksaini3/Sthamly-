@@ -58,6 +58,14 @@ export type ChatMode = (typeof CHAT_MODES)[number];
 // Ye batata hai ki app kya-kya bana sakta hai, taaki model khud ko sirf text AI na kahe.
 import { fetchLiveAnswer, needsLiveInfo, withLiveContext, type LiveSource } from "../providers/web-grounding";
 
+// Tool ke liye jaankari chahiye to chat ke andar hi form. Web uske fields ko form ki tarah dikhata hai.
+const FORM_NOTE =
+  "फ़ॉर्म का नियम: जब user किसी टूल (जैसे बजट प्लानर, रूट प्लानर, शेड्यूल, GST, मुनाफ़ा) की बात करे और उसके लिए जानकारी चाहिए, "
+  + "तो पहले सिर्फ़ एक ```form``` कोड ब्लॉक दो। ब्लॉक के बाहर एक लाइन से ज़्यादा न लिखो। ब्लॉक के अंदर valid JSON हो: "
+  + "{\"title\": \"...\", \"submit\": \"...\", \"fields\": [{\"name\": \"...\", \"label\": \"...\", \"type\": \"number|text|textarea|select\", \"default\": \"...\", \"options\": [\"...\"]}]}। "
+  + "ज़्यादा से ज़्यादा 8 फ़ील्ड। जब user फ़ॉर्म भेज दे (उसका संदेश फ़ॉर्म के title से शुरू होगा), तो सीधे साफ़ नतीजा दो: हर हिसाब दोबारा जाँचकर, अनुमान लगाए बिना। "
+  + "अगर जानकारी अधूरी या ग़लत हो, तो एक लाइन में बताओ कि क्या चाहिए।";
+
 const CAPABILITY_NOTE =
   "Sthamly can also create images (posters, logos, product pictures), slides, one-page websites and documents. " +
   "When the user asks for one of these in chat, do not say you cannot make images. Briefly say you will make it, " +
@@ -152,7 +160,7 @@ function buildMessages(
   message: string,
 ): ChatMessage[] {
   const hint = MODE_HINTS[mode];
-  const base = `${SYSTEM_PROMPTS[language]}\n\n${CAPABILITY_NOTE}`;
+  const base = `${SYSTEM_PROMPTS[language]}\n\n${CAPABILITY_NOTE}\n\n${FORM_NOTE}`;
   const system = hint === null ? base : `${base}\n\n${hint}`;
   return [
     { role: "system", content: system },

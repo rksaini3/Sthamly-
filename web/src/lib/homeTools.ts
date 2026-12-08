@@ -69,9 +69,8 @@ export const HOME_TOOLS: Record<HomeCategoryId, HomeTool[]> = {
       id: "seller_optimizer",
       title: { hi: "बजट और स्टॉक प्लानर", hinglish: "Budget aur stock planner", en: "Budget and stock planner" },
       hint: { hi: "कम पूंजी में ज़्यादा फ़ायदा, बजट में सबसे अच्छा चुनाव", hinglish: "Kam poonji mein zyada faayda", en: "More profit from less capital" },
-      prompt: { hi: "", hinglish: "", en: "" },
+      prompt: { hi: "बजट और स्टॉक प्लानर चाहिए। फ़ॉर्म भेजो।", hinglish: "Budget aur stock planner chahiye. Form bhejo.", en: "I need the budget and stock planner. Send me a form." },
       icon: "chart",
-      route: "/plugins",
     },
     {
       id: "seller_ecom_listing",

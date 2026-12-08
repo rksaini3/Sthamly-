@@ -29,9 +29,12 @@
 .pl-seg { display: flex; gap: 6px; }
 .pl-seg button { flex: 1; padding: 8px; border: 1px solid var(--border); border-radius: 999px; background: transparent; color: var(--text); font: inherit; font-size: 14px; }
 .pl-seg button.on { background: var(--accent-bg); color: var(--accent-strong); border-color: var(--accent-strong); font-weight: 600; }
-.pl-result { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; margin: 4px 0 0; font-size: 14px; }
-.pl-result dt { color: var(--muted); }
-.pl-result dd { margin: 0; text-align: right; }
+.pl-result { display: flex; flex-direction: column; gap: 8px; margin: 4px 0 0; padding: 12px; border-radius: 12px; background: var(--bg-soft, rgba(127, 127, 127, 0.08)); font-size: 14px; line-height: 1.6; }
+.pl-result p, .pl-result ul { margin: 0; }
+.pl-result ul { padding-left: 20px; }
+.pl-steps { margin: 0; padding-left: 20px; font-size: 13px; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
+.pl-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.pl-error { margin: 0; font-size: 13px; color: #d93025; }
 .pl-hr { border: none; border-top: 1px solid var(--border); margin: 6px 0; }
 .pl-primary { padding: 11px; border: none; border-radius: 999px; background: var(--text); color: var(--surface); font: inherit; font-weight: 600; text-align: center; text-decoration: none; }
 .pl-primary:disabled { opacity: 0.4; }
@@ -96,3 +99,5 @@
 .pl-connectors h2 { margin: 0 0 6px; font-size: 16px; }
 
 .pl-apps-link { display: inline-block; margin: 4px 0 12px; color: #2e86de; text-decoration: none; }
+
+.pl-card:focus-within { border-color: var(--accent-strong); }
