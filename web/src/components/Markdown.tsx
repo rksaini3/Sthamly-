@@ -6,6 +6,7 @@ import "katex/dist/katex.min.css";
 import { renderMath } from "../lib/mathRender";
 import { parseMarkdown, type Block, type Inline } from "../lib/markdown";
 import { InlineForm, parseFormSpec } from "./InlineForm";
+import { ActionButton, parseActionSpec } from "./ActionButton";
 import "./Markdown.css";
 
 // Code block: upar bhasha ka naam aur "कॉपी करें" button. Clipboard band ho to chup rehta hai.
@@ -120,6 +121,10 @@ function renderBlock(b: Block, i: number, onImageOpen?: ImageOpen): ReactNode {
       // AI kabhi ```json``` mein bhi form bhej deta hai: valid form ho to wahi form dikhao.
       if (b.lang === "form" || (b.lang === "json" && parseFormSpec(b.v) !== null)) {
         return <InlineForm key={i} raw={b.v} />;
+      }
+      // ```action``` block: ek click ka button (sawal chat mein apne-aap jaata hai).
+      if (b.lang === "action" && parseActionSpec(b.v) !== null) {
+        return <ActionButton key={i} raw={b.v} />;
       }
       return <CodeBlock key={i} code={b.v} lang={b.lang} />;
     case "table":

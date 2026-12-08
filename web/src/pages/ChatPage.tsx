@@ -56,6 +56,7 @@ import { MessageActions } from "../components/MessageActions";
 import { UserMessageMenu } from "../components/UserMessageMenu";
 import { Markdown } from "../components/Markdown";
 import { FormSubmitContext } from "../components/InlineForm";
+import { ActionSendContext } from "../components/ActionButton";
 import "../components/HomeCalm.css";
 import "../components/MemoryOnboard.css";
 import "../components/UserBubble.css";
@@ -1212,7 +1213,9 @@ export function ChatPage() {
                 <div className={m.role === "assistant" ? "bubble-text bubble-md" : "bubble-text"}>
                   {m.role === "assistant" ? (
                     <FormSubmitContext.Provider value={(t: string) => void handleSend({ text: t, base: messages, formSubmit: true })}>
-                      <Markdown text={m.content} onImageOpen={openImage} />
+                      <ActionSendContext.Provider value={(t: string) => void handleSend({ text: t, base: messages })}>
+                        <Markdown text={m.content} onImageOpen={openImage} />
+                      </ActionSendContext.Provider>
                     </FormSubmitContext.Provider>
                   ) : m.content}
                   {m.pending && (

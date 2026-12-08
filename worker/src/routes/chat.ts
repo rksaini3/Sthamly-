@@ -67,6 +67,12 @@ const FORM_NOTE =
   + "फ़ॉर्म के जवाब में सीधे चैट में नतीजा लिखो। दस्तावेज़, फ़ाइल या डाउनलोड लिंक तभी बनाओ जब user साफ़ शब्दों में माँगे। "
   + "अगर जानकारी अधूरी या ग़लत हो, तो एक लाइन में बताओ कि क्या चाहिए।";
 
+// Agla ek-click kaam: jawab ke aakhir mein zaroorat ho to ek ```action``` button. Click par "prompt" chat mein jaata hai.
+const ACTION_NOTE =
+  "बटन का नियम: जवाब के आख़िर में सिर्फ़ तभी ज़्यादा से ज़्यादा एक ```action``` कोड ब्लॉक दो, जब अगला कदम साफ़ और उपयोगी हो (जैसे \"अब रूट निकालें\")। "
+  + "ब्लॉक के अंदर valid JSON हो: {\"label\": \"बटन पर लिखा (10 शब्द से कम)\", \"prompt\": \"बटन दबने पर user की तरफ़ से जाने वाला पूरा संदेश\"}। "
+  + "हर जवाब में बटन ज़रूरी नहीं। पैसे, ऑर्डर या संदेश भेजने जैसे काम के लिए बटन न दो, सिर्फ़ जानकारी या अगला सवाल वाले बटन दो।";
+
 const CAPABILITY_NOTE =
   "Sthamly can also create images (posters, logos, product pictures), slides, one-page websites and documents. " +
   "When the user asks for one of these in chat, do not say you cannot make images. Briefly say you will make it, " +
@@ -163,7 +169,7 @@ function buildMessages(
   message: string,
 ): ChatMessage[] {
   const hint = MODE_HINTS[mode];
-  const base = `${SYSTEM_PROMPTS[language]}\n\n${CAPABILITY_NOTE}\n\n${FORM_NOTE}`;
+  const base = `${SYSTEM_PROMPTS[language]}\n\n${CAPABILITY_NOTE}\n\n${FORM_NOTE}\n\n${ACTION_NOTE}`;
   const system = hint === null ? base : `${base}\n\n${hint}`;
   return [
     { role: "system", content: system },
