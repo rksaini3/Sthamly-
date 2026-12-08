@@ -32,6 +32,7 @@ import {
 } from "../lib/profitCalc";
 import { useFeatureOn } from "../lib/features";
 import { RouteTool, KnapsackTool, ScheduleTool } from "../components/OptimizerTools";
+import { ForecastTool } from "../components/ForecastTool";
 import { readPrefs, type PickableRole } from "../lib/prefs";
 import {
   calcDiscount,
@@ -859,6 +860,7 @@ export function PluginsPage() {
               {on && isOpen && p.id === "route" && <RouteTool />}
               {on && isOpen && p.id === "knapsack" && <KnapsackTool />}
               {on && isOpen && p.id === "schedule" && <ScheduleTool />}
+              {on && isOpen && p.id === "forecast" && <ForecastTool />}
               {on && isOpen && p.id === "market" && <MarketTool />}
               {on && isOpen && p.id === "reminder" && <ReminderTool />}
               {on && isOpen && p.id === "notes" && (
