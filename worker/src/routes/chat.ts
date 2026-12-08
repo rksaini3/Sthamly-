@@ -108,6 +108,8 @@ interface ChatBody {
   mode: ChatMode;
   // Bhasha: client har message ke saath bhejta hai (auto ya chuni hui). Na ho to profile/default.
   language: UserContext["language"] | null;
+  // Form ka jawab: planner ko skip karo, seedha chat (document/kaam mein na jaaye).
+  skipPlan: boolean;
 }
 
 type Caller =
@@ -247,7 +249,7 @@ async function parseBody(request: Request): Promise<ChatBody> {
     language = languageRaw;
   }
 
-  return { message, conversationId, history, mode, language };
+  return { message, conversationId, history, mode, language, skipPlan: parsed.skip_plan === true };
 }
 
 // Pehchan: Authorization token ho to user, warna guest. Token galat ho to 'unauthenticated'.
@@ -724,7 +726,9 @@ async function handleUserChat(
   }
 
   // Orchestrator: planner tay karta hai ki ye baatcheet hai ya kuch banana hai.
-  const plan = await planOrChat(env, body.message, priorMessages, request.signal, traceId);
+  const plan: Plan = body.skipPlan
+    ? { route: "chat", role: "general", steps: [] }
+    : await planOrChat(env, body.message, priorMessages, request.signal, traceId);
 
   if (plan.route === "create") {
     return handleCreateRoute(request, env, config, db, user, userCtx, body, plan, traceId, execCtx);

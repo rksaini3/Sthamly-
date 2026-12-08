@@ -236,6 +236,8 @@ export interface StreamChatInput {
   history?: ChatTurn[];
   // Har send ke liye naya key: retry ka double usage nahi banta.
   idempotencyKey: string;
+  // Form submit ka sandesh: server planner (document/kaam) skip kare.
+  skipPlan?: boolean;
   // Role mode. Na ho to server 'general' maanta hai.
   mode?: "general" | "shop" | "study" | "legal" | "creator" | "farmer" | "govt";
   // Bhasha: auto ya chuni hui. Server is hisaab se jawab deta hai.
@@ -332,6 +334,8 @@ export async function streamChat(
   if (input.history) payload.history = input.history;
   if (input.mode) payload.mode = input.mode;
   if (input.language) payload.language = input.language;
+  // Form ka jawab: server planner skip kare.
+  if (input.skipPlan) payload.skip_plan = true;
 
   // Login hai to token, nahi to guest ID. Dono ek saath nahi jaate.
   const identity: Record<string, string> =
