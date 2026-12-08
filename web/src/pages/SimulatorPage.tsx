@@ -237,7 +237,7 @@ const PLUS_H = 28;
 
 // ---- Live dikhawat: har qubit ka Bloch sphere ----
 type Vec = { x: number; y: number; z: number };
-const CX = 100, CY = 100, R = 64, TILT = 0.35;
+const CX = 100, CY = 100, R = 64;
 
 // Ek qubit ki avastha: poore system ko milakar us qubit ka reduced state (Bloch vector).
 // Lambaai 1 ho to qubit "shuddh" (dusre se bandha nahi). Kam ho to vo dusre qubit se ulajha hai.
@@ -258,16 +258,63 @@ function blochOf(s: Amps, q: number): { v: Vec; p0: number; p1: number; len: num
   return { v, p0: r00, p1: r11, len: Math.hypot(v.x, v.y, v.z) };
 }
 
-// Sphere ko thoda jhuka kar dikhate hain, taaki gehraai dikhe.
-const project = (v: Vec) => ({ sx: v.x, sy: v.z * Math.cos(TILT) - v.y * Math.sin(TILT) });
+// Gole ko ghumane ka hisaab: pehle Y-axis (yaw), phir X-axis (pitch) par ghumate hain.
+// Screen par x-y dikhte hain, aur z gehraai hai (z > 0 matlab hamaari taraf, saamne).
+type Rot = { x: number; y: number; z: number };
+const rot = (v: Vec, yaw: number, pitch: number): Rot => {
+  const cy = Math.cos(yaw), sy = Math.sin(yaw);
+  const x1 = v.x * cy + v.z * sy;
+  const z1 = -v.x * sy + v.z * cy;
+  const y1 = v.y;
+  const cp = Math.cos(pitch), sp = Math.sin(pitch);
+  return { x: x1, y: y1 * cp - z1 * sp, z: y1 * sp + z1 * cp };
+};
+const toXY = (p: Rot) => ({ X: CX + R * p.x, Y: CY - R * p.y });
 
-function BlochSphere({ v, label }: { v: Vec; label: string }) {
+// Ek gol-rekha (great circle) ka raasta: saamne wala hissa aur peechhe wala hissa alag, taaki gehraai dikhe.
+function ringPaths(fn: (t: number) => Vec, yaw: number, pitch: number): { front: string; back: string } {
+  const N = 96;
+  let front = "", back = "";
+  let lastSide: "f" | "b" | null = null;
+  for (let i = 0; i <= N; i++) {
+    const p = rot(fn((i / N) * Math.PI * 2), yaw, pitch);
+    const { X, Y } = toXY(p);
+    const pt = `${X.toFixed(1)} ${Y.toFixed(1)}`;
+    const side: "f" | "b" = p.z >= 0 ? "f" : "b";
+    if (side === "f") front += (lastSide === "f" ? "L" : "M") + pt;
+    else back += (lastSide === "b" ? "L" : "M") + pt;
+    lastSide = side;
+  }
+  return { front, back };
+}
+
+const EQUATOR = (t: number): Vec => ({ x: Math.cos(t), y: Math.sin(t), z: 0 });
+const MERIDIAN_XZ = (t: number): Vec => ({ x: Math.cos(t), y: 0, z: Math.sin(t) });
+const MERIDIAN_YZ = (t: number): Vec => ({ x: 0, y: Math.cos(t), z: Math.sin(t) });
+
+const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
+
+type View = { yaw: number; pitch: number };
+
+function BlochSphere({
+  v,
+  label,
+  view,
+  onView,
+}: {
+  v: Vec;
+  label: string;
+  view: View;
+  onView: (next: View) => void;
+}) {
   const lineRef = useRef<SVGLineElement | null>(null);
   const dotRef = useRef<SVGCircleElement | null>(null);
   const cur = useRef<Vec>({ x: 0, y: 0, z: 1 });
+  const drag = useRef<{ x: number; y: number; yaw: number; pitch: number } | null>(null);
   const { x: vx, y: vy, z: vz } = v;
+  const { yaw, pitch } = view;
 
-  // Naya nateeja aate hi tir dheere-dheere wahan jaata hai (live effect).
+  // Naya nateeja aate hi, aur ghumane par, tir dheere-dheere sahi jagah jaata hai.
   useEffect(() => {
     let raf = 0;
     const tick = () => {
@@ -275,34 +322,89 @@ function BlochSphere({ v, label }: { v: Vec; label: string }) {
       c.x += (vx - c.x) * 0.2;
       c.y += (vy - c.y) * 0.2;
       c.z += (vz - c.z) * 0.2;
-      const { sx, sy } = project(c);
-      const ex = (CX + R * sx).toFixed(2);
-      const ey = (CY - R * sy).toFixed(2);
-      lineRef.current?.setAttribute("x2", ex);
-      lineRef.current?.setAttribute("y2", ey);
-      dotRef.current?.setAttribute("cx", ex);
-      dotRef.current?.setAttribute("cy", ey);
+      const { X, Y } = toXY(rot(c, yaw, pitch));
+      lineRef.current?.setAttribute("x2", X.toFixed(2));
+      lineRef.current?.setAttribute("y2", Y.toFixed(2));
+      dotRef.current?.setAttribute("cx", X.toFixed(2));
+      dotRef.current?.setAttribute("cy", Y.toFixed(2));
       const d = Math.abs(vx - c.x) + Math.abs(vy - c.y) + Math.abs(vz - c.z);
-      if (d > 0.002) {
-        raf = requestAnimationFrame(tick);
-      } else {
-        cur.current = { x: vx, y: vy, z: vz };
-      }
+      if (d > 0.002) raf = requestAnimationFrame(tick);
+      else cur.current = { x: vx, y: vy, z: vz };
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [vx, vy, vz]);
+  }, [vx, vy, vz, yaw, pitch]);
+
+  const equator = ringPaths(EQUATOR, yaw, pitch);
+  const mxz = ringPaths(MERIDIAN_XZ, yaw, pitch);
+  const myz = ringPaths(MERIDIAN_YZ, yaw, pitch);
+
+  const axisLabels: { t: string; v: Vec }[] = [
+    { t: "|0⟩", v: { x: 0, y: 0, z: 1 } },
+    { t: "|1⟩", v: { x: 0, y: 0, z: -1 } },
+    { t: "|+⟩", v: { x: 1, y: 0, z: 0 } },
+    { t: "|−⟩", v: { x: -1, y: 0, z: 0 } },
+    { t: "|+i⟩", v: { x: 0, y: 1, z: 0 } },
+    { t: "|−i⟩", v: { x: 0, y: -1, z: 0 } },
+  ];
+
+  const onDown = (e: React.PointerEvent<SVGSVGElement>) => {
+    drag.current = { x: e.clientX, y: e.clientY, yaw, pitch };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const onMove = (e: React.PointerEvent<SVGSVGElement>) => {
+    const d = drag.current;
+    if (!d) return;
+    onView({
+      yaw: d.yaw + (e.clientX - d.x) * 0.01,
+      pitch: clamp(d.pitch + (e.clientY - d.y) * 0.01, -1.4, 1.4),
+    });
+  };
+  const onUp = () => {
+    drag.current = null;
+  };
 
   return (
-    <svg viewBox="0 0 200 200" className="bl-svg" role="img" aria-label={`${label} का Bloch sphere`}>
-      <circle cx={CX} cy={CY} r={R} className="bl-ball" />
-      <ellipse cx={CX} cy={CY} rx={R} ry={R * Math.sin(TILT)} className="bl-eq" />
-      <line x1={CX} y1={CY - R} x2={CX} y2={CY + R} className="bl-axis" />
-      <line x1={CX - R} y1={CY} x2={CX + R} y2={CY} className="bl-axis" />
-      <text x={CX} y={CY - R - 6} textAnchor="middle" className="bl-lbl">|0⟩</text>
-      <text x={CX} y={CY + R + 14} textAnchor="middle" className="bl-lbl">|1⟩</text>
-      <text x={CX + R + 4} y={CY + 4} className="bl-lbl">|+⟩</text>
-      <text x={CX - R - 4} y={CY + 4} textAnchor="end" className="bl-lbl">|−⟩</text>
+    <svg
+      viewBox="0 0 200 200"
+      className="bl-svg"
+      role="img"
+      aria-label={`${label} का 3D Bloch sphere। खींचकर घुमाएँ।`}
+      onPointerDown={onDown}
+      onPointerMove={onMove}
+      onPointerUp={onUp}
+      onPointerCancel={onUp}
+    >
+      <defs>
+        <radialGradient id="bl-grad" cx="38%" cy="34%" r="70%">
+          <stop offset="0%" className="bl-g0" />
+          <stop offset="100%" className="bl-g1" />
+        </radialGradient>
+      </defs>
+      <circle cx={CX} cy={CY} r={R} fill="url(#bl-grad)" className="bl-ball" />
+      <path d={mxz.back} className="bl-ring-back" />
+      <path d={myz.back} className="bl-ring-back" />
+      <path d={equator.back} className="bl-ring-back" />
+      <path d={equator.front} className="bl-ring" />
+      <path d={mxz.front} className="bl-ring" />
+      <path d={myz.front} className="bl-ring" />
+      {axisLabels.map((a) => {
+        const p = rot(a.v, yaw, pitch);
+        const { X, Y } = toXY({ x: p.x * 1.14, y: p.y * 1.14, z: p.z });
+        const front = p.z >= 0;
+        return (
+          <text
+            key={a.t}
+            x={X}
+            y={Y + 4}
+            textAnchor="middle"
+            className="bl-lbl"
+            style={{ opacity: front ? 1 : 0.4 }}
+          >
+            {a.t}
+          </text>
+        );
+      })}
       <line ref={lineRef} x1={CX} y1={CY} x2={CX} y2={CY - R} className="bl-vec" />
       <circle ref={dotRef} cx={CX} cy={CY - R} r={5} className="bl-dot" />
     </svg>
@@ -318,6 +420,7 @@ export function SimulatorPage() {
   const [voiceError, setVoiceError] = useState("");
   const [textValue, setTextValue] = useState("");
   const [voiceSupported] = useState(() => getRecognitionCtor() !== null);
+  const [view, setView] = useState<View>({ yaw: 0.6, pitch: 0.35 });
 
   // Handlers ko hamesha taaza sarkit chahiye, isliye ref se.
   const circuitRef = useRef<Step[]>(circuit);
@@ -574,7 +677,7 @@ export function SimulatorPage() {
               return (
                 <div className="sim-qcard" key={q}>
                   <p className="sim-qname">qubit {QUBIT_NAMES[q]}</p>
-                  <BlochSphere v={b.v} label={`qubit ${QUBIT_NAMES[q]}`} />
+                  <BlochSphere v={b.v} label={`qubit ${QUBIT_NAMES[q]}`} view={view} onView={setView} />
                   <div className="sim-bars">
                     <div className="sim-barrow">
                       <span>|0⟩</span>
@@ -595,7 +698,7 @@ export function SimulatorPage() {
             })}
           </div>
           <p className="sim-small sim-muted">
-            गोले पर ऊपर |0⟩, नीचे |1⟩, दाएँ |+⟩ और बाएँ |−⟩ है। तीर बाहर की सतह पर हो तो qubit शुद्ध है। तीर बीच में सिमट जाए तो वह दूसरे qubit से उलझा है।
+            गोले को माउस या उँगली से खींचकर घुमाइए। पीछे का हिस्सा धुंधला दिखता है। ऊपर |0⟩, नीचे |1⟩, दाएँ |+⟩, बाएँ |−⟩ है। तीर बाहर की सतह पर हो तो qubit शुद्ध है। तीर बीच में सिमट जाए तो वह दूसरे qubit से उलझा है।
           </p>
         </section>
 
