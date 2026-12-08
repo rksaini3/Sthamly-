@@ -22,7 +22,8 @@ export type PluginId =
   | "profit"
   | "route"
   | "knapsack"
-  | "schedule";
+  | "schedule"
+  | "forecast";
 
 import type { PickableRole } from "./prefs";
 
@@ -183,6 +184,13 @@ export const PLUGINS: PluginInfo[] = [
     hint: "कई काम, कई मशीनें: कुल समय सबसे कम करें",
     example: "2 काम, 2 मशीनें: हर काम के चरण मशीन:समय में लिखें; कुल समय और बचत",
     roles: ["seller"],
+  },
+  {
+    id: "forecast",
+    title: "अनुमान (पूर्वानुमान)",
+    hint: "कोई भी आँकड़े (बिक्री, स्टॉक): आगे का अनुमान और स्टॉक कब खत्म होगा",
+    example: "रोज़ की बिक्री के 8 आँकड़े डालें; अगले 3 दिन का अनुमान और कितनी गलती हो सकती है",
+    roles: ["seller", "shop", "financial", "general"],
   },
 ];
 
