@@ -8,7 +8,7 @@ import "./AppsPage.css";
 
 const ROLE_LABEL: Record<PickableRole, string> = {
   general: "सामान्य",
-  seller: "सेलर",
+  seller: "बिज़नेस",
   shop: "दुकान",
   creator: "क्रिएटर",
   farmer: "किसान",

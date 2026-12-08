@@ -31,7 +31,7 @@ const ROLE_TAGLINE: Partial<Record<HomeCategoryId, string>> = {
 
 const NEWS_TITLE: Partial<Record<HomeCategoryId, string>> = {
   general: "आज की ताज़ा खबरें",
-  seller: "सेलर के लिए ताज़ा खबरें",
+  seller: "बिज़नेस के लिए ताज़ा खबरें",
   farmer: "किसानों के लिए ताज़ा खबरें",
   study: "पढ़ाई से जुड़ी खबरें",
   legal: "कानूनी ताज़ा खबरें",
