@@ -163,3 +163,12 @@
 @media (prefers-reduced-motion: reduce) {
   .sim-live-dot { animation: none; }
 }
+
+/* ---- 3D gola ---- */
+.bl-svg { cursor: grab; touch-action: none; user-select: none; }
+.bl-svg:active { cursor: grabbing; }
+.bl-g0 { stop-color: var(--card); }
+.bl-g1 { stop-color: var(--line); }
+.bl-ball { stroke: var(--line); stroke-width: 1.5; }
+.bl-ring { fill: none; stroke: var(--accent); stroke-width: 1.4; opacity: .85; }
+.bl-ring-back { fill: none; stroke: var(--line); stroke-width: 1; stroke-dasharray: 3 3; }
