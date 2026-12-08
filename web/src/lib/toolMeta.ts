@@ -17,7 +17,7 @@ export const TOOL_META: readonly ToolMeta[] = [
   { path: "/product-photo-white-background", title: "प्रोडक्ट फ़ोटो का सफ़ेद बैकग्राउंड बनाएँ · Sthamly", description: "प्रोडक्ट की फ़ोटो का सफ़ेद बैकग्राउंड कैसे बनाएं। फ़ोटो लेने का सही तरीका और Sthamly से बैकग्राउंड साफ़ करने के आसान स्टेप।" },
   { path: "/dukan-offer-poster-maker", title: "दुकान के लिए ऑफ़र पोस्टर बनाएँ · Sthamly", description: "दुकान का ऑफ़र पोस्टर हिंदी में कैसे बनाएं। सामान, कीमत और तारीख साफ़ लिखने के तरीके। Sthamly पर मुफ़्त में आज़माएँ।" },
   { path: "/whatsapp-payment-reminder", title: "WhatsApp पेमेंट रिमाइंडर विनम्र भाषा में · Sthamly", description: "ग्राहक को WhatsApp पर पेमेंट रिमाइंडर विनम्र हिंदी या हिंग्लिश में कैसे भेजें। सही समय, सही शब्द और सावधानियाँ। Sthamly पर मुफ़्त।" },
-  { path: "/tools/quantum-lab-classical-vs-quantum", title: "क्वांटम लैब: क्लासिकल बनाम क्वांटम-इंस्पायर्ड, ईमानदार नतीजे · Sthamly", description: "QUBO, SQA और क्लासिकल solver (CP-SAT, SA) की असली तुलना। क्वांटम-इंस्पायर्ड तरीका अभी क्लासिकल से बेहतर साबित नहीं हुआ, यही नतीजे यहाँ हैं।" },
+  { path: "/tools/quantum-lab-classical-vs-quantum", title: "क्वांटम लैब: क्लासिकल बनाम क्वांटम-इंस्पायर्ड · Sthamly", description: "QUBO, SQA और क्लासिकल solver (CP-SAT, SA) की असली तुलना। क्वांटम-इंस्पायर्ड तरीका अभी क्लासिकल से बेहतर साबित नहीं हुआ, यही नतीजे यहाँ हैं।" },
 ];
 
 // English tool pages ka meta (/en/tools/...). Sync check: src/lib/seo.test.ts (toolPagesEn.ts se milta hai).
@@ -31,7 +31,7 @@ export const TOOL_META_EN: readonly ToolMeta[] = [
   { path: "/en/tools/product-photo-white-background", title: "White background for product photos · Sthamly", description: "How to give your product photo a clean white background. Tips for taking the photo, and how to clean the background with Sthamly, step by step." },
   { path: "/en/tools/shop-offer-poster", title: "Shop offer poster maker in English · Sthamly", description: "How to make a shop offer poster in English or Hinglish. Write the product, price and date clearly, with simple colour tips. Try Sthamly free." },
   { path: "/en/tools/whatsapp-payment-reminder", title: "WhatsApp payment reminder, polite message · Sthamly", description: "How to send a polite WhatsApp payment reminder to a customer in English or Hinglish. Right timing, right words and what to avoid. Free on Sthamly." },
-  { path: "/en/tools/quantum-lab-classical-vs-quantum", title: "Quantum Lab: classical vs quantum-inspired, honest results · Sthamly", description: "QUBO, SQA and classical solvers (CP-SAT, SA) compared honestly. Our tests show the quantum-inspired method has not beaten classical solvers yet." },
+  { path: "/en/tools/quantum-lab-classical-vs-quantum", title: "Quantum Lab: classical vs quantum-inspired results · Sthamly", description: "QUBO, SQA and classical solvers (CP-SAT, SA) compared on verified benchmarks. In our tests, the quantum-inspired SQA has not yet beaten classical solvers." },
 ];
 
 // Hindi page <-> English page ke jode. hreflang (alternate links) aur sitemap ke liye.

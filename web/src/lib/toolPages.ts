@@ -551,7 +551,7 @@ export const TOOL_PAGES: ToolPageDef[] = [
   {
     slug: "quantum-lab-honest",
     path: "/tools/quantum-lab-classical-vs-quantum",
-    title: "क्वांटम लैब: क्लासिकल बनाम क्वांटम-इंस्पायर्ड, ईमानदार नतीजे · Sthamly",
+    title: "क्वांटम लैब: क्लासिकल बनाम क्वांटम-इंस्पायर्ड · Sthamly",
     description:
       "QUBO, SQA और क्लासिकल solver (CP-SAT, SA) की असली तुलना। क्वांटम-इंस्पायर्ड तरीका अभी क्लासिकल से बेहतर साबित नहीं हुआ, यही नतीजे यहाँ हैं।",
     h1: "क्वांटम लैब: क्या क्वांटम-इंस्पायर्ड तरीका क्लासिकल से बेहतर है?",
