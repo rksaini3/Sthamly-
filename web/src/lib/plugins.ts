@@ -19,7 +19,8 @@ export type PluginId =
   | "market"
   | "gstrate"
   | "udhaar"
-  | "profit";
+  | "profit"
+  | "route";
 
 import type { PickableRole } from "./prefs";
 
@@ -158,6 +159,13 @@ export const PLUGINS: PluginInfo[] = [
     title: "प्रॉफ़िट कैलकुलेटर",
     hint: "प्लेटफ़ॉर्म कमीशन, शिपिंग और GST के बाद असली मुनाफ़ा",
     example: "किसी ऑनलाइन प्लेटफ़ॉर्म पर ₹300 में बेचा, कमीशन और शिपिंग डालें, शुद्ध मुनाफ़ा और मार्जिन तुरंत",
+    roles: ["seller", "shop"],
+  },
+  {
+    id: "route",
+    title: "डिलीवरी रूट",
+    hint: "कई स्टॉप का सबसे छोटा रास्ता (सीधी रेखा की दूरी)",
+    example: "4 पते डालें, सबसे छोटा क्रम और कुल दूरी; पहले वाले रास्ते से कितनी बचत हुई",
     roles: ["seller", "shop"],
   },
 ];
