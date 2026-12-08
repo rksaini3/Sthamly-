@@ -22,9 +22,22 @@ export type FormSpec = {
 const FIELD_TYPES = ["number", "text", "textarea", "select"] as const;
 const MAX_FIELDS = 8;
 
+// AI ke JSON mein aam galtiyan: trailing comma, smart quotes. Pehle seedha parse, fir theek karke.
+function parseLoose(raw: string): unknown {
+  try {
+    return JSON.parse(raw);
+  } catch {
+    const fixed = raw
+      .replace(/[\u201C\u201D]/g, '"')
+      .replace(/[\u2018\u2019]/g, "'")
+      .replace(/,\s*([}\]])/g, "$1");
+    return JSON.parse(fixed);
+  }
+}
+
 export function parseFormSpec(raw: string): FormSpec | null {
   try {
-    const data = JSON.parse(raw) as unknown;
+    const data = parseLoose(raw);
     if (typeof data !== "object" || data === null) return null;
     const o = data as Record<string, unknown>;
     if (!Array.isArray(o.fields)) return null;

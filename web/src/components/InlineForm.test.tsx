@@ -12,6 +12,13 @@ describe("parseFormSpec", () => {
     expect(spec?.fields[1]?.type).toBe("text");
   });
 
+  it("trailing comma aur smart quotes wala JSON bhi form banta hai", () => {
+    const raw = '{"title": "बजट", "fields": [{"name": "b", "label": "बजट", "type": "number",}, {"name": "x", "label": “सामान”,},],}';
+    const spec = parseFormSpec(raw);
+    expect(spec?.fields).toHaveLength(2);
+    expect(spec?.fields[1]?.label).toBe("सामान");
+  });
+
   it("galat JSON ya fields na hon to null", () => {
     expect(parseFormSpec("not json")).toBeNull();
     expect(parseFormSpec(JSON.stringify({ title: "x", fields: [] }))).toBeNull();
