@@ -26,6 +26,7 @@ const ResetPasswordPage = lazy(() => import("./pages/ResetPasswordPage").then((m
 // Public SEO pages (build par prerender hote hain, src/prerender.tsx unhe seedha import karta hai).
 const PolicyPage = lazy(() => import("./pages/PolicyPage").then((m) => ({ default: m.PolicyPage })));
 const FaqPage = lazy(() => import("./pages/FaqPage").then((m) => ({ default: m.FaqPage })));
+const ApiDocsPage = lazy(() => import("./pages/ApiDocsPage").then((m) => ({ default: m.ApiDocsPage })));
 const ToolPage = lazy(() => import("./pages/ToolPage").then((m) => ({ default: m.ToolPage })));
 const HomeLanding = lazy(() => import("./pages/HomeLanding").then((m) => ({ default: m.HomeLanding })));
 const NotFoundPage = lazy(() => import("./pages/NotFoundPage").then((m) => ({ default: m.NotFoundPage })));
@@ -128,6 +129,7 @@ function AppRoutes() {
       <Route path="/contact" element={<PolicyPage kind="contact" />} />
       <Route path="/delete-account" element={<PolicyPage kind="delete" />} />
       <Route path="/faq" element={<FaqPage />} />
+      <Route path="/api-docs" element={<ApiDocsPage />} />
       <Route path="/share/:token" element={<SharePage />} />
       <Route path="/tools/:slug" element={<ToolPage />} />
 
