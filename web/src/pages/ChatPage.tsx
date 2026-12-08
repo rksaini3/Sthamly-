@@ -13,6 +13,7 @@ import {
   getProfile,
   isLoginRequired,
   listConversations,
+  listMemories,
   searchConversationMessages,
   listMessages,
   streamChat,
@@ -32,6 +33,7 @@ import { HomeToolPanel } from "../components/HomeToolPanel";
 import { isDashboardRole, RoleDashboard } from "../components/RoleDashboard";
 import { useLang } from "../lib/langContext";
 import { isLangChoice } from "../lib/lang";
+import { buildSendText, isOnboardDone, markOnboardDone } from "../lib/memoryOnboard";
 import { t } from "../lib/uiText";
 import { isDesktopLayout, readSidebarCollapsed, writeSidebarCollapsed } from "../lib/sidebarPref";
 import type { HomeCategoryId, HomeTool } from "../lib/homeTools";
@@ -55,6 +57,7 @@ import { UserMessageMenu } from "../components/UserMessageMenu";
 import { Markdown } from "../components/Markdown";
 import { FormSubmitContext } from "../components/InlineForm";
 import "../components/HomeCalm.css";
+import "../components/MemoryOnboard.css";
 import "../components/UserBubble.css";
 const LiveSources = lazy(() => import("../components/LiveSources").then((m) => ({ default: m.LiveSources })));
 const ChatSidebar = lazy(() => import("../components/ChatSidebar").then((m) => ({ default: m.ChatSidebar })));
@@ -112,6 +115,8 @@ export function ChatPage() {
   const [messages, setMessages] = useState<DisplayMessage[]>([]);
   const [input, setInput] = useState("");
   const [dashCollapseTick, setDashCollapseTick] = useState(0);
+  // Pehli baar yaad rakhwane ka sawal: "ask" par banner dikhta hai, "off" par nahi.
+  const [memOnboard, setMemOnboard] = useState<"off" | "ask">("off");
   // "एक्सपर्ट से जुड़ें" (⋮ menu) ke liye sawal. null ho to sheet band.
   const [expertQuestion, setExpertQuestion] = useState<string | null>(null);
   const closeExpert = useCallback(() => setExpertQuestion(null), []);
@@ -217,6 +222,27 @@ export function ChatPage() {
   useEffect(() => {
     if (ready && isMember) flushRef.current();
   }, [ready, isMember]);
+  // Member ki memory on ho, ek bhi yaad na ho, aur ye sawal pehle na poocha gaya ho: tabhi banner.
+  const memoryOn = isMember && profile !== null && profile.memory_enabled;
+  useEffect(() => {
+    if (!memoryOn || isOnboardDone()) {
+      setMemOnboard("off");
+      return;
+    }
+    const ctrl = new AbortController();
+    void (async () => {
+      try {
+        const token = await getAccessToken();
+        if (!token || ctrl.signal.aborted) return;
+        const res = await listMemories(token);
+        if (ctrl.signal.aborted) return;
+        if (res.memories.length === 0 && !isOnboardDone()) setMemOnboard("ask");
+      } catch {
+        // Yaadein nahi mili to sawal nahi dikhana, chat chalti rahe.
+      }
+    })();
+    return () => ctrl.abort();
+  }, [memoryOn, getAccessToken]);
   // Profile abhi load ho rahi ho to bhi likhna aur bhejna chalta hai: sandesh outbox mein jaata hai, profile aate hi.
   const canSend =
     !guestBlocked && (input.trim().length > 0 || attachment !== null) && !sending;
@@ -793,6 +819,15 @@ export function ChatPage() {
       return;
     }
 
+    // Yaad rakhwane ka sawal chal raha ho to ye pehla sandesh "याद रखो:" ke saath server ko jaata hai.
+    // Chat mein wahi likha dikhta hai jo user ne likha. Sawal ek baar hi poocha jaata hai.
+    const onboardingActive = override === undefined && memOnboard === "ask";
+    const sendText = buildSendText(text, onboardingActive);
+    if (onboardingActive) {
+      markOnboardDone();
+      setMemOnboard("off");
+    }
+
     const userKey = crypto.randomUUID();
     const assistantKey = crypto.randomUUID();
     const source: DisplayMessage[] = override ? override.base : messages;
@@ -833,7 +868,7 @@ export function ChatPage() {
       const result = await streamChat(
         token,
         {
-          message: text,
+          message: sendText,
           conversationId: isGuest ? null : activeId,
           history: sendHistory ? priorTurns : undefined,
           idempotencyKey: crypto.randomUUID(),
@@ -1267,6 +1302,23 @@ export function ChatPage() {
           </section>
         )}
 
+        {memOnboard === "ask" && (
+          <div className="mem-onboard" role="status" style={{ margin: "0 16px 8px" }}>
+            <p className="mem-onboard-q">
+              आपका काम या दुकान किस तरह की है, और शहर कौन सा है? नीचे लिखें, मैं याद रख लूँगा। न बताना हो तो "छोड़ें" लिखें।
+            </p>
+            <button
+              type="button"
+              className="mem-onboard-skip"
+              onClick={() => {
+                markOnboardDone();
+                setMemOnboard("off");
+              }}
+            >
+              अभी नहीं
+            </button>
+          </div>
+        )}
         {errorInfo !== null && (
           <ErrorPanel
             info={errorInfo}
