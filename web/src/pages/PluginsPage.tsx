@@ -820,7 +820,14 @@ export function PluginsPage() {
                   aria-expanded={isOpen}
                   disabled={!on}
                 >
-                  <span>{p.title}</span>
+                  <span className="pl-title-row">
+                    {p.title}
+                    {on ? (
+                      <i className={isOpen ? "pl-chev open" : "pl-chev"} aria-hidden="true">▾</i>
+                    ) : (
+                      <em className="pl-off-tag">बंद है</em>
+                    )}
+                  </span>
                   <small>{p.hint}</small>
                 </button>
                 <button
@@ -834,7 +841,7 @@ export function PluginsPage() {
                   <span />
                 </button>
               </div>
-              {on && <p className="pl-example">उदाहरण: {p.example}</p>}
+              {on && !isOpen && <p className="pl-example">उदाहरण: {p.example}</p>}
               {on && isOpen && p.id === "gst" && <GstTool />}
               {on && isOpen && p.id === "margin" && <MarginTool />}
               {on && isOpen && p.id === "bill" && <BillTool />}
