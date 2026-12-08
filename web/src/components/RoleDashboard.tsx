@@ -7,7 +7,6 @@ import { fetchNews, type NewsState } from "../api/news";
 import { HOME_CATEGORIES, HOME_TOOLS, type HomeCategoryId, type HomeTool } from "../lib/homeTools";
 import type { PickableRole } from "../lib/prefs";
 import { FarmerLive } from "./FarmerLive";
-import { QuantumResults } from "./QuantumResults";
 import { RolePicker } from "./RolePicker";
 import "./RoleDashboard.css";
 
@@ -15,7 +14,7 @@ import "./RoleDashboard.css";
 const COLLAPSE_KEY = "sthamly.roleDash.open.v2";
 
 // Chat ke upar kaun se rol ka dashboard dikhe. Voice aur chhupe rol nahi.
-export const DASHBOARD_ROLES: readonly HomeCategoryId[] = ["seller", "logistics", "quantum"];
+export const DASHBOARD_ROLES: readonly HomeCategoryId[] = ["seller", "logistics"];
 export function isDashboardRole(id: HomeCategoryId): boolean {
   return DASHBOARD_ROLES.includes(id);
 }
@@ -27,7 +26,6 @@ const ROLE_TAGLINE: Partial<Record<HomeCategoryId, string>> = {
   study: "पढ़ाई के नोट्स, सवाल और निबंध, एक जगह",
   legal: "नोटिस, शिकायत और आवेदन के ढाँचे",
   logistics: "कई स्टॉप का सबसे छोटा रास्ता, सीधे ऊपर",
-  quantum: "QUBO और क्लासिकल बनाम क्वांटम-इंस्पायर्ड, जाँचे हुए नतीजे",
 };
 
 const NEWS_TITLE: Partial<Record<HomeCategoryId, string>> = {
@@ -166,8 +164,6 @@ export function RoleDashboard({ active, roles, onChangeCategory, onPickTool, onA
               ))}
             </div>
           )}
-
-          {active === "quantum" && <QuantumResults />}
 
           {NEWS_TITLE[active] && (
           <div className="role-dash-news" aria-label={NEWS_TITLE[active]}>

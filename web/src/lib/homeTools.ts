@@ -6,7 +6,7 @@ import type { SupportedLanguage } from "./languages";
 
 type Localized = Record<SupportedLanguage, string>;
 
-export type HomeCategoryId = "voice" | "seller" | "general" | "shop" | "creator" | "farmer" | "study" | "legal" | "govt" | "developer" | "research" | "quantum" | "logistics";
+export type HomeCategoryId = "voice" | "seller" | "general" | "shop" | "creator" | "farmer" | "study" | "legal" | "govt" | "developer" | "research" | "logistics";
 
 export interface HomeCategory {
   id: HomeCategoryId;
@@ -36,7 +36,6 @@ export const HOME_CATEGORIES: HomeCategory[] = [
   { id: "creator", label: { hi: "क्रिएटर", hinglish: "Creator", en: "Creator" } },
   { id: "study", label: { hi: "पढ़ाई", hinglish: "Padhai", en: "Study" } },
   { id: "legal", label: { hi: "कानूनी", hinglish: "Kaanooni", en: "Legal" } },
-  { id: "quantum", label: { hi: "क्वांटम लैब", hinglish: "Quantum Lab", en: "Quantum Lab" } },
   { id: "logistics", label: { hi: "लॉजिस्टिक्स", hinglish: "Logistics", en: "Logistics" } },
   { id: "farmer", label: { hi: "किसान", hinglish: "Kisan", en: "Farmer" } },
   { id: "govt", label: { hi: "सरकारी काम", hinglish: "Sarkari kaam", en: "Government" } },
@@ -52,15 +51,6 @@ export const HOME_TOOLS: Record<HomeCategoryId, HomeTool[]> = {
       hint: { hi: "कई स्टॉप का सबसे छोटा रास्ता", hinglish: "Kai stop ka sabse chhota raasta", en: "Shortest path across many stops" },
       prompt: { hi: "मेरे डिलीवरी स्टॉप का सबसे छोटा रास्ता बनाने में मदद करो। मैं पते या x, y निर्देशांक भेजूँगा।", hinglish: "Mere delivery stops ka sabse chhota raasta banane mein madad karo. Main pate ya x, y nirdeshank bhejunga.", en: "Help me build the shortest route for my delivery stops. I will send addresses or x, y coordinates." },
       icon: "chart",
-    },
-  ],
-  quantum: [
-    {
-      id: "q_qubo",
-      title: { hi: "QUBO आसान भाषा में", hinglish: "QUBO aasan bhasha mein", en: "QUBO in simple words" },
-      hint: { hi: "क्वांटम-इंस्पायर्ड तरीके की नींव", hinglish: "Quantum-inspired tareeke ki neev", en: "The basis of the quantum-inspired method" },
-      prompt: { hi: "QUBO को उसकी मानक परिभाषा से समझाओ: बाइनरी चर x (हर चर 0 या 1) पर xᵀQx को कम से कम करना। एक छोटा उदाहरण लो (2 या 3 चर), उसका Q मैट्रिक्स लिखो, और चरण-दर-चरण मैन्युअल रूप से हल करके दिखाओ। फिर बताओ कि QUBO और वास्तविक क्वांटम कंप्यूटर में क्या अंतर है, और यह भी कि क्लासिकल solver भी QUBO हल कर सकते हैं।", hinglish: "QUBO ko uski standard definition se samjhao: binary variables x (har variable 0 ya 1) par xᵀQx ko minimum karna. Ek chhota example lo (2 ya 3 variables), uska Q matrix likho, aur step-by-step haath se solve karke dikhaiye. Phir batao ki QUBO aur vastavik quantum computer mein kya antar hai, aur ye bhi ki classical solver bhi QUBO solve kar sakte hain.", en: "Explain QUBO using its standard definition: minimize xᵀQx over binary variables x, where each variable is 0 or 1. Work through one small example with 2 or 3 variables: write its Q matrix and solve it step by step by hand. Then explain how QUBO differs from a real quantum computer, and note that classical solvers can also solve QUBO problems." },
-      icon: "chat",
     },
   ],
   voice: [],
