@@ -725,7 +725,7 @@ export function ChatPage() {
   }
 
   // override: dobara banane ke liye (text + wahan tak ke messages). Na ho to input se bhejte hain.
-  async function handleSend(override?: { text: string; base: DisplayMessage[] }): Promise<void> {
+  async function handleSend(override?: { text: string; base: DisplayMessage[]; formSubmit?: boolean }): Promise<void> {
     // Chuni hui tasveer ya PDF ho to wahi AI ko jaati hai (text ke saath, ya bina text ke).
     const pending = override === undefined ? attachment : null;
     if (pending !== null) {
@@ -839,6 +839,7 @@ export function ChatPage() {
           idempotencyKey: crypto.randomUUID(),
           mode,
           language: observe(text),
+          skipPlan: override?.formSubmit === true,
         },
         {
           onDelta: (chunk) => {
@@ -1175,7 +1176,7 @@ export function ChatPage() {
               ) : (
                 <div className={m.role === "assistant" ? "bubble-text bubble-md" : "bubble-text"}>
                   {m.role === "assistant" ? (
-                    <FormSubmitContext.Provider value={(t: string) => void handleSend({ text: t, base: messages })}>
+                    <FormSubmitContext.Provider value={(t: string) => void handleSend({ text: t, base: messages, formSubmit: true })}>
                       <Markdown text={m.content} onImageOpen={openImage} />
                     </FormSubmitContext.Provider>
                   ) : m.content}
