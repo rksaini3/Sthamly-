@@ -99,7 +99,8 @@ export async function uploadObject(
       method: "POST",
       headers: {
         ...serviceHeaders(env),
-        "Content-Type": p.mimeType,
+        // Text files ke saath charset zaroor: nahi to browser Hindi ko galat padhta hai.
+        "Content-Type": p.mimeType.startsWith("text/") ? `${p.mimeType}; charset=utf-8` : p.mimeType,
         "x-upsert": "false",
         "Cache-Control": "private, max-age=3600",
       },
