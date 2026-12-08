@@ -2,29 +2,40 @@
 // Sab hisaab browser mein hota hai, server ko kuch nahi jaata.
 
 import { useState } from "react";
-import { MAX_STOPS, optimizeRoute, parseStops } from "../lib/routeOptimizer";
+import { MAX_STOPS, optimizeRoute, parseStops, type Metric } from "../lib/routeOptimizer";
 import { MAX_BUDGET, parseKnapItems, solveKnapsack, type KnapItem } from "../lib/knapsack";
 import { MAX_JOBS, parseJobs, solveSchedule } from "../lib/jobShop";
 
 export function RouteTool() {
   const [text, setText] = useState("घर, 0, 0\nदुकान A, 4, 3\nदुकान B, 8, 1\nग्राहक C, 6, 7");
+  const [metric, setMetric] = useState<Metric>("plane");
   const [result, setResult] = useState<ReturnType<typeof optimizeRoute> | null>(null);
   const [stops, setStops] = useState<ReturnType<typeof parseStops>["stops"]>([]);
   const [errors, setErrors] = useState<string[]>([]);
+  const unit = metric === "geo" ? " km" : "";
 
   function run() {
-    const parsed = parseStops(text);
+    const parsed = parseStops(text, metric);
     setErrors(parsed.errors);
     setStops(parsed.stops);
     if (parsed.errors.length > 0) { setResult(null); return; }
-    setResult(optimizeRoute(parsed.stops));
+    setResult(optimizeRoute(parsed.stops, metric));
   }
 
   return (
     <div className="pl-body">
       <p className="pl-note">
         हर लाइन में "नाम, x, y" लिखें (ज़्यादा से ज़्यादा {MAX_STOPS} स्टॉप)। पहला स्टॉप शुरुआत है और रास्ता वहीं लौटता है।
-        दूरी सीधी रेखा की है, सड़क की नहीं। यह साधारण गणित है, क्वांटम नहीं।
+        दूरी सीधी हवाई रेखा की है, सड़क की नहीं। यह साधारण गणित है, क्वांटम नहीं।
+      </p>
+      <label className="pl-label">निर्देशांक का तरीका
+        <select value={metric} onChange={(e) => setMetric(e.target.value as Metric)}>
+          <option value="plane">x, y (सामान्य बिंदु)</option>
+          <option value="geo">lat, lon (GPS, दूरी km में)</option>
+        </select>
+      </label>
+      <p className="pl-note">
+        {metric === "geo" ? "lat -90 से 90, lon -180 से 180। दूरी haversine से km में।" : "x और y कोई भी अंक हो सकते हैं।"}
       </p>
       <label className="pl-label">स्टॉप
         <textarea rows={5} value={text} onChange={(e) => setText(e.target.value)} />
@@ -34,7 +45,7 @@ export function RouteTool() {
       {result && (
         <div className="pl-result">
           <p>सबसे छोटा क्रम: {result.order.map((i) => stops[i]?.name ?? "").join(" → ")} → {stops[result.order[0] ?? 0]?.name ?? ""}</p>
-          <p>कुल दूरी: {result.bestLength.toFixed(1)} (पहले वाले तरीके से {result.startLength.toFixed(1)}, {result.savingPct.toFixed(1)}% कम)</p>
+          <p>कुल दूरी: {result.bestLength.toFixed(1)}{unit} (पहले वाले तरीके से {result.startLength.toFixed(1)}{unit}, {result.savingPct.toFixed(1)}% कम)</p>
         </div>
       )}
     </div>
