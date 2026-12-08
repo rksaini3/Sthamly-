@@ -127,8 +127,8 @@ export function RoleDashboard({ active, roles, onChangeCategory, onPickTool, onA
       </div>
 
       <div className="role-dash-tabs">
-        {/* "+ रोल" tablist ke bahar hai, taaki tablist mein sirf role="tab" wale bachche hon. */}
-        <div role="tablist" aria-label="रोल चुनें" style={{ display: "contents" }}>
+        {/* "+ श्रेणी" tablist ke bahar hai, taaki tablist mein sirf role="tab" wale bachche hon. */}
+        <div role="tablist" aria-label="श्रेणी चुनें" style={{ display: "contents" }}>
           {tabs.map((cat) => (
             <button
               key={cat.id}
@@ -143,7 +143,7 @@ export function RoleDashboard({ active, roles, onChangeCategory, onPickTool, onA
           ))}
         </div>
         <button type="button" className="role-dash-tab role-dash-tab-add" onClick={() => setPickerOpen(true)}>
-          + रोल
+          + श्रेणी
         </button>
       </div>
 

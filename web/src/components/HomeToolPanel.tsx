@@ -49,8 +49,8 @@ const GOVT_DISCLAIMER = {
   en: "Schemes and rules change. Confirm the final details on the official government website. Never share Aadhaar, PAN, bank details or OTP.",
 } as const;
 
-const ADD_ROLE = { hi: "+ रोल", hinglish: "+ Rol", en: "+ Roles" } as const;
-const ADD_ROLE_ARIA = { hi: "रोल चुनें", hinglish: "Rol chunein", en: "Choose roles" } as const;
+const ADD_ROLE = { hi: "+ श्रेणी", hinglish: "+ Shreni", en: "+ Categories" } as const;
+const ADD_ROLE_ARIA = { hi: "श्रेणी चुनें", hinglish: "Shreni chunein", en: "Choose categories" } as const;
 
 function ToolIcon({ name }: { name: HomeIconName }) {
   const common = { width: 16, height: 16, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };

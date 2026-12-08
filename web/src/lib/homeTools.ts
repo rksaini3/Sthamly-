@@ -30,7 +30,7 @@ export const HOME_CATEGORIES: HomeCategory[] = [
   { id: "voice", label: { hi: "बोलकर", hinglish: "Bolkar", en: "Voice" } },
   { id: "seller", label: { hi: "सेलर", hinglish: "Seller", en: "Seller" } },
   { id: "general", label: { hi: "सामान्य", hinglish: "Samanya", en: "General" } },
-  { id: "shop", label: { hi: "दुकान", hinglish: "Dukaan", en: "Shop" } },
+  { id: "shop", label: { hi: "बिज़नेस", hinglish: "Business", en: "Business" } },
   { id: "creator", label: { hi: "क्रिएटर", hinglish: "Creator", en: "Creator" } },
   { id: "study", label: { hi: "पढ़ाई", hinglish: "Padhai", en: "Study" } },
   { id: "legal", label: { hi: "कानूनी", hinglish: "Kaanooni", en: "Legal" } },

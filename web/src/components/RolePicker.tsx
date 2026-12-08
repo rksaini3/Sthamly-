@@ -16,14 +16,14 @@ interface RolePickerProps {
   onClose: () => void;
 }
 
-const TITLE = { hi: "रोल चुनें", hinglish: "Rol chunein", en: "Choose roles" } as const;
+const TITLE = { hi: "श्रेणी चुनें", hinglish: "Shreni chunein", en: "Choose categories" } as const;
 const SUB = {
-  hi: "अपने काम के 1 से 4 रोल चुनें। वही ऊपर टैब में दिखेंगे।",
+  hi: "अपने काम की 1 से 4 श्रेणियाँ चुनें। वही ऊपर टैब में दिखेंगी।",
   hinglish: "Apne kaam ke 1 se 4 rol chunein. Wahi upar tab mein dikhenge.",
   en: "Pick 1 to 4 roles for your work. Only these show as tabs.",
 } as const;
 const SUB_SINGLE = {
-  hi: "अपना मुख्य काम चुनें। बाद में और रोल जोड़ सकते हैं।",
+  hi: "अपना मुख्य काम चुनें। बाद में और श्रेणियाँ जोड़ सकते हैं।",
   hinglish: "Apna mukhya kaam chunein. Baad mein aur rol jod sakte hain.",
   en: "Pick your main work. You can add more roles later.",
 } as const;

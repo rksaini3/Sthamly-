@@ -26,7 +26,7 @@ export const MODES: readonly ModeDef[] = [
   },
   {
     key: "shop",
-    label: "दुकान",
+    label: "बिज़नेस",
     note: null,
     suggestions: [
       "आज के ऑफ़र का WhatsApp मैसेज लिखो",
