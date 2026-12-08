@@ -360,16 +360,6 @@ export function ChatSidebar(p: ChatSidebarProps) {
             <span>{t(lang, "plugins")}</span>
           </Link>
 
-          <Link to="/simulator" className="cs-nav-btn" onClick={onClose}>
-            <Icon>
-              <circle cx="12" cy="12" r="2" />
-              <ellipse cx="12" cy="12" rx="10" ry="4" />
-              <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(60 12 12)" />
-              <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-60 12 12)" />
-            </Icon>
-            <span>{t(lang, "simulator")}</span>
-          </Link>
-
           {scheduleOn && (
             <Link to="/schedule" className="cs-nav-btn" onClick={onClose}>
               <Icon>
