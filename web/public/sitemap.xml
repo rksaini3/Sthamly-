@@ -258,4 +258,22 @@
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
+  <url>
+    <loc>https://www.sthamly.com/tools/quantum-lab-classical-vs-quantum</loc>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://www.sthamly.com/tools/quantum-lab-classical-vs-quantum" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.sthamly.com/en/tools/quantum-lab-classical-vs-quantum" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.sthamly.com/tools/quantum-lab-classical-vs-quantum" />
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.sthamly.com/en/tools/quantum-lab-classical-vs-quantum</loc>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://www.sthamly.com/tools/quantum-lab-classical-vs-quantum" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.sthamly.com/en/tools/quantum-lab-classical-vs-quantum" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.sthamly.com/tools/quantum-lab-classical-vs-quantum" />
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
 </urlset>
