@@ -60,13 +60,6 @@ export const HOME_TOOLS: Record<HomeCategoryId, HomeTool[]> = {
       prompt: { hi: "QUBO क्या है, आसान हिंदी में एक उदाहरण के साथ समझाओ। साथ में बताओ कि यह असली क्वांटम कंप्यूटर से कैसे अलग है।", hinglish: "QUBO kya hai, aasan Hinglish mein ek udaharan ke saath samjhao. Saath mein batao ki yeh asli quantum computer se kaise alag hai.", en: "Explain QUBO in simple words with one example. Also explain how it differs from a real quantum computer." },
       icon: "chat",
     },
-    {
-      id: "q_compare",
-      title: { hi: "क्लासिकल बनाम क्वांटम-इंस्पायर्ड", hinglish: "Classical vs quantum-inspired", en: "Classical vs quantum-inspired" },
-      hint: { hi: "हमारे बेंचमार्क के ईमानदार नतीजे", hinglish: "Hamare benchmark ke imaandaar nateeje", en: "Honest results from our benchmarks" },
-      prompt: { hi: "क्वांटम-इंस्पायर्ड (SQA) और क्लासिकल (CP-SAT, SA) optimizers के हमारे नतीजे समझाओ। साफ़ लिखो कि क्वांटम-इंस्पायर्ड तरीका क्लासिकल solver से बेहतर साबित नहीं हुआ।", hinglish: "Quantum-inspired (SQA) aur classical (CP-SAT, SA) optimizers ke humare nateeje samjhao. Saaf likho ki quantum-inspired tareeka classical solver se behtar sabit nahi hua.", en: "Explain our results for quantum-inspired (SQA) and classical (CP-SAT, SA) optimizers. State clearly that the quantum-inspired method was not shown to beat the classical solver." },
-      icon: "chart",
-    },
   ],
   voice: [],
   seller: [

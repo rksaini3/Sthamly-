@@ -7,6 +7,7 @@ import { fetchNews, type NewsState } from "../api/news";
 import { HOME_CATEGORIES, HOME_TOOLS, type HomeCategoryId, type HomeTool } from "../lib/homeTools";
 import type { PickableRole } from "../lib/prefs";
 import { FarmerLive } from "./FarmerLive";
+import { QuantumResults } from "./QuantumResults";
 import { RolePicker } from "./RolePicker";
 import "./RoleDashboard.css";
 
@@ -165,6 +166,8 @@ export function RoleDashboard({ active, roles, onChangeCategory, onPickTool, onA
               ))}
             </div>
           )}
+
+          {active === "quantum" && <QuantumResults />}
 
           {NEWS_TITLE[active] && (
           <div className="role-dash-news" aria-label={NEWS_TITLE[active]}>

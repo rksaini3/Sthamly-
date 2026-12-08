@@ -509,6 +509,67 @@ export const TOOL_PAGES_EN: ToolPageDef[] = [
       },
     ],
   },
+  {
+    slug: "quantum-lab-honest",
+    path: "/en/tools/quantum-lab-classical-vs-quantum",
+    title: "Quantum Lab: classical vs quantum-inspired, honest results · Sthamly",
+    description:
+      "QUBO, SQA and classical solvers (CP-SAT, SA) compared honestly. Our tests show the quantum-inspired method has not beaten classical solvers yet.",
+    h1: "Quantum Lab: does the quantum-inspired method beat classical solvers?",
+    intro:
+      "In Sthamly's Quantum Lab we solved QUBO problems with a quantum-inspired method (SQA) and with classical methods (CP-SAT and simulated annealing), then compared them. The result is clear: so far the quantum-inspired method has not beaten a classical solver. The full comparison is below.",
+    steps: [
+      "Open the Business or Logistics tab and enter your budget, items or delivery stops.",
+      "Open the Quantum Lab card to read about QUBO and the classical versus quantum-inspired comparison.",
+      "For everyday work, trust the classical solver results, and treat the quantum method as an experiment.",
+    ],
+    example: {
+      input: "A budget of Rs 500 with 4 items (price and value)",
+      output: "CP-SAT gives the best choice and proves it is the best. The quantum-inspired method ties with it or falls behind.",
+    },
+    faqs: [
+      {
+        q: "Is Sthamly's quantum engine faster or better than classical methods?",
+        a: "No. In our tests CP-SAT was the best on knapsack with 200 items. The quantum-inspired SQA, after tuning, did slightly better than simulated annealing but stayed behind CP-SAT. In job-shop scheduling CP-SAT proved every test case optimal.",
+      },
+      {
+        q: "Can I run this problem on a real quantum computer?",
+        a: "Real quantum hardware does not run inside the Sthamly app. Individuals can get free time on IBM Quantum's Open Plan (10 minutes every 28 days), and a D-Wave account gives access to its annealer. These limits are for experiments.",
+      },
+    ],
+    article: [
+      {
+        h: "What is QUBO?",
+        p: [
+          "QUBO (Quadratic Unconstrained Binary Optimization) writes each decision as yes or no (0 or 1), and the total cost comes from products of pairs of these decisions. Choosing items for a budget, the order of a route, and splitting work between machines can all be written this way.",
+          "A QUBO can be solved on a real quantum annealer, or with classical methods that imitate one, such as simulated quantum annealing (SQA). There is no magic in this: it is one form that many methods can solve.",
+        ],
+      },
+      {
+        h: "What we tested",
+        p: [
+          "Knapsack (best choice within a budget): we checked n=16 against brute force. At n=200 we used CP-SAT as the reference. After tuning, SQA beat simulated annealing but stayed behind CP-SAT.",
+          "TSP routing: in QUBO form, SQA had an average gap of about 12%, while simulated annealing had about 0.17%. Simple methods such as 2-opt also beat SQA.",
+          "Partition and job-shop scheduling: on partition, simulated annealing was right in every case and SQA in 97.5% of cases. On 10 jobs by 5 machines, simulated annealing was about 0.3% above the best time, and CP-SAT was optimal in every case.",
+          "We repeated the checks on new instances with several seeds. SQA again beat simulated annealing, but CP-SAT remained the best.",
+        ],
+      },
+      {
+        h: "What the research says",
+        p: [
+          "Some recent papers, such as arXiv 2602.11895 on rider-order assignment, report that classical solvers were better in both runtime and quality, and they do not claim a quantum advantage. IBM and Vanguard reported that a hybrid quantum method matched local search and did not beat a classical solver such as CPLEX.",
+          "This does not mean there will never be an advantage. It means the evidence is not there yet, so Sthamly uses classical solvers for today's work.",
+        ],
+      },
+      {
+        h: "What Sthamly uses today",
+        p: [
+          "For the best stock within a budget, Sthamly uses exact dynamic programming and CP-SAT-style methods. For delivery routes it uses nearest-neighbour and 2-opt on straight-line distance, not road distance. For work and machine schedules it uses greedy scheduling and seeded simulated annealing.",
+          "The Quantum Lab shows these same problems and results, so you can see how the quantum-inspired method works and where it falls short.",
+        ],
+      },
+    ],
+  },
 ];
 
 export function findToolPageEn(slug: string | undefined): ToolPageDef | undefined {
