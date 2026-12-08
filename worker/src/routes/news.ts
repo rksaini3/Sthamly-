@@ -1,4 +1,4 @@
-// Sthamly AI Worker: GET /api/news?topic=general|seller|farmer
+// Sthamly AI Worker: GET /api/news?topic=general|seller|farmer|financial
 // Khula (login zaroori nahi). Topic allowlist se, user ka URL kabhi nahi chalta. 30 min KV cache.
 // Kisan aur seller ki khabren BBC Hindi ki isi feed se keyword filter karke aati hain (Google News Cloudflare se nahi chalta).
 import type { Env } from "../env";
@@ -19,10 +19,17 @@ const STUDY_RE = /पढ़ाई|शिक्षा|स्कूल|कॉल�
 const LEGAL_RE = /कानून|अदालत|सुप्रीम कोर्ट|हाईकोर्ट|न्यायालय|फ़ैसला|फैसला|विधेयक|बिल|संसद|जमानत|सज़ा|सजा|गिरफ़्तार|गिरफ्तार|वारंट|पुलिस/;
 const SCIENCE_RE = /विज्ञान|वैज्ञानिक|अंतरिक्ष|इसरो|शोध|अनुसंधान|वैक्सीन|जलवायु|उपग्रह|स्वास्थ्य|खोज/;
 const TECH_RE = /टेक्नोलॉजी|तकनीक|\bAI\b|एआई|इंटरनेट|स्मार्टफ़ोन|स्मार्टफोन|मोबाइल|साइबर|ऐप|सॉफ़्टवेयर|सॉफ्टवेयर|गूगल|चिप|रोबोट/i;
+// Financial: sirf bazaar, arthvyavastha wali khabren. Koi general fallback nahi.
+const FIN_RE = /शेयर|सेंसेक्स|निफ़्टी|निफ्टी|निवेश|म्यूचुअल फंड|म्यूचुअल फ़ंड|बैंक|ब्याज|महंगाई|रुपय|डॉलर|रिज़र्व बैंक|रिजर्व बैंक|आरबीआई|बजट|अर्थव्यवस्था|जीडीपी|आयकर|बीमा|सोना|चांदी|\bGDP\b|\bRBI\b|\bIPO\b|\bGST\b/;
+const FIN_QUERY = "शेयर बाज़ार OR सेंसेक्स OR निफ़्टी OR म्यूचुअल फंड OR रिज़र्व बैंक OR महंगाई OR अर्थव्यवस्था OR निवेश";
 const SELLER_RE = /व्यापार|बाज़ार|बाजार|कारोबार|ई-कॉमर्स|ई कॉमर्स|उद्योग|निर्यात|GST|जीएसटी|महंगाई|बिक्री|दुकान|उपभोक्ता|कंपनी|कंपनियों|व्यवसाय|आयात|शेयर|निवेश/i;
 
 // Har topic ke liye kai स्रोत, क्रम से. Pehla jo chale, wahi. Har fail ka kaaran jawab mein jaata hai.
 const FEEDS: Record<string, Feed[]> = {
+  financial: [
+    { url: `https://news.google.com/rss/search?q=${encodeURIComponent(FIN_QUERY)}&hl=hi&gl=IN&ceid=IN:hi`, label: "Google News", keep: FIN_RE },
+    { url: BBC_HINDI, label: "BBC Hindi", keep: FIN_RE },
+  ],
   general: [
     { url: BBC_HINDI, label: "BBC Hindi" },
     { url: "https://news.google.com/rss?hl=hi&gl=IN&ceid=IN:hi", label: "Google News" },

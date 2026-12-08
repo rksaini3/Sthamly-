@@ -31,20 +31,20 @@ describe("parsePrefs", () => {
   });
 
   it("chune hue rol sahi padhe jaate hain, galat aur dohraye hue hata diye jaate hain", () => {
-    const raw = JSON.stringify({ roles: ["seller", "nahi", "seller", "logistics"] });
-    expect(parsePrefs(raw).roles).toEqual(["seller", "logistics"]);
+    const raw = JSON.stringify({ roles: ["seller", "nahi", "seller", "financial"] });
+    expect(parsePrefs(raw).roles).toEqual(["seller", "financial"]);
   });
 
   it("akhri chuna hua rol yaad rehta hai, galat ho to null", () => {
-    expect(parsePrefs(JSON.stringify({ lastRole: "logistics" })).lastRole).toBe("logistics");
+    expect(parsePrefs(JSON.stringify({ lastRole: "financial" })).lastRole).toBe("financial");
     expect(parsePrefs(JSON.stringify({ lastRole: "voice" })).lastRole).toBeNull();
   });
 
   it("shuruaat mein akhri rol khule, warna pehla; list badle to akhri theek rahe", () => {
-    expect(startRole({ ...DEFAULT_PREFS, roles: ["seller", "logistics"], lastRole: "logistics" })).toBe("logistics");
-    expect(startRole({ ...DEFAULT_PREFS, roles: ["seller", "logistics"], lastRole: "general" })).toBe("seller");
-    expect(settleRoles(["logistics"], "seller")).toEqual({ roles: ["logistics"], lastRole: "logistics" });
-    expect(settleRoles(["seller", "logistics"], "logistics")).toEqual({ roles: ["seller", "logistics"], lastRole: "logistics" });
+    expect(startRole({ ...DEFAULT_PREFS, roles: ["seller", "financial"], lastRole: "financial" })).toBe("financial");
+    expect(startRole({ ...DEFAULT_PREFS, roles: ["seller", "financial"], lastRole: "general" })).toBe("seller");
+    expect(settleRoles(["financial"], "seller")).toEqual({ roles: ["financial"], lastRole: "financial" });
+    expect(settleRoles(["seller", "financial"], "financial")).toEqual({ roles: ["seller", "financial"], lastRole: "financial" });
     expect(settleRoles([], null)).toEqual({ roles: DEFAULT_ROLES, lastRole: "seller" });
   });
 
@@ -64,11 +64,11 @@ describe("parsePrefs", () => {
   });
 
   it("chhupe rol (general, shop, creator, farmer, study, legal, govt, developer, research) nahi chalte, launch rol chalte hain", () => {
-    const raw = JSON.stringify({ roles: ["general", "seller", "shop", "creator", "study", "legal", "logistics", "govt"] });
-    expect(parsePrefs(raw).roles).toEqual(["seller", "logistics"]);
+    const raw = JSON.stringify({ roles: ["general", "seller", "shop", "creator", "study", "legal", "financial", "govt"] });
+    expect(parsePrefs(raw).roles).toEqual(["seller", "financial"]);
   });
 
-  it("launch rol: seller (बिज़नेस), logistics", () => {
-    expect([...LAUNCH_ROLES]).toEqual(["seller", "logistics"]);
+  it("launch rol: seller (बिज़नेस), financial", () => {
+    expect([...LAUNCH_ROLES]).toEqual(["seller", "financial"]);
   });
 });
