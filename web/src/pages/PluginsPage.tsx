@@ -794,7 +794,7 @@ export function PluginsPage() {
         onChange={(e) => setQ(e.target.value)}
       />
 
-      <div className="pl-seg pl-roles" role="group" aria-label="रोल के हिसाब से टूल">
+      <div className="pl-seg pl-roles" role="group" aria-label="श्रेणी के हिसाब से टूल">
         <button type="button" aria-pressed={role === "all"} className={role === "all" ? "on" : ""} onClick={() => setRole("all")}>सभी</button>
         {picked.map((r) => (
           <button key={r} type="button" aria-pressed={role === r} className={role === r ? "on" : ""} onClick={() => setRole(r)}>
