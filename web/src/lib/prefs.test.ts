@@ -64,11 +64,11 @@ describe("parsePrefs", () => {
   });
 
   it("chhupe rol (general, shop, creator, farmer, study, legal, govt, developer, research) nahi chalte, launch rol chalte hain", () => {
-    const raw = JSON.stringify({ roles: ["general", "seller", "shop", "creator", "study", "legal", "logistics", "govt", "quantum"] });
-    expect(parsePrefs(raw).roles).toEqual(["seller", "logistics", "quantum"]);
+    const raw = JSON.stringify({ roles: ["general", "seller", "shop", "creator", "study", "legal", "logistics", "govt"] });
+    expect(parsePrefs(raw).roles).toEqual(["seller", "logistics"]);
   });
 
-  it("launch rol: seller (बिज़नेस), logistics, quantum", () => {
-    expect([...LAUNCH_ROLES]).toEqual(["seller", "logistics", "quantum"]);
+  it("launch rol: seller (बिज़नेस), logistics", () => {
+    expect([...LAUNCH_ROLES]).toEqual(["seller", "logistics"]);
   });
 });

@@ -29,7 +29,6 @@ Sthamly के मुख्य काम:
 - [WhatsApp ऑफ़र पोस्टर](https://www.sthamly.com/tools/whatsapp-offer-poster): ऑफ़र का पोस्टर और मैसेज
 - [Instagram कैप्शन हिंदी में](https://www.sthamly.com/tools/instagram-caption-hindi): कैप्शन और हैशटैग
 - [दुकान का विज्ञापन](https://www.sthamly.com/tools/shop-ad-hindi): बोर्ड और पैम्फ़लेट का टेक्स्ट
-- [क्वांटम लैब: क्लासिकल बनाम क्वांटम-इंस्पायर्ड](https://www.sthamly.com/tools/quantum-lab-classical-vs-quantum): QUBO, SQA और क्लासिकल solver के जाँचे हुए नतीजे
 
 ## नीति और सहायता
 
