@@ -1,0 +1,75 @@
+/* Chat ke andar form. Chat ke message ke andar sahi chauda rahe, phone par bhi. */
+
+.inline-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 8px 0;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  min-width: 0;
+}
+
+.inline-form-title {
+  margin: 0;
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.inline-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+  min-width: 0;
+}
+
+.inline-form-field input,
+.inline-form-field textarea,
+.inline-form-field select {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+
+.inline-form-field textarea {
+  resize: vertical;
+}
+
+.inline-form-submit {
+  align-self: flex-start;
+  padding: 10px 18px;
+  border: none;
+  border-radius: 999px;
+  background: var(--accent-strong);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.inline-form-submit:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.inline-form-sent {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.md-code-fallback {
+  overflow-x: auto;
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--surface);
+  font-size: 13px;
+}

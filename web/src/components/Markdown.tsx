@@ -5,6 +5,7 @@ import { useState, type ReactNode } from "react";
 import "katex/dist/katex.min.css";
 import { renderMath } from "../lib/mathRender";
 import { parseMarkdown, type Block, type Inline } from "../lib/markdown";
+import { InlineForm } from "./InlineForm";
 import "./Markdown.css";
 
 // Code block: upar bhasha ka naam aur "कॉपी करें" button. Clipboard band ho to chup rehta hai.
@@ -115,6 +116,8 @@ function renderBlock(b: Block, i: number, onImageOpen?: ImageOpen): ReactNode {
         </ol>
       );
     case "code":
+      // ```form``` block chat ke andar form ban jaata hai.
+      if (b.lang === "form") return <InlineForm key={i} raw={b.v} />;
       return <CodeBlock key={i} code={b.v} lang={b.lang} />;
     case "table":
       return (

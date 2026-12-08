@@ -9,7 +9,7 @@ describe("RouteTool", () => {
   it("default stops par button dabane se rasta aur kul doori dikhti hai", () => {
     render(<RouteTool />);
     fireEvent.click(screen.getByRole("button", { name: "रूट निकालें" }));
-    expect(screen.getByText(/सबसे छोटा क्रम:/)).toBeTruthy();
+    expect(screen.getByText(/सबसे छोटा रास्ता:/)).toBeTruthy();
     expect(screen.getByText(/कुल दूरी:/)).toBeTruthy();
   });
 
@@ -26,8 +26,8 @@ describe("KnapsackTool", () => {
   it("default budget par chune gaye aitem aur kul kimat dikhti hai", () => {
     render(<KnapsackTool />);
     fireEvent.click(screen.getByRole("button", { name: "सबसे अच्छा चुनाव" }));
-    expect(screen.getByText(/चुने गए:/)).toBeTruthy();
-    expect(screen.getByText(/कुल कीमत: ₹/)).toBeTruthy();
+    expect(screen.getByText(/इस बजट में ये सामान लें:/)).toBeTruthy();
+    expect(screen.getByText(/कुल खर्च:/)).toBeTruthy();
   });
 
   it("budget galat ho to error", () => {
@@ -42,7 +42,7 @@ describe("ScheduleTool", () => {
   it("default kaam par kul samay aur pehle tareeke se tulna dikhti hai", () => {
     render(<ScheduleTool />);
     fireEvent.click(screen.getByRole("button", { name: "शेड्यूल बनाएँ" }));
-    expect(screen.getByText(/कुल समय \(सबसे छोटा\):/)).toBeTruthy();
+    expect(screen.getByText(/सबसे छोटा कुल समय:/)).toBeTruthy();
     expect(screen.getByText(/पहले वाले तरीके से:/)).toBeTruthy();
   });
 
