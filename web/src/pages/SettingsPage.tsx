@@ -10,6 +10,7 @@ import { LANGUAGE_OPTIONS } from "../lib/languages";
 import { isLangChoice } from "../lib/lang";
 import { useLang } from "../lib/langContext";
 import { useAuth } from "../auth/AuthProvider";
+import { ApiKeysCard } from "../components/ApiKeysCard";
 import { MemorySettings } from "../components/MemorySettings";
 import { ProjectsSettings } from "../components/ProjectsSettings";
 import { enablePush, pushSupported } from "../lib/push";
@@ -413,6 +414,8 @@ export function SettingsPage() {
             <h2 id="memory-title">सहेजी गई बातें</h2>
             <MemorySettings />
           </section>
+
+          <ApiKeysCard />
 
           <section className="card" aria-labelledby="data-title">
             <h2 id="data-title">आपका डेटा</h2>

@@ -1,0 +1,74 @@
+/* API keys card aur /api-docs page ka style. */
+
+.api-key-once {
+  border: 1px solid var(--accent, #2563eb);
+  border-radius: 10px;
+  padding: 12px;
+  margin: 12px 0;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.api-key-value {
+  display: block;
+  overflow-x: auto;
+  white-space: nowrap;
+  padding: 8px;
+  border-radius: 6px;
+  background: var(--code-bg, rgba(127, 127, 127, 0.12));
+}
+
+.api-key-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.api-key-list {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 0;
+  display: grid;
+  gap: 8px;
+}
+
+.api-key-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.api-docs {
+  max-width: 760px;
+  margin: 0 auto;
+  padding-block: 24px 48px;
+  padding-inline: max(16px, env(safe-area-inset-left, 0px)) max(16px, env(safe-area-inset-right, 0px));
+  line-height: 1.6;
+}
+
+.api-docs pre {
+  overflow-x: auto;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--code-bg, rgba(127, 127, 127, 0.12));
+  font-size: 13px;
+}
+
+.api-docs table {
+  width: 100%;
+  border-collapse: collapse;
+  display: block;
+  overflow-x: auto;
+}
+
+.api-docs th,
+.api-docs td {
+  text-align: left;
+  padding: 6px 8px;
+  border-bottom: 1px solid rgba(127, 127, 127, 0.25);
+  vertical-align: top;
+}
