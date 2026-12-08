@@ -14,7 +14,7 @@ import "./RoleDashboard.css";
 const COLLAPSE_KEY = "sthamly.roleDash.open.v2";
 
 // Chat ke upar kaun se rol ka dashboard dikhe. Voice aur chhupe rol nahi.
-export const DASHBOARD_ROLES: readonly HomeCategoryId[] = ["seller"];
+export const DASHBOARD_ROLES: readonly HomeCategoryId[] = ["seller", "logistics", "quantum"];
 export function isDashboardRole(id: HomeCategoryId): boolean {
   return DASHBOARD_ROLES.includes(id);
 }
@@ -25,6 +25,8 @@ const ROLE_TAGLINE: Partial<Record<HomeCategoryId, string>> = {
   farmer: "मंडी भाव और मौसम, सीधे ऊपर",
   study: "पढ़ाई के नोट्स, सवाल और निबंध, एक जगह",
   legal: "नोटिस, शिकायत और आवेदन के ढाँचे",
+  logistics: "कई स्टॉप का सबसे छोटा रास्ता, सीधे ऊपर",
+  quantum: "QUBO और क्लासिकल बनाम क्वांटम-इंस्पायर्ड, ईमानदार नतीजे",
 };
 
 const NEWS_TITLE: Partial<Record<HomeCategoryId, string>> = {
@@ -34,6 +36,7 @@ const NEWS_TITLE: Partial<Record<HomeCategoryId, string>> = {
   study: "पढ़ाई से जुड़ी खबरें",
   legal: "कानूनी ताज़ा खबरें",
 };
+// Jin roles ki khabar feed nahi hai, unmein khabron ka hissa nahi dikhta (sirf tool cards).
 
 const NEWS_SHOWN = 3;
 const NEWS_DELAY_MS = 1500;
@@ -80,7 +83,7 @@ export function RoleDashboard({ active, roles, onChangeCategory, onPickTool, onA
   const [news, setNews] = useState<NewsState>({ status: "empty" });
 
   useEffect(() => {
-    if (!isDashboardRole(active)) return;
+    if (!isDashboardRole(active) || !NEWS_TITLE[active]) return;
     const ctrl = new AbortController();
     setNews({ status: "empty" });
     setNewsLoading(true);
@@ -163,7 +166,8 @@ export function RoleDashboard({ active, roles, onChangeCategory, onPickTool, onA
             </div>
           )}
 
-          <div className="role-dash-news" aria-label={NEWS_TITLE[active] ?? "खबरें"}>
+          {NEWS_TITLE[active] && (
+          <div className="role-dash-news" aria-label={NEWS_TITLE[active]}>
             <span className="role-dash-news-head">{NEWS_TITLE[active]}</span>
             {newsLoading && <p className="role-dash-news-note">खबरें लोड हो रही हैं…</p>}
             {!newsLoading && news.status === "empty" && <p className="role-dash-news-note">अभी कोई खबर नहीं मिली।</p>}
@@ -185,6 +189,7 @@ export function RoleDashboard({ active, roles, onChangeCategory, onPickTool, onA
                 </button>
               ))}
           </div>
+          )}
         </div>
       )}
 
