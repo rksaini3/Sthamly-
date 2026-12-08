@@ -23,7 +23,7 @@ const FIELD_TYPES = ["number", "text", "textarea", "select"] as const;
 const MAX_FIELDS = 8;
 
 // AI ke JSON mein aam galtiyan: trailing comma, smart quotes. Pehle seedha parse, fir theek karke.
-function parseLoose(raw: string): unknown {
+export function parseLoose(raw: string): unknown {
   try {
     return JSON.parse(raw);
   } catch {

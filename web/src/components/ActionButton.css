@@ -1,0 +1,20 @@
+/* Sthamly AI web: chat ke jawab ka action button. */
+.action-btn {
+  align-self: flex-start;
+  margin: 6px 0;
+  padding: 8px 14px;
+  border: 1px solid var(--accent-strong, #6b5cff);
+  border-radius: 999px;
+  background: var(--accent-bg, transparent);
+  color: var(--accent-strong, #6b5cff);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  max-width: 100%;
+}
+
+.action-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
