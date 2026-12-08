@@ -168,7 +168,7 @@ export const PLUGINS: PluginInfo[] = [
     title: "डिलीवरी रूट",
     hint: "कई स्टॉप का सबसे छोटा रास्ता (सीधी रेखा की दूरी)",
     example: "4 पते डालें, सबसे छोटा क्रम और कुल दूरी; पहले वाले रास्ते से कितनी बचत हुई",
-    roles: ["logistics"],
+    roles: ["seller"],
   },
   {
     id: "knapsack",

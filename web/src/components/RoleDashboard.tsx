@@ -14,7 +14,7 @@ import "./RoleDashboard.css";
 const COLLAPSE_KEY = "sthamly.roleDash.open.v2";
 
 // Chat ke upar kaun se rol ka dashboard dikhe. Voice aur chhupe rol nahi.
-export const DASHBOARD_ROLES: readonly HomeCategoryId[] = ["seller", "logistics"];
+export const DASHBOARD_ROLES: readonly HomeCategoryId[] = ["seller", "financial"];
 export function isDashboardRole(id: HomeCategoryId): boolean {
   return DASHBOARD_ROLES.includes(id);
 }
@@ -25,12 +25,13 @@ const ROLE_TAGLINE: Partial<Record<HomeCategoryId, string>> = {
   farmer: "मंडी भाव और मौसम, सीधे ऊपर",
   study: "पढ़ाई के नोट्स, सवाल और निबंध, एक जगह",
   legal: "नोटिस, शिकायत और आवेदन के ढाँचे",
-  logistics: "कई स्टॉप का सबसे छोटा रास्ता, सीधे ऊपर",
+  financial: "बाज़ार और अर्थव्यवस्था की ताज़ा खबरें",
 };
 
 const NEWS_TITLE: Partial<Record<HomeCategoryId, string>> = {
   general: "आज की ताज़ा खबरें",
   seller: "बिज़नेस के लिए ताज़ा खबरें",
+  financial: "बाज़ार और अर्थव्यवस्था की ताज़ा खबरें",
   farmer: "किसानों के लिए ताज़ा खबरें",
   study: "पढ़ाई से जुड़ी खबरें",
   legal: "कानूनी ताज़ा खबरें",

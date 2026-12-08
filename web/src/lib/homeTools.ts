@@ -6,7 +6,7 @@ import type { SupportedLanguage } from "./languages";
 
 type Localized = Record<SupportedLanguage, string>;
 
-export type HomeCategoryId = "voice" | "seller" | "general" | "shop" | "creator" | "farmer" | "study" | "legal" | "govt" | "developer" | "research" | "logistics";
+export type HomeCategoryId = "voice" | "seller" | "general" | "shop" | "creator" | "farmer" | "study" | "legal" | "govt" | "developer" | "research" | "financial";
 
 export interface HomeCategory {
   id: HomeCategoryId;
@@ -36,7 +36,7 @@ export const HOME_CATEGORIES: HomeCategory[] = [
   { id: "creator", label: { hi: "क्रिएटर", hinglish: "Creator", en: "Creator" } },
   { id: "study", label: { hi: "पढ़ाई", hinglish: "Padhai", en: "Study" } },
   { id: "legal", label: { hi: "कानूनी", hinglish: "Kaanooni", en: "Legal" } },
-  { id: "logistics", label: { hi: "लॉजिस्टिक्स", hinglish: "Logistics", en: "Logistics" } },
+  { id: "financial", label: { hi: "वित्त", hinglish: "Financial", en: "Financial" } },
   { id: "farmer", label: { hi: "किसान", hinglish: "Kisan", en: "Farmer" } },
   { id: "govt", label: { hi: "सरकारी काम", hinglish: "Sarkari kaam", en: "Government" } },
   { id: "developer", label: { hi: "डेवलपर", hinglish: "Developer", en: "Developer" } },
@@ -44,15 +44,7 @@ export const HOME_CATEGORIES: HomeCategory[] = [
 ];
 
 export const HOME_TOOLS: Record<HomeCategoryId, HomeTool[]> = {
-  logistics: [
-    {
-      id: "log_route",
-      title: { hi: "डिलीवरी रूट", hinglish: "Delivery route", en: "Delivery route" },
-      hint: { hi: "कई स्टॉप का सबसे छोटा रास्ता", hinglish: "Kai stop ka sabse chhota raasta", en: "Shortest path across many stops" },
-      prompt: { hi: "मेरे डिलीवरी स्टॉप का सबसे छोटा रास्ता बनाने में मदद करो। मैं पते या x, y निर्देशांक भेजूँगा।", hinglish: "Mere delivery stops ka sabse chhota raasta banane mein madad karo. Main pate ya x, y nirdeshank bhejunga.", en: "Help me build the shortest route for my delivery stops. I will send addresses or x, y coordinates." },
-      icon: "chart",
-    },
-  ],
+  financial: [],
   voice: [],
   seller: [
     {
