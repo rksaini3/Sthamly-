@@ -27,6 +27,9 @@ const SELLER_RE = /व्यापार|बाज़ार|बाजार|क�
 // Har topic ke liye kai स्रोत, क्रम से. Pehla jo chale, wahi. Har fail ka kaaran jawab mein jaata hai.
 const FEEDS: Record<string, Feed[]> = {
   financial: [
+    // Value Research Hindi: shuddh nivesh/bazaar ki khabrein. Pehle isi ko try karte hain.
+    { url: "https://hindi.valueresearchonline.com/stories/type/143/trending/rss/", label: "Value Research", keep: FIN_RE },
+    { url: "https://bazaar.businesstoday.in/rssfeeds?id=home", label: "BT Bazaar", keep: FIN_RE },
     { url: `https://news.google.com/rss/search?q=${encodeURIComponent(FIN_QUERY)}&hl=hi&gl=IN&ceid=IN:hi`, label: "Google News", keep: FIN_RE },
     { url: BBC_HINDI, label: "BBC Hindi", keep: FIN_RE },
   ],
