@@ -512,9 +512,9 @@ export const TOOL_PAGES_EN: ToolPageDef[] = [
   {
     slug: "quantum-lab-honest",
     path: "/en/tools/quantum-lab-classical-vs-quantum",
-    title: "Quantum Lab: classical vs quantum-inspired, honest results · Sthamly",
+    title: "Quantum Lab: classical vs quantum-inspired results · Sthamly",
     description:
-      "QUBO, SQA and classical solvers (CP-SAT, SA) compared honestly. Our tests show the quantum-inspired method has not beaten classical solvers yet.",
+      "QUBO, SQA and classical solvers (CP-SAT, SA) compared on verified benchmarks. In our tests, the quantum-inspired SQA has not yet beaten classical solvers.",
     h1: "Quantum Lab: does the quantum-inspired method beat classical solvers?",
     intro:
       "In Sthamly's Quantum Lab we solved QUBO problems with a quantum-inspired method (SQA) and with classical methods (CP-SAT and simulated annealing), then compared them. The result is clear: so far the quantum-inspired method has not beaten a classical solver. The full comparison is below.",

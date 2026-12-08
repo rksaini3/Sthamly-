@@ -27,7 +27,7 @@ const ROLE_TAGLINE: Partial<Record<HomeCategoryId, string>> = {
   study: "पढ़ाई के नोट्स, सवाल और निबंध, एक जगह",
   legal: "नोटिस, शिकायत और आवेदन के ढाँचे",
   logistics: "कई स्टॉप का सबसे छोटा रास्ता, सीधे ऊपर",
-  quantum: "QUBO और क्लासिकल बनाम क्वांटम-इंस्पायर्ड, ईमानदार नतीजे",
+  quantum: "QUBO और क्लासिकल बनाम क्वांटम-इंस्पायर्ड, जाँचे हुए नतीजे",
 };
 
 const NEWS_TITLE: Partial<Record<HomeCategoryId, string>> = {
