@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_STOPS, nearestNeighbour, optimizeRoute, parseStops, routeLength, twoOpt, type Stop } from "./routeOptimizer";
+import { MAX_STOPS, dist, nearestNeighbour, optimizeRoute, parseStops, routeLength, twoOpt, type Stop } from "./routeOptimizer";
 
 describe("parseStops", () => {
   it("naam, x, y aur sirf x, y dono lete hain; khaali line chhodte hain", () => {
@@ -50,5 +50,30 @@ describe("route", () => {
 
   it("ek stop par null", () => {
     expect(optimizeRoute([{ name: "A", x: 0, y: 0 }])).toBeNull();
+  });
+});
+
+describe("geo (lat, lon)", () => {
+  it("dilli se mumbai ki haversine doori lagbhag 1150 km (5 km ke andar)", () => {
+    const delhi: Stop = { name: "Delhi", x: 28.6139, y: 77.209 };
+    const mumbai: Stop = { name: "Mumbai", x: 19.076, y: 72.8777 };
+    expect(Math.abs(dist(delhi, mumbai, "geo") - 1150)).toBeLessThan(5);
+  });
+
+  it("geo mein lat 100 galat hai", () => {
+    expect(parseStops("x, 100, 10", "geo").errors.length).toBe(1);
+    expect(parseStops("x, 28.6, 77.2", "geo").errors.length).toBe(0);
+  });
+
+  it("geo route ki lambai bhi consistent aur order sahi", () => {
+    const pts: Stop[] = [
+      { name: "A", x: 28.61, y: 77.2 },
+      { name: "B", x: 19.07, y: 72.87 },
+      { name: "C", x: 22.57, y: 88.36 },
+      { name: "D", x: 13.08, y: 80.27 },
+    ];
+    const r = optimizeRoute(pts, "geo")!;
+    expect([...r.order].sort()).toEqual([0, 1, 2, 3]);
+    expect(r.bestLength).toBeLessThanOrEqual(r.startLength + 1e-9);
   });
 });
