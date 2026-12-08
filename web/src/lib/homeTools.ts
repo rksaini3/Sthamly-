@@ -6,7 +6,7 @@ import type { SupportedLanguage } from "./languages";
 
 type Localized = Record<SupportedLanguage, string>;
 
-export type HomeCategoryId = "voice" | "seller" | "general" | "shop" | "creator" | "farmer" | "study" | "legal" | "govt" | "developer" | "research" | "science" | "technology";
+export type HomeCategoryId = "voice" | "seller" | "general" | "shop" | "creator" | "farmer" | "study" | "legal" | "govt" | "developer" | "research" | "quantum";
 
 export interface HomeCategory {
   id: HomeCategoryId;
@@ -34,8 +34,7 @@ export const HOME_CATEGORIES: HomeCategory[] = [
   { id: "creator", label: { hi: "क्रिएटर", hinglish: "Creator", en: "Creator" } },
   { id: "study", label: { hi: "पढ़ाई", hinglish: "Padhai", en: "Study" } },
   { id: "legal", label: { hi: "कानूनी", hinglish: "Kaanooni", en: "Legal" } },
-  { id: "science", label: { hi: "विज्ञान", hinglish: "Vigyan", en: "Science" } },
-  { id: "technology", label: { hi: "टेक्नोलॉजी", hinglish: "Technology", en: "Technology" } },
+  { id: "quantum", label: { hi: "क्वांटम लैब", hinglish: "Quantum Lab", en: "Quantum Lab" } },
   { id: "farmer", label: { hi: "किसान", hinglish: "Kisan", en: "Farmer" } },
   { id: "govt", label: { hi: "सरकारी काम", hinglish: "Sarkari kaam", en: "Government" } },
   { id: "developer", label: { hi: "डेवलपर", hinglish: "Developer", en: "Developer" } },
@@ -43,63 +42,19 @@ export const HOME_CATEGORIES: HomeCategory[] = [
 ];
 
 export const HOME_TOOLS: Record<HomeCategoryId, HomeTool[]> = {
-  science: [
+  quantum: [
     {
-      id: "sci_explain",
-      title: { hi: "विषय आसान समझाएँ", hinglish: "Vishay aasan samjhayein", en: "Explain a topic" },
-      hint: { hi: "कोई वैज्ञानिक बात सरल भाषा में", hinglish: "Koi vaigyanik baat saral bhasha mein", en: "A science idea in simple words" },
-      prompt: { hi: "", hinglish: "", en: "" },
+      id: "q_qubo",
+      title: { hi: "QUBO आसान भाषा में", hinglish: "QUBO aasan bhasha mein", en: "QUBO in simple words" },
+      hint: { hi: "क्वांटम-इंस्पायर्ड तरीके की नींव", hinglish: "Quantum-inspired tareeke ki neev", en: "The basis of the quantum-inspired method" },
+      prompt: { hi: "QUBO क्या है, आसान हिंदी में एक उदाहरण के साथ समझाओ। साथ में बताओ कि यह असली क्वांटम कंप्यूटर से कैसे अलग है।", hinglish: "QUBO kya hai, aasan Hinglish mein ek udaharan ke saath samjhao. Saath mein batao ki yeh asli quantum computer se kaise alag hai.", en: "Explain QUBO in simple words with one example. Also explain how it differs from a real quantum computer." },
       icon: "chat",
     },
     {
-      id: "sci_experiment",
-      title: { hi: "घर पर प्रयोग", hinglish: "Ghar par prayog", en: "Home experiment" },
-      hint: { hi: "सुरक्षित और सरल प्रयोग", hinglish: "Surakshit aur saral prayog", en: "A safe, simple experiment" },
-      prompt: { hi: "", hinglish: "", en: "" },
-      icon: "chat",
-    },
-    {
-      id: "sci_compare",
-      title: { hi: "तुलना टेबल", hinglish: "Tulna table", en: "Comparison table" },
-      hint: { hi: "दो चीज़ों का फ़र्क", hinglish: "Do cheezon ka farq", en: "Difference between two things" },
-      prompt: { hi: "", hinglish: "", en: "" },
-      icon: "chart",
-    },
-    {
-      id: "sci_facts",
-      title: { hi: "रोचक तथ्य", hinglish: "Rochak tathya", en: "Fun facts" },
-      hint: { hi: "विज्ञान के रोचक तथ्य", hinglish: "Vigyan ke rochak tathya", en: "Interesting science facts" },
-      prompt: { hi: "", hinglish: "", en: "" },
-      icon: "chat",
-    },
-  ],
-  technology: [
-    {
-      id: "tech_explain",
-      title: { hi: "तकनीक आसान करें", hinglish: "Takneek aasan karein", en: "Simplify tech" },
-      hint: { hi: "AI या कोई तकनीक समझें", hinglish: "AI ya koi takneek samjhein", en: "Understand AI or any tech" },
-      prompt: { hi: "", hinglish: "", en: "" },
-      icon: "chat",
-    },
-    {
-      id: "tech_phone",
-      title: { hi: "फ़ोन की मदद", hinglish: "Phone ki madad", en: "Phone help" },
-      hint: { hi: "फ़ोन की सेटिंग के कदम", hinglish: "Phone ki setting ke kadam", en: "Steps for phone settings" },
-      prompt: { hi: "", hinglish: "", en: "" },
-      icon: "doc",
-    },
-    {
-      id: "tech_scam",
-      title: { hi: "धोखे से बचाव", hinglish: "Dhokhe se bachav", en: "Scam safety" },
-      hint: { hi: "ऑनलाइन धोखे की जाँच", hinglish: "Online dhokhe ki jaanch", en: "Check for online scams" },
-      prompt: { hi: "", hinglish: "", en: "" },
-      icon: "chat",
-    },
-    {
-      id: "tech_compare",
-      title: { hi: "गैजेट की तुलना", hinglish: "Gadget ki tulna", en: "Gadget compare" },
-      hint: { hi: "दो फ़ोन या लैपटॉप की तुलना", hinglish: "Do phone ya laptop ki tulna", en: "Compare two phones or laptops" },
-      prompt: { hi: "", hinglish: "", en: "" },
+      id: "q_compare",
+      title: { hi: "क्लासिकल बनाम क्वांटम-इंस्पायर्ड", hinglish: "Classical vs quantum-inspired", en: "Classical vs quantum-inspired" },
+      hint: { hi: "हमारे बेंचमार्क के ईमानदार नतीजे", hinglish: "Hamare benchmark ke imaandaar nateeje", en: "Honest results from our benchmarks" },
+      prompt: { hi: "क्वांटम-इंस्पायर्ड (SQA) और क्लासिकल (CP-SAT, SA) optimizers के हमारे नतीजे समझाओ। साफ़ लिखो कि क्वांटम-इंस्पायर्ड तरीका क्लासिकल solver से बेहतर साबित नहीं हुआ।", hinglish: "Quantum-inspired (SQA) aur classical (CP-SAT, SA) optimizers ke humare nateeje samjhao. Saaf likho ki quantum-inspired tareeka classical solver se behtar sabit nahi hua.", en: "Explain our results for quantum-inspired (SQA) and classical (CP-SAT, SA) optimizers. State clearly that the quantum-inspired method was not shown to beat the classical solver." },
       icon: "chart",
     },
   ],
