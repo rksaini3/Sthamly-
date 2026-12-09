@@ -510,3 +510,9 @@
 }
 .home-tools-plain .home-tool-desc { display: none; }
 .home-footer { margin-top: 96px; }
+
+/* v3: lead center mein, tools list ek line mein (title bayein, tir dayein). */
+.home-lead { text-align: center; }
+.home-tools-plain .home-tool-card { flex-direction: row; text-align: left; }
+.home-tools-plain .home-tool-title { text-align: left; }
+.home-tools-plain .home-tool-arrow { text-align: right; }

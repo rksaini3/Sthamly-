@@ -8,10 +8,10 @@ export const TOOL_PAGES_EN: ToolPageDef[] = [
   {
     slug: "meesho-listing",
     path: "/en/tools/meesho-listing",
-    title: "Meesho listing in English, free · Sthamly",
+    title: "Product listing in English, free · Sthamly",
     description:
-      "How to write a Meesho product title, description and keywords in English or Hinglish. Simple steps, examples and mistakes to avoid. Try Sthamly free.",
-    h1: "How to write a Meesho listing in English",
+      "How to write a product title, description and keywords in English or Hinglish. Simple steps, examples and mistakes to avoid. Try Sthamly free.",
+    h1: "How to write a product listing in English",
     intro:
       "A good Meesho listing needs a clear title, the right keywords and simple wording. Sthamly helps you write all three from your product details, in English or Hinglish.",
     steps: [
@@ -288,10 +288,10 @@ export const TOOL_PAGES_EN: ToolPageDef[] = [
   {
     slug: "meesho-title-generator",
     path: "/en/tools/meesho-title-generator",
-    title: "Meesho title generator in English · Sthamly",
+    title: "Product title generator in English · Sthamly",
     description:
-      "Create a clear Meesho product title in English or Hinglish with the right keywords, size and colour. Simple steps and examples. Try Sthamly free.",
-    h1: "Meesho title generator in English",
+      "Create a clear product title in English or Hinglish with the right keywords, size and colour. Simple steps and examples. Try Sthamly free.",
+    h1: "Product title generator in English",
     intro:
       "The product title is the first thing a buyer reads in Meesho search. Sthamly creates a clear title with the main keyword, size, colour and key feature, from the details you give.",
     steps: [
