@@ -3,8 +3,6 @@
 
 import { Link } from "react-router-dom";
 import type { Lang } from "../lib/seo";
-import { TOOL_PAGES } from "../lib/toolPages";
-import { TOOL_PAGES_EN } from "../lib/toolPagesEn";
 import "./HomeLanding.css";
 
 const T = {
@@ -86,96 +84,26 @@ const T = {
 
 export function HomeLanding({ lang = "hi" }: { lang?: Lang }) {
   const t = T[lang];
-  const tools = lang === "en" ? TOOL_PAGES_EN : TOOL_PAGES;
 
   return (
     <div className="home" lang={lang}>
-      <header className="home-nav">
-        <Link to={t.homePath} className="home-brand" aria-label="Sthamly">
-          <span className="home-mark" aria-hidden>S</span>
-          Sthamly
-        </Link>
-        <nav className="home-nav-links" aria-label={lang === "en" ? "Main" : "मुख्य मेनू"}>
-          <Link to="/en/work">{lang === "en" ? "Work" : "काम"}</Link>
-          <Link to="/en/studio">Studio</Link>
-          <Link to="/api-docs">Platform</Link>
-          <Link to="/plans">{t.navPlans}</Link>
-        </nav>
-        <div className="home-nav-actions">
-          <Link to="/login" className="home-link">
+      <main className="home-min">
+        <h1 className="home-min-tag">{t.h1}</h1>
+        <div className="home-min-actions">
+          <Link to="/login" className="home-btn home-btn-dark">
             {t.login}
           </Link>
-          <Link to="/chat" className="home-btn home-btn-dark">
-            {t.cta}
+          <Link to="/plans" className="home-btn home-btn-outline">
+            {t.navPlans}
           </Link>
         </div>
-      </header>
-
-      <main>
-        <section className="home-hero">
-          <h1>{t.h1}</h1>
-          <p className="home-lead">{t.lead}</p>
-
-          <Link to="/chat" className="home-composer" aria-label={t.composerLabel}>
-            <span className="home-composer-text">{t.composerPlaceholder}</span>
-            <span className="home-composer-send" aria-hidden>
-              ↑
-            </span>
-          </Link>
-
-          <ul className="home-chips">
-            {t.chips.map((c) => (
-              <li key={c.path}>
-                <Link to={c.path}>{c.label}</Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <section id="tools" className="home-section home-tools-plain">
-          <h2>{t.toolsH2}</h2>
-          <p className="home-section-lead">{t.toolsLead}</p>
-          <ul className="home-tool-grid">
-            {tools.map((tool) => (
-              <li key={tool.slug}>
-                <Link to={tool.path} className="home-tool-card">
-                  <span className="home-tool-title">{tool.h1}</span>
-                  <span className="home-tool-desc">{tool.description}</span>
-                  <span className="home-tool-arrow" aria-hidden>
-                    →
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-
       </main>
 
-      <footer className="home-footer">
-        <div className="home-footer-cols">
-          <div>
-            <h4>{lang === "en" ? "Products" : "सेवाएँ"}</h4>
-            <Link to="/en/work">{lang === "en" ? "Work" : "काम"}</Link>
-            <Link to="/en/studio">Studio</Link>
-            <Link to="/api-docs">{lang === "en" ? "Platform" : "Platform"}</Link>
-            <Link to="/plans">{t.navPlans}</Link>
-            <Link to="/chat">Login</Link>
-          </div>
-          <div>
-            <h4>{lang === "en" ? "Help" : "मदद"}</h4>
-            <Link to={t.faqPath}>{t.navFaq}</Link>
-            <Link to="/contact">{lang === "en" ? "Contact" : "संपर्क"}</Link>
-          </div>
-          <div>
-            <h4>{lang === "en" ? "Legal" : "कानूनी"}</h4>
-            <Link to="/privacy">{lang === "en" ? "Privacy" : "गोपनीयता"}</Link>
-            <Link to="/terms">{lang === "en" ? "Terms" : "शर्तें"}</Link>
-            <Link to="/refund">{lang === "en" ? "Refund" : "रिफ़ंड"}</Link>
-            <Link to="/delete-account">{lang === "en" ? "Delete account" : "खाता हटाएँ"}</Link>
-          </div>
-        </div>
-        <p className="home-copy">{t.copy}</p>
+      <footer className="home-min-footer">
+        <Link to="/privacy">{lang === "en" ? "Privacy" : "गोपनीयता"}</Link>
+        <Link to="/terms">{lang === "en" ? "Terms" : "शर्तें"}</Link>
+        <Link to="/refund">{lang === "en" ? "Refund" : "रिफ़ंड"}</Link>
+        <Link to="/contact">{lang === "en" ? "Contact" : "संपर्क"}</Link>
       </footer>
     </div>
   );
