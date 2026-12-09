@@ -1,6 +1,6 @@
 # Sthamly
 
-> Sthamly is a zero-prompt, role-based orchestrator AI agent in Hindi and Hinglish for Indian shopkeepers, sellers, creators, and students. Sthamly picks the right tool from the user's role and task, so no long prompt is needed.
+> Sthamly: AI Help for Everyone. No Prompts Needed. Just Tap & Work. Hindi, Hinglish and English for Indian shopkeepers, sellers, creators, and students.
 
 Sthamly के मुख्य काम:
 - प्रोडक्ट फ़ोटो का सफ़ेद बैकग्राउंड बनाना
