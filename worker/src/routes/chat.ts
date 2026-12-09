@@ -162,6 +162,20 @@ function approxTokens(text: string): number {
   return Math.ceil(text.length / 3);
 }
 
+// Jawab ki bhasha ka pakka niyam. Ye system prompt ke sabse aakhir mein jaata hai, taaki upar ke
+// Hindi niyam (form, button, mode) ise override na karein. English mein likha hai, kyunki model isse zyada saaf maanta hai.
+export const LANGUAGE_RULES: Record<UserContext["language"], string> = {
+  hi:
+    "Language rule: Always reply in Hindi (Devanagari script), even if the user writes in English or Hinglish. "
+    + "Keep code, product names and technical terms as they are.",
+  hinglish:
+    "Language rule: Always reply in Hinglish (Hindi words written in Roman script, mixed with English), "
+    + "even if the user writes in Devanagari or English. Keep code and technical terms as they are.",
+  en:
+    "Language rule: Always reply in English only, even if the user writes in Hindi or Hinglish. "
+    + "Do not use Hindi words except proper names. Keep code and technical terms as they are.",
+};
+
 function buildMessages(
   language: UserContext["language"],
   mode: ChatMode,
@@ -170,7 +184,8 @@ function buildMessages(
 ): ChatMessage[] {
   const hint = MODE_HINTS[mode];
   const base = `${SYSTEM_PROMPTS[language]}\n\n${CAPABILITY_NOTE}\n\n${FORM_NOTE}\n\n${ACTION_NOTE}`;
-  const system = hint === null ? base : `${base}\n\n${hint}`;
+  const withMode = hint === null ? base : `${base}\n\n${hint}`;
+  const system = `${withMode}\n\n${LANGUAGE_RULES[language]}`;
   return [
     { role: "system", content: system },
     ...prior,
