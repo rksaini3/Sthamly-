@@ -4,3 +4,5 @@
 const SUPABASE_URL = "PASTE_SUPABASE_URL";
 const SUPABASE_ANON_KEY = "PASTE_SUPABASE_ANON_KEY";
 const API_BASE = "PASTE_WORKER_URL";
+// SITE_URL: Sthamly website, login isi par hota hai.
+const SITE_URL = "https://www.sthamly.com";

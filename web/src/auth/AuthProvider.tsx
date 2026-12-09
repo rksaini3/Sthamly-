@@ -117,6 +117,8 @@ interface AuthContextValue {
   verifyPhoneOtp: (e164Phone: string, token: string) => Promise<void>;
   signOut: () => Promise<void>;
   getAccessToken: () => Promise<string | null>;
+  // Chrome extension ko login dene ke liye: access aur refresh token ki jodi.
+  getSessionTokens: () => Promise<{ access_token: string; refresh_token: string; expires_at: number } | null>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -389,6 +391,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   // Worker ko bhejne ke liye current token. supabase-js zaroorat padne par khud refresh karta hai.
+  const getSessionTokens = useCallback(async () => {
+    if (!hasStoredSessionIn(savedSessionStorage(), AUTH_STORAGE_KEY)) return null;
+    const { data } = await (await loadAuth()).getSession();
+    const sess = data.session;
+    if (!sess) return null;
+    return { access_token: sess.access_token, refresh_token: sess.refresh_token, expires_at: (sess.expires_at ?? 0) * 1000 };
+  }, []);
+
   const getAccessToken = useCallback(async (): Promise<string | null> => {
     if (!hasStoredSessionIn(savedSessionStorage(), AUTH_STORAGE_KEY)) return null;
     const { data } = await (await loadAuth()).getSession();
@@ -411,6 +421,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       verifyPhoneOtp,
       signOut,
       getAccessToken,
+      getSessionTokens,
     }),
     [
       status,
@@ -427,6 +438,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       verifyPhoneOtp,
       signOut,
       getAccessToken,
+      getSessionTokens,
     ],
   );
 
