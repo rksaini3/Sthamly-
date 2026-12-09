@@ -34,6 +34,8 @@ const HomeLanding = lazy(() => import("./pages/HomeLanding").then((m) => ({ defa
 const NotFoundPage = lazy(() => import("./pages/NotFoundPage").then((m) => ({ default: m.NotFoundPage })));
 import { useFeatureState, type FeatureName } from "./lib/features";
 import { PageMeta } from "./components/PageMeta";
+import { OnboardingGate } from "./components/OnboardingGate";
+import { OnboardingPage } from "./pages/OnboardingPage";
 
 // Login zaroori routes ke liye. Session load hone tak kuch nahi dikhata.
 function RequireAuth({ children }: { children: React.ReactNode }) {
@@ -115,8 +117,9 @@ function AppRoutes() {
       />
 
       {/* Chat sabke liye khula hai: guest bhi. Login card ChatPage ke andar dikhta hai. */}
-      <Route path="/chat" element={<ChatPage />} />
-      <Route path="/chat/:conversationId" element={<ChatPage />} />
+      <Route path="/chat" element={<OnboardingGate><ChatPage /></OnboardingGate>} />
+      <Route path="/chat/:conversationId" element={<OnboardingGate><ChatPage /></OnboardingGate>} />
+      <Route path="/onboarding" element={<RequireAuth><OnboardingPage /></RequireAuth>} />
 
       {/* Creation sabke liye khula hai. Guest ko CreatePage ke andar login card dikhta hai. */}
       <Route path="/create" element={<CreatePage />} />

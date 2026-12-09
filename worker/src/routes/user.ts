@@ -44,11 +44,18 @@ interface ProfileRow {
   display_name: string | null;
   avatar_url: string | null;
   language: Language;
+  role: string | null;
+  lang_choice: string;
+  onboarded: boolean;
   history_enabled: boolean;
   memory_enabled: boolean;
   created_at: string;
   updated_at: string;
 }
+
+// Onboarding mein user jo rol chun sakta hai (web ki LAUNCH_ROLES se milta hai).
+const ONBOARD_ROLES = ["seller", "financial", "creator", "study"] as const;
+const LANG_CHOICES = ["auto", "hi", "hinglish", "en"] as const;
 
 interface ConversationRow {
   id: string;
@@ -138,7 +145,7 @@ async function readJsonBody(request: Request): Promise<Record<string, unknown>> 
 // Row na mile to pehle banata hai (loadUserContext bhi yahi karta hai), phir dobara padhta hai.
 // Log mein sirf event jaata hai (user id nahi).
 async function readProfile(db: SupabaseClient, userId: string): Promise<ProfileRow> {
-  const query = `user_id=eq.${userId}&select=user_id,display_name,avatar_url,language,history_enabled,memory_enabled,created_at,updated_at`;
+  const query = `user_id=eq.${userId}&select=user_id,display_name,avatar_url,language,role,lang_choice,onboarded,history_enabled,memory_enabled,created_at,updated_at`;
 
   let rows = await db.select<ProfileRow>("profiles", query);
   if (!rows[0]) {
@@ -163,6 +170,9 @@ function profileView(row: ProfileRow): Record<string, unknown> {
     display_name: row.display_name,
     avatar_url: row.avatar_url,
     language: row.language,
+    role: row.role,
+    lang_choice: row.lang_choice,
+    onboarded: row.onboarded,
     history_enabled: row.history_enabled,
     memory_enabled: row.memory_enabled,
     created_at: row.created_at,
@@ -186,7 +196,7 @@ async function getProfile(db: SupabaseClient, ctx: UserContext): Promise<Respons
 
 // Body se sirf allowed fields uthaata hai. Baaki fields (plan, user_id, etc.) chupchaap nahi jaate: error.
 function parseProfilePatch(body: Record<string, unknown>): Record<string, unknown> {
-  const allowed = new Set(["display_name", "language", "history_enabled", "memory_enabled"]);
+  const allowed = new Set(["display_name", "language", "role", "lang_choice", "onboarded", "history_enabled", "memory_enabled"]);
   for (const key of Object.keys(body)) {
     if (!allowed.has(key)) throw invalid("यह फ़ील्ड बदला नहीं जा सकता।");
   }
@@ -211,6 +221,22 @@ function parseProfilePatch(body: Record<string, unknown>): Record<string, unknow
   if ("language" in body) {
     if (!isLanguage(body.language)) throw invalid();
     patch.language = body.language;
+  }
+
+  if ("role" in body) {
+    if (typeof body.role !== "string" || !(ONBOARD_ROLES as readonly string[]).includes(body.role)) throw invalid();
+    patch.role = body.role;
+  }
+
+  if ("lang_choice" in body) {
+    if (typeof body.lang_choice !== "string" || !(LANG_CHOICES as readonly string[]).includes(body.lang_choice)) throw invalid();
+    patch.lang_choice = body.lang_choice;
+  }
+
+  if ("onboarded" in body) {
+    // Ek baar onboarding ho gaya to wapas nahi hota: sirf true allowed.
+    if (body.onboarded !== true) throw invalid();
+    patch.onboarded = true;
   }
 
   if ("history_enabled" in body) {
