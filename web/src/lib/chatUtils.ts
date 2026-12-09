@@ -1,3 +1,4 @@
+import type { ChatStep } from "./chatSteps";
 // Sthamly AI web: chat screen ke pure helpers aur types. Koi React state nahi, isliye alag file mein rakhe hain.
 // ChatPage (pages/ChatPage.tsx) yahan se import karta hai. Yahan se koi component nahi banta.
 
@@ -69,6 +70,8 @@ export interface DisplayMessage {
   image?: string;
   // Banne ke dauran dikhne wali status line (sirf pending sandesh mein).
   status?: string;
+  // Kaam ke steps ka live status (create ke kaam mein).
+  steps?: ChatStep[];
   // Pending sandesh ka shuru hone ka samay aur andaaza (ms). Progress % isi se banta hai.
   startedAt?: number;
   estimateMs?: number;

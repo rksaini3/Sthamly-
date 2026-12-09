@@ -193,3 +193,17 @@
     animation: none;
   }
 }
+/* Input par focus ho to halki neeli-baingni chamak (gradient border). */
+.composer-box {
+  transition: box-shadow 200ms ease, border-color 200ms ease;
+}
+.composer-box:focus-within {
+  border-color: transparent;
+  background:
+    linear-gradient(var(--surface), var(--surface)) padding-box,
+    linear-gradient(120deg, #60a5fa, #818cf8, #c084fc) border-box;
+  box-shadow: 0 0 18px rgba(129, 140, 248, 0.25);
+}
+@media (prefers-reduced-motion: reduce) {
+  .composer-box { transition: none; }
+}

@@ -77,6 +77,8 @@ import { ExportChatButton } from "../components/ExportChatButton";
 import { ShareChatControl } from "../components/ShareChatControl";
 import { ProjectPicker } from "../components/ProjectPicker";
 import { GenProgress } from "../components/GenProgress";
+import { StepList } from "../components/StepList";
+import { upsertStep } from "../lib/chatSteps";
 import { EngineNotes } from "../components/EngineNotes";
 const ExpertSheet = lazy(() => import("../components/ExpertSheet").then((m) => ({ default: m.ExpertSheet })));
 import { ExpertRating } from "../components/ExpertRating";
@@ -893,6 +895,13 @@ export function ChatPage() {
               ),
             );
           },
+          onStep: (ev) => {
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.key === assistantKey ? { ...m, steps: upsertStep(m.steps ?? [], ev) } : m,
+              ),
+            );
+          },
         },
         controller.signal,
       );
@@ -1147,7 +1156,13 @@ export function ChatPage() {
         )}
 
         <section className="chat-messages" aria-live="polite">
-          {loadingMessages && <p className="muted">{t(uiLang, "chatLoading")}</p>}
+          {loadingMessages && (
+            <div className="chat-skel" role="status" aria-label={t(uiLang, "chatLoading")}>
+              <span />
+              <span />
+              <span />
+            </div>
+          )}
           {!loadingMessages && convoEmpty && messages.length === 0 && (
             <p className="muted small" role="status">
               इस बातचीत में अभी कोई संदेश सेव नहीं है। नीचे लिखकर बात जारी रखें।
@@ -1208,7 +1223,10 @@ export function ChatPage() {
                 />
               )}
               {m.pending && m.status !== undefined ? (
-                <GenProgress status={m.status} startedAt={m.startedAt} estimateMs={m.estimateMs} />
+                <>
+                  {m.steps && m.steps.length > 0 && <StepList steps={m.steps} lang={uiLang} />}
+                  <GenProgress status={m.status} startedAt={m.startedAt} estimateMs={m.estimateMs} />
+                </>
               ) : (
                 <div className={m.role === "assistant" ? "bubble-text bubble-md" : "bubble-text"}>
                   {m.role === "assistant" ? (
