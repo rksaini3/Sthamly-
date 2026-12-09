@@ -197,6 +197,9 @@ export interface ProfileView {
   display_name: string | null;
   avatar_url: string | null;
   language: "hi" | "hinglish" | "en";
+  role: string | null;
+  lang_choice: "auto" | "hi" | "hinglish" | "en";
+  onboarded: boolean;
   history_enabled: boolean;
   memory_enabled: boolean;
   created_at: string;
@@ -518,7 +521,7 @@ export function setConversationProject(token: string, conversationId: string, pr
 
 export function updateProfile(
   token: string,
-  patch: Partial<Pick<ProfileView, "display_name" | "language" | "history_enabled" | "memory_enabled">>,
+  patch: Partial<Pick<ProfileView, "display_name" | "language" | "role" | "lang_choice" | "onboarded" | "history_enabled" | "memory_enabled">>,
 ): Promise<{ profile: ProfileView }> {
   return requestJson<{ profile: ProfileView }>("/api/user/profile", {
     token,
