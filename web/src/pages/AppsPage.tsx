@@ -5,6 +5,7 @@ import { useAuth } from "../auth/AuthProvider";
 import { connectApp, listApps, type AppItem } from "../api/apps";
 import { readPrefs, type PickableRole } from "../lib/prefs";
 import "./AppsPage.css";
+import { AppLogo } from "../components/AppLogo";
 
 const ROLE_LABEL: Record<PickableRole, string> = {
   general: "सामान्य",
@@ -122,7 +123,7 @@ export function AppsPage() {
         {items.map((app) => (
           <li key={app.slug} className={`ap-card${app.featured ? " ap-card--featured" : ""}`}>
             <div className="ap-logo" aria-hidden="true">
-              {app.logo ? <img src={app.logo} alt="" loading="lazy" referrerPolicy="no-referrer" /> : app.name.slice(0, 1)}
+              <AppLogo slug={app.slug} name={app.name} hasLogo={app.logo !== null} />
             </div>
             <div className="ap-info">
               <strong>{app.name}</strong>
