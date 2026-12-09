@@ -14,7 +14,7 @@
       "destination": "/blog/dpdp-act-2023.html"
     },
     {
-      "source": "/((?!api/|assets/|\\.well-known/|llms\\.txt|favicon\\.svg|manifest\\.webmanifest|icon-.*\\.png|og-image\\.png|robots\\.txt|sitemap\\.xml).*)",
+      "source": "/((?!api/|assets/|\\.well-known/|llms\\.txt|favicon\\.svg|favicon\\.ico|favicon-.*\\.png|manifest\\.webmanifest|icon-.*\\.png|og-image\\.png|robots\\.txt|sitemap\\.xml).*)",
       "destination": "/index.html"
     }
   ],
