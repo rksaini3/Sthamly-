@@ -751,7 +751,7 @@ const ROLE_LABEL: Record<PickableRole, string> = {
   creator: "क्रिएटर",
   farmer: "किसान",
   financial: "वित्त",
-  study: "पढ़ाई",
+  study: "स्टूडेंट",
   legal: "कानूनी",
   govt: "सरकारी काम",
   developer: "डेवलपर",
