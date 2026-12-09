@@ -118,6 +118,22 @@ export const PAGES_EN = {
     path: "/en",
     lang: "en",
   },
+  work: {
+    title: "The AI Agent for Work · Sthamly",
+    description:
+      "Product listings, shop ads and payment reminders in seconds. Write in Hindi, Hinglish or English, without complex prompts.",
+    indexable: true,
+    path: "/en/work",
+    lang: "en",
+  },
+  studio: {
+    title: "Studio · Sthamly",
+    description:
+      "Reels scripts, YouTube titles, social media captions and edited product photos in one tap. In Hindi, Hinglish or English.",
+    indexable: true,
+    path: "/en/studio",
+    lang: "en",
+  },
   faq: {
     title: "Frequently asked questions · Sthamly",
     description:
@@ -149,6 +165,9 @@ export function pageForPath(pathname: string): PageDef {
   if (p === "/") return PAGES.home;
   if (p === "/en") return PAGES_EN.home;
   if (p === "/en/faq") return PAGES_EN.faq;
+  if (p === "/en/work") return PAGES_EN.work;
+  if (p === "/en/studio") return PAGES_EN.studio;
+  if (p === "/api-docs") return { title: "Sthamly Platform · Sthamly", description: "Build with the Sthamly API and add role-based Hindi and English AI agents to your own apps.", indexable: true, path: "/api-docs" };
   if (p.startsWith("/en/")) {
     const tool = TOOL_META_EN.find((t) => t.path === p);
     if (tool) return { title: tool.title, description: tool.description, indexable: true, path: tool.path, lang: "en" };
