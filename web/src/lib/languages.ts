@@ -29,7 +29,6 @@ export const LANGUAGE_OPTIONS: readonly LanguageOption[] = [
   { code: "ks", label: "कॉशुर", english: "Kashmiri", supported: false },
   { code: "kok", label: "कोंकणी", english: "Konkani", supported: false },
   { code: "mai", label: "मैथिली", english: "Maithili", supported: false },
-  { code: "ml", label: "മലയാളം", english: "Malayalam", supported: false },
   { code: "mni", label: "ꯃꯤꯇꯩ ꯂꯣꯟ", english: "Manipuri (Meitei)", supported: false },
   { code: "mr", label: "मराठी", english: "Marathi", supported: false },
   { code: "ne", label: "नेपाली", english: "Nepali", supported: false },
