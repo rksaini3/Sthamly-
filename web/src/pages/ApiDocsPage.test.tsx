@@ -6,7 +6,7 @@ import { ApiDocsPage } from "./ApiDocsPage";
 describe("ApiDocsPage", () => {
   it("shows the three optimize endpoints and the free-tier daily limit", () => {
     render(<ApiDocsPage />);
-    expect(screen.getByRole("heading", { level: 1, name: /Optimization API/ })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: /Sthamly Platform/ })).toBeTruthy();
     expect(document.body.textContent).toContain("/v1/optimize/route");
     expect(document.body.textContent).toContain("/v1/optimize/knapsack");
     expect(document.body.textContent).toContain("/v1/optimize/schedule");

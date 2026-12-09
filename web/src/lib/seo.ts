@@ -25,9 +25,9 @@ export interface PageDef {
 
 export const PAGES = {
   home: {
-    title: "Sthamly — AI Help for Everyone (No Prompts Needed)",
+    title: "Sthamly | AI Agent for Everyone — No Prompts Needed",
     description:
-      "Sthamly हिंदी और हिंग्लिश में छोटे दुकानदारों का सहायक है। फ़ोटो भेजें, Meesho लिस्टिंग, ऑफ़र पोस्टर और WhatsApp मैसेज मुफ़्त में बनाएँ।",
+      "Sthamly एक रोज़ का AI एजेंट है, जो काम, पढ़ाई और कंटेंट बनाने में मदद करता है। हिंदी, हिंग्लिश या अंग्रेज़ी में काम सौंपें, बिना लंबा प्रॉम्प्ट लिखे।",
     indexable: true,
     path: "/",
   },
@@ -53,9 +53,9 @@ export const PAGES = {
     path: "/plans",
   },
   login: {
-    title: "लॉग-इन · Sthamly",
-    description: "Sthamly में लॉग-इन करें।",
-    indexable: false,
+    title: "Log in · Sthamly",
+    description: "Sign in to your AI workspace, saved notebooks and role-based agents.",
+    indexable: true,
     path: "/login",
   },
   private: {
@@ -111,9 +111,9 @@ export const PAGES = {
 // English pages. Tool pages ka meta TOOL_META_EN mein hai.
 export const PAGES_EN = {
   home: {
-    title: "Sthamly — AI Help for Everyone (No Prompts Needed)",
+    title: "Sthamly | AI Agent for Everyone — No Prompts Needed",
     description:
-      "AI Help for Everyone. No Prompts Needed. Just Tap & Work.",
+      "Sthamly is an everyday AI agent built to simplify work, study and creation. Hand off tasks in Hindi, Hinglish or English, without writing complex prompts.",
     indexable: true,
     path: "/en",
     lang: "en",
@@ -121,7 +121,7 @@ export const PAGES_EN = {
   work: {
     title: "The AI Agent for Work · Sthamly",
     description:
-      "Product listings, shop ads and payment reminders in seconds. Write in Hindi, Hinglish or English, without complex prompts.",
+      "Product listings, shop ads and payment reminders in seconds.",
     indexable: true,
     path: "/en/work",
     lang: "en",
@@ -129,7 +129,7 @@ export const PAGES_EN = {
   studio: {
     title: "Studio · Sthamly",
     description:
-      "Reels scripts, YouTube titles, social media captions and edited product photos in one tap. In Hindi, Hinglish or English.",
+      "Reels scripts, YouTube titles, captions and edited product photos in one tap.",
     indexable: true,
     path: "/en/studio",
     lang: "en",
