@@ -25,7 +25,7 @@ export const FAQS: Array<{ q: string; a: string }> = [
     a: "\"फ़ोटो और लिस्टिंग\" पेज (sthamly.com/create) पर प्रोडक्ट की फ़ोटो डालें और सफ़ेद बैकग्राउंड का विकल्प चुनें। साफ़ रोशनी वाली फ़ोटो से नतीजे बेहतर आते हैं।",
   },
   {
-    q: "Meesho के लिए लिस्टिंग का टाइटल और विवरण कैसे लिखवाएँ?",
+    q: "ऑनलाइन बिक्री के लिए प्रोडक्ट का टाइटल और विवरण कैसे लिखवाएँ?",
     a: "चैट में प्रोडक्ट का नाम, मुख्य खूबियाँ और कीमत लिखें। Sthamly सर्च में आने वाला टाइटल और विवरण बनाएगा। लिस्टिंग में डालने से पहले उसे एक बार ज़रूर जाँच लें।",
   },
   {
@@ -81,7 +81,7 @@ export const FAQS_EN: Array<{ q: string; a: string }> = [
     a: "Go to the Photos and listings page (sthamly.com/create), upload the product photo and choose the white background option. Clear, well-lit photos give better results.",
   },
   {
-    q: "How do I get a Meesho title and description written?",
+    q: "How do I get a product title and description written for my online listing?",
     a: "In the chat, write the product name, main features and price. Sthamly will write a title and description that are easy to find in search. Check it once before you paste it into your listing.",
   },
   {
