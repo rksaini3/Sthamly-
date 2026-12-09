@@ -1,5 +1,5 @@
 // Sthamly AI web: bhasha ka chunav aur message se pehchan.
-// Chunav "auto" (default): har message ki bhasha se tay hota hai.
+// Chunav default "hi" hai (Hindi). "auto" chunav par har message ki bhasha se tay hota hai.
 //   Sirf Hindi (Devanagari) -> hi. Sirf English -> en. Hindi + English mix -> hinglish.
 //   Roman mein Hindi shabd (kaise, hai, mera...) ho to -> hinglish.
 // Chunav "hi" / "hinglish" / "en": user ne khud chuna hai, toh hamesha wahi.
@@ -10,7 +10,7 @@ import type { ChatLanguage } from "./languages";
 export type LangChoice = "auto" | ChatLanguage;
 
 export const LANG_CHOICE_KEY = "sthamly_lang_choice";
-export const DEFAULT_CHOICE: LangChoice = "auto";
+export const DEFAULT_CHOICE: LangChoice = "hi";
 // Shuruaat mein (abhi koi message nahi) bhasha hindi.
 export const DEFAULT_AUTO_LANG: ChatLanguage = "hi";
 
