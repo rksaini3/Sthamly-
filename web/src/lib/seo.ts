@@ -25,7 +25,7 @@ export interface PageDef {
 
 export const PAGES = {
   home: {
-    title: "Sthamly: छोटे दुकानदारों और सेलर के लिए हिंदी सहायक",
+    title: "Sthamly — AI Help for Everyone (No Prompts Needed)",
     description:
       "Sthamly हिंदी और हिंग्लिश में छोटे दुकानदारों का सहायक है। फ़ोटो भेजें, Meesho लिस्टिंग, ऑफ़र पोस्टर और WhatsApp मैसेज मुफ़्त में बनाएँ।",
     indexable: true,
@@ -111,9 +111,9 @@ export const PAGES = {
 // English pages. Tool pages ka meta TOOL_META_EN mein hai.
 export const PAGES_EN = {
   home: {
-    title: "Sthamly: AI helper for MSMEs, shopkeepers and sellers",
+    title: "Sthamly — AI Help for Everyone (No Prompts Needed)",
     description:
-      "AI helper in English, Hindi and Hinglish for small shopkeepers and online sellers. Write Meesho listings, offer posters and WhatsApp messages free.",
+      "AI Help for Everyone. No Prompts Needed. Just Tap & Work.",
     indexable: true,
     path: "/en",
     lang: "en",

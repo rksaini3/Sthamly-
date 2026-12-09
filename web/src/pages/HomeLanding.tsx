@@ -53,9 +53,9 @@ const T = {
     login: "Log in",
     cta: "Start chatting",
     pill: "English · Hindi · Hinglish",
-    h1: "An AI helper for MSMEs and sellers",
+    h1: "AI Help for Everyone",
     tagline: "Sthamly: Your Trusted Business Partner.",
-    lead: "Send a photo or ask a question. Sthamly works out your task and role on its own, so you don't need a long prompt.",
+    lead: "No Prompts Needed. Just Tap & Work.",
     composerLabel: "Type a question in the chat",
     composerPlaceholder: "For example: write a Meesho title for a cotton kurti…",
     chips: [
