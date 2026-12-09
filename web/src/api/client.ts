@@ -196,7 +196,7 @@ export interface ChatDoneMeta {
 export interface ProfileView {
   display_name: string | null;
   avatar_url: string | null;
-  language: "hi" | "hinglish" | "en";
+  language: "hi" | "hinglish" | "en" | "ml";
   history_enabled: boolean;
   memory_enabled: boolean;
   created_at: string;
@@ -241,7 +241,7 @@ export interface StreamChatInput {
   // Role mode. Na ho to server 'general' maanta hai.
   mode?: "general" | "shop" | "study" | "legal" | "creator" | "farmer" | "govt";
   // Bhasha: auto ya chuni hui. Server is hisaab se jawab deta hai.
-  language?: "hi" | "hinglish" | "en";
+  language?: "hi" | "hinglish" | "en" | "ml";
 }
 
 export interface LiveSource {

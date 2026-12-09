@@ -33,3 +33,11 @@ describe("detectLanguage", () => {
     expect(isLangChoice("fr")).toBe(false);
   });
 });
+describe("Malayalam", () => {
+  it("Malayalam lipi wala message ml pehchanta hai", () => {
+    expect(detectLanguage("എന്റെ കട എവിടെയാണ്?")).toBe("ml");
+  });
+  it("ml chunav ke roop mein chalta hai", () => {
+    expect(isLangChoice("ml")).toBe(true);
+  });
+});

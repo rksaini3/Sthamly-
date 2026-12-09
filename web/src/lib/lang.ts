@@ -5,17 +5,17 @@
 // Chunav "hi" / "hinglish" / "en": user ne khud chuna hai, toh hamesha wahi.
 // Device par yaad rehta hai. Chunav aur bhasha dono ek hi jagah se chalte hain.
 
-import type { SupportedLanguage } from "./languages";
+import type { ChatLanguage } from "./languages";
 
-export type LangChoice = "auto" | SupportedLanguage;
+export type LangChoice = "auto" | ChatLanguage;
 
 export const LANG_CHOICE_KEY = "sthamly_lang_choice";
 export const DEFAULT_CHOICE: LangChoice = "auto";
 // Shuruaat mein (abhi koi message nahi) bhasha hindi.
-export const DEFAULT_AUTO_LANG: SupportedLanguage = "hi";
+export const DEFAULT_AUTO_LANG: ChatLanguage = "hi";
 
 export function isLangChoice(value: unknown): value is LangChoice {
-  return value === "auto" || value === "hi" || value === "hinglish" || value === "en";
+  return value === "auto" || value === "hi" || value === "hinglish" || value === "en" || value === "ml";
 }
 
 export function readChoice(): LangChoice {
@@ -45,8 +45,10 @@ const ROMAN_HINDI_WORDS = new Set([
 ]);
 
 // Message ki bhasha pehchanta hai. Bahut chhota ya samajh na aaye to null (pichhli bhasha chalegi).
-export function detectLanguage(text: string): SupportedLanguage | null {
+export function detectLanguage(text: string): ChatLanguage | null {
   const cleaned = text.replace(/https?:\/\/\S+/g, " ");
+  // Malayalam script pehle pakdo, warna wo "English" gina jaata.
+  if ((cleaned.match(/[\u0D00-\u0D7F]/g) ?? []).length >= 2) return "ml";
   const devanagari = (cleaned.match(/[ऀ-ॿ]/g) ?? []).length;
   const latinWords = cleaned.match(/[A-Za-z]+/g) ?? [];
   const latin = latinWords.reduce((sum, w) => sum + w.length, 0);

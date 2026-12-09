@@ -127,7 +127,8 @@ async function startSession(
 
   const result = await issueLiveToken(env, config, db, userCtx, {
     requestedSeconds: requested,
-    language: userCtx.language,
+    // Voice mein abhi Malayalam nahi: us user ke liye English voice.
+    language: userCtx.language === "ml" ? "en" : userCtx.language,
   });
 
   return json(

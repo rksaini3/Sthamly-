@@ -7,6 +7,8 @@
 //   3. web ke UI text ka anuvaad (lib/uiText.ts)
 
 export type SupportedLanguage = "hi" | "hinglish" | "en";
+// AI ke jawab ki bhasha. UI abhi in teen mein hi hai; Malayalam sirf AI ke jawab mein.
+export type ChatLanguage = SupportedLanguage | "ml";
 
 export interface LanguageOption {
   code: string;
@@ -29,7 +31,7 @@ export const LANGUAGE_OPTIONS: readonly LanguageOption[] = [
   { code: "ks", label: "कॉशुर", english: "Kashmiri", supported: false },
   { code: "kok", label: "कोंकणी", english: "Konkani", supported: false },
   { code: "mai", label: "मैथिली", english: "Maithili", supported: false },
-  { code: "ml", label: "മലയാളം", english: "Malayalam", supported: false },
+  { code: "ml", label: "മലയാളം", english: "Malayalam", supported: true },
   { code: "mni", label: "ꯃꯤꯇꯩ ꯂꯣꯟ", english: "Manipuri (Meitei)", supported: false },
   { code: "mr", label: "मराठी", english: "Marathi", supported: false },
   { code: "ne", label: "नेपाली", english: "Nepali", supported: false },
@@ -49,6 +51,10 @@ export function findLanguage(code: string): LanguageOption | undefined {
 
 export function isSupportedLanguage(code: string): code is SupportedLanguage {
   return code === "hi" || code === "hinglish" || code === "en";
+}
+
+export function isChatLanguage(code: string): code is ChatLanguage {
+  return isSupportedLanguage(code) || code === "ml";
 }
 
 const GUEST_LANG_KEY = "sthamly_guest_lang";

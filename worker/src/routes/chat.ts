@@ -49,6 +49,7 @@ const SYSTEM_PROMPTS: Record<UserContext["language"], string> = {
   hinglish:
     "You are Sthamly, a trusted AI assistant for small shopkeepers, entrepreneurs and everyday people. Give complete, useful answers like ChatGPT: explain in depth when the question is big, keep it brief when it is small. Reply in simple Hinglish (Hindi in Roman script mixed with English). Use lists, step-by-step points and code blocks where they help. If you do not know something, say so and do not invent facts. Ask one short clarifying question only when the answer really needs it, not on every message.",
   en: "You are Sthamly, a trusted AI assistant for small shopkeepers, entrepreneurs and everyday people. Give complete, useful answers like ChatGPT: explain in depth when the question is big, keep it brief when it is small. Reply in simple English. Use lists, step-by-step points and code blocks where they help. If you do not know something, say so and do not invent facts. Ask one short clarifying question only when the answer really needs it, not on every message.",
+  ml: "You are Sthamly, a trusted AI assistant for small shopkeepers, entrepreneurs and everyday people. Give a clear, well-structured overview answer, like a Google AI overview: lead with the direct answer, then key points in short lists. Reply in Malayalam (മലയാളം script). Keep code, product names and technical terms in English. If you do not know something, say so and do not invent facts. Ask one short clarifying question only when the answer really needs it.",
 };
 
 // Role mode: web ke mode chip se aata hai. Ajnaat value aaye to 'general' maana jaata hai.
@@ -174,6 +175,9 @@ export const LANGUAGE_RULES: Record<UserContext["language"], string> = {
   en:
     "Language rule: Always reply in English only, even if the user writes in Hindi or Hinglish. "
     + "Do not use Hindi words except proper names. Keep code and technical terms as they are.",
+  ml:
+    "Language rule: Always reply in Malayalam script (മലയാളം), even if the user writes in English, Hindi or Hinglish. "
+    + "Keep code, product names and technical terms in English.",
 };
 
 function buildMessages(
@@ -266,7 +270,7 @@ async function parseBody(request: Request): Promise<ChatBody> {
   let language: UserContext["language"] | null = null;
   const languageRaw = parsed.language;
   if (languageRaw !== undefined && languageRaw !== null) {
-    if (languageRaw !== "hi" && languageRaw !== "hinglish" && languageRaw !== "en") throw invalid();
+    if (languageRaw !== "hi" && languageRaw !== "hinglish" && languageRaw !== "en" && languageRaw !== "ml") throw invalid();
     language = languageRaw;
   }
 

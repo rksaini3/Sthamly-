@@ -35,7 +35,7 @@ const USAGE_ROW_LIMIT = 5000;
 const EXPORT_CONVERSATION_LIMIT = 1000;
 const EXPORT_MESSAGE_LIMIT = 10000;
 const DELETE_CONFIRM_TEXT = "DELETE_MY_DATA";
-const LANGUAGES = ["hi", "hinglish", "en"] as const;
+const LANGUAGES = ["hi", "hinglish", "en", "ml"] as const;
 
 type Language = (typeof LANGUAGES)[number];
 

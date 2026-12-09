@@ -18,7 +18,7 @@ export interface PlanLimits {
 
 export interface UserContext {
   userId: string;
-  language: "hi" | "hinglish" | "en";
+  language: "hi" | "hinglish" | "en" | "ml";
   historyEnabled: boolean;
   memoryEnabled: boolean;
   plan: PlanLimits;
@@ -28,7 +28,7 @@ export interface UserContext {
 
 interface ProfileRow {
   user_id: string;
-  language: "hi" | "hinglish" | "en";
+  language: "hi" | "hinglish" | "en" | "ml";
   history_enabled: boolean;
   memory_enabled: boolean;
 }
