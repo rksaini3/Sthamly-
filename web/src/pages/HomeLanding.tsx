@@ -96,6 +96,9 @@ export function HomeLanding({ lang = "hi" }: { lang?: Lang }) {
           Sthamly
         </Link>
         <nav className="home-nav-links" aria-label={lang === "en" ? "Main" : "मुख्य मेनू"}>
+          <Link to="/en/work">{lang === "en" ? "Work" : "काम"}</Link>
+          <Link to="/en/studio">Studio</Link>
+          <Link to="/api-docs">Platform</Link>
           <a href="#tools">{t.navTools}</a>
           <Link to={t.faqPath}>{t.navFaq}</Link>
           <Link to="/plans">{t.navPlans}</Link>
