@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "Sthamly",
+  "version": "0.1.0",
+  "description": "Sthamly AI agent ko kisi bhi page par turant use karein: selected text ya page ka content chat mein le jaayein.",
+  "permissions": ["contextMenus", "activeTab", "scripting"],
+  "action": {
+    "default_title": "Sthamly",
+    "default_popup": "popup.html",
+    "default_icon": { "16": "icons/icon-16.png", "48": "icons/icon-48.png", "128": "icons/icon-128.png" }
+  },
+  "background": { "service_worker": "background.js" },
+  "icons": { "16": "icons/icon-16.png", "48": "icons/icon-48.png", "128": "icons/icon-128.png" }
+}
