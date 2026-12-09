@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sthamly</title>
+  <style>
+    :root { color-scheme: light dark; --fg: #1d1d1f; --muted: #6b6b70; --line: #d8d8dc; --accent: #1d1d1f; --accent-fg: #fff; --bg: #fff; }
+    @media (prefers-color-scheme: dark) { :root { --fg: #f2f2f4; --muted: #a0a0a8; --line: #3a3a40; --accent: #f2f2f4; --accent-fg: #111; --bg: #1c1c1e; } }
+    body { margin: 0; padding: 14px; font: 14px/1.5 system-ui, sans-serif; color: var(--fg); background: var(--bg); }
+    h1 { font-size: 16px; margin: 0 0 10px; }
+    .hidden { display: none !important; }
+    input, textarea { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; font: inherit; background: transparent; color: var(--fg); margin-bottom: 8px; }
+    button { width: 100%; padding: 9px; border: 0; border-radius: 10px; background: var(--accent); color: var(--accent-fg); font: inherit; cursor: pointer; margin-bottom: 8px; }
+    button.alt { background: transparent; color: var(--fg); border: 1px solid var(--line); }
+    button:disabled { opacity: 0.5; cursor: default; }
+    .muted { color: var(--muted); font-size: 12px; }
+    #answer { white-space: pre-wrap; border-top: 1px solid var(--line); padding-top: 10px; margin-top: 6px; }
+    #status { min-height: 18px; color: var(--muted); font-size: 12px; margin-bottom: 6px; }
+  </style>
+</head>
+<body>
+  <section id="login" class="hidden">
+    <h1>Sthamly में login करें</h1>
+    <p class="muted">एक बार login करें, फिर हर page पर सीधे इस्तेमाल करें।</p>
+    <input id="email" type="email" placeholder="ईमेल" autocomplete="email" />
+    <input id="password" type="password" placeholder="पासवर्ड" autocomplete="current-password" />
+    <button id="loginBtn">Login</button>
+    <div id="loginMsg" class="muted"></div>
+  </section>
+
+  <section id="main" class="hidden">
+    <h1>इस page पर Sthamly</h1>
+    <div id="pageTitle" class="muted"></div>
+    <button id="summarize">सारांश लें</button>
+    <textarea id="question" rows="3" placeholder="इस page के बारे में सवाल लिखें…"></textarea>
+    <button id="ask" class="alt">सवाल पूछें</button>
+    <button id="logout" class="alt">Logout</button>
+    <div id="status"></div>
+    <div id="answer"></div>
+  </section>
+
+  <script src="config.js"></script>
+  <script src="sidepanel.js"></script>
+</body>
+</html>

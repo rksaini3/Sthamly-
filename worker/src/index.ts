@@ -17,6 +17,7 @@
 //   POST   /api/image-tools/remove-background  tasveer ka background hatao, PNG wapas (routes/image-tools.ts)
 //   POST   /api/image-chat/edit          chat mein tasveer edit karo, naya file link (routes/image-chat.ts)
 //   POST   /api/document-chat/ask        chat mein PDF par sawal ya summary (routes/document-chat.ts)
+//   POST   /api/extension/ask            Chrome extension: page par sawal ya summary (routes/extension-ask.ts)
 //   POST   /api/project                  project ka plan banao (routes/project.ts)
 //   GET    /api/project/:id              project aur uske steps ki sthiti
 //   POST   /api/project/:id/next         agla step chalao (ek call = ek step)
@@ -36,6 +37,7 @@ import { handleImages } from "./routes/images";
 import { handleImageTools } from "./routes/image-tools";
 import { handleImageChat } from "./routes/image-chat";
 import { handleDocumentChat } from "./routes/document-chat";
+import { handleExtensionAsk } from "./routes/extension-ask";
 import { handleUser } from "./routes/user";
 import { handleShare } from "./share";
 import { handleVoice } from "./routes/voice";
@@ -82,6 +84,7 @@ type Route =
   | "imageTools"
   | "imageChat"
   | "documentChat"
+  | "extensionAsk"
   | "project"
   | "features"
   | "notebook"
@@ -194,6 +197,7 @@ function routeFor(pathname: string): Route | null {
   if (pathname.startsWith("/api/image-tools/")) return "imageTools";
   if (pathname.startsWith("/api/image-chat/")) return "imageChat";
   if (pathname.startsWith("/api/document-chat/")) return "documentChat";
+  if (pathname === "/api/extension/ask") return "extensionAsk";
   if (pathname === "/api/mcp") return "mcp";
   if (pathname === "/api/apps" || pathname === "/api/apps/connect") return "apps";
   if (pathname === "/api/features") return "features";
@@ -276,6 +280,9 @@ export default {
           break;
         case "documentChat":
           response = await handleDocumentChat(request, env, ctx);
+          break;
+        case "extensionAsk":
+          response = await handleExtensionAsk(request, env, ctx);
           break;
         case "project":
           response = await handleProject(request, env, ctx);
