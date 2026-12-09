@@ -15,13 +15,13 @@ async function clearSession() {
   await chrome.storage.local.remove(KEY);
 }
 
-async function supaAuth(grant, body) {
-  const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=${grant}`, {
+async function supaRefresh(refreshToken) {
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
     method: "POST",
     headers: { apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json" },
-    body: JSON.stringify(body),
+    body: JSON.stringify({ refresh_token: refreshToken }),
   });
-  if (!res.ok) throw new Error("auth");
+  if (!res.ok) throw new Error("refresh");
   const j = await res.json();
   return { access_token: j.access_token, refresh_token: j.refresh_token, expires_at: Date.now() + (j.expires_in ?? 3600) * 1000 };
 }
@@ -32,7 +32,7 @@ async function validToken() {
   if (!s) return null;
   if (s.expires_at - Date.now() > 60_000) return s.access_token;
   try {
-    const fresh = await supaAuth("refresh_token", { refresh_token: s.refresh_token });
+    const fresh = await supaRefresh(s.refresh_token);
     await saveSession(fresh);
     return fresh.access_token;
   } catch {
@@ -51,15 +51,29 @@ async function render() {
   }
 }
 
+// One-click login: site tab ke bajay Chrome ki chhoti login window khulti hai.
+// Site par login hai to token apne aap wapas aata hai aur window band ho jaati hai.
 $("loginBtn").addEventListener("click", async () => {
   $("loginMsg").textContent = "";
+  const redirect = chrome.identity.getRedirectURL();
+  const stateBytes = crypto.getRandomValues(new Uint8Array(16));
+  const state = Array.from(stateBytes, (b) => b.toString(16).padStart(2, "0")).join("");
+  const url = `${SITE_URL}/extension-auth?redirect=${encodeURIComponent(redirect)}&state=${state}`;
   try {
-    const s = await supaAuth("password", { email: $("email").value.trim(), password: $("password").value });
-    await saveSession(s);
-    $("password").value = "";
+    const responseUrl = await chrome.identity.launchWebAuthFlow({ url, interactive: true });
+    const params = new URLSearchParams(new URL(responseUrl).hash.slice(1));
+    if (params.get("state") !== state || !params.get("access_token")) {
+      $("loginMsg").textContent = "Login पूरा नहीं हुआ। दोबारा कोशिश करें।";
+      return;
+    }
+    await saveSession({
+      access_token: params.get("access_token"),
+      refresh_token: params.get("refresh_token"),
+      expires_at: Number(params.get("expires_at")) || Date.now() + 3600_000,
+    });
     render();
   } catch {
-    $("loginMsg").textContent = "ईमेल या पासवर्ड सही नहीं है।";
+    $("loginMsg").textContent = "Login रद्द हो गया। Sthamly में login करके दोबारा कोशिश करें।";
   }
 });
 
