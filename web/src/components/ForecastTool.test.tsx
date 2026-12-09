@@ -1,7 +1,12 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render } from "@testing-library/react";
 import { ForecastTool } from "./ForecastTool";
+
+// Test mein login ki zaroorat nahi: auth ko signed-out maana gaya hai.
+vi.mock("../auth/AuthProvider", () => ({
+  useAuth: () => ({ status: "signed_out", getAccessToken: async () => null }),
+}));
 
 describe("ForecastTool", () => {
   it("उदाहरण पर अनुमान दिखाता है", () => {
