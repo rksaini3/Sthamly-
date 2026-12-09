@@ -493,3 +493,20 @@
 .home-footer-cols h4 { margin: 0 0 10px; font-size: 13px; font-weight: 600; opacity: 0.7; }
 .home-footer-cols a { display: block; margin-bottom: 8px; font-size: 14px; }
 @media (max-width: 520px) { .home-footer-cols { grid-template-columns: 1fr 1fr; } }
+
+/* v2: Claude jaisa saaf home. Kam chhapa, khaali jagah, bina shadow. */
+.home-hero { padding-top: 96px; padding-bottom: 24px; }
+.home-hero h1 { font-weight: 400; }
+.home-lead { font-size: 1.05rem; }
+.home-composer { box-shadow: none; }
+.home-chips { margin-top: 20px; }
+.home-tools-plain { padding-top: 72px; max-width: 760px; }
+.home-tools-plain h2 { font-size: 1.25rem; margin-bottom: 8px; }
+.home-tools-plain .home-tool-grid { display: block; border-top: 1px solid var(--home-line); padding: 0; margin: 0; }
+.home-tools-plain .home-tool-grid li { list-style: none; border-bottom: 1px solid var(--home-line); }
+.home-tools-plain .home-tool-card {
+  display: flex; justify-content: space-between; align-items: center; gap: 16px;
+  padding: 14px 4px; background: transparent; border: 0; border-radius: 0; box-shadow: none; text-decoration: none;
+}
+.home-tools-plain .home-tool-desc { display: none; }
+.home-footer { margin-top: 96px; }
