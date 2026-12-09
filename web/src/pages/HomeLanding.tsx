@@ -2,7 +2,6 @@
 // Design: Claude jaisa chat-first (bada composer), aur Anthropic jaisa saaf editorial layout. Font system ke hi hain (CSP mein Google Fonts band hai).
 
 import { Link } from "react-router-dom";
-import { PolicyLinks } from "../components/PolicyLinks";
 import type { Lang } from "../lib/seo";
 import { TOOL_PAGES } from "../lib/toolPages";
 import { TOOL_PAGES_EN } from "../lib/toolPagesEn";
@@ -113,9 +112,7 @@ export function HomeLanding({ lang = "hi" }: { lang?: Lang }) {
 
       <main>
         <section className="home-hero">
-          <p className="home-pill">{t.pill}</p>
           <h1>{t.h1}</h1>
-          {t.tagline && <p className="home-tagline">{t.tagline}</p>}
           <p className="home-lead">{t.lead}</p>
 
           <Link to="/chat" className="home-composer" aria-label={t.composerLabel}>
@@ -132,19 +129,6 @@ export function HomeLanding({ lang = "hi" }: { lang?: Lang }) {
               </li>
             ))}
           </ul>
-        </section>
-
-        <section className="home-section">
-          <h2>{t.howH2}</h2>
-          <ol className="home-steps">
-            {t.steps.map((s, i) => (
-              <li key={s.t}>
-                <span className="home-step-num">{i + 1}</span>
-                <h3>{s.t}</h3>
-                <p>{s.d}</p>
-              </li>
-            ))}
-          </ol>
         </section>
 
         <section id="tools" className="home-section">
@@ -165,19 +149,6 @@ export function HomeLanding({ lang = "hi" }: { lang?: Lang }) {
           </ul>
         </section>
 
-        <section className="home-band">
-          <h2>{t.bandH2}</h2>
-          <p>{t.bandP}</p>
-          <div className="home-band-actions">
-            <Link to="/chat" className="home-btn home-btn-light">
-              {t.bandPrimary}
-            </Link>
-            <Link to="/plans" className="home-btn home-btn-outline">
-              {t.bandSecondary}
-            </Link>
-          </div>
-        </section>
-
         <section className="home-section home-faq-line">
           <p>
             {t.faqLine} <Link to={t.faqPath}>{t.faqLink}</Link>
@@ -189,7 +160,28 @@ export function HomeLanding({ lang = "hi" }: { lang?: Lang }) {
       </main>
 
       <footer className="home-footer">
-        <PolicyLinks lang={lang} />
+        <div className="home-footer-cols">
+          <div>
+            <h4>{lang === "en" ? "Products" : "सेवाएँ"}</h4>
+            <Link to="/en/work">{lang === "en" ? "Work" : "काम"}</Link>
+            <Link to="/en/studio">Studio</Link>
+            <Link to="/api-docs">{lang === "en" ? "Platform" : "Platform"}</Link>
+            <Link to="/plans">{t.navPlans}</Link>
+            <Link to="/chat">Login</Link>
+          </div>
+          <div>
+            <h4>{lang === "en" ? "Help" : "मदद"}</h4>
+            <Link to={t.faqPath}>{t.navFaq}</Link>
+            <Link to="/contact">{lang === "en" ? "Contact" : "संपर्क"}</Link>
+          </div>
+          <div>
+            <h4>{lang === "en" ? "Legal" : "कानूनी"}</h4>
+            <Link to="/privacy">{lang === "en" ? "Privacy" : "गोपनीयता"}</Link>
+            <Link to="/terms">{lang === "en" ? "Terms" : "शर्तें"}</Link>
+            <Link to="/refund">{lang === "en" ? "Refund" : "रिफ़ंड"}</Link>
+            <Link to="/delete-account">{lang === "en" ? "Delete account" : "खाता हटाएँ"}</Link>
+          </div>
+        </div>
         <p className="home-copy">{t.copy}</p>
       </footer>
     </div>

@@ -487,3 +487,9 @@
   font-weight: 600;
   color: var(--accent, #c96442);
 }
+
+/* Clean footer: teen columns, bada gap nahi. */
+.home-footer-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; max-width: 960px; margin: 0 auto 24px; padding: 0 16px; }
+.home-footer-cols h4 { margin: 0 0 10px; font-size: 13px; font-weight: 600; opacity: 0.7; }
+.home-footer-cols a { display: block; margin-bottom: 8px; font-size: 14px; }
+@media (max-width: 520px) { .home-footer-cols { grid-template-columns: 1fr 1fr; } }
