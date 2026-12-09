@@ -201,7 +201,7 @@ function routeFor(pathname: string): Route | null {
   if (pathname.startsWith("/api/document-chat/")) return "documentChat";
   if (pathname === "/api/extension/ask") return "extensionAsk";
   if (pathname === "/api/mcp") return "mcp";
-  if (pathname === "/api/apps" || pathname === "/api/apps/connect") return "apps";
+  if (pathname === "/api/apps" || pathname === "/api/apps/connect" || pathname === "/api/apps/logo") return "apps";
   if (pathname === "/api/features") return "features";
   if (pathname === "/api/notebook" || pathname.startsWith("/api/notebook/")) return "notebook";
   if (pathname === "/api/schedules" || pathname.startsWith("/api/schedules/")) return "schedules";

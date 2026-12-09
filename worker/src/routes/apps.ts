@@ -6,6 +6,7 @@ import { ApiError } from "../errors";
 import { createConnectLink } from "../composio/client";
 import { AUTH_CONFIG_ENV, isPlatform } from "../composio/platforms";
 import { listToolkits, normalizeListInput } from "../composio/toolkits";
+import { fetchToolkitLogo } from "../composio/logo";
 
 const MAX_BODY_BYTES = 4 * 1024;
 
@@ -13,9 +14,26 @@ function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 }
 
+// Logo public hai (koi user data nahi), isliye login se pehle hi.
+async function handleLogo(request: Request, env: Env): Promise<Response> {
+  if (request.method !== "GET") throw new ApiError("invalid_request");
+  const slug = new URL(request.url).searchParams.get("slug") ?? "";
+  const logo = env.COMPOSIO_API_KEY ? await fetchToolkitLogo(slug, env.COMPOSIO_API_KEY) : null;
+  if (!logo) return new Response(null, { status: 404, headers: { "Cache-Control": "public, max-age=300" } });
+  return new Response(logo.body, {
+    headers: {
+      "Content-Type": logo.contentType,
+      "Cache-Control": "public, max-age=86400",
+      "X-Content-Type-Options": "nosniff",
+    },
+  });
+}
+
 export async function handleApps(request: Request, env: Env): Promise<Response> {
-  const user = await authenticate(request, env);
   const url = new URL(request.url);
+  if (url.pathname === "/api/apps/logo") return handleLogo(request, env);
+
+  const user = await authenticate(request, env);
 
   if (url.pathname === "/api/apps/connect") {
     if (request.method !== "POST") throw new ApiError("invalid_request");
