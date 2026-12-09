@@ -56,10 +56,10 @@ const T = {
     tagline: "Sthamly: Your Trusted Business Partner.",
     lead: "Sthamly is an everyday AI agent built to simplify work, study and creation. Hand off tasks in Hindi, Hinglish or English, without writing complex prompts.",
     composerLabel: "Type a question in the chat",
-    composerPlaceholder: "For example: write a Meesho title for a cotton kurti…",
+    composerPlaceholder: "For example: write a product title for a cotton kurti…",
     chips: [
       { label: "Clean a product photo", path: "/en/tools/product-photo-white-background" },
-      { label: "Meesho title", path: "/en/tools/meesho-title-generator" },
+      { label: "Product title", path: "/en/tools/meesho-title-generator" },
       { label: "Payment reminder", path: "/en/tools/whatsapp-payment-reminder" },
     ],
     howH2: "How it works",
