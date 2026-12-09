@@ -1,7 +1,7 @@
 {
   "name": "Sthamly AI",
   "short_name": "Sthamly",
-  "description": "Hindi aur Hinglish mein chhote dukandaron ka AI sahayak.",
+  "description": "AI Help for Everyone. No Prompts Needed. Just Tap & Work. Hindi aur Hinglish mein.",
   "lang": "hi",
   "dir": "ltr",
   "start_url": "/chat",
