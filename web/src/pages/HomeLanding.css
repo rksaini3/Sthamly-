@@ -516,3 +516,10 @@
 .home-tools-plain .home-tool-card { flex-direction: row; text-align: left; }
 .home-tools-plain .home-tool-title { text-align: left; }
 .home-tools-plain .home-tool-arrow { text-align: right; }
+
+/* v4: minimal home: sirf tagline, login aur plans. */
+.home-min { min-height: 80vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px 16px; box-sizing: border-box; }
+.home-min-tag { font-size: clamp(2rem, 6vw, 3.25rem); line-height: 1.15; font-weight: 400; max-width: 760px; }
+.home-min-actions { display: flex; gap: 12px; margin-top: 32px; flex-wrap: wrap; justify-content: center; }
+.home-min-footer { display: flex; gap: 20px; justify-content: center; flex-wrap: wrap; padding: 24px 16px 32px; font-size: 13px; }
+.home-min-footer a { opacity: 0.7; }
