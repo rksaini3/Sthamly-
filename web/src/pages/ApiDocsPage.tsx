@@ -43,7 +43,7 @@ const ROUTE_RESPONSE = `{
 export function ApiDocsPage() {
   return (
     <main className="api-docs">
-      <h1>Sthamly Optimization API</h1>
+      <h1>Sthamly Platform</h1>
       <p>
         यह API तीन काम करती है: छोटे रूट का क्रम तय करना, बजट में सबसे अच्छा सामान चुनना, और मशीनों पर
         काम का शेड्यूल बनाना। हिसाब पूरी तरह classical एल्गोरिदम से होता है, कोई AI या quantum दावा नहीं।

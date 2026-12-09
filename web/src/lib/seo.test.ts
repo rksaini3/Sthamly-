@@ -21,8 +21,8 @@ describe("pageForPath", () => {
     expect(pageForPath("/chat/abc-123")).toMatchObject({ indexable: false });
   });
 
-  it("login aur private pages noindex hain", () => {
-    expect(pageForPath("/login").indexable).toBe(false);
+  it("login sitelink ke liye indexable hai, private pages noindex hain", () => {
+    expect(pageForPath("/login").indexable).toBe(true);
     for (const p of ["/usage", "/settings", "/gallery", "/notebook", "/qr"]) {
       expect(pageForPath(p).indexable).toBe(false);
     }
