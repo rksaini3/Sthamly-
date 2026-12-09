@@ -2,7 +2,10 @@
 // Sab hisaab browser mein. Ye bahar ki ghatnaon (tyohar, sale, mausam) ko nahi gintaa, sirf aankdon ka rujhan dekhta hai.
 
 import { useState } from "react";
+import { createForecastRun } from "../api/forecastRuns";
+import { useAuth } from "../auth/AuthProvider";
 import { forecast, MAX_HORIZON, METHOD_LABEL, parseSeries, type ForecastResult } from "../lib/forecast";
+import { ForecastRuns } from "./ForecastRuns";
 
 const EXAMPLE = "10\n12\n11\n14\n13\n16\n15\n18";
 const EXAMPLE_HORIZON = "3";
@@ -21,6 +24,26 @@ export function ForecastTool() {
   const [stock, setStock] = useState("");
   const [result, setResult] = useState<ForecastResult | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
+  const [saveMsg, setSaveMsg] = useState("");
+  const [refreshKey, setRefreshKey] = useState(0);
+  const { status, getAccessToken } = useAuth();
+
+  async function saveRun() {
+    if (!result) return;
+    const token = await getAccessToken();
+    if (!token) return;
+    try {
+      await createForecastRun(token, {
+        label: new Date().toLocaleString("hi-IN"),
+        method: result.method,
+        predicted: result.next,
+      });
+      setSaveMsg("अनुमान सहेज लिया गया।");
+      setRefreshKey((k) => k + 1);
+    } catch {
+      setSaveMsg("अनुमान सहेजा नहीं जा सका। फिर कोशिश करें।");
+    }
+  }
 
   function run() {
     const parsed = parseSeries(text);
@@ -100,8 +123,13 @@ export function ForecastTool() {
             </p>
           )}
           <p className="pl-note">तरीका: {METHOD_LABEL[result.method]}</p>
+          {status === "signed_in" && (
+            <button type="button" className="pl-link-btn" onClick={saveRun}>यह अनुमान सहेजें</button>
+          )}
+          {saveMsg && <p className="pl-note">{saveMsg}</p>}
         </div>
       )}
+      <ForecastRuns refreshKey={refreshKey} />
     </div>
   );
 }
