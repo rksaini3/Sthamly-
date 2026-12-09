@@ -7,6 +7,7 @@ import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { AuthProvider, useAuth } from "./auth/AuthProvider";
 import { ChatPage } from "./pages/ChatPage";
+import { SitelinkPage, WORK_EN, STUDIO_EN } from "./pages/SitelinkPage";
 
 // Home (chat) ke alawa sab pages lazy load hote hain, taaki pehla download halka rahe
 // aur chat ka input box jaldi dikhe.
@@ -136,6 +137,8 @@ function AppRoutes() {
       {/* English public pages (/en...). Hindi-English ke jode seo.ts ke PAGE_PAIRS mein hain (hreflang). */}
       <Route path="/en" element={<HomeLanding lang="en" />} />
       <Route path="/en/faq" element={<FaqPage lang="en" />} />
+      <Route path="/en/work" element={<SitelinkPage content={WORK_EN} />} />
+      <Route path="/en/studio" element={<SitelinkPage content={STUDIO_EN} />} />
       <Route path="/en/tools/:slug" element={<ToolPage lang="en" />} />
       <Route path="/meesho-title-generator" element={<ToolPage slug="meesho-title-generator" />} />
       <Route path="/product-photo-white-background" element={<ToolPage slug="product-photo-white-background" />} />
