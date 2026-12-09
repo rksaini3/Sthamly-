@@ -92,7 +92,8 @@ export function parseInline(text: string): Inline[] {
   return out;
 }
 
-const HEADING_RE = /^\s{0,3}(#{1,3})\s+(.*)$/;
+// #### se ###### tak bhi heading dikhte hain (h3 jaisa), warna literal #### dikhta tha.
+const HEADING_RE = /^\s{0,3}(#{1,6})\s+(.*)$/;
 const UL_RE = /^\s*[-*•]\s+(.*)$/;
 const OL_RE = /^\s*\d{1,3}[.)]\s+(.*)$/;
 const FENCE_RE = /^\s*```/;

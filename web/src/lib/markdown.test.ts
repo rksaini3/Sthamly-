@@ -132,3 +132,12 @@ describe("math formulas", () => {
     expect(parseInline("a$b$c").some((n) => n.t === "math")).toBe(false);
   });
 });
+
+describe("#### jaisi heading", () => {
+  it("#### ek heading ban jaata hai, literal # nahi", () => {
+    const blocks = parseMarkdown("#### दिन-वार योजना (Day-wise Plan):");
+    const first = blocks[0];
+    expect(first?.t).toBe("h");
+    expect(first && first.t === "h" ? first.level : 0).toBe(3);
+  });
+});
