@@ -641,7 +641,9 @@ async function handleCreateRoute(
   const response = createSseResponse(async (send) => {
     await send({ event: "delta", data: { text: "योजना बन गई। काम शुरू कर रहा हूँ…\n" } });
 
-    const run = await runProjectNow(env, config, db, userCtx, body.message, plan, request.signal, execCtx);
+    const run = await runProjectNow(env, config, db, userCtx, body.message, plan, request.signal, execCtx, async (ev) => {
+      await send({ event: "step", data: ev });
+    });
     const summary = summaryText(run.outcomes, run.status === "done");
     const files = await readyFiles(env, run.outcomes);
 

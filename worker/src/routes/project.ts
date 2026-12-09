@@ -159,6 +159,19 @@ function errorCode(err: unknown): string {
   return "internal";
 }
 
+// Progress event bhejne mein galti ho to kaam nahi rukta.
+async function emitStep(
+  onStep: ((ev: ProjectStepEvent) => void | Promise<void>) | undefined,
+  ev: ProjectStepEvent,
+): Promise<void> {
+  if (!onStep) return;
+  try {
+    await onStep(ev);
+  } catch {
+    // ignore: live status sirf dikhane ke liye hai
+  }
+}
+
 function stepTitle(prompt: string, idx: number): string {
   const head = Array.from(prompt).slice(0, STEP_TITLE_CHARS).join("");
   return cleanTitle(null, `${head} – चरण ${idx + 1}`);
@@ -339,6 +352,14 @@ async function executeStep(
 
 // Chat ke liye: plan ke sab kaam ek-ek karke chalte hain. Pehla fail kaam ruk jaata hai.
 // Limit ya budget ki wajah se ruka kaam bhi "failed" nateeja banta hai, taaki jo ban chuka wo user ko dikhe.
+// Har step ka live status: shuru, poora, ya fail. Chat stream mein "step" event ban kar jaata hai.
+export interface ProjectStepEvent {
+  phase: "start" | "done" | "failed";
+  idx: number;
+  kind: string;
+  title: string;
+}
+
 export async function runProjectNow(
   env: Env,
   config: Config,
@@ -348,6 +369,7 @@ export async function runProjectNow(
   plan: Plan,
   signal: AbortSignal,
   execCtx: ExecutionContext,
+  onStep?: (ev: ProjectStepEvent) => void | Promise<void>,
 ): Promise<ProjectRun> {
   const clean = cleanPrompt(prompt);
   const estimate = assertAffordable(plan);
@@ -364,6 +386,8 @@ export async function runProjectNow(
       failed = true;
       break;
     }
+    const title = stepTitle(project.prompt, step.idx);
+    await emitStep(onStep, { phase: "start", idx: step.idx, kind: step.kind, title });
     let outcome: StepOutcome;
     try {
       outcome = await executeStep(env, config, db, ctx, project, step, signal, execCtx);
@@ -384,6 +408,12 @@ export async function runProjectNow(
     }
     outcomes.push(outcome);
     spent += outcome.costInr;
+    await emitStep(onStep, {
+      phase: outcome.status === "ready" ? "done" : "failed",
+      idx: step.idx,
+      kind: step.kind,
+      title,
+    });
     if (outcome.status === "failed") {
       failed = true;
       break;

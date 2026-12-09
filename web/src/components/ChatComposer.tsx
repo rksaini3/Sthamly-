@@ -1,6 +1,7 @@
 // Sthamly AI web: chat ka neeche wala likhne ka dabba (composer). State ChatPage mein hi hai;
 // yahan sirf dikhana aur chhote events hain. Behaviour ChatPage jaisa hi rehta hai.
 
+import { tapFeedback } from "../lib/haptic";
 import { Suspense, lazy, useLayoutEffect, type FormEvent, type KeyboardEvent, type RefObject } from "react";
 import { ComposerChip, ComposerPlus, type ComposerPlusHandle } from "./ComposerPlus";
 import { LiveSpeechButton, liveSpeechSupported } from "../voice/LiveSpeechButton";
@@ -71,8 +72,13 @@ export function ChatComposer(props: ChatComposerProps) {
     el.style.height = `${el.scrollHeight}px`;
   }, [input, textareaRef]);
 
+  function handleSubmit(event: FormEvent<HTMLFormElement>): void {
+    tapFeedback();
+    onSubmit(event);
+  }
+
   return (
-    <form className="composer-form" onSubmit={onSubmit}>
+    <form className="composer-form" onSubmit={handleSubmit}>
       <div className="composer-box">
         {attachment !== null && <ComposerChip attachment={attachment} onClear={onClearAttachment} />}
         <div className="composer-row">

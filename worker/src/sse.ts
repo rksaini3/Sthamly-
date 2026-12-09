@@ -1,5 +1,5 @@
 // Sthamly AI Worker — Server-Sent Events encoder (Blueprint 3.0, section 6)
-// Event names fixed hain: live, delta, tool_call, confirm_required, done, error.
+// Event names fixed hain: live, delta, step, tool_call, confirm_required, done, error.
 // Provider ka raw output yahan se nahi jaata, sirf in shapes mein.
 
 import type { ApiErrorBody, ErrorCode } from "./errors";
@@ -11,6 +11,10 @@ export type SseEvent =
       data: { found: boolean; sources: { title: string; url: string }[] };
     }
   | { event: "delta"; data: { text: string } }
+  | {
+      event: "step";
+      data: { phase: "start" | "done" | "failed"; idx: number; kind: string; title: string };
+    }
   | {
       event: "tool_call";
       data: { tool: string; connector: string | null; status: "started" | "finished" | "failed" };

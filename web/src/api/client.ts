@@ -257,11 +257,20 @@ export interface LiveInfo {
   sources: LiveSource[];
 }
 
+export interface ChatStepEvent {
+  phase: "start" | "done" | "failed";
+  idx: number;
+  kind: string;
+  title: string;
+}
+
 export interface StreamChatHandlers {
   onDelta: (text: string) => void;
   onDone: (meta: ChatDoneMeta) => void;
   // Live search ka nateeja (jawab shuru hone se pehle aata hai).
   onLive?: (info: LiveInfo) => void;
+  // Kaam ke har step ka live status (sirf create/project ke kaam mein).
+  onStep?: (ev: ChatStepEvent) => void;
 }
 
 // SSE block ek event hota hai: "event: <name>" aur "data: <json>" lines, phir khaali line.
@@ -393,6 +402,18 @@ export async function streamChat(
           })
         : [];
       handlers.onLive?.({ found: obj.found === true, sources });
+      return;
+    }
+    if (name === "step") {
+      const phase = obj.phase;
+      if (
+        (phase === "start" || phase === "done" || phase === "failed") &&
+        typeof obj.idx === "number" &&
+        typeof obj.kind === "string" &&
+        typeof obj.title === "string"
+      ) {
+        handlers.onStep?.({ phase, idx: obj.idx, kind: obj.kind, title: obj.title });
+      }
       return;
     }
     if (name === "done") {
