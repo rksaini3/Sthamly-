@@ -99,8 +99,6 @@ export function HomeLanding({ lang = "hi" }: { lang?: Lang }) {
           <Link to="/en/work">{lang === "en" ? "Work" : "काम"}</Link>
           <Link to="/en/studio">Studio</Link>
           <Link to="/api-docs">Platform</Link>
-          <a href="#tools">{t.navTools}</a>
-          <Link to={t.faqPath}>{t.navFaq}</Link>
           <Link to="/plans">{t.navPlans}</Link>
         </nav>
         <div className="home-nav-actions">
@@ -134,7 +132,7 @@ export function HomeLanding({ lang = "hi" }: { lang?: Lang }) {
           </ul>
         </section>
 
-        <section id="tools" className="home-section">
+        <section id="tools" className="home-section home-tools-plain">
           <h2>{t.toolsH2}</h2>
           <p className="home-section-lead">{t.toolsLead}</p>
           <ul className="home-tool-grid">
@@ -152,14 +150,6 @@ export function HomeLanding({ lang = "hi" }: { lang?: Lang }) {
           </ul>
         </section>
 
-        <section className="home-section home-faq-line">
-          <p>
-            {t.faqLine} <Link to={t.faqPath}>{t.faqLink}</Link>
-          </p>
-          <p>
-            <Link to={t.switchPath}>{t.switchTo}</Link>
-          </p>
-        </section>
       </main>
 
       <footer className="home-footer">
