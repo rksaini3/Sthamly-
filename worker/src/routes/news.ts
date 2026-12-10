@@ -130,6 +130,11 @@ async function loadTopic(env: Env, topic: string): Promise<Loaded> {
     }
     attempts.push(r);
   }
+  // Koi feed chali (khabar aayi) par filter se ek bhi kaam ki nahi: ye "khaali" hai, gadbad nahi.
+  const reachedButEmpty = attempts.some((a) => "reason" in a && a.reason === "no_items");
+  if (reachedButEmpty) {
+    return { items: [], fetched_at: new Date().toISOString(), source: "" };
+  }
   console.error(JSON.stringify({ event: "news_all_sources_failed", topic, attempts }));
   throw new NewsUnavailable(attempts);
 }
