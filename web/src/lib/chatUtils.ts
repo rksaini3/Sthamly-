@@ -57,6 +57,8 @@ export interface FollowUp {
   src: string;
 }
 
+export type ConfirmState = "pending" | "sending" | "sent" | "cancelled" | "failed";
+
 export interface DisplayMessage {
   key: string;
   role: "user" | "assistant";
@@ -75,6 +77,10 @@ export interface DisplayMessage {
   // Tasveer ke baad agle kadam ke suggestion buttons (chat mein hi, click par apne-aap chalte hain).
   followUps?: FollowUp[];
   // 🔍 Live search: maanga gaya tha? mila? aur kaun se स्रोत.
+  // Gmail draft ki pushti ka card (ek hi baar confirm/cancel ho sakta hai).
+  confirm?: import("../api/client").ConfirmRequest;
+  confirmState?: ConfirmState;
+  confirmNote?: string;
   liveRequested?: boolean;
   liveFound?: boolean;
   sources?: LiveSource[];
