@@ -1,0 +1,153 @@
+// Sthamly worker: chat ka app kaam Composio ke MCP tools se. Har catalog app isi se chalta hai.
+// Model meta tools chunta hai (search, execute, connect). Likhne wale kaam pe confirm card aata hai.
+
+import type { Env } from "../env";
+import type { SupabaseClient } from "../supabase";
+import { createSseResponse } from "../sse";
+import { grantTopupCredits, spendCredits } from "../credits";
+import { askGroqWithTools, GMAIL_MODEL } from "../composio/gmailAgent";
+import { getMcpSession } from "../composio/mcpSession";
+import { callMcpTool, listMcpTools, type McpTool } from "../composio/mcpClient";
+import { APP_CREDITS, isWriteTool, looksLikeAppTask, storeAppAction } from "../composio/toolLoop";
+import { listActiveToolkits } from "../composio/connections";
+
+const MAX_STEPS = 4;
+const SEARCH = "COMPOSIO_SEARCH_TOOLS";
+const EXECUTE = "COMPOSIO_MULTI_EXECUTE_TOOL";
+const CONNECT = "COMPOSIO_MANAGE_CONNECTIONS";
+const SYSTEM =
+  "तुम Sthamly के सहायक हो। user के app से जुड़े काम के लिए: पहले COMPOSIO_SEARCH_TOOLS से सही tool खोजो, " +
+  "फिर COMPOSIO_MULTI_EXECUTE_TOOL से उसे चलाओ। अगर app जुड़ा नहीं है तो COMPOSIO_MANAGE_CONNECTIONS से connect link दो। " +
+  "सामान्य सवाल पर कोई tool मत चुनो।";
+
+function doneMeta(traceId: string) {
+  return {
+    request_id: traceId,
+    provider: "groq",
+    model: GMAIL_MODEL,
+    input_tokens: 0,
+    output_tokens: 0,
+    finish_reason: "stop" as const,
+  };
+}
+
+function textReply(traceId: string, text: string): Response {
+  return createSseResponse(async (send) => {
+    await send({ event: "delta", data: { text } });
+    await send({ event: "done", data: doneMeta(traceId) });
+  }, traceId);
+}
+
+// Execute ke arguments mein jo tool slugs hain, unme se koi likhne wala ho to true.
+export function executeHasWrite(args: unknown): boolean {
+  const text = JSON.stringify(args ?? {});
+  const slugs = [...text.matchAll(/"tool_slug"\s*:\s*"([A-Za-z0-9_]+)"/g)].map((m) => m[1] ?? "");
+  if (slugs.length === 0) return true; // slug na mile to surakshit side: confirm
+  return slugs.some((s) => isWriteTool(s));
+}
+
+export async function tryMcpTurn(
+  env: Env,
+  db: SupabaseClient,
+  userId: string,
+  message: string,
+  traceId: string,
+): Promise<Response | null> {
+  const apiKey = env.COMPOSIO_API_KEY;
+  if (!apiKey) return null;
+
+  let toolkits: string[];
+  try {
+    toolkits = await listActiveToolkits(userId, apiKey);
+  } catch {
+    toolkits = [];
+  }
+  // Instant apps (jo connect nahi hote) ke liye bhi kaam chale, isliye sirf shabd check karte hain.
+  if (!looksLikeAppTask(message, toolkits)) return null;
+
+  const session = await getMcpSession(env.STATE, userId, apiKey);
+  if (!session) return null;
+  const tools: McpTool[] = await listMcpTools(session);
+  const byName = new Map(tools.map((t) => [t.name, t]));
+  const defs = tools
+    .filter((t) => t.name === SEARCH || t.name === EXECUTE || t.name === CONNECT)
+    .map((t) => ({ type: "function", function: { name: t.name, description: t.description || t.name, parameters: t.inputSchema } }));
+  if (!byName.has(SEARCH)) return null;
+
+  const messages: Array<{ role: "system" | "user" | "assistant"; content: string }> = [
+    { role: "system", content: SYSTEM },
+    { role: "user", content: message },
+  ];
+
+  for (let step = 0; step < MAX_STEPS; step++) {
+    let decision;
+    try {
+      decision = await askGroqWithTools(env, messages, defs);
+    } catch {
+      return null;
+    }
+    const name = decision.toolName;
+    if (!name || !byName.has(name) || !decision.toolArgs || typeof decision.toolArgs !== "object") {
+      // Tool nahi chuna: agar pehle ka nateeja hai to usi se jawab, warna normal chat.
+      if (step === 0) return null;
+      return textReply(traceId, decision.content ?? "काम पूरा नहीं हो सका। फिर से लिखें।");
+    }
+    const args = decision.toolArgs as Record<string, unknown>;
+
+    if (name === CONNECT) {
+      const res = await callMcpTool(session, name, args);
+      const link = findUrl(res.data);
+      return textReply(traceId, link ? `ऐप जोड़ने के लिए यह लिंक खोलें: ${link}` : "ऐप जोड़ने की जानकारी नहीं मिल पाई। फिर से कोशिश करें।");
+    }
+
+    if (name === EXECUTE && executeHasWrite(args)) {
+      // Likhne wala kaam: pehle card, "करें" ke baad hi chalega.
+      const actionId = await storeAppAction(env.STATE, { userId, tool: EXECUTE, arguments: args });
+      return createSseResponse(async (send) => {
+        await send({ event: "confirm_required", data: { action_id: actionId, tool: EXECUTE, connector: "composio", arguments: args } });
+        await send({ event: "delta", data: { text: "चलाने से पहले विवरण जाँचें और पुष्टि करें।" } });
+        await send({ event: "done", data: doneMeta(traceId) });
+      }, traceId);
+    }
+
+    // Read kaam ya search: EXECUTE ke liye credits.
+    if (name === EXECUTE) {
+      const paid = await spendCredits(db, userId, APP_CREDITS, `mcp_read:${traceId}`);
+      if (!paid) return textReply(traceId, "इस काम के लिए क्रेडिट कम हैं।");
+    }
+    const res = await callMcpTool(session, name, args);
+    if (!res.ok && name === EXECUTE) {
+      await grantTopupCredits(db, userId, APP_CREDITS, `mcp_refund:${traceId}`);
+      return textReply(traceId, "App से जानकारी नहीं मिल पाई। क्रेडिट वापस जोड़ दिए गए हैं।");
+    }
+    if (name === EXECUTE) {
+      return textReply(traceId, await summarize(env, message, res.data));
+    }
+    // Search ka nateeja model ko wapas, taaki wo agla step (execute) chune.
+    messages.push({ role: "assistant", content: `tool ${name} args: ${JSON.stringify(args).slice(0, 1500)}` });
+    messages.push({ role: "user", content: `नतीजा: ${JSON.stringify(res.data).slice(0, 6000)}` });
+  }
+  return textReply(traceId, "काम पूरा नहीं हो सका। थोड़ा और विस्तार से लिखें।");
+}
+
+async function summarize(env: Env, question: string, data: unknown): Promise<string> {
+  try {
+    const out = await askGroqWithTools(
+      env,
+      [
+        { role: "system", content: "नीचे app से मिला डेटा है। user की भाषा में छोटा और साफ़ जवाब दो। कोई tool मत चुनो।" },
+        { role: "user", content: `सवाल: ${question}\nडेटा: ${JSON.stringify(data).slice(0, 8000)}` },
+      ],
+      [],
+    );
+    if (out.content) return out.content;
+  } catch {
+    // jawab na bane to bhi kaam poora hai
+  }
+  return "काम हो गया।";
+}
+
+function findUrl(data: unknown): string | null {
+  const m = JSON.stringify(data ?? "").match(/https:\/\/[^\s"\\]+/);
+  return m ? m[0] : null;
+}
