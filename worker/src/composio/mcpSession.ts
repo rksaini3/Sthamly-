@@ -80,13 +80,19 @@ async function createMcpSessionDetailed(
   }
   const body = (await res.json().catch(() => null)) as { mcp?: { url?: unknown; headers?: unknown } } | null;
   const url = body?.mcp?.url;
-  const headers = body?.mcp?.headers;
-  if (typeof url !== "string" || !url.startsWith("https://") || typeof headers !== "object" || headers === null) {
-    return { session: null, status: res.status, detail: "no_mcp_in_response" };
+  if (typeof url !== "string" || !url.startsWith("https://")) {
+    // Asli shape ke keys error mein, taaki agla fix sahi ho.
+    const keys = body && typeof body === "object" ? Object.keys(body).join(",") : "none";
+    console.error(JSON.stringify({ event: "mcp_session_shape", keys }));
+    return { session: null, status: res.status, detail: `no_url keys=${keys}`.slice(0, 120) };
   }
-  const clean: Record<string, string> = {};
-  for (const [k, v] of Object.entries(headers as Record<string, unknown>)) {
-    if (typeof v === "string") clean[k] = v;
+  // Headers na hon to project key hi kaafi hai (docs: x-api-key).
+  const clean: Record<string, string> = { "x-api-key": apiKey };
+  const headers = body?.mcp?.headers;
+  if (typeof headers === "object" && headers !== null) {
+    for (const [k, v] of Object.entries(headers as Record<string, unknown>)) {
+      if (typeof v === "string") clean[k] = v;
+    }
   }
   return { session: { url, headers: clean }, status: res.status, detail: "ok" };
 }
