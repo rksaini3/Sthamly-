@@ -44,6 +44,8 @@ export interface Env {
   // ---- Razorpay billing (optional: missing ho to billing band, chat chalti rahti hai) ----
   RAZORPAY_KEY_ID?: string;           // Razorpay API key id (rzp_...)
   RAZORPAY_KEY_SECRET?: string;       // Razorpay API key secret
+  // Admin user ids (UUID, comma se). Expert approve aur payout ke liye. Khaali ho to admin band.
+  ADMIN_USER_IDS?: string;
   RAZORPAY_WEBHOOK_SECRET?: string;   // Razorpay webhook ka secret (dashboard mein set karein)
   RAZORPAY_PLAN_ID_BASIC?: string;    // Razorpay dashboard mein Basic (₹299) plan ka id (plan_...)
   RAZORPAY_PLAN_ID_PRO?: string;      // Pro (₹499) plan ka id

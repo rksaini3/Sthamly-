@@ -1,0 +1,22 @@
+/* Partner page. Rang tokens se, light aur dark dono mein. */
+.pt-page { max-width: 640px; margin: 0 auto; padding: 16px; box-sizing: border-box; color: var(--fg, #111); }
+.pt-head h1 { font-size: 22px; margin: 4px 0; }
+.pt-sub { font-size: 14px; opacity: 0.8; margin: 0 0 12px; }
+.pt-back { font-size: 14px; color: inherit; }
+.pt-card { border: 1px solid var(--border, #ddd); border-radius: 14px; padding: 14px; margin: 12px 0; background: var(--surface, #fff); }
+.pt-card h2 { font-size: 17px; margin: 0 0 8px; }
+.pt-form { display: grid; gap: 10px; }
+.pt-field { display: grid; gap: 4px; font-size: 14px; }
+.pt-field input, .pt-field select, .pt-field textarea, .pt-correction { font: inherit; padding: 10px; border: 1px solid var(--border, #ccc); border-radius: 10px; background: var(--bg, #fff); color: inherit; min-width: 0; width: 100%; box-sizing: border-box; }
+.pt-btn { min-height: 44px; padding: 0 16px; border: none; border-radius: 10px; background: var(--accent-strong, #2a4bd7); color: #fff; font-weight: 600; cursor: pointer; }
+.pt-btn:disabled { opacity: 0.55; cursor: default; }
+.pt-note { font-size: 13px; opacity: 0.8; margin: 6px 0; }
+.pt-error { color: #b42318; }
+.pt-notice { background: var(--accent-bg, #eef2ff); color: var(--accent-strong, #2a4bd7); padding: 10px 12px; border-radius: 10px; }
+.pt-balance { font-size: 26px; font-weight: 700; margin: 4px 0; }
+.pt-list { padding-left: 18px; font-size: 14px; }
+.pt-ticket { border-top: 1px solid var(--border, #eee); padding: 12px 0; display: grid; gap: 8px; }
+.pt-deadline { font-size: 13px; opacity: 0.8; margin: 0; }
+.pt-ai { white-space: pre-wrap; font-size: 13px; }
+.pt-verdict { border: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.pt-verdict label { font-size: 14px; }

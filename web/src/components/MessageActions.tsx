@@ -12,6 +12,8 @@ interface MessageActionsProps {
   onRegenerate?: () => void;
   // ⋮ menu: "एक्सपर्ट से जुड़ें". Sirf tab dikhta hai jab ye diya ho (yaani sawal mil sake).
   onExpert?: () => void;
+  // ⋮ menu: "असली एक्सपर्ट से जवाब चेक करवाएं (₹49)". Sirf tab jab sawal mil sake.
+  onVerify?: () => void;
 }
 
 type Vote = "up" | "down" | null;
@@ -35,7 +37,7 @@ function Icon({ children }: { children: ReactNode }) {
   );
 }
 
-export function MessageActions({ text, onRegenerate, onExpert }: MessageActionsProps) {
+export function MessageActions({ text, onRegenerate, onExpert, onVerify }: MessageActionsProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [shared, setShared] = useState(false);
@@ -172,6 +174,19 @@ export function MessageActions({ text, onRegenerate, onExpert }: MessageActionsP
           </button>
           {menuOpen && (
             <div className="msg-more-menu" role="menu">
+              {onVerify && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="msg-more-item"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onVerify();
+                  }}
+                >
+                  असली एक्सपर्ट से जवाब चेक करवाएं (₹49) ✅
+                </button>
+              )}
               <button
                 type="button"
                 role="menuitem"

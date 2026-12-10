@@ -20,6 +20,7 @@ import { isTopupId, TOPUP_PACKS, type TopupId } from "../topups";
 import { checkCouponUsable, discountedPaise, findCoupon, normalizeCode, type Coupon } from "../coupons";
 import { yearlyMonthRef } from "../yearly-credits";
 import { handlePromo, handleReferralClaim, handleReferralCode, trialIsLive } from "../promo-referrals";
+import { markTicketPaid } from "../verification";
 
 // Ye events billing cycle ki shuruaat par credits dete hain (pehli baar aur har renewal par).
 // Ek hi cycle ke liye dono aaye to ref same hai, isliye credits ek hi baar jaate hain.
@@ -421,6 +422,13 @@ async function handleOrderPaid(parsed: RazorpayWebhookPayload, env: Env): Promis
   }
 
   const notes = isRecord(order.notes) ? order.notes : {};
+  // Expert verification ka ₹49 order: ticket pending karo, booster se alag raasta.
+  if (notes.kind === "verification") {
+    if (typeof notes.ticket_id === "string" && UUID_RE.test(notes.ticket_id) && typeof order.id === "string") {
+      await markTicketPaid(env, notes.ticket_id, payment.id, order.id);
+    }
+    return json({ received: true });
+  }
   const userId = typeof notes.user_id === "string" ? notes.user_id : "";
   if (!UUID_RE.test(userId) || !isTopupId(notes.pack)) {
     console.error(JSON.stringify({ event: "razorpay_topup_missing_meta" }));

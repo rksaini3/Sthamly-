@@ -81,6 +81,11 @@ import { ProjectPicker } from "../components/ProjectPicker";
 import { GenProgress } from "../components/GenProgress";
 import { EngineNotes } from "../components/EngineNotes";
 const ExpertSheet = lazy(() => import("../components/ExpertSheet").then((m) => ({ default: m.ExpertSheet })));
+const VerifyExpertSheet = lazy(() =>
+  import("../components/VerifyExpertSheet").then((m) => ({ default: m.VerifyExpertSheet })),
+);
+import { VerdictBadge } from "../components/VerdictBadge";
+import { myTickets, type VerificationTicket } from "../api/verification";
 import { ExpertRating } from "../components/ExpertRating";
 
 import {
@@ -122,6 +127,10 @@ export function ChatPage() {
   const [memOnboard, setMemOnboard] = useState<"off" | "ask">("off");
   // "एक्सपर्ट से जुड़ें" (⋮ menu) ke liye sawal. null ho to sheet band.
   const [expertQuestion, setExpertQuestion] = useState<string | null>(null);
+  // ₹49 expert jaanch: kaun sa sawal aur jawab.
+  const [verifyFor, setVerifyFor] = useState<{ question: string; answer: string } | null>(null);
+  // User ke sab verification tickets: jawab ke neeche badge ise dekh kar dikhta hai.
+  const [verifications, setVerifications] = useState<VerificationTicket[]>([]);
   const closeExpert = useCallback(() => setExpertQuestion(null), []);
   // Bhasha ka ek hi sach: langContext. Sidebar, Settings aur chat ki bhasha sab yahin se.
   const { lang: uiLang, choice: langChoice, setChoice, observe } = useLang();
@@ -134,6 +143,28 @@ export function ChatPage() {
     applyChameleon(homeCategory);
   }, [homeCategory]);
   const activeCategory: HomeCategoryId = homeCategory === "voice" && !voiceOn ? "general" : homeCategory;
+
+  // Verification tickets load karo (login ke baad). Fail hone par chat chalti rehti hai.
+  const loadVerifications = useCallback(async (): Promise<void> => {
+    if (!user) return;
+    try {
+      const token = await getAccessToken();
+      if (!token) return;
+      const res = await myTickets(token);
+      setVerifications(res.tickets);
+    } catch {
+      // Badge nahi dikhega, baaki chat theek hai.
+    }
+  }, [user, getAccessToken]);
+
+  useEffect(() => {
+    void loadVerifications();
+  }, [loadVerifications]);
+
+  function verificationFor(content: string): VerificationTicket | undefined {
+    const wanted = content.trim();
+    return verifications.find((t) => t.ai_answer.trim() === wanted);
+  }
   const [sending, setSending] = useState(false);
   const [loadingMessages, setLoadingMessages] = useState(false);
   // Saaf error panel (friendlyError) aur purana chhota error. setError dono ko saaf karta hai.
@@ -1305,6 +1336,22 @@ export function ChatPage() {
                       ? () => setExpertQuestion(precedingUserText(messages, m))
                       : undefined
                   }
+                  onVerify={
+                    precedingUserText(messages, m) !== ""
+                      ? () => setVerifyFor({ question: precedingUserText(messages, m), answer: m.content })
+                      : undefined
+                  }
+                />
+              )}
+              {m.role === "assistant" && !m.pending && m.content.length > 0 && (
+                <VerdictBadge
+                  ticket={verificationFor(m.content)}
+                  getAccessToken={getAccessToken}
+                  onRated={(ticketId, rating) =>
+                    setVerifications((list) =>
+                      list.map((t) => (t.id === ticketId ? { ...t, user_rating: rating } : t)),
+                    )
+                  }
                 />
               )}
             </article>
@@ -1317,6 +1364,22 @@ export function ChatPage() {
         {expertQuestion !== null && (
           <Suspense fallback={null}>
             <ExpertSheet question={expertQuestion} getAccessToken={getAccessToken} onClose={closeExpert} />
+          </Suspense>
+        )}
+
+        {verifyFor !== null && (
+          <Suspense fallback={null}>
+            <VerifyExpertSheet
+              question={verifyFor.question}
+              answer={verifyFor.answer}
+              homeCategory={activeCategory}
+              getAccessToken={getAccessToken}
+              onClose={() => setVerifyFor(null)}
+              onPaid={() => {
+                // Paisa aate hi ticket pending ho jaata hai; list phir se lo.
+                void loadVerifications();
+              }}
+            />
           </Suspense>
         )}
 
