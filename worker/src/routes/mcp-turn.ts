@@ -38,6 +38,12 @@ function textReply(traceId: string, text: string): Response {
   }, traceId);
 }
 
+// System prompt mein user ke jude hue apps ki list, taaki model unhe "unavailable" na samjhe.
+export function buildSystem(toolkits: string[]): string {
+  const list = toolkits.length > 0 ? toolkits.join(", ") : "कोई नहीं";
+  return `${SYSTEM}\nUser ke जुड़े हुए ऐप: ${list}। अगर ऐप इस सूची में है तो उसे जुड़ा मानो और उसी से काम करो।`;
+}
+
 // Execute ke arguments mein jo tool slugs hain, unme se koi likhne wala ho to true.
 export function executeHasWrite(args: unknown): boolean {
   const text = JSON.stringify(args ?? {});
@@ -75,14 +81,15 @@ export async function tryMcpTurn(
   if (!byName.has(SEARCH)) return null;
 
   const messages: Array<{ role: "system" | "user" | "assistant"; content: string }> = [
-    { role: "system", content: SYSTEM },
+    { role: "system", content: buildSystem(toolkits) },
     { role: "user", content: message },
   ];
 
   for (let step = 0; step < MAX_STEPS; step++) {
     let decision;
     try {
-      decision = await askGroqWithTools(env, messages, defs);
+      // Pehle kadam par search tool zaroor chalega, taaki model "access nahi hai" likh kar na chhoote.
+      decision = await askGroqWithTools(env, messages, defs, undefined, step === 0 ? SEARCH : undefined);
     } catch {
       return null;
     }
