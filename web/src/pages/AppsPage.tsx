@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
 import { connectApp, listApps, listConnectedApps, type AppItem } from "../api/apps";
+import { ApiClientError } from "../api/client";
 import { readPrefs, type PickableRole } from "../lib/prefs";
 import "./AppsPage.css";
 import { AppLogo } from "../components/AppLogo";
@@ -96,8 +97,10 @@ export function AppsPage() {
           if (res.setup_url) window.open(res.setup_url, "_blank", "noopener,noreferrer");
           setNotice(res.message ?? "अभी यह ऐप नहीं जुड़ सकता।");
         }
-      } catch {
-        setNotice("कनेक्ट नहीं हो पाया। थोड़ी देर बाद कोशिश करें।");
+      } catch (err) {
+        // Asli karan (code) dikhao, taaki problem pakdi ja sake.
+        const code = err instanceof ApiClientError ? err.code : "unknown";
+        setNotice(`कनेक्ट नहीं हो पाया। (कोड: ${code})`);
       } finally {
         setBusySlug(null);
       }
