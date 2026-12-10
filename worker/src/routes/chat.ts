@@ -181,6 +181,20 @@ export const LANGUAGE_RULES: Record<UserContext["language"], string> = {
     + "Do not use Hindi words except proper names. Keep code and technical terms as they are.",
 };
 
+// Model ko aaj ki tareekh (IST) batate hain, warna wo apne training samay se guess karta hai (jaise 2024).
+export function dateNote(language: UserContext["language"], now: Date): string {
+  const day = new Intl.DateTimeFormat("en-IN", {
+    timeZone: "Asia/Kolkata",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    weekday: "long",
+  }).format(now);
+  return language === "en"
+    ? `Today's date is ${day} (India time). Use this for any question about the current date, year, or what is recent. Never assume another year.`
+    : `आज की तारीख ${day} है (भारत का समय)। आज का साल, तारीख या "ताज़ा" से जुड़ा हर सवाल इसी से जवाब दें। कोई दूसरा साल मत मानें।`;
+}
+
 function buildMessages(
   language: UserContext["language"],
   mode: ChatMode,
@@ -190,7 +204,7 @@ function buildMessages(
   const hint = MODE_HINTS[mode];
   const base = `${SYSTEM_PROMPTS[language]}\n\n${CAPABILITY_NOTE}\n\n${FORM_NOTE}\n\n${ACTION_NOTE}`;
   const withMode = hint === null ? base : `${base}\n\n${hint}`;
-  const system = `${withMode}\n\n${LANGUAGE_RULES[language]}`;
+  const system = `${withMode}\n\n${dateNote(language, new Date())}\n\n${LANGUAGE_RULES[language]}`;
   return [
     { role: "system", content: system },
     ...prior,
