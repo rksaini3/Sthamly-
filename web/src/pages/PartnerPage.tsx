@@ -13,6 +13,7 @@ import {
   respondToTicket,
   type ExpertCategory,
   type ExpertMe,
+  uploadCertificate,
 } from "../api/verification";
 import "./PartnerPage.css";
 
@@ -108,6 +109,17 @@ export function PartnerPage() {
     });
   }
 
+  async function onCertificate(file: File | null, input: HTMLInputElement): Promise<void> {
+    if (!file) return;
+    await run(async () => {
+      const token = await getAccessToken();
+      if (!token) throw new Error("पहले लॉग-इन करें।");
+      await uploadCertificate(token, file);
+      setNotice("प्रमाण-पत्र जमा हो गया। admin जाँचेगा।");
+    });
+    input.value = "";
+  }
+
   async function onPayout(): Promise<void> {
     await run(async () => {
       const token = await getAccessToken();
@@ -140,6 +152,19 @@ export function PartnerPage() {
       {notice && <p className="pt-notice" role="status">{notice}</p>}
 
       {data === null && !loadError && <p>लोड हो रहा है…</p>}
+
+      {data !== null && data.expert !== null && (
+        <section className="pt-card" aria-labelledby="pt-cert">
+          <h2 id="pt-cert">प्रमाण-पत्र (ID / Certificate)</h2>
+          <p className="pt-note">JPG, PNG या PDF, 5 MB तक। यह सिर्फ़ admin देखेगा, सार्वजनिक नहीं होगा।</p>
+          <input
+            type="file"
+            accept="image/jpeg,image/png,application/pdf"
+            disabled={busy}
+            onChange={(e) => void onCertificate(e.target.files?.[0] ?? null, e.target)}
+          />
+        </section>
+      )}
 
       {data !== null && data.expert === null && (
         <section className="pt-card" aria-labelledby="pt-join">
