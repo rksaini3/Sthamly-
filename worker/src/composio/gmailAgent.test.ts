@@ -41,3 +41,15 @@ describe("pending draft", () => {
     expect(await takePending(kv, id, "u1")).toBeNull();
   });
 });
+
+import { looksLikeGmail } from "../routes/gmail-turn";
+
+describe("looksLikeGmail", () => {
+  it("email wale shabd pakdta hai", () => {
+    expect(looksLikeGmail("रमेश को ईमेल लिख दो")).toBe(true);
+    expect(looksLikeGmail("send a mail to Ravi")).toBe(true);
+  });
+  it("aam sawal par Gmail check nahi hota", () => {
+    expect(looksLikeGmail("बजट कैसे बनाएँ")).toBe(false);
+  });
+});

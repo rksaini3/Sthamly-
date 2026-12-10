@@ -1,6 +1,13 @@
 // Sthamly worker: Gmail jude user ke chat message par tool-planner. Tool na chune to null (normal chat chalegi).
 // Email bhejna sirf user ki pushti ke baad hota hai (/api/apps/actions/confirm).
 
+// Sirf email jaise shabd hon to hi Gmail check hota hai, har message par extra call nahi.
+const GMAIL_HINT = /(ईमेल|इमेल|मेल|जीमेल|इनबॉक्स|email|e-mail|mail|gmail|inbox)/i;
+
+export function looksLikeGmail(message: string): boolean {
+  return GMAIL_HINT.test(message);
+}
+
 import type { Env } from "../env";
 import type { SupabaseClient } from "../supabase";
 import { createSseResponse } from "../sse";
@@ -46,7 +53,7 @@ export async function tryGmailTurn(
   message: string,
   traceId: string,
 ): Promise<Response | null> {
-  if (!env.COMPOSIO_API_KEY) return null;
+  if (!env.COMPOSIO_API_KEY || !looksLikeGmail(message)) return null;
 
   let toolkits: string[];
   try {
