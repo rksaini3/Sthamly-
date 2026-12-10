@@ -19,6 +19,7 @@ import { getBalance, getSpentTotal, grantPlanCredits, grantTopupCredits, monthly
 import { isTopupId, TOPUP_PACKS, type TopupId } from "../topups";
 import { checkCouponUsable, discountedPaise, findCoupon, normalizeCode, type Coupon } from "../coupons";
 import { yearlyMonthRef } from "../yearly-credits";
+import { handlePromo, handleReferralClaim, handleReferralCode, trialIsLive } from "../promo-referrals";
 
 // Ye events billing cycle ki shuruaat par credits dete hain (pehli baar aur har renewal par).
 // Ek hi cycle ke liye dono aaye to ref same hai, isliye credits ek hi baar jaate hain.
@@ -219,9 +220,11 @@ async function recordCouponUse(env: Env, code: string, userId: string, paymentId
 async function hasLiveSubscription(db: SupabaseClient, userId: string): Promise<boolean> {
   const rows = await db.select<SubscriptionRow>(
     "subscriptions",
-    `user_id=eq.${userId}&status=in.(active,past_due)&select=plan,status,current_period_end&limit=1`,
+    `user_id=eq.${userId}&select=plan,status,current_period_end&order=updated_at.desc&limit=1`,
   );
-  return rows.length > 0;
+  const row = rows[0];
+  if (!row) return false;
+  return row.status === "active" || row.status === "past_due" || trialIsLive(row.status, row.current_period_end, new Date());
 }
 
 // Checkout: naya subscription banata hai. Frontend Razorpay Checkout ko subscription_id aur key_id deta hai.
@@ -540,7 +543,9 @@ export async function handleStatus(request: Request, env: Env, user: AuthUser): 
     `user_id=eq.${user.id}&select=plan,status,current_period_end&order=updated_at.desc&limit=1`,
   );
   const row = rows[0];
-  const live = row !== undefined && (row.status === "active" || row.status === "past_due");
+  const live =
+    row !== undefined &&
+    (row.status === "active" || row.status === "past_due" || trialIsLive(row.status, row.current_period_end, new Date()));
   const balance = await getBalance(db, user.id);
   const used = await getSpentTotal(db, user.id);
 
@@ -573,6 +578,24 @@ export async function handleBilling(request: Request, env: Env): Promise<Respons
       if (request.method !== "GET") throw new ApiError("invalid_request");
       const user = await authenticate(request, env);
       return await handleStatus(request, env, user);
+    }
+
+    if (url.pathname === "/api/billing/promo") {
+      if (request.method !== "POST") throw new ApiError("invalid_request");
+      const user = await authenticate(request, env);
+      return await handlePromo(request, env, user);
+    }
+
+    if (url.pathname === "/api/billing/referral") {
+      if (request.method !== "GET") throw new ApiError("invalid_request");
+      const user = await authenticate(request, env);
+      return await handleReferralCode(env, user);
+    }
+
+    if (url.pathname === "/api/billing/referral/claim") {
+      if (request.method !== "POST") throw new ApiError("invalid_request");
+      const user = await authenticate(request, env);
+      return await handleReferralClaim(request, env, user);
     }
 
     if (url.pathname === "/api/billing/topup") {

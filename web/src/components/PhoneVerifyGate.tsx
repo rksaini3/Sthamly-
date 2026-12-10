@@ -3,9 +3,10 @@
 
 import { useState, type FormEvent } from "react";
 import { useAuth } from "../auth/AuthProvider";
+import { claimReferral, clearRefCode, readRefCode } from "../api/billing";
 
 export function PhoneVerifyGate() {
-  const { linkPhone, verifyLinkedPhone, signOut } = useAuth();
+  const { linkPhone, verifyLinkedPhone, signOut, getAccessToken } = useAuth();
 
   const [phone, setPhone] = useState("");
   const [e164, setE164] = useState<string | null>(null);
@@ -32,6 +33,20 @@ export function PhoneVerifyGate() {
     }
   }
 
+  // Phone pakka hone ke baad, agar invite link se aaye the to inaam ek baar claim hota hai. Fail hone par login nahi rukta.
+  async function claimStoredReferral(): Promise<void> {
+    const code = readRefCode();
+    if (!code) return;
+    try {
+      const token = await getAccessToken();
+      if (token) await claimReferral(token, code);
+    } catch {
+      // Inaam baad mein bhi mil sakta hai, abhi kuch nahi.
+    } finally {
+      clearRefCode();
+    }
+  }
+
   async function handleOtp(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     if (busy || !e164) return;
@@ -40,6 +55,7 @@ export function PhoneVerifyGate() {
     try {
       // Safal hone par user phoneVerified ho jaata hai, aur ye screen apne-aap hat jaati hai.
       await verifyLinkedPhone(e164, otp);
+      await claimStoredReferral();
     } catch (err) {
       setError(err instanceof Error ? err.message : "OTP सही नहीं है।");
       setBusy(false);

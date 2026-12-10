@@ -349,3 +349,9 @@
   background: transparent;
   color: inherit;
 }
+
+/* Promo box aur invite card */
+.pp-promo-form { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
+.pp-promo-form .pp-coupon { flex: 1 1 160px; min-width: 0; }
+.pp-invite { display: grid; gap: 8px; }
+.pp-invite-link { word-break: break-all; font-size: 13px; opacity: 0.8; }
