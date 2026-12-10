@@ -4,12 +4,21 @@
 
 import { createContext, useContext, useState } from "react";
 import { parseLoose } from "./InlineForm";
+import { PLUGINS } from "../lib/plugins";
 import "./ActionButton.css";
 
+// Button ya to chat mein sawal bhejta hai (prompt), ya kisi built-in tool ko kholta hai (href).
 export type ActionSpec = {
   label: string;
-  prompt: string;
+  prompt?: string;
+  href?: string;
 };
+
+// Tool link sirf "/plugins?tool=<id>" ka hi maana jaata hai, aur id sirf asli tools ki.
+export function toolHrefOk(href: string): boolean {
+  const m = /^\/plugins\?tool=([a-z]+)$/.exec(href);
+  return m !== null && PLUGINS.some((p) => p.id === m[1]);
+}
 
 const MAX_LABEL = 40;
 const MAX_PROMPT = 500;
@@ -19,10 +28,16 @@ export function parseActionSpec(raw: string): ActionSpec | null {
     const data = parseLoose(raw);
     if (typeof data !== "object" || data === null) return null;
     const o = data as Record<string, unknown>;
-    if (typeof o.label !== "string" || typeof o.prompt !== "string") return null;
+    if (typeof o.label !== "string") return null;
     const label = o.label.trim().slice(0, MAX_LABEL);
+    if (label.length === 0) return null;
+    if (typeof o.href === "string") {
+      const href = o.href.trim();
+      return toolHrefOk(href) ? { label, href } : null;
+    }
+    if (typeof o.prompt !== "string") return null;
     const prompt = o.prompt.trim().slice(0, MAX_PROMPT);
-    if (label.length === 0 || prompt.length === 0) return null;
+    if (prompt.length === 0) return null;
     return { label, prompt };
   } catch {
     return null;
@@ -45,8 +60,16 @@ export function ActionButton({ raw }: { raw: string }) {
     );
   }
 
+  if (spec.href !== undefined) {
+    return (
+      <a className="action-btn" href={spec.href}>
+        {spec.label}
+      </a>
+    );
+  }
+
   function onClick(): void {
-    if (sent || send === null || spec === null) return;
+    if (sent || send === null || spec === null || spec.prompt === undefined) return;
     setSent(true);
     send(spec.prompt);
   }
