@@ -39,6 +39,7 @@ export interface ConnectResponse {
   ok: boolean;
   connect_url?: string;
   message?: string;
+  setup_url?: string | null;
 }
 
 export function connectApp(token: string, slug: string): Promise<ConnectResponse> {
