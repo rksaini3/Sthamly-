@@ -5,7 +5,7 @@ import { useState, type FormEvent } from "react";
 import { useAuth } from "../auth/AuthProvider";
 import { claimReferral, clearRefCode, readRefCode } from "../api/billing";
 
-export function PhoneVerifyGate() {
+export function PhoneVerifyGate({ onLater }: { onLater?: () => void }) {
   const { linkPhone, verifyLinkedPhone, signOut, getAccessToken } = useAuth();
 
   const [phone, setPhone] = useState("");
@@ -124,6 +124,14 @@ export function PhoneVerifyGate() {
               {busy ? "जाँच हो रही है…" : "नंबर पक्का करें"}
             </button>
           </form>
+        )}
+
+        {onLater && (
+          <p className="auth-switch auth-note">
+            <button type="button" className="auth-link" onClick={onLater} disabled={busy}>
+              बाद में करें
+            </button>
+          </p>
         )}
 
         <p className="auth-switch auth-note">

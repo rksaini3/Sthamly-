@@ -3,7 +3,7 @@
 // Login zaroori: /usage, /settings. Ye login gate sirf UI ke liye hai (asli security Worker aur RLS mein hai).
 // Guest flow: chat aur create pehle khule rehte hain. Limit ya login card screen par hi dikhta hai, redirect nahi.
 
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useState } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { AuthProvider, useAuth } from "./auth/AuthProvider";
 import { ChatPage } from "./pages/ChatPage";
@@ -42,7 +42,7 @@ import { PhoneVerifyGate } from "./components/PhoneVerifyGate";
 
 // Login zaroori routes ke liye. Session load hone tak kuch nahi dikhata.
 function RequireAuth({ children }: { children: React.ReactNode }) {
-  const { status, user } = useAuth();
+  const { status } = useAuth();
 
   if (status === "loading") {
     return <div className="boot">लोड हो रहा है…</div>;
@@ -50,9 +50,39 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
   if (status === "signed_out") {
     return <Navigate to="/login" replace />;
   }
-  // Login ho gaya par phone pakka nahi: ek baar ka mobile verification.
-  if (user && !user.phoneVerified) {
-    return <PhoneVerifyGate />;
+  return <>{children}</>;
+}
+
+// Phone verification sirf login ke baad ki pehli chat par, ek baar. Har feature par nahi.
+// "बाद में करें" dabane par us browser mein dobara nahi dikhta (localStorage; fail ho to bhi page chalta hai).
+const PHONE_LATER_KEY = "sthamly.phoneLater";
+function phoneLaterDone(userId: string): boolean {
+  try {
+    return window.localStorage.getItem(`${PHONE_LATER_KEY}.${userId}`) === "1";
+  } catch {
+    return false;
+  }
+}
+function markPhoneLater(userId: string): void {
+  try {
+    window.localStorage.setItem(`${PHONE_LATER_KEY}.${userId}`, "1");
+  } catch {
+    // storage band ho to agle load par phir poochha jaayega
+  }
+}
+
+function PhoneGate({ children }: { children: React.ReactNode }) {
+  const { user } = useAuth();
+  const [, bump] = useState(0);
+  if (user && !user.phoneVerified && !phoneLaterDone(user.id)) {
+    return (
+      <PhoneVerifyGate
+        onLater={() => {
+          markPhoneLater(user.id);
+          bump((n) => n + 1);
+        }}
+      />
+    );
   }
   return <>{children}</>;
 }
@@ -124,8 +154,8 @@ function AppRoutes() {
       />
 
       {/* Chat sabke liye khula hai: guest bhi. Login card ChatPage ke andar dikhta hai. */}
-      <Route path="/chat" element={<OnboardingGate><ChatPage /></OnboardingGate>} />
-      <Route path="/chat/:conversationId" element={<OnboardingGate><ChatPage /></OnboardingGate>} />
+      <Route path="/chat" element={<OnboardingGate><PhoneGate><ChatPage /></PhoneGate></OnboardingGate>} />
+      <Route path="/chat/:conversationId" element={<OnboardingGate><PhoneGate><ChatPage /></PhoneGate></OnboardingGate>} />
       <Route path="/custom-tool/:id" element={<RequireAuth><CustomToolPage /></RequireAuth>} />
       <Route path="/onboarding" element={<RequireAuth><OnboardingPage /></RequireAuth>} />
 
