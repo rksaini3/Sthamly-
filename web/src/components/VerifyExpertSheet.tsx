@@ -26,6 +26,7 @@ export function VerifyExpertSheet({ question, answer, homeCategory, getAccessTok
   const [experts, setExperts] = useState<ExpertCard[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [consent, setConsent] = useState(false);
   const [done, setDone] = useState<string | null>(null);
 
   useEffect(() => {
@@ -49,7 +50,7 @@ export function VerifyExpertSheet({ question, answer, homeCategory, getAccessTok
     try {
       const token = await getAccessToken();
       if (!token) throw new Error("पहले लॉग-इन करें।");
-      const order = await createTicket(token, { expert_id: expert.id, question, ai_answer: answer });
+      const order = await createTicket(token, { expert_id: expert.id, question, ai_answer: answer, consent });
       const result = await openCheckout({
         key: order.key_id,
         order_id: order.order_id,
@@ -101,6 +102,13 @@ export function VerifyExpertSheet({ question, answer, homeCategory, getAccessTok
               <p className="vs-note">इस विषय में अभी कोई एक्सपर्ट उपलब्ध नहीं है।</p>
             )}
 
+            <label className="vs-consent">
+              <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
+              <span>
+                मैं सहमत हूँ कि मेरा यह सवाल और AI का जवाब चुने गए एक्सपर्ट को सिर्फ़ जाँच के लिए दिखाया जाएगा।
+              </span>
+            </label>
+
             <ul className="vs-list">
               {(experts ?? []).map((e) => (
                 <li key={e.id} className="vs-card">
@@ -115,7 +123,7 @@ export function VerifyExpertSheet({ question, answer, homeCategory, getAccessTok
                   <button
                     type="button"
                     className="vs-btn"
-                    disabled={busyId !== null}
+                    disabled={busyId !== null || !consent}
                     onClick={() => void pay(e)}
                   >
                     {busyId === e.id ? "खुल रहा है…" : `${paiseToRupees(4900)} दें और जाँच करवाएं`}

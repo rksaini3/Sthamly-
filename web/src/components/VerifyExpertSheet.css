@@ -25,3 +25,11 @@
 .verdict-rate { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin-top: 6px; }
 .verdict-star { border: none; background: transparent; font-size: 20px; cursor: pointer; min-width: 36px; min-height: 36px; color: #b7791f; }
 .verdict-err { color: #b42318; }
+
+.vs-consent {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 14px;
+  margin: 12px 0;
+}

@@ -181,6 +181,8 @@ async function createTicket(request: Request, env: Env, user: AuthUser, db: Supa
   const expertId = uuid(body.expert_id);
   const question = str(body.question, 1, 2000);
   const aiAnswer = str(body.ai_answer, 1, 8000);
+  // DPDP: user saaf haan kahe tabhi chat ka sawal aur jawab expert ko jaayega.
+  if (body.consent !== true) throw new ApiError("invalid_request", "expert ko sawal bhejne ki सहमति दें।");
 
   const experts = await db.select<ExpertRow>(
     "experts",
@@ -200,6 +202,7 @@ async function createTicket(request: Request, env: Env, user: AuthUser, db: Supa
     platform_fee_paise: PLATFORM_FEE_PAISE,
     status: "awaiting_payment",
     deadline_at: placeholder,
+    consent_at: new Date().toISOString(),
   });
   const ticketId = rows[0]?.id;
   if (!ticketId) throw new ApiError("internal");
@@ -410,12 +413,72 @@ async function requestPayout(user: AuthUser, db: SupabaseClient): Promise<Respon
   return json({ ok: true, amount_paise: available }, 201);
 }
 
+// ---------- Certificate (private bucket) ----------
+
+const CERT_TYPES: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "application/pdf": "pdf" };
+const CERT_MAX_BYTES = 5 * 1024 * 1024;
+const CERT_BUCKET = "expert-certs";
+
+async function storage(env: Env, path: string, init: { method: string; body: BodyInit; contentType: string; upsert?: boolean }): Promise<Response> {
+  const base = env.SUPABASE_URL.replace(/\/+$/, "");
+  const headers: Record<string, string> = {
+    apikey: env.SUPABASE_SERVICE_ROLE_KEY,
+    Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+    "Content-Type": init.contentType,
+  };
+  if (init.upsert) headers["x-upsert"] = "true";
+  return fetch(`${base}/storage/v1${path}`, { method: init.method, headers, body: init.body });
+}
+
+async function uploadCertificate(request: Request, env: Env, user: AuthUser, db: SupabaseClient): Promise<Response> {
+  requirePhone(user);
+  const expert = await myExpert(db, user.id);
+  if (!expert) throw new ApiError("invalid_request", "पहले partner profile बनाएँ।");
+  const type = ((request.headers.get("content-type") ?? "").split(";")[0] ?? "").trim().toLowerCase();
+  const ext = CERT_TYPES[type];
+  if (!ext) throw new ApiError("invalid_request", "सिर्फ़ JPG, PNG या PDF।");
+  const bytes = await request.arrayBuffer();
+  if (bytes.byteLength === 0 || bytes.byteLength > CERT_MAX_BYTES) {
+    throw new ApiError("invalid_request", "फ़ाइल 5 MB से छोटी होनी चाहिए।");
+  }
+  const path = `${user.id}/certificate.${ext}`;
+  const res = await storage(env, `/object/${CERT_BUCKET}/${path}`, { method: "POST", body: bytes, contentType: type, upsert: true });
+  if (!res.ok) throw new ApiError("provider_unavailable");
+  await db.update("experts", `id=eq.${expert.id}`, { certificate_path: path });
+  return json({ ok: true }, 201);
+}
+
+// Admin ko 5 minute ka signed link: bucket private hai, public URL kabhi nahi banta.
+async function adminCertificateLink(env: Env, db: SupabaseClient, expertId: string): Promise<Response> {
+  const rows = await db.select<{ certificate_path: string | null }>("experts", `id=eq.${expertId}&select=certificate_path&limit=1`);
+  const path = rows[0]?.certificate_path;
+  if (!path) throw new ApiError("invalid_request", "इस expert ने certificate नहीं डाला।");
+  const res = await storage(env, `/object/sign/${CERT_BUCKET}/${path}`, {
+    method: "POST",
+    body: JSON.stringify({ expiresIn: 300 }),
+    contentType: "application/json",
+  });
+  if (!res.ok) throw new ApiError("provider_unavailable");
+  const data = (await res.json()) as { signedURL?: unknown };
+  if (typeof data.signedURL !== "string") throw new ApiError("provider_unavailable");
+  const base = env.SUPABASE_URL.replace(/\/+$/, "");
+  return json({ url: `${base}/storage/v1${data.signedURL}`, expires_in: 300 });
+}
+
+async function adminPayoutList(db: SupabaseClient): Promise<Response> {
+  const rows = await db.select<Record<string, unknown>>(
+    "expert_payouts",
+    `status=eq.requested&select=id,expert_id,amount_paise,upi_id,status,created_at,experts(name)&order=created_at.asc&limit=100`,
+  );
+  return json({ payouts: rows });
+}
+
 // ---------- Admin ----------
 
 async function adminPendingExperts(db: SupabaseClient): Promise<Response> {
   const rows = await db.select<ExpertRow & { created_at: string }>(
     "experts",
-    `is_approved=eq.false&select=id,name,category,experience_years,bio,upi_id,created_at&order=created_at.asc&limit=100`,
+    `is_approved=eq.false&select=id,name,category,experience_years,bio,upi_id,certificate_path,created_at&order=created_at.asc&limit=100`,
   );
   return json({ experts: rows });
 }
@@ -469,10 +532,14 @@ export async function handleVerification(request: Request, env: Env): Promise<Re
     const respond = /^\/expert\/tickets\/([0-9a-f-]{36})\/respond$/i.exec(path);
     if (method === "POST" && respond) return await respondTicket(request, user, db, uuid(respond[1]));
     if (method === "POST" && path === "/expert/payout") return await requestPayout(user, db);
+    if (method === "POST" && path === "/expert/certificate") return await uploadCertificate(request, env, user, db);
 
     if (path.startsWith("/admin/")) {
       requireAdmin(user, env);
       if (method === "GET" && path === "/admin/experts") return await adminPendingExperts(db);
+      if (method === "GET" && path === "/admin/payouts") return await adminPayoutList(db);
+      const cert = /^\/admin\/experts\/([0-9a-f-]{36})\/certificate$/i.exec(path);
+      if (method === "GET" && cert) return await adminCertificateLink(env, db, uuid(cert[1]));
       const approve = /^\/admin\/experts\/([0-9a-f-]{36})\/approve$/i.exec(path);
       if (method === "POST" && approve) return await adminApprove(db, uuid(approve[1]));
       const payout = /^\/admin\/payouts\/([0-9a-f-]{36})\/(paid|reject)$/i.exec(path);

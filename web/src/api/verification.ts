@@ -49,7 +49,7 @@ export async function listExperts(category: ExpertCategory | null): Promise<{ ex
 
 export function createTicket(
   token: string,
-  body: { expert_id: string; question: string; ai_answer: string },
+  body: { expert_id: string; question: string; ai_answer: string; consent: boolean },
 ): Promise<TicketOrder> {
   return requestJson<TicketOrder>("/api/verification/tickets", { token, method: "POST", body });
 }
@@ -153,4 +153,77 @@ export const CATEGORY_LABEL: Record<ExpertCategory, string> = {
 
 export function paiseToRupees(paise: number): string {
   return `₹${Math.floor(paise / 100).toLocaleString("en-IN")}`;
+}
+
+// ---------- Certificate (private; sirf admin dekhta hai) ----------
+
+export const CERT_MAX_BYTES = 5 * 1024 * 1024;
+const CERT_TYPES: readonly string[] = ["image/jpeg", "image/png", "application/pdf"];
+
+async function errorText(res: Response): Promise<string> {
+  try {
+    const j = (await res.json()) as { message?: unknown; error?: unknown };
+    if (typeof j.message === "string") return j.message;
+    if (typeof j.error === "string") return j.error;
+  } catch {
+    // JSON nahi tha: neeche ka generic message dikhega
+  }
+  return "कुछ गड़बड़ हो गई।";
+}
+
+export async function uploadCertificate(token: string, file: File): Promise<void> {
+  if (!CERT_TYPES.includes(file.type)) throw new Error("सिर्फ़ JPG, PNG या PDF।");
+  if (file.size === 0 || file.size > CERT_MAX_BYTES) throw new Error("फ़ाइल 5 MB से छोटी होनी चाहिए।");
+  const res = await fetch(`${API_BASE}/api/verification/expert/certificate`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": file.type },
+    body: file,
+  });
+  if (!res.ok) throw new Error(await errorText(res));
+}
+
+// ---------- Admin ----------
+
+export interface AdminExpert {
+  id: string;
+  name: string;
+  category: ExpertCategory;
+  experience_years: number;
+  bio: string;
+  upi_id: string;
+  certificate_path: string | null;
+  created_at: string;
+}
+
+export interface AdminPayout {
+  id: string;
+  expert_id: string;
+  amount_paise: number;
+  upi_id: string;
+  status: string;
+  created_at: string;
+  experts?: { name: string } | null;
+}
+
+export function adminPendingExperts(token: string): Promise<{ experts: AdminExpert[] }> {
+  return requestJson<{ experts: AdminExpert[] }>("/api/verification/admin/experts", { token, method: "GET" });
+}
+
+export function adminPayouts(token: string): Promise<{ payouts: AdminPayout[] }> {
+  return requestJson<{ payouts: AdminPayout[] }>("/api/verification/admin/payouts", { token, method: "GET" });
+}
+
+export function adminCertificateUrl(token: string, expertId: string): Promise<{ url: string; expires_in: number }> {
+  return requestJson<{ url: string; expires_in: number }>(`/api/verification/admin/experts/${expertId}/certificate`, {
+    token,
+    method: "GET",
+  });
+}
+
+export function adminApproveExpert(token: string, expertId: string): Promise<{ ok: boolean }> {
+  return requestJson<{ ok: boolean }>(`/api/verification/admin/experts/${expertId}/approve`, { token, method: "POST" });
+}
+
+export function adminPayoutAction(token: string, payoutId: string, action: "paid" | "reject"): Promise<{ ok: boolean }> {
+  return requestJson<{ ok: boolean }>(`/api/verification/admin/payouts/${payoutId}/${action}`, { token, method: "POST" });
 }

@@ -1,0 +1,32 @@
+.ad-page {
+  max-width: 720px;
+  margin: 0 auto;
+  padding-block: 24px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  color: var(--fg, #1a1a1a);
+}
+.ad-head { display: grid; gap: 8px; margin-bottom: 16px; }
+.ad-back { font-size: 14px; color: inherit; }
+.ad-card {
+  border: 1px solid #d9d9d9;
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+.ad-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+.ad-item { border-top: 1px solid #eee; padding-top: 12px; min-width: 0; overflow-wrap: anywhere; }
+.ad-muted { color: #666; font-size: 14px; margin: 4px 0; }
+.ad-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+.ad-btn {
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 1px solid #1a1a1a;
+  background: #1a1a1a;
+  color: #fff;
+  cursor: pointer;
+}
+.ad-btn:disabled { opacity: 0.5; cursor: default; }
+.ad-btn-ghost { background: transparent; color: inherit; border-color: #999; }
+.ad-error { color: #b42318; }
+.ad-notice { color: #155724; }
