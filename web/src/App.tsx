@@ -36,16 +36,21 @@ import { useFeatureState, type FeatureName } from "./lib/features";
 import { PageMeta } from "./components/PageMeta";
 import { OnboardingGate } from "./components/OnboardingGate";
 import { OnboardingPage } from "./pages/OnboardingPage";
+import { PhoneVerifyGate } from "./components/PhoneVerifyGate";
 
 // Login zaroori routes ke liye. Session load hone tak kuch nahi dikhata.
 function RequireAuth({ children }: { children: React.ReactNode }) {
-  const { status } = useAuth();
+  const { status, user } = useAuth();
 
   if (status === "loading") {
     return <div className="boot">लोड हो रहा है…</div>;
   }
   if (status === "signed_out") {
     return <Navigate to="/login" replace />;
+  }
+  // Login ho gaya par phone pakka nahi: ek baar ka mobile verification.
+  if (user && !user.phoneVerified) {
+    return <PhoneVerifyGate />;
   }
   return <>{children}</>;
 }
