@@ -108,6 +108,23 @@ export function HomeToolPanel({
   // Onboarding ka popup ek hi rol chunne deta hai. "+ रोल" se 4 tak.
   const [pickerSingle, setPickerSingle] = useState(false);
   const tools = HOME_TOOLS[active];
+  // छिपाएँ: कार्ड और शॉर्टकट बंद, सिर्फ़ श्रेणी की पट्टी रहे। पसंद फ़ोन पर याद रहती है।
+  const [hidden, setHidden] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem("sthamly.homeHidden") === "1";
+    } catch {
+      return false;
+    }
+  });
+  function toggleHidden() {
+    const next = !hidden;
+    setHidden(next);
+    try {
+      localStorage.setItem("sthamly.homeHidden", next ? "1" : "0");
+    } catch {
+      // storage band ho to bhi chalta hai
+    }
+  }
 
   // Har user ko pehli baar (login ya signup ke baad) rol chunne ka popup dikhta hai. Ek baar band ya save hone par dobara nahi.
   const onboardKey = user ? `sthamly.rolesOnboarded.${user.id}` : null;
@@ -155,10 +172,13 @@ export function HomeToolPanel({
         </div>
       ) : dashboardOn ? null : (
         <div className="hf-stage">
+          <button type="button" className="hf-hide" aria-expanded={!hidden} onClick={toggleHidden}>
+            {hidden ? "खोलें" : "छिपाएँ"}
+          </button>
           <p className="hf-tagline">{HOME_TAGLINE}</p>
           <p className="hf-greet">{greeting(HOME_CATEGORIES.find((c) => c.id === active), lang)}</p>
-          {user && onSendPrompt && <SmartPromptBar key={active} userId={user.id} category={active} onSend={onSendPrompt} />}
-          <div className="hf-grid">
+          {!hidden && user && onSendPrompt && <SmartPromptBar key={active} userId={user.id} category={active} onSend={onSendPrompt} />}
+          {!hidden && <div className="hf-grid">
             {tools.map((tool) => (
               <button
                 key={tool.id}
@@ -172,7 +192,7 @@ export function HomeToolPanel({
                 <span className="hf-card-credit"><BoltIcon />{CARD_CREDITS}</span>
               </button>
             ))}
-          </div>
+          </div>}
           {active === "legal" && <p className="htp-disclaimer">{LEGAL_DISCLAIMER[lang]}</p>}
           {active === "govt" && <p className="htp-disclaimer">{GOVT_DISCLAIMER[lang]}</p>}
         </div>

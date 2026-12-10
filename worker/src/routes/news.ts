@@ -10,6 +10,8 @@ interface Feed {
   label: string;
   // Sirf in shabdon wali khabren. Na ho to feed ki sab khabren.
   keep?: RegExp;
+  // Ye shabd wali khabren hatao (jaise apradh, raajneeti).
+  drop?: RegExp;
 }
 
 const BBC_HINDI = "https://feeds.bbci.co.uk/hindi/rss.xml";
@@ -22,6 +24,8 @@ const TECH_RE = /टेक्नोलॉजी|तकनीक|\bAI\b|एआई
 // Financial: sirf bazaar, arthvyavastha wali khabren. Koi general fallback nahi.
 const FIN_RE = /शेयर|सेंसेक्स|निफ़्टी|निफ्टी|निवेश|म्यूचुअल फंड|म्यूचुअल फ़ंड|बैंक|ब्याज|महंगाई|रुपय|डॉलर|रिज़र्व बैंक|रिजर्व बैंक|आरबीआई|बजट|अर्थव्यवस्था|जीडीपी|आयकर|बीमा|सोना|चांदी|\bGDP\b|\bRBI\b|\bIPO\b|\bGST\b/;
 const FIN_QUERY = "शेयर बाज़ार OR सेंसेक्स OR निफ़्टी OR म्यूचुअल फंड OR रिज़र्व बैंक OR महंगाई OR अर्थव्यवस्था OR निवेश";
+// Business ki news mein apradh aur raajneeti nahi.
+const CRIME_POLITICS_RE = /अपराध|हत्या|चोरी|लूट|बलात्कार|गिरफ़्तार|गिरफ्तार|पुलिस|आतंक|दंगा|धमाका|मारपीट|हमला|चुनाव|नेता|मंत्री|विधायक|सांसद|प्रधानमंत्री|मुख्यमंत्री|राजनीति|राजनीतिक|कांग्रेस|भाजपा|बीजेपी|सपा|बसपा|आम आदमी पार्टी/;
 const SELLER_RE = /व्यापार|बाज़ार|बाजार|कारोबार|ई-कॉमर्स|ई कॉमर्स|उद्योग|निर्यात|GST|जीएसटी|महंगाई|बिक्री|दुकान|उपभोक्ता|कंपनी|कंपनियों|व्यवसाय|आयात|शेयर|निवेश/i;
 
 // Har topic ke liye kai स्रोत, क्रम से. Pehla jo chale, wahi. Har fail ka kaaran jawab mein jaata hai.
@@ -37,20 +41,18 @@ const FEEDS: Record<string, Feed[]> = {
     { url: BBC_HINDI, label: "BBC Hindi" },
     { url: "https://news.google.com/rss?hl=hi&gl=IN&ceid=IN:hi", label: "Google News" },
   ],
+  // Business: sirf kaam ki khabar, apradh/raajneeti hatakar. Koi aam fallback nahi.
   seller: [
-    { url: BBC_HINDI, label: "BBC Hindi", keep: SELLER_RE },
-    // Filter se is topic ki khabar na mile to aam khabarein, taaki har rol mein news dikhe.
-    { url: BBC_HINDI, label: "BBC Hindi" },
+    { url: BBC_HINDI, label: "BBC Hindi", keep: SELLER_RE, drop: CRIME_POLITICS_RE },
   ],
   farmer: [
     { url: BBC_HINDI, label: "BBC Hindi", keep: FARM_RE },
     // Filter se is topic ki khabar na mile to aam khabarein, taaki har rol mein news dikhe.
     { url: BBC_HINDI, label: "BBC Hindi" },
   ],
+  // Student: sirf padhai ki khabar (exam, nateeje, chhatravritti). Koi aam fallback nahi.
   study: [
     { url: BBC_HINDI, label: "BBC Hindi", keep: STUDY_RE },
-    // Filter se is topic ki khabar na mile to aam khabarein, taaki har rol mein news dikhe.
-    { url: BBC_HINDI, label: "BBC Hindi" },
   ],
   legal: [
     { url: BBC_HINDI, label: "BBC Hindi", keep: LEGAL_RE },
@@ -92,7 +94,9 @@ async function trySource(feed: Feed): Promise<{ items: NewsItem[] } | Attempt> {
   }
   if (!res.ok) return { source, reason: `http_${res.status}` };
   const parsed = parseRss(await res.text());
-  const kept = feed.keep ? parsed.filter((i) => feed.keep!.test(i.title)) : parsed;
+  const kept = parsed.filter(
+    (i) => (!feed.keep || feed.keep.test(i.title)) && !(feed.drop && feed.drop.test(i.title)),
+  );
   const items = kept.map((i) => ({ ...i, source: i.source ?? feed.label }));
   return items.length > 0 ? { items } : { source, reason: "no_items" };
 }
