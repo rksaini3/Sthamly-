@@ -147,18 +147,6 @@ export function AppsPage() {
       )}
 
       <ul className="ap-grid">
-        {toolItems.map((p) => (
-          <li key={`tool-${p.id}`} className="ap-card ap-card--tool">
-            <Link to={`/plugins?tool=${p.id}`} className="ap-tool-link">
-              <div className="ap-logo ap-logo--tool" aria-hidden="true">{p.title.charAt(0)}</div>
-              <div className="ap-info">
-                <strong>{p.title}</strong>
-                <span className="ap-cat">{p.hint}</span>
-              </div>
-              <span className="ap-open">खोलें</span>
-            </Link>
-          </li>
-        ))}
         {items.map((app) => (
           <li key={app.slug} className={`ap-card${app.featured ? " ap-card--featured" : ""}`}>
             <div className="ap-logo" aria-hidden="true">
@@ -180,6 +168,18 @@ export function AppsPage() {
                 {busySlug === app.slug ? "रुकें…" : "जोड़ें"}
               </button>
             )}
+          </li>
+        ))}
+        {toolItems.map((p) => (
+          <li key={`tool-${p.id}`} className="ap-card ap-card--tool">
+            <Link to={`/plugins?tool=${p.id}`} className="ap-tool-link">
+              <div className="ap-logo ap-logo--tool" aria-hidden="true">{p.title.charAt(0)}</div>
+              <div className="ap-info">
+                <strong>{p.title}</strong>
+                <span className="ap-cat">{p.hint}</span>
+              </div>
+              <span className="ap-open">खोलें</span>
+            </Link>
           </li>
         ))}
       </ul>
