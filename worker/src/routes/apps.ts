@@ -8,7 +8,7 @@ import { AUTH_CONFIG_ENV, isPlatform } from "../composio/platforms";
 import { listToolkits, normalizeListInput } from "../composio/toolkits";
 import { fetchToolkitLogo } from "../composio/logo";
 import { isToolkitSlug } from "../composio/managedAuth";
-import { getMcpSession } from "../composio/mcpSession";
+import { getMcpSession, getMcpSessionDetailed } from "../composio/mcpSession";
 import { callMcpTool } from "../composio/mcpClient";
 import { parseConnectResult } from "../composio/connectViaMcp";
 import { listActiveToolkits } from "../composio/connections";
@@ -90,8 +90,15 @@ async function handleConnect(request: Request, env: Env, userId: string): Promis
     // Store ke alawa baaki apps: Composio MCP ka "add" (API key ya OAuth, jo app ke hisaab se).
     let outcome;
     try {
-      const session = await getMcpSession(env.STATE, userId, env.COMPOSIO_API_KEY);
-      if (!session) return json({ ok: false, message: "Composio कनेक्शन अभी शुरू नहीं हो पाया। थोड़ी देर बाद फिर कोशिश करें।", code: "session_failed" });
+      const attempt = await getMcpSessionDetailed(env.STATE, userId, env.COMPOSIO_API_KEY);
+      const session = attempt.session;
+      if (!session) {
+        return json({
+          ok: false,
+          message: `Composio कनेक्शन नहीं बना (कोड: HTTP ${attempt.status}, ${attempt.detail})`,
+          code: "session_failed",
+        });
+      }
       const res = await callMcpTool(session, "COMPOSIO_MANAGE_CONNECTIONS", {
         toolkits: [{ name: String(slug), action: "add" }],
       });
