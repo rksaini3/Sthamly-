@@ -51,6 +51,7 @@ import { handleMarket } from "./routes/market";
 import { handleExperts } from "./routes/experts";
 import { handleForms } from "./routes/forms";
 import { handleBilling } from "./routes/billing";
+import { handleVerification, refundExpiredTickets } from "./verification";
 import { handleFarmer } from "./routes/farmer";
 import { handleNews } from "./routes/news";
 import { handleApiKeys } from "./routes/api-keys";
@@ -72,6 +73,7 @@ const PREFLIGHT_MAX_AGE_SECONDS = "600";
 type Route =
   | "share"
   | "billing"
+  | "verification"
   | "mcp"
   | "apps"
   | "authHook"
@@ -226,6 +228,7 @@ function routeFor(pathname: string): Route | null {
   if (pathname === "/api/experts" || pathname.startsWith("/api/experts/")) return "experts";
   if (pathname.startsWith("/api/forms/")) return "forms";
   if (pathname.startsWith("/api/billing/")) return "billing";
+  if (pathname.startsWith("/api/verification/")) return "verification";
   return null;
 }
 
@@ -351,6 +354,9 @@ export default {
         case "billing":
           response = await handleBilling(request, env);
           break;
+        case "verification":
+          response = await handleVerification(request, env);
+          break;
         default:
           throw new ApiError("invalid_request", "रास्ता नहीं मिला।");
       }
@@ -370,6 +376,12 @@ export default {
 
   async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
     ctx.waitUntil(runBudgetCheck(env));
+    // Expert ne 2 ghante mein jawab nahi diya: paisa wapas.
+    ctx.waitUntil(
+      refundExpiredTickets(env).catch((err: unknown) => {
+        console.error(JSON.stringify({ event: "verification_cron_failed", name: err instanceof Error ? err.name : "unknown" }));
+      }),
+    );
     // Sālana plan ke mahine ke credits (idempotent: ek mahine ek baar).
     ctx.waitUntil(
       grantYearlyMonthlyCredits(env).catch((err: unknown) => {
