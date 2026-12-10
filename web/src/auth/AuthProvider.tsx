@@ -89,6 +89,8 @@ export type AuthStatus = "loading" | "signed_in" | "signed_out";
 export interface AuthUser {
   id: string;
   email: string | null;
+  // Phone ek baar pakka ho gaya (OTP se). Ek baar true ho to dobara nahi maangte.
+  phoneVerified: boolean;
 }
 
 export interface SignUpResult {
@@ -111,6 +113,12 @@ interface AuthContextValue {
   // Reset link se aaye user ka flag: true ho to app use naya password set karne wale page par hi rakhta hai.
   recovering: boolean;
   signInWithGoogle: () => Promise<void>;
+  // Email par 6 ankon ka code bhejta hai (password nahi). Code se verify karne par session ban jaata hai.
+  signInWithEmailOtp: (email: string) => Promise<void>;
+  verifyEmailOtp: (email: string, token: string) => Promise<void>;
+  // Login ke baad phone jodna (ek baar). Code bhejta hai, phir verify karke user se phone pakka karta hai.
+  linkPhone: (phone: string) => Promise<string>;
+  verifyLinkedPhone: (e164Phone: string, token: string) => Promise<void>;
   // Phone par OTP bhejta hai. Safal hone par normalized +91 wala number lautata hai.
   signInWithPhone: (phone: string) => Promise<string>;
   // OTP check karta hai. Sahi hone par session ban jaata hai.
@@ -125,7 +133,7 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 function toUser(user: User | null): AuthUser | null {
   if (!user) return null;
-  return { id: user.id, email: user.email ?? null };
+  return { id: user.id, email: user.email ?? null, phoneVerified: user.phone_confirmed_at != null };
 }
 
 // Hindi message ke saath Supabase ka code bhi rakhta hai, taaki screen code dekh kar agla kadam (jaise
@@ -360,6 +368,41 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (error) throw friendlyError(error, "Google से लॉग-इन नहीं हो सका। दोबारा कोशिश करें।");
   }, []);
 
+  const signInWithEmailOtp = useCallback(async (email: string): Promise<void> => {
+    const clean = email.trim();
+    if (!clean.includes("@")) throw new Error("सही ईमेल पता डालें।");
+    const { error } = await (await loadAuth()).signInWithOtp({
+      email: clean,
+      options: { shouldCreateUser: true },
+    });
+    if (error) throw friendlyError(error, "कोड नहीं भेजा जा सका। थोड़ी देर बाद कोशिश करें।");
+  }, []);
+
+  const verifyEmailOtp = useCallback(async (email: string, token: string): Promise<void> => {
+    const clean = token.replace(/\D/g, "");
+    if (clean.length < 4) throw new Error("कोड सही नहीं है।");
+    const { error } = await (await loadAuth()).verifyOtp({ email: email.trim(), token: clean, type: "email" });
+    if (error) throw friendlyError(error, "कोड सही नहीं है या समय खत्म हो गया।");
+  }, []);
+
+  // Login ke baad phone: Supabase naye number par OTP bhejta hai (phone_change).
+  const linkPhone = useCallback(async (phone: string): Promise<string> => {
+    const e164 = toIndiaE164(phone);
+    if (!e164) throw new Error("सही 10 अंकों का मोबाइल नंबर डालें।");
+    const { error } = await (await loadAuth()).updateUser({ phone: e164 });
+    if (error) throw friendlyError(error, "OTP नहीं भेजा जा सका। थोड़ी देर बाद कोशिश करें।");
+    return e164;
+  }, []);
+
+  const verifyLinkedPhone = useCallback(async (e164Phone: string, token: string): Promise<void> => {
+    const clean = token.replace(/\D/g, "");
+    if (clean.length < 4) throw new Error("OTP सही नहीं है।");
+    const { error } = await (await loadAuth()).verifyOtp({ phone: e164Phone, token: clean, type: "phone_change" });
+    if (error) throw friendlyError(error, "OTP सही नहीं है या समय खत्म हो गया।");
+    // Naya phone session mein aata hai; refresh se phoneVerified turant true dikhta hai.
+    await (await loadAuth()).refreshSession();
+  }, []);
+
   // Phone par OTP. Supabase hook ke zariye ye OTP WhatsApp par jaata hai (Worker: /api/auth/sms-hook).
   // Naya number ho to khata apne-aap bante hai, alag signup ki zaroorat nahi.
   const signInWithPhone = useCallback(async (phone: string): Promise<string> => {
@@ -417,6 +460,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       resetPasswordWithCode,
       recovering,
       signInWithGoogle,
+      signInWithEmailOtp,
+      verifyEmailOtp,
+      linkPhone,
+      verifyLinkedPhone,
       signInWithPhone,
       verifyPhoneOtp,
       signOut,
@@ -434,6 +481,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       resetPasswordWithCode,
       recovering,
       signInWithGoogle,
+      signInWithEmailOtp,
+      verifyEmailOtp,
+      linkPhone,
+      verifyLinkedPhone,
       signInWithPhone,
       verifyPhoneOtp,
       signOut,
