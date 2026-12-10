@@ -3,6 +3,12 @@ import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { ActionButton, ActionSendContext, parseActionSpec } from "./ActionButton";
 
+// Tool links abhi band hain (TOOLS_ENABLED=false). Yahan logic ki jaanch ke liye chalu maante hain.
+vi.mock("../lib/plugins", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../lib/plugins")>();
+  return { ...actual, TOOLS_ENABLED: true };
+});
+
 describe("parseActionSpec", () => {
   it("sahi JSON se label aur prompt", () => {
     expect(parseActionSpec('{"label":"रूट निकालें","prompt":"अब रूट निकालो"}')).toEqual({

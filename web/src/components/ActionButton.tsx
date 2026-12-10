@@ -4,7 +4,7 @@
 
 import { createContext, useContext, useState } from "react";
 import { parseLoose } from "./InlineForm";
-import { PLUGINS } from "../lib/plugins";
+import { PLUGINS, TOOLS_ENABLED } from "../lib/plugins";
 import "./ActionButton.css";
 
 // Button ya to chat mein sawal bhejta hai (prompt), ya kisi built-in tool ko kholta hai (href).
@@ -16,6 +16,7 @@ export type ActionSpec = {
 
 // Tool link sirf "/plugins?tool=<id>" ka hi maana jaata hai, aur id sirf asli tools ki.
 export function toolHrefOk(href: string): boolean {
+  if (!TOOLS_ENABLED) return false;
   const m = /^\/plugins\?tool=([a-z]+)$/.exec(href);
   return m !== null && PLUGINS.some((p) => p.id === m[1]);
 }
@@ -47,11 +48,22 @@ export function parseActionSpec(raw: string): ActionSpec | null {
 // ChatPage yahan apna "bhejo" function deta hai (text -> chat mein naya sandesh, planner ke saath).
 export const ActionSendContext = createContext<((text: string) => void) | null>(null);
 
+// Tool link wala block (href) chat mein kuch nahi dikhata; code ki tarah bhi nahi.
+function isToolLinkBlock(raw: string): boolean {
+  try {
+    const data = parseLoose(raw);
+    return typeof data === "object" && data !== null && typeof (data as Record<string, unknown>).href === "string";
+  } catch {
+    return false;
+  }
+}
+
 export function ActionButton({ raw }: { raw: string }) {
   const spec = parseActionSpec(raw);
   const send = useContext(ActionSendContext);
   const [sent, setSent] = useState(false);
 
+  if (spec === null && isToolLinkBlock(raw)) return null;
   if (spec === null) {
     return (
       <pre className="md-code-fallback">

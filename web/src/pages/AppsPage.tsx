@@ -5,7 +5,7 @@ import { useAuth } from "../auth/AuthProvider";
 import { connectApp, listApps, listConnectedApps, type AppItem } from "../api/apps";
 import { ApiClientError } from "../api/client";
 import { readPrefs, type PickableRole } from "../lib/prefs";
-import { pluginsForRole } from "../lib/plugins";
+import { pluginsForRole, TOOLS_ENABLED } from "../lib/plugins";
 import { listCustomTools, type CustomTool } from "../api/customTools";
 import "./AppsPage.css";
 import { AppLogo } from "../components/AppLogo";
@@ -191,7 +191,7 @@ export function AppsPage() {
             )}
           </li>
         ))}
-        {customItems.map((t) => (
+        {TOOLS_ENABLED && customItems.map((t) => (
           <li key={`custom-${t.id}`} className="ap-card ap-card--tool">
             <Link to={`/custom-tool/${t.id}`} className="ap-tool-link">
               <div className="ap-logo ap-logo--tool" aria-hidden="true">{t.name.charAt(0)}</div>
@@ -203,7 +203,7 @@ export function AppsPage() {
             </Link>
           </li>
         ))}
-        <li key="new-custom-tool" className="ap-card ap-card--tool">
+        {TOOLS_ENABLED && <li key="new-custom-tool" className="ap-card ap-card--tool">
           <Link to="/custom-tool/new" className="ap-tool-link">
             <div className="ap-logo ap-logo--tool" aria-hidden="true">+</div>
             <div className="ap-info">
@@ -212,8 +212,8 @@ export function AppsPage() {
             </div>
             <span className="ap-open">बनाएँ</span>
           </Link>
-        </li>
-        {toolItems.map((p) => (
+        </li>}
+        {TOOLS_ENABLED && toolItems.map((p) => (
           <li key={`tool-${p.id}`} className="ap-card ap-card--tool">
             <Link to={`/plugins?tool=${p.id}`} className="ap-tool-link">
               <div className="ap-logo ap-logo--tool" aria-hidden="true">{p.title.charAt(0)}</div>

@@ -14,6 +14,7 @@ import type { PickableRole } from "../lib/prefs";
 import { RolePicker } from "./RolePicker";
 import "./HomeWorkspace.css";
 import "./HomeToolPanel.css";
+import { TOOLS_ENABLED } from "../lib/plugins";
 import "./HomeVoice.css";
 import "./HomeFloat.css";
 
@@ -165,7 +166,7 @@ export function HomeToolPanel({
           <p className="hf-tagline">{HOME_TAGLINE}</p>
           <p className="hf-greet">{greeting(HOME_CATEGORIES.find((c) => c.id === active), lang)}</p>
           {!hidden && user && onSendPrompt && <SmartPromptBar key={active} userId={user.id} category={active} onSend={onSendPrompt} />}
-          {!hidden && <div className="hf-grid">
+          {!hidden && TOOLS_ENABLED && <div className="hf-grid">
             {tools.map((tool) => (
               <button
                 key={tool.id}
