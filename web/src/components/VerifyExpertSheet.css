@@ -1,0 +1,27 @@
+/* Expert verification sheet. Rang tokens se, light aur dark dono mein. */
+.vs-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.45); display: flex; align-items: flex-end; justify-content: center; z-index: 60; }
+.vs-sheet { width: 100%; max-width: 520px; max-height: 85vh; overflow-y: auto; background: var(--surface, #fff); color: var(--fg, #111); border-radius: 16px 16px 0 0; padding: 16px; box-sizing: border-box; }
+.vs-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.vs-head h2 { font-size: 18px; margin: 0; }
+.vs-close { border: none; background: transparent; color: inherit; font-size: 18px; cursor: pointer; min-width: 44px; min-height: 44px; }
+.vs-note { font-size: 13px; opacity: 0.8; margin: 8px 0; }
+.vs-list { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 10px; }
+.vs-card { border: 1px solid var(--border, #ddd); border-radius: 12px; padding: 12px; }
+.vs-card-top { display: flex; justify-content: space-between; gap: 8px; }
+.vs-rating { font-size: 13px; }
+.vs-meta { font-size: 12px; opacity: 0.75; margin: 4px 0; }
+.vs-bio { font-size: 13px; margin: 4px 0 8px; }
+.vs-btn { width: 100%; min-height: 44px; border: none; border-radius: 10px; background: var(--accent-strong, #2a4bd7); color: #fff; font-weight: 600; cursor: pointer; }
+.vs-btn:disabled { opacity: 0.6; cursor: default; }
+.vs-error { color: #b42318; font-size: 13px; margin-top: 10px; }
+.vs-done p { margin: 8px 0; }
+
+/* Verdict badge (AI jawab ke neeche) */
+.verdict-badge { margin: 8px 0 0; padding: 10px 12px; border-radius: 12px; font-size: 13px; }
+.verdict-ok { background: #e7f6ec; color: #14532d; border: 1px solid #a7e3bd; }
+.verdict-wait { background: var(--accent-bg, #eef2ff); color: var(--accent-strong, #2a4bd7); }
+.verdict-ok p { margin: 4px 0; }
+.verdict-text { opacity: 0.9; }
+.verdict-rate { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin-top: 6px; }
+.verdict-star { border: none; background: transparent; font-size: 20px; cursor: pointer; min-width: 36px; min-height: 36px; color: #b7791f; }
+.verdict-err { color: #b42318; }

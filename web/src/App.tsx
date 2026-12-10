@@ -17,6 +17,7 @@ const CustomToolPage = lazy(() => import("./pages/CustomToolPage").then((m) => (
 const CreatePage = lazy(() => import("./pages/CreatePage").then((m) => ({ default: m.CreatePage })));
 const SharePage = lazy(() => import("./pages/SharePage").then((m) => ({ default: m.SharePage })));
 const SchedulePage = lazy(() => import("./pages/SchedulePage").then((m) => ({ default: m.SchedulePage })));
+const PartnerPage = lazy(() => import("./pages/PartnerPage").then((m) => ({ default: m.PartnerPage })));
 const AppsPage = lazy(() => import("./pages/AppsPage").then((m) => ({ default: m.AppsPage })));
 const PlansPage = lazy(() => import("./pages/PlansPage").then((m) => ({ default: m.PlansPage })));
 const UsagePage = lazy(() => import("./pages/UsagePage").then((m) => ({ default: m.UsagePage })));
@@ -180,6 +181,14 @@ function AppRoutes() {
         element={
           <RequireAuth>
             <AppsPage />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/partner"
+        element={
+          <RequireAuth>
+            <PartnerPage />
           </RequireAuth>
         }
       />
