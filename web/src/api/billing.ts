@@ -114,7 +114,7 @@ function loadRazorpay(): Promise<RazorpayCtor> {
 }
 
 // Razorpay ka popup. 'paid' aur 'dismissed' dono normal jawab hain; payment fail par error.
-function openCheckout(options: Record<string, unknown>): Promise<CheckoutResult> {
+export function openCheckout(options: Record<string, unknown>): Promise<CheckoutResult> {
   return loadRazorpay().then(
     (Ctor) =>
       new Promise<CheckoutResult>((resolve, reject) => {
