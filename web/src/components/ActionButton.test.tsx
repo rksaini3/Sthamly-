@@ -38,3 +38,21 @@ describe("ActionButton", () => {
     expect((screen.getByRole("button", { name: "ठीक" }) as HTMLButtonElement).disabled).toBe(true);
   });
 });
+
+describe("tool link wala action button", () => {
+  it("sahi tool id ka href maana jaata hai", () => {
+    expect(parseActionSpec('{"label":"प्रॉफ़िट कैलकुलेटर खोलें","href":"/plugins?tool=profit"}')).toEqual({
+      label: "प्रॉफ़िट कैलकुलेटर खोलें",
+      href: "/plugins?tool=profit",
+    });
+  });
+  it("अजनबी या बाहरी href मना है", () => {
+    expect(parseActionSpec('{"label":"x","href":"https://evil.example"}')).toBeNull();
+    expect(parseActionSpec('{"label":"x","href":"/plugins?tool=nahi"}')).toBeNull();
+  });
+  it("href वाला बटन link की तरह दिखता है", () => {
+    render(<ActionButton raw='{"label":"बिल खोलें","href":"/plugins?tool=bill"}' />);
+    const a = screen.getByRole("link", { name: "बिल खोलें" });
+    expect(a.getAttribute("href")).toBe("/plugins?tool=bill");
+  });
+});
