@@ -47,11 +47,13 @@ export async function fetchToolkitTools(
   const out: AppTool[] = [];
   for (const raw of body.items) {
     if (typeof raw !== "object" || raw === null) continue;
-    const t = raw as { slug?: unknown; description?: unknown; input_parameters?: unknown };
+    // Docs mein input_parameters hai; MCP mein input_schema dikhta hai. Dono maante hain.
+    const t = raw as { slug?: unknown; description?: unknown; input_parameters?: unknown; input_schema?: unknown };
     if (typeof t.slug !== "string" || !/^[A-Z0-9_]{3,80}$/.test(t.slug)) continue;
+    const schema = t.input_parameters ?? t.input_schema;
     const params =
-      typeof t.input_parameters === "object" && t.input_parameters !== null
-        ? (t.input_parameters as Record<string, unknown>)
+      typeof schema === "object" && schema !== null
+        ? (schema as Record<string, unknown>)
         : { type: "object", properties: {} };
     out.push({
       slug: t.slug,
@@ -72,12 +74,31 @@ export function toFunctionDefs(tools: AppTool[]): unknown[] {
 }
 
 // Chat message app ka kaam hai ya nahi: connected app ka naam ya kaam wale shabd.
+// Chhote naam bhi pakde jaayen: "calendar" = googlecalendar, "sheets" = googlesheets, etc.
+const TOOLKIT_ALIASES: Record<string, string[]> = {
+  googlecalendar: ["calendar", "कैलेंडर", "कैलेन्डर", "meeting", "मीटिंग"],
+  gmail: ["gmail", "जीमेल", "email", "ईमेल", "mail", "मेल", "inbox", "इनबॉक्स"],
+  googlesheets: ["sheets", "sheet", "शीट", "स्प्रेडशीट", "spreadsheet"],
+  googledrive: ["drive", "ड्राइव", "file", "फाइल"],
+  googledocs: ["docs", "doc", "डॉक्स"],
+  notion: ["notion", "नोशन", "page", "पेज"],
+  github: ["github", "गिटहब", "repo", "issue"],
+};
+
 const ACTION_HINT =
   /(भेज|बना|ढूंढ|ढूँढ|खोज|दिखा|पढ़|लिख|जोड़|हटा|बदल|बुक|dikhao|dikha|dikhaao|dhundo|dhoondo|khojo|bhejo|bhej|banao|banado|padho|likho|batao|jodo|hatao|badlo|book|send|create|make|find|search|show|list|read|add|update|delete|remove|fetch|check|reply|share)/i;
 
-export function looksLikeAppTask(message: string, toolkits: string[]): boolean {
+// Message kisi connected app ko naam ya alias se maanta hai?
+export function mentionedToolkits(message: string, toolkits: string[]): string[] {
   const lower = message.toLowerCase();
-  if (toolkits.some((k) => lower.includes(k.replace(/_/g, " ")) || lower.includes(k))) return true;
+  return toolkits.filter((k) => {
+    if (lower.includes(k) || lower.includes(k.replace(/_/g, " "))) return true;
+    return (TOOLKIT_ALIASES[k] ?? []).some((a) => lower.includes(a.toLowerCase()));
+  });
+}
+
+export function looksLikeAppTask(message: string, toolkits: string[]): boolean {
+  if (mentionedToolkits(message, toolkits).length > 0) return true;
   return ACTION_HINT.test(message);
 }
 

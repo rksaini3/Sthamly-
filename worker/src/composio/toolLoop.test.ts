@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isWriteTool, looksLikeAppTask, toFunctionDefs, validAppArgs } from "./toolLoop";
+import { isWriteTool, looksLikeAppTask, mentionedToolkits, toFunctionDefs, validAppArgs } from "./toolLoop";
 
 describe("isWriteTool", () => {
   it("read tools auto chalte hain", () => {
@@ -36,6 +36,13 @@ describe("toFunctionDefs", () => {
     const defs = toFunctionDefs(tools) as Array<{ function: { name: string } }>;
     expect(defs.length).toBe(24);
     expect(defs[0]?.function.name).toBe("APP_T0");
+  });
+});
+
+describe("mentionedToolkits", () => {
+  it("chhote naam aur alias pakdta hai", () => {
+    expect(mentionedToolkits("kal ki calendar dikhao", ["googlecalendar", "gmail"])).toEqual(["googlecalendar"]);
+    expect(mentionedToolkits("मेरी जीमेल देखो", ["gmail"])).toEqual(["gmail"]);
   });
 });
 
