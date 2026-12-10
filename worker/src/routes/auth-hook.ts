@@ -72,10 +72,22 @@ function readHookPayload(raw: string): { phone: string; otp: string } {
   }
   const user = isRecord(parsed) ? parsed.user : undefined;
   const sms = isRecord(parsed) ? parsed.sms : undefined;
-  const phone = isRecord(user) && typeof user.phone === "string" ? user.phone.replace(/\D/g, "") : "";
+  // Phone change (khate mein number jodna) par number user.new_phone mein aata hai; login par user.phone mein.
+  const candidates = isRecord(user)
+    ? [user.new_phone, user.phone].filter((v): v is string => typeof v === "string")
+    : [];
+  const phone = candidates.map((v) => v.replace(/\D/g, "")).find((v) => /^\d{8,15}$/.test(v)) ?? "";
   const otp = isRecord(sms) && typeof sms.otp === "string" ? sms.otp : "";
 
-  if (!/^\d{8,15}$/.test(phone) || !/^\d{4,8}$/.test(otp)) {
+  if (!phone || !/^\d{4,8}$/.test(otp)) {
+    // Sirf field ke naam log hon, value nahi (OTP aur number private hain).
+    console.error(
+      JSON.stringify({
+        event: "auth_hook_payload_unrecognized",
+        user_keys: isRecord(user) ? Object.keys(user) : [],
+        sms_keys: isRecord(sms) ? Object.keys(sms) : [],
+      }),
+    );
     throw new ApiError("invalid_request");
   }
   return { phone, otp };
