@@ -13,8 +13,14 @@ interface Props {
 }
 
 export function GmailConfirmCard({ req, state, note, getToken, onChange }: Props) {
-  const { to, subject, body } = req.arguments;
+  const a = req.arguments;
+  const to = typeof a.to === "string" ? a.to : null;
+  const subject = typeof a.subject === "string" ? a.subject : null;
+  const body = typeof a.body === "string" ? a.body : null;
+  // Email wala layout nahi hai to app ke saare arguments dikhte hain.
+  const generic = to === null && subject === null && body === null;
   const done = state === "sent" || state === "cancelled";
+  const title = generic ? req.tool.replace(/_/g, " ").toLowerCase() : "ईमेल ड्राफ्ट";
 
   async function run(kind: "confirm" | "cancel") {
     const token = await getToken();
@@ -37,14 +43,23 @@ export function GmailConfirmCard({ req, state, note, getToken, onChange }: Props
   }
 
   return (
-    <section className="gmail-card" aria-label="ईमेल ड्राफ्ट">
-      <dl className="gmail-card-fields">
-        <dt>को</dt>
-        <dd>{to}</dd>
-        <dt>विषय</dt>
-        <dd>{subject}</dd>
-      </dl>
-      <pre className="gmail-card-body">{body}</pre>
+    <section className="gmail-card" aria-label={title}>
+      {generic ? (
+        <>
+          <p className="gmail-card-title">{title}</p>
+          <pre className="gmail-card-body">{JSON.stringify(a, null, 2)}</pre>
+        </>
+      ) : (
+        <>
+          <dl className="gmail-card-fields">
+            <dt>को</dt>
+            <dd>{to}</dd>
+            <dt>विषय</dt>
+            <dd>{subject}</dd>
+          </dl>
+          <pre className="gmail-card-body">{body}</pre>
+        </>
+      )}
       {state === "pending" || state === "sending" || state === "failed" ? (
         <div className="gmail-card-actions">
           <button type="button" className="gmail-card-btn ghost" disabled={state === "sending"} onClick={() => run("cancel")}>
