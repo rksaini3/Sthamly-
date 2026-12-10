@@ -2,7 +2,7 @@
 // GST aur मार्जिन login ke bina bhi chalte hain. रिमाइंडर ke liye login chahiye.
 
 import { useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
 import { createSchedule } from "../api/schedules";
 import { findMarketPrice, type MarketResult } from "../api/market";
@@ -35,6 +35,7 @@ import { RouteTool, KnapsackTool, ScheduleTool } from "../components/OptimizerTo
 import { ForecastTool } from "../components/ForecastTool";
 import { readPrefs, type PickableRole } from "../lib/prefs";
 import {
+  PLUGINS,
   calcDiscount,
   calcGst,
   calcMargin,
@@ -767,7 +768,11 @@ export function PluginsPage() {
   const [picked] = useState<PickableRole[]>(() => readPrefs().roles);
   const [role, setRole] = useState<PickableRole | "all">("all");
   const [enabled, setEnabled] = useState<Record<PluginId, boolean>>(() => readEnabled());
-  const [open, setOpen] = useState<PluginId | null>(null);
+  // ?tool=<id> se seedha ek tool khulta hai (Apps page ke "हमारे टूल्स" se).
+  const [params] = useSearchParams();
+  const only = (params.get("tool") ?? "") as PluginId;
+  const onlyPlugin = PLUGINS.find((p) => p.id === only);
+  const [open, setOpen] = useState<PluginId | null>(onlyPlugin ? onlyPlugin.id : null);
   const [q, setQ] = useState("");
   const needle = q.trim().toLowerCase();
   const matches = (title: string, hint: string) =>
@@ -808,7 +813,7 @@ export function PluginsPage() {
       </div>
 
       <ul className="pl-list">
-        {pluginsForRole(role).filter((p) => SHOW_TOOLS && matches(p.title, p.hint)).map((p) => {
+        {pluginsForRole(role).filter((p) => (onlyPlugin ? p.id === onlyPlugin.id : SHOW_TOOLS) && matches(p.title, p.hint)).map((p) => {
           const on = enabled[p.id];
           const isOpen = open === p.id;
           const hidden = p.id === "reminder" && !scheduleOn;
