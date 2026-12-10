@@ -29,3 +29,15 @@
 .ap-logo--tool { display: grid; place-items: center; font-weight: 700; background: var(--accent-soft, rgba(59,130,246,0.15)); color: var(--accent, #3b82f6); }
 .ap-open { margin-left: auto; font-size: 13px; color: var(--accent, #3b82f6); white-space: nowrap; }
 .ap-tool-link:focus-visible { outline: 2px solid var(--accent, #3b82f6); outline-offset: 2px; border-radius: 12px; }
+
+/* ऐप्स और टूल्स हमेशा अगल-बगल: दो कॉलम, कोई नीचे नहीं जाता */
+.ap-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+.ap-col-wrap { min-width: 0; }
+.ap-col-title { font-size: 15px; margin: 4px 0 8px; }
+.ap-col { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.ap-col .ap-card { min-width: 0; }
+.ap-col .ap-info { min-width: 0; }
+.ap-col .ap-info strong, .ap-col .ap-cat { overflow-wrap: anywhere; }
+.ap-col .ap-connect { white-space: nowrap; }
+.ap-split .ap-tool-link { align-items: flex-start; }
+.ap-split .ap-open { display: none; }
