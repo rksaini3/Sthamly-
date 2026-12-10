@@ -9,6 +9,8 @@ import { listToolkits, normalizeListInput } from "../composio/toolkits";
 import { fetchToolkitLogo } from "../composio/logo";
 import { ensureManagedAuthConfig, isToolkitSlug } from "../composio/managedAuth";
 import { listActiveToolkits } from "../composio/connections";
+import { handleActions } from "./gmail-turn";
+import { createSupabase } from "../supabase";
 
 const MAX_BODY_BYTES = 4 * 1024;
 
@@ -36,6 +38,10 @@ export async function handleApps(request: Request, env: Env): Promise<Response> 
   if (url.pathname === "/api/apps/logo") return handleLogo(request, env);
 
   const user = await authenticate(request, env);
+  if (url.pathname === "/api/apps/actions/confirm" || url.pathname === "/api/apps/actions/cancel") {
+    return handleActions(request, env, user.id, createSupabase(env));
+  }
+
   if (url.pathname === "/api/apps/connected") {
     if (request.method !== "GET") throw new ApiError("invalid_request");
     if (!env.COMPOSIO_API_KEY) return json({ toolkits: [], configured: false });

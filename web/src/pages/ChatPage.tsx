@@ -7,6 +7,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
+import { GmailConfirmCard } from "../components/GmailConfirmCard";
 import {
   ApiClientError,
   deleteConversation,
@@ -884,6 +885,13 @@ export function ChatPage() {
             );
           },
           onDone: () => undefined,
+          onConfirm: (req) => {
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.key === assistantKey ? { ...m, confirm: req, confirmState: "pending" } : m,
+              ),
+            );
+          },
           onLive: (info) => {
             setMessages((prev) =>
               prev.map((m) =>
@@ -1239,6 +1247,19 @@ export function ChatPage() {
                     </button>
                   ))}
                 </div>
+              )}
+              {m.role === "assistant" && m.confirm && (
+                <GmailConfirmCard
+                  req={m.confirm}
+                  state={m.confirmState ?? "pending"}
+                  note={m.confirmNote}
+                  getToken={getAccessToken}
+                  onChange={(next) =>
+                    setMessages((prev) =>
+                      prev.map((x) => (x.key === m.key ? { ...x, ...next } : x)),
+                    )
+                  }
+                />
               )}
               {m.role === "assistant" && m.liveRequested === true && !m.pending && (
                 <Suspense fallback={null}>

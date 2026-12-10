@@ -1,0 +1,41 @@
+/* Gmail draft card: chat ke jawab ke neeche. Rang tokens se, dono themes mein. */
+.gmail-card {
+  margin: 10px 0;
+  padding: 14px 16px;
+  border: 1px solid var(--border, #d8d4cc);
+  border-radius: 14px;
+  background: var(--surface, #fbfaf7);
+  color: var(--fg, #1d1b18);
+  max-width: 100%;
+  min-width: 0;
+}
+.gmail-card-fields { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; margin: 0 0 10px; font-size: 14px; }
+.gmail-card-fields dt { color: var(--muted, #7a756c); }
+.gmail-card-fields dd { margin: 0; overflow-wrap: anywhere; }
+.gmail-card-body {
+  margin: 0 0 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.gmail-card-actions { display: flex; gap: 8px; justify-content: flex-end; }
+.gmail-card-btn {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent, #c15f3c);
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.gmail-card-btn.ghost { background: transparent; color: var(--fg, #1d1b18); border: 1px solid var(--border, #d8d4cc); }
+.gmail-card-btn:disabled { opacity: 0.6; cursor: default; }
+.gmail-card-note { margin: 10px 0 0; font-size: 13px; color: var(--muted, #7a756c); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .gmail-card { --surface: #242220; --fg: #f1eee8; --border: #3a3733; --muted: #a39d93; }
+}
+:root[data-theme="dark"] .gmail-card { --surface: #242220; --fg: #f1eee8; --border: #3a3733; --muted: #a39d93; }

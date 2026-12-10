@@ -257,11 +257,20 @@ export interface LiveInfo {
   sources: LiveSource[];
 }
 
+// Gmail jaise kaam: email bhejne se pehle user ki pushti chahiye.
+export interface ConfirmRequest {
+  action_id: string;
+  tool: string;
+  connector: string;
+  arguments: { to: string; subject: string; body: string };
+}
+
 export interface StreamChatHandlers {
   onDelta: (text: string) => void;
   onDone: (meta: ChatDoneMeta) => void;
   // Live search ka nateeja (jawab shuru hone se pehle aata hai).
   onLive?: (info: LiveInfo) => void;
+  onConfirm?: (req: ConfirmRequest) => void;
 }
 
 // SSE block ek event hota hai: "event: <name>" aur "data: <json>" lines, phir khaali line.
@@ -393,6 +402,25 @@ export async function streamChat(
           })
         : [];
       handlers.onLive?.({ found: obj.found === true, sources });
+      return;
+    }
+    if (name === "confirm_required") {
+      const args = isRecord(obj.arguments) ? obj.arguments : {};
+      if (
+        typeof obj.action_id === "string" &&
+        typeof obj.tool === "string" &&
+        typeof obj.connector === "string" &&
+        typeof args.to === "string" &&
+        typeof args.subject === "string" &&
+        typeof args.body === "string"
+      ) {
+        handlers.onConfirm?.({
+          action_id: obj.action_id,
+          tool: obj.tool,
+          connector: obj.connector,
+          arguments: { to: args.to, subject: args.subject, body: args.body },
+        });
+      }
       return;
     }
     if (name === "done") {
