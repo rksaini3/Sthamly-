@@ -5,6 +5,7 @@ import { useAuth } from "../auth/AuthProvider";
 import { connectApp, listApps, listConnectedApps, type AppItem } from "../api/apps";
 import { ApiClientError } from "../api/client";
 import { readPrefs, type PickableRole } from "../lib/prefs";
+import { pluginsForRole } from "../lib/plugins";
 import "./AppsPage.css";
 import { AppLogo } from "../components/AppLogo";
 
@@ -134,6 +135,20 @@ export function AppsPage() {
           onChange={(e) => setSearch(e.target.value)}
         />
       </div>
+
+      <section className="ap-tools" aria-label="हमारे टूल्स">
+        <h2 className="ap-tools-title">हमारे टूल्स</h2>
+        <ul className="ap-tools-list">
+          {pluginsForRole(role).map((p) => (
+            <li key={p.id}>
+              <Link to={`/plugins?tool=${p.id}`} className="ap-tool-card">
+                <span className="ap-tool-name">{p.title}</span>
+                <span className="ap-tool-hint">{p.hint}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
 
       {!configured && <p className="ap-note">यह सुविधा अभी सेट-अप हो रही है।</p>}
       {notice && <p className="ap-note" role="status">{notice}</p>}
