@@ -5,6 +5,7 @@
 
 import { lazy, Suspense, useEffect, useState } from "react";
 import { useAuth } from "../auth/AuthProvider";
+import { SmartPromptBar } from "./SmartPromptBar";
 const PushToTalkButton = lazy(() => import("../voice/PushToTalkButton").then((m) => ({ default: m.PushToTalkButton })));
 import { useLang } from "../lib/langContext";
 import { t } from "../lib/uiText";
@@ -22,6 +23,7 @@ interface HomeToolPanelProps {
   active: HomeCategoryId;
   onChangeCategory: (id: HomeCategoryId) => void;
   onPickTool: (tool: HomeTool) => void;
+  onSendPrompt?: (text: string) => void;
   // "Bolkar" tab: bola hua text seedha bheja jaata hai (zero-prompt).
   onSpeak?: (text: string) => void;
   getToken?: () => Promise<string | null>;
@@ -98,6 +100,7 @@ export function HomeToolPanel({
   showVoice = false,
   roles,
   onSaveRoles,
+  onSendPrompt,
 }: HomeToolPanelProps) {
   const { lang } = useLang();
   const { user } = useAuth();
@@ -154,6 +157,7 @@ export function HomeToolPanel({
         <div className="hf-stage">
           <p className="hf-tagline">{HOME_TAGLINE}</p>
           <p className="hf-greet">{greeting(HOME_CATEGORIES.find((c) => c.id === active), lang)}</p>
+          {user && onSendPrompt && <SmartPromptBar key={active} userId={user.id} category={active} onSend={onSendPrompt} />}
           <div className="hf-grid">
             {tools.map((tool) => (
               <button

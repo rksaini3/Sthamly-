@@ -1,0 +1,11 @@
+.spb { display: grid; gap: 8px; margin: 8px 0 12px; }
+.spb-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.spb-item { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; border: 1px solid var(--border, #3a3a3a); border-radius: 999px; padding: 2px 4px 2px 4px; }
+.spb-pinned { border-color: var(--accent, #3b82f6); }
+.spb-chip { background: transparent; border: 0; color: inherit; font: inherit; padding: 6px 8px; cursor: pointer; text-align: left; overflow-wrap: anywhere; }
+.spb-icon, .spb-add { background: transparent; border: 1px solid var(--border, #3a3a3a); color: inherit; font: inherit; border-radius: 999px; padding: 4px 10px; cursor: pointer; }
+.spb-add { color: var(--accent, #3b82f6); border-color: var(--accent, #3b82f6); justify-self: start; }
+.spb-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.spb-form input { flex: 1 1 200px; min-width: 0; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--border, #3a3a3a); background: transparent; color: inherit; font: inherit; }
+.spb-note, .spb-error { font-size: 13px; margin: 0; }
+.spb-error { color: #dc2626; }
