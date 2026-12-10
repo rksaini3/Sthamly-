@@ -16,7 +16,6 @@ const LoginPage = lazy(() => import("./pages/LoginPage").then((m) => ({ default:
 const CreatePage = lazy(() => import("./pages/CreatePage").then((m) => ({ default: m.CreatePage })));
 const SharePage = lazy(() => import("./pages/SharePage").then((m) => ({ default: m.SharePage })));
 const SchedulePage = lazy(() => import("./pages/SchedulePage").then((m) => ({ default: m.SchedulePage })));
-const PluginsPage = lazy(() => import("./pages/PluginsPage").then((m) => ({ default: m.PluginsPage })));
 const AppsPage = lazy(() => import("./pages/AppsPage").then((m) => ({ default: m.AppsPage })));
 const PlansPage = lazy(() => import("./pages/PlansPage").then((m) => ({ default: m.PlansPage })));
 const UsagePage = lazy(() => import("./pages/UsagePage").then((m) => ({ default: m.UsagePage })));
@@ -169,7 +168,14 @@ function AppRoutes() {
           </RequireAuth>
         }
       />
-      <Route path="/plugins" element={<PluginsPage />} />
+      <Route
+        path="/plugins"
+        element={
+          <RequireAuth>
+            <AppsPage />
+          </RequireAuth>
+        }
+      />
       <Route
         path="/schedule"
         element={
