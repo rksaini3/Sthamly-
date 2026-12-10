@@ -41,18 +41,16 @@ const CARD_CREDITS = 2;
 
 const LEGAL_DISCLAIMER = {
   hi: "यह सिर्फ़ जानकारी के लिए है, कानूनी सलाह नहीं। ज़रूरत हो तो वकील से मिलें।",
-  hinglish: "Yeh sirf jaankari ke liye hai, kaanooni salaah nahi. Zaroorat ho to vakil se milein.",
   en: "For information only, not legal advice. Consult a lawyer if needed.",
 } as const;
 
 const GOVT_DISCLAIMER = {
   hi: "योजना और नियम बदलते रहते हैं। अंतिम जानकारी आधिकारिक सरकारी वेबसाइट पर जाँचें। Aadhaar, PAN, बैंक या OTP की जानकारी किसी को न दें।",
-  hinglish: "Yojana aur niyam badalte rehte hain. Antim jaankari aadhikarik sarkari website par jaanchen. Aadhaar, PAN, bank ya OTP kisi ko na dein.",
   en: "Schemes and rules change. Confirm the final details on the official government website. Never share Aadhaar, PAN, bank details or OTP.",
 } as const;
 
-const ADD_ROLE = { hi: "+ एजेंट", hinglish: "+ Agent", en: "+ Categories" } as const;
-const ADD_ROLE_ARIA = { hi: "श्रेणी चुनें", hinglish: "Shreni chunein", en: "Choose categories" } as const;
+const ADD_ROLE = { hi: "+ एजेंट", en: "+ Categories" } as const;
+const ADD_ROLE_ARIA = { hi: "श्रेणी चुनें", en: "Choose categories" } as const;
 
 function ToolIcon({ name }: { name: HomeIconName }) {
   const common = { width: 16, height: 16, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
@@ -84,7 +82,6 @@ const HOME_TAGLINE = "AI Help for Everyone. No Prompts Needed. Just Tap & Work."
 function greeting(cat: HomeCategory | undefined, lang: keyof typeof ADD_ROLE): string {
   if (!cat) return "";
   if (lang === "hi") return `${cat.label.hi} के लिए क्या करें?`;
-  if (lang === "hinglish") return `${cat.label.hinglish} ke liye kya karein?`;
   return `What to do for ${cat.label.en}?`;
 }
 

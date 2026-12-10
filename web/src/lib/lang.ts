@@ -1,8 +1,8 @@
 // Sthamly AI web: bhasha ka chunav aur message se pehchan.
-// Chunav "auto" (default): har message ki bhasha se tay hota hai.
-//   Sirf Hindi (Devanagari) -> hi. Sirf English -> en. Hindi + English mix -> hinglish.
-//   Roman mein Hindi shabd (kaise, hai, mera...) ho to -> hinglish.
-// Chunav "hi" / "hinglish" / "en": user ne khud chuna hai, toh hamesha wahi.
+// Chunav teen hain: "auto" (default, hamesha yahi shuru), "hi", "en".
+//   Auto: message ki bhasha se tay hota hai. Devanagari ho ya Roman Hindi shabd -> hi. Sirf English -> en.
+//   hi ya en chuna ho to poora app (UI aur AI ka jawab) hamesha wahi bhasha mein.
+//   Purana "hinglish" chunav ab auto mein badal jaata hai.
 // Device par yaad rehta hai. Chunav aur bhasha dono ek hi jagah se chalte hain.
 
 import type { SupportedLanguage } from "./languages";
@@ -15,13 +15,17 @@ export const DEFAULT_CHOICE: LangChoice = "auto";
 export const DEFAULT_AUTO_LANG: SupportedLanguage = "hi";
 
 export function isLangChoice(value: unknown): value is LangChoice {
-  return value === "auto" || value === "hi" || value === "hinglish" || value === "en";
+  return value === "auto" || value === "hi" || value === "en";
+}
+
+// Purana "hinglish" ya koi aur galat value aaye to auto.
+function normalizeChoice(raw: string | null): LangChoice {
+  return isLangChoice(raw) ? raw : DEFAULT_CHOICE;
 }
 
 export function readChoice(): LangChoice {
   try {
-    const raw = window.localStorage.getItem(LANG_CHOICE_KEY);
-    return isLangChoice(raw) ? raw : DEFAULT_CHOICE;
+    return normalizeChoice(window.localStorage.getItem(LANG_CHOICE_KEY));
   } catch {
     return DEFAULT_CHOICE;
   }
@@ -52,9 +56,10 @@ export function detectLanguage(text: string): SupportedLanguage | null {
   const latin = latinWords.reduce((sum, w) => sum + w.length, 0);
 
   if (devanagari + latin < 3) return null;
-  if (devanagari > 0 && latin > 0) return "hinglish";
+  // Hindi + English mix ko bhi hi maana jaata hai: app Hindi-first hai.
+  if (devanagari > 0 && latin > 0) return "hi";
   if (devanagari > 0) return "hi";
 
   const hasRomanHindi = latinWords.some((w) => ROMAN_HINDI_WORDS.has(w.toLowerCase()));
-  return hasRomanHindi ? "hinglish" : "en";
+  return hasRomanHindi ? "hi" : "en";
 }

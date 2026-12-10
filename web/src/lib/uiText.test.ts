@@ -7,7 +7,6 @@ describe("uiText", () => {
   it("t() har bhasha ka sahi shabd deta hai", () => {
     expect(t("en", "newChat")).toBe("New chat");
     expect(t("hi", "newChat")).toBe("नई बातचीत");
-    expect(t("hinglish", "newChat")).toBe("Nayi baatcheet");
   });
 
   it("sidebar ke shabd teeno bhashaon mein hain", () => {
@@ -19,7 +18,7 @@ describe("uiText", () => {
       "chatLoading", "composerPlaceholder",
     ];
     for (const key of sidebarKeys) {
-      for (const lang of ["hi", "hinglish", "en"] as const) {
+      for (const lang of ["hi", "en"] as const) {
         expect(t(lang, key).trim().length, `${key}/${lang}`).toBeGreaterThan(0);
       }
       // English mein Devanagari nahi hona chahiye (glti se Hindi na ghus jaaye)
@@ -39,8 +38,8 @@ describe("uiText", () => {
 
   it("detectLanguage: auto ke liye", () => {
     expect(detectLanguage("what is the GST rate for soap")).toBe("en");
-    expect(detectLanguage("मुझे GST का रेट बताओ")).toBe("hinglish");
+    expect(detectLanguage("मुझे GST का रेट बताओ")).toBe("hi");
     expect(detectLanguage("मुझे रेट बताओ")).toBe("hi");
-    expect(detectLanguage("kya bhav hai")).toBe("hinglish");
+    expect(detectLanguage("kya bhav hai")).toBe("hi");
   });
 });

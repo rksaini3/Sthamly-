@@ -25,11 +25,11 @@ describe("pickRoleFirst", () => {
 describe("mergeServerChoices", () => {
   it("naye device par server ka role aur bhasha lagti hai", () => {
     const out = mergeServerChoices(
-      { onboarded: true, role: "study", lang_choice: "hinglish" },
+      { onboarded: true, role: "study", lang_choice: "en" },
       { prefs: base, hasLangChoice: false },
     );
     expect(out.prefs?.lastRole).toBe("study");
-    expect(out.lang).toBe("hinglish");
+    expect(out.lang).toBe("en");
   });
 
   it("local chunav server se upar rehta hai", () => {

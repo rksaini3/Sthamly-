@@ -8,7 +8,6 @@ describe("study cards", () => {
     for (const card of study) {
       if (card.photo) continue;
       expect(card.prompt.hi.trim().length, card.id).toBeGreaterThan(0);
-      expect(card.prompt.hinglish.trim().length, card.id).toBeGreaterThan(0);
       expect(card.prompt.en.trim().length, card.id).toBeGreaterThan(0);
     }
   });
