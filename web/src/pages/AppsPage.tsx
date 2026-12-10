@@ -114,11 +114,11 @@ export function AppsPage() {
         <Link to="/plugins" className="ap-back">← प्लगइन्स</Link>
         <h1>हमारे ऐप्स</h1>
       </header>
-      <p className="ap-sub">आपकी श्रेणी के जरूरी ऐप्स ऊपर हैं। बाकी ऐप्स खोजें।</p>
+      <p className="ap-sub">आपके एजेंट के जरूरी ऐप्स ऊपर हैं। बाकी ऐप्स खोजें।</p>
 
       <div className="ap-controls">
         <label className="ap-role">
-          <span>श्रेणी</span>
+          <span>एजेंट</span>
           <select value={role} onChange={(e) => setRole(e.target.value as PickableRole)}>
             {ROLES.map((r) => (
               <option key={r} value={r}>{ROLE_LABEL[r]}</option>
