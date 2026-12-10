@@ -1152,6 +1152,8 @@ export function ChatPage() {
               setMode(modeForRole(id));
             }}
             onPickTool={handlePickTool}
+            userId={user?.id}
+            onSendPrompt={(t) => void handleSend({ text: t, base: messages })}
             collapseTick={dashCollapseTick}
             onAskAboutNews={(text) => void handleSend({ text, base: messages })}
             onSaveRoles={(roles) => {

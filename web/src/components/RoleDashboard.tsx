@@ -7,6 +7,7 @@ import { fetchNews, type NewsState } from "../api/news";
 import { HOME_CATEGORIES, HOME_TOOLS, type HomeCategoryId, type HomeTool } from "../lib/homeTools";
 import type { PickableRole } from "../lib/prefs";
 import { FarmerLive } from "./FarmerLive";
+import { SmartPromptBar } from "./SmartPromptBar";
 import { RolePicker } from "./RolePicker";
 import "./RoleDashboard.css";
 
@@ -14,7 +15,7 @@ import "./RoleDashboard.css";
 const COLLAPSE_KEY = "sthamly.roleDash.open.v2";
 
 // Chat ke upar kaun se rol ka dashboard dikhe. Voice aur chhupe rol nahi.
-export const DASHBOARD_ROLES: readonly HomeCategoryId[] = ["seller", "financial"];
+export const DASHBOARD_ROLES: readonly HomeCategoryId[] = ["seller", "financial", "study"];
 export function isDashboardRole(id: HomeCategoryId): boolean {
   return DASHBOARD_ROLES.includes(id);
 }
@@ -68,9 +69,11 @@ interface RoleDashboardProps {
   collapseTick: number;
   onSaveRoles: (roles: PickableRole[]) => void;
   getToken: () => Promise<string | null>;
+  userId?: string;
+  onSendPrompt?: (text: string) => void;
 }
 
-export function RoleDashboard({ active, roles, onChangeCategory, onPickTool, onAskAboutNews, onSaveRoles, getToken, collapseTick }: RoleDashboardProps) {
+export function RoleDashboard({ active, roles, onChangeCategory, onPickTool, onAskAboutNews, onSaveRoles, getToken, collapseTick, userId, onSendPrompt }: RoleDashboardProps) {
   const [collapsed, setCollapsed] = useState<boolean>(() => readCollapsed());
 
   useEffect(() => {
@@ -154,6 +157,8 @@ export function RoleDashboard({ active, roles, onChangeCategory, onPickTool, onA
               <FarmerLive getToken={getToken} />
             </details>
           )}
+
+          {userId && onSendPrompt && <SmartPromptBar key={active} userId={userId} category={active} onSend={onSendPrompt} />}
 
           {tools.length > 0 && (
             <div className="role-dash-actions">
