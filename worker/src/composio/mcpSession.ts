@@ -25,10 +25,16 @@ export async function createMcpSession(
       body: JSON.stringify({ user_id: userId }),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
-  } catch {
+  } catch (err) {
+    console.error(JSON.stringify({ event: "mcp_session_network_error", message: String(err) }));
     return null;
   }
-  if (!res.ok) return null;
+  if (!res.ok) {
+    // Asli karan Cloudflare logs mein dikhe (key ya request ka galat hona).
+    const text = await res.text().catch(() => "");
+    console.error(JSON.stringify({ event: "mcp_session_failed", status: res.status, body: text.slice(0, 300) }));
+    return null;
+  }
   const body = (await res.json().catch(() => null)) as
     | { mcp?: { url?: unknown; headers?: unknown } }
     | null;
