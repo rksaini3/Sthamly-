@@ -24,6 +24,8 @@ import {
 } from "../composio/gmailAgent";
 import { ApiError } from "../errors";
 import { APP_CREDITS, takeAppAction } from "../composio/toolLoop";
+import { getMcpSession } from "../composio/mcpSession";
+import { callMcpTool } from "../composio/mcpClient";
 
 const SYSTEM =
   "तुम Sthamly के सहायक हो। अगर user ईमेल भेजने या अपना Gmail पढ़ने को कहे, तभी tool चुनो। बाकी सवालों पर कोई tool मत चुनो।";
@@ -151,7 +153,10 @@ export async function handleActions(
     if (!env.COMPOSIO_API_KEY) return json({ ok: false, message: "यह सुविधा अभी सेट-अप नहीं हुई है।" });
     const paidApp = await spendCredits(db, userId, APP_CREDITS, `app_run:${id}`);
     if (!paidApp) return json({ ok: false, message: "इस काम के लिए क्रेडिट कम हैं।" });
-    const runApp = await executeComposioTool(generic.tool, userId, generic.arguments, env.COMPOSIO_API_KEY);
+    const session = await getMcpSession(env.STATE, userId, env.COMPOSIO_API_KEY);
+    const runApp = session
+      ? await callMcpTool(session, generic.tool, generic.arguments)
+      : { ok: false, data: null, error: "no_session" };
     if (!runApp.ok) {
       await grantTopupCredits(db, userId, APP_CREDITS, `app_refund:${id}`);
       return json({ ok: false, message: "काम नहीं हो सका। क्रेडिट वापस जोड़ दिए गए हैं।" });
