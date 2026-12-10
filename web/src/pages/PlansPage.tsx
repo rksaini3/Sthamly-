@@ -19,27 +19,26 @@ import {
   type TopupPackId,
 } from "../api/billing";
 import { PolicyLinks } from "../components/PolicyLinks";
+import { useLang } from "../lib/langContext";
+import { BOOSTER_COPY, PLAN_COPY, plansText } from "../lib/plansText";
 import { FREE_PLAN, PAID_PLANS, TOPUP_PACKS, type BillingCycle, type PaidPlan, type TopupPack } from "../lib/plans";
 import "./PlansPage.css";
 
 // Database ke plan naam -> tier. Basic ka database naam 'plus' hai.
 const TIER_OF_DB_PLAN: Record<string, PaidTierId> = { plus: "basic", pro: "pro", super: "super" };
-const PLAN_NAME: Record<string, string> = { free: "फ़्री", plus: "बेसिक", pro: "प्रो", super: "सुपर" };
 
-// Balance load na ho: sirf saaf vakya. Raw server error kabhi nahi dikhta.
-const UNAVAILABLE_TEXT = "बैलेंस और खरीदारी अभी उपलब्ध नहीं है।";
 
 type LoadState = "idle" | "loading" | "ready" | "unavailable";
 
-function messageOf(err: unknown): string {
-  return err instanceof Error && err.message ? err.message : "कुछ गड़बड़ हो गई। कृपया दोबारा कोशिश करें।";
+function messageOf(err: unknown, fallback: string): string {
+  return err instanceof Error && err.message ? err.message : fallback;
 }
 
-function formatDate(iso: string | null): string | null {
+function formatDate(iso: string | null, locale: string): string | null {
   if (!iso) return null;
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return null;
-  return d.toLocaleDateString("hi-IN", { day: "numeric", month: "long", year: "numeric" });
+  return d.toLocaleDateString(locale, { day: "numeric", month: "long", year: "numeric" });
 }
 
 function inr(n: number): string {
@@ -49,6 +48,12 @@ function inr(n: number): string {
 export function PlansPage() {
   const { status, getAccessToken } = useAuth();
   const signedIn = status === "signed_in";
+  const { lang } = useLang();
+  const tx = plansText(lang);
+  const T = tx.t;
+  const freeCopy = lang === "en" ? PLAN_COPY.free : { title: FREE_PLAN.title, benefits: FREE_PLAN.benefits };
+  const planCopy = (plan: PaidPlan) =>
+    lang === "en" ? PLAN_COPY[plan.id] : { title: plan.title, benefits: plan.benefits };
 
   const [billing, setBilling] = useState<BillingStatus | null>(null);
   const [loadState, setLoadState] = useState<LoadState>("idle");
@@ -99,12 +104,13 @@ export function PlansPage() {
     (billing.subscription_status === "active" || billing.subscription_status === "past_due");
   const liveTier: PaidTierId | null =
     billing !== null && hasLiveSub ? (TIER_OF_DB_PLAN[billing.plan] ?? null) : null;
-  const renewal = billing !== null && hasLiveSub ? formatDate(billing.current_period_end) : null;
+  const renewal =
+    billing !== null && hasLiveSub ? formatDate(billing.current_period_end, lang === "en" ? "en-IN" : "hi-IN") : null;
   const statusNote =
     billing?.subscription_status === "cancelled"
-      ? " · सब्सक्रिप्शन रद्द"
+      ? T("cancelled")
       : billing?.subscription_status === "past_due"
-        ? " · भुगतान बाकी है"
+        ? T("pastDue")
         : "";
 
   // Login ke baad invite code ek baar lo. Fail hone par card "लोड हो रहा है" hi rehta hai, page nahi tootta.
@@ -133,7 +139,7 @@ export function PlansPage() {
     setPromoResult(null);
     try {
       const token = await getAccessToken();
-      if (!token) throw new Error("पहले लॉग-इन करें।");
+      if (!token) throw new Error(T("needLogin"));
       const res = await redeemPromo(token, promoCode);
       setPromoResult({ ok: res.status === "ok", text: res.message });
       if (res.status === "ok") {
@@ -141,7 +147,7 @@ export function PlansPage() {
         void refresh();
       }
     } catch (err) {
-      setPromoResult({ ok: false, text: err instanceof Error ? err.message : "कूपन नहीं लग पाया। दोबारा कोशिश करें।" });
+      setPromoResult({ ok: false, text: err instanceof Error ? err.message : T("couponFail") });
     } finally {
       setPromoBusy(false);
     }
@@ -167,16 +173,16 @@ export function PlansPage() {
     try {
       const token = await getAccessToken();
       if (!token) {
-        setActionError("पहले लॉग-इन करें।");
+        setActionError(T("needLogin"));
         return;
       }
       const result = await run(token);
       if (result === "paid") {
-        setNotice("भुगतान हो गया। क्रेडिट कुछ ही देर में जुड़ जाएँगे। नीचे 'बैलेंस ताज़ा करें' दबाएँ।");
+        setNotice(T("paid"));
         await loadStatus();
       }
     } catch (err) {
-      setActionError(messageOf(err));
+      setActionError(messageOf(err, T("genericError")));
     } finally {
       setBusy(null);
     }
@@ -196,35 +202,35 @@ export function PlansPage() {
     if (!signedIn) {
       return (
         <Link to="/login" className="pp-btn pp-btn-primary">
-          लॉग-इन करें
+          {T("loginCta")}
         </Link>
       );
     }
     if (loadState === "idle" || loadState === "loading") {
       return (
         <button type="button" className="pp-btn" disabled>
-          लोड हो रहा है…
+          {T("loading")}
         </button>
       );
     }
     if (billing === null) {
       return (
         <button type="button" className="pp-btn" disabled>
-          जल्द उपलब्ध
+          {T("soon")}
         </button>
       );
     }
     if (liveTier === plan.id) {
       return (
         <button type="button" className="pp-btn" disabled>
-          आपका मौजूदा प्लान
+          {T("currentPlan")}
         </button>
       );
     }
     if (hasLiveSub) {
       return (
         <button type="button" className="pp-btn" disabled>
-          प्लान बदलना जल्द
+          {T("changeSoon")}
         </button>
       );
     }
@@ -236,7 +242,7 @@ export function PlansPage() {
         disabled={busy !== null}
         onClick={() => void purchase(key, (token) => buySubscription(token, plan.id, cycle))}
       >
-        {busy === key ? "खुल रहा है…" : "यह प्लान लें"}
+        {busy === key ? T("opening") : T("takePlan")}
       </button>
     );
   }
@@ -246,21 +252,21 @@ export function PlansPage() {
     if (!signedIn) {
       return (
         <Link to="/login" className="pp-btn pp-btn-primary">
-          लॉग-इन करें
+          {T("loginCta")}
         </Link>
       );
     }
     if (loadState === "idle" || loadState === "loading") {
       return (
         <button type="button" className="pp-btn" disabled>
-          लोड हो रहा है…
+          {T("loading")}
         </button>
       );
     }
     if (billing === null) {
       return (
         <button type="button" className="pp-btn" disabled>
-          जल्द उपलब्ध
+          {T("soon")}
         </button>
       );
     }
@@ -273,8 +279,8 @@ export function PlansPage() {
           className="pp-coupon"
           value={boosterCoupon}
           onChange={(e) => setBoosterCoupon(e.target.value)}
-          placeholder="कूपन कोड (अगर हो)"
-          aria-label="कूपन कोड"
+          placeholder={T("couponPlaceholder")}
+          aria-label={T("couponAria")}
           autoCapitalize="characters"
           maxLength={40}
         />
@@ -284,7 +290,7 @@ export function PlansPage() {
           disabled={busy !== null}
           onClick={() => void purchase(key, (token) => buyTopup(token, packId, boosterCoupon))}
         >
-          {busy === key ? "खुल रहा है…" : "खरीदें"}
+          {busy === key ? T("opening") : T("buy")}
         </button>
       </>
     );
@@ -294,17 +300,15 @@ export function PlansPage() {
     <div className="pp-page">
       <header className="pp-head">
         <Link to="/chat" className="pp-back">
-          ← चैट पर वापस
+          {T("back")}
         </Link>
-        <h1>प्लान और टॉपअप</h1>
-        <p>
-          हर महीने का प्लान, या ज़रूरत पड़ने पर बूस्टर। प्लान के क्रेडिट हर महीने रीसेट होते हैं, बूस्टर के कभी expire नहीं होते।
-        </p>
+        <h1>{T("title")}</h1>
+        <p>{T("intro")}</p>
       </header>
 
       <section className="pp-promo" aria-labelledby="pp-promo-title">
-        <h2 id="pp-promo-title" className="pp-h2">कूपन कोड लगाएं</h2>
-        <p className="pp-note">Have a promo code? यहाँ लिखें।</p>
+        <h2 id="pp-promo-title" className="pp-h2">{T("promoTitle")}</h2>
+        <p className="pp-note">{T("promoNote")}</p>
         {signedIn ? (
           <form className="pp-promo-form" onSubmit={(e) => void handleRedeem(e)} noValidate>
             <input
@@ -312,19 +316,19 @@ export function PlansPage() {
               className="pp-coupon"
               value={promoCode}
               onChange={(e) => setPromoCode(e.target.value)}
-              placeholder="कोड लिखें"
-              aria-label="प्रोमो कोड"
+              placeholder={T("promoPlaceholder")}
+              aria-label={T("promoAria")}
               autoCapitalize="characters"
               maxLength={32}
               disabled={promoBusy}
             />
             <button type="submit" className="pp-btn pp-btn-primary" disabled={promoBusy || promoCode.trim().length < 3}>
-              {promoBusy ? "जाँच हो रही है…" : "लगाएँ"}
+              {promoBusy ? T("promoChecking") : T("promoApply")}
             </button>
           </form>
         ) : (
           <Link to="/login" className="pp-btn pp-btn-primary">
-            लॉग-इन करके कूपन लगाएं
+            {T("promoLoginCta")}
           </Link>
         )}
         {promoResult && (
@@ -337,20 +341,22 @@ export function PlansPage() {
       {signedIn && loadState === "ready" && billing !== null && (
         <section className="pp-balance" aria-labelledby="pp-balance-title">
           <h2 id="pp-balance-title" className="pp-h2">
-            आपका बैलेंस
+            {T("balanceTitle")}
           </h2>
           <p className="pp-balance-total">
-            <strong>{inr(billing.credits.total)}</strong> क्रेडिट बचे
+            <strong>{inr(billing.credits.total)}</strong>{T("creditsLeft")}
           </p>
           <ul className="pp-balance-list">
             <li>
-              प्लान से: {inr(billing.credits.plan)}
-              {renewal && ` (${renewal} को रीसेट)`}
+              {T("planPart")}: {inr(billing.credits.plan)}
+              {renewal && tx.resetOn(renewal)}
             </li>
-            <li>बूस्टर से: {inr(billing.credits.topup)} (कभी expire नहीं)</li>
+            <li>
+              {T("boosterPart")}: {inr(billing.credits.topup)} {T("neverExpire")}
+            </li>
           </ul>
           <p className="pp-note">
-            प्लान: {PLAN_NAME[billing.plan] ?? billing.plan}
+            {T("planLabel")}: {tx.planName(billing.plan)}
             {statusNote}
           </p>
           <button
@@ -359,16 +365,16 @@ export function PlansPage() {
             disabled={busy !== null}
             onClick={() => void refresh()}
           >
-            {busy === "refresh" ? "ताज़ा हो रहा है…" : "बैलेंस ताज़ा करें"}
+            {busy === "refresh" ? T("refreshing") : T("refreshBalance")}
           </button>
         </section>
       )}
 
       {signedIn && loadState === "unavailable" && (
         <section className="pp-info" role="status">
-          <p>{UNAVAILABLE_TEXT}</p>
+          <p>{T("unavailable")}</p>
           <button type="button" className="pp-btn pp-btn-small" onClick={() => void loadStatus()}>
-            फिर से कोशिश करें
+            {T("retry")}
           </button>
         </section>
       )}
@@ -386,17 +392,17 @@ export function PlansPage() {
 
       <section className="pp-section" aria-labelledby="pp-plans-title">
         <div className="pp-section-head">
-          <h2 id="pp-plans-title">मासिक प्लान</h2>
-          <p>हर महीने अपने-आप नवीनीकरण। कभी भी रद्द करें।</p>
+          <h2 id="pp-plans-title">{T("monthlyTitle")}</h2>
+          <p>{T("monthlyIntro")}</p>
         </div>
-          <div className="pp-cycle" role="group" aria-label="बिलिंग का तरीका">
+          <div className="pp-cycle" role="group" aria-label={T("billingAria")}>
             <button
               type="button"
               className={cycle === "monthly" ? "pp-btn pp-btn-small pp-btn-primary" : "pp-btn pp-btn-small"}
               aria-pressed={cycle === "monthly"}
               onClick={() => setCycle("monthly")}
             >
-              मासिक
+              {T("monthly")}
             </button>
             <button
               type="button"
@@ -404,24 +410,24 @@ export function PlansPage() {
               aria-pressed={cycle === "yearly"}
               onClick={() => setCycle("yearly")}
             >
-              सालाना (2 महीने फ्री)
+              {T("yearly")}
             </button>
           </div>
         <div className="pp-grid">
           <article className="pp-card">
-            <h3>{FREE_PLAN.title}</h3>
+            <h3>{freeCopy.title}</h3>
             <p className="pp-price">
-              ₹0 <small>हमेशा</small>
+              ₹0 <small>{T("forever")}</small>
             </p>
-            <p className="pp-credits">रोज़ की सीमा तक चैट और बनाना</p>
+            <p className="pp-credits">{T("freeCredits")}</p>
             <ul className="pp-list">
-              {FREE_PLAN.benefits.map((b) => (
+              {freeCopy.benefits.map((b) => (
                 <li key={b}>{b}</li>
               ))}
             </ul>
             <div className="pp-card-foot">
               <button type="button" className="pp-btn" disabled>
-                {hasLiveSub ? "सब्सक्रिप्शन चालू है" : "आपका मौजूदा प्लान"}
+                {hasLiveSub ? T("subActive") : T("currentPlan")}
               </button>
             </div>
           </article>
@@ -429,22 +435,22 @@ export function PlansPage() {
 
           {PAID_PLANS.map((plan) => (
             <article key={plan.id} className={plan.featured ? "pp-card pp-card-featured" : "pp-card"}>
-              {plan.featured && <span className="pp-badge">सबसे लोकप्रिय</span>}
-              <h3>{plan.title}</h3>
+              {plan.featured && <span className="pp-badge">{T("popular")}</span>}
+              <h3>{planCopy(plan).title}</h3>
               <p className="pp-price">
                 {cycle === "yearly" ? (
                   <>
-                    ₹{inr(plan.priceYearlyInr)} <small>/ साल</small>
+                    ₹{inr(plan.priceYearlyInr)} <small>{T("perYear")}</small>
                   </>
                 ) : (
                   <>
-                    ₹{inr(plan.priceInr)} <small>/ महीना</small>
+                    ₹{inr(plan.priceInr)} <small>{T("perMonth")}</small>
                   </>
                 )}
               </p>
-              <p className="pp-credits">{inr(plan.monthlyCredits)} क्रेडिट / महीना</p>
+              <p className="pp-credits">{tx.creditsPerMonth(inr(plan.monthlyCredits))}</p>
               <ul className="pp-list">
-                {plan.benefits.map((b) => (
+                {planCopy(plan).benefits.map((b) => (
                   <li key={b}>{b}</li>
                 ))}
               </ul>
@@ -456,15 +462,15 @@ export function PlansPage() {
 
       <section className="pp-section" aria-labelledby="pp-topup-title">
         <div className="pp-section-head">
-          <h2 id="pp-topup-title">बूस्टर पैक (टॉपअप)</h2>
-          <p>प्लान के क्रेडिट खत्म हो जाएँ तो। बूस्टर के क्रेडिट कभी expire नहीं होते।</p>
+          <h2 id="pp-topup-title">{T("boosterTitle")}</h2>
+          <p>{T("boosterIntro")}</p>
         </div>
         <ul className="pp-rows">
           {packs.map((p) => (
             <li key={p.id} className="pp-row">
               <div className="pp-row-main">
-                <strong>{p.title}</strong>
-                <span>{p.note}</span>
+                <strong>{lang === "en" ? BOOSTER_COPY.title : p.title}</strong>
+                <span>{lang === "en" ? BOOSTER_COPY.note : p.note}</span>
               </div>
               <span className="pp-row-price">₹{inr(p.priceInr)}</span>
               <div className="pp-row-btn">{packAction(p)}</div>
@@ -476,25 +482,22 @@ export function PlansPage() {
       <section className="pp-section" aria-labelledby="pp-invite-title">
         <div className="pp-section-head">
           <h2 id="pp-invite-title">Invite & Earn</h2>
-          <p>
-            दोस्त आपके लिंक से जुड़े और अपना मोबाइल नंबर पक्का करे, तो आप दोनों को {referral?.reward_credits ?? 300} बूस्टर
-            क्रेडिट मिलेंगे। ये कभी expire नहीं होते।
-          </p>
+          <p>{tx.inviteBody(referral?.reward_credits ?? 300)}</p>
         </div>
         {!signedIn ? (
           <Link to="/login" className="pp-btn">
-            लॉग-इन करें
+            {T("loginCta")}
           </Link>
         ) : referral === null ? (
-          <p className="pp-note">लिंक लोड हो रहा है…</p>
+          <p className="pp-note">{T("inviteLoading")}</p>
         ) : (
           <div className="pp-invite">
             <p>
-              आपका कोड: <strong>{referral.code}</strong>
+              {T("inviteCode")} <strong>{referral.code}</strong>
             </p>
             <p className="pp-invite-link">{referral.link}</p>
             <button type="button" className="pp-btn pp-btn-small" onClick={() => void copyInviteLink()}>
-              {linkCopied ? "लिंक कॉपी हो गया" : "लिंक कॉपी करें"}
+              {linkCopied ? T("copied") : T("copyLink")}
             </button>
           </div>
         )}
@@ -502,32 +505,30 @@ export function PlansPage() {
 
       <section className="pp-section" aria-labelledby="pp-rules-title">
         <div className="pp-section-head">
-          <h2 id="pp-rules-title">क्रेडिट कैसे खर्च होते हैं</h2>
+          <h2 id="pp-rules-title">{T("rulesTitle")}</h2>
         </div>
         <ul className="pp-rows">
           <li className="pp-row">
             <div className="pp-row-main">
-              <strong>चैट का जवाब</strong>
-              <span>हर जवाब पर</span>
+              <strong>{T("chatReply")}</strong>
+              <span>{T("perReply")}</span>
             </div>
-            <span className="pp-row-price">1 क्रेडिट</span>
+            <span className="pp-row-price">{T("oneCredit")}</span>
           </li>
           <li className="pp-row">
             <div className="pp-row-main">
-              <strong>तस्वीर बनाना</strong>
-              <span>हर तस्वीर पर</span>
+              <strong>{T("imageMake")}</strong>
+              <span>{T("perImage")}</span>
             </div>
-            <span className="pp-row-price">30 क्रेडिट</span>
+            <span className="pp-row-price">{T("thirtyCredits")}</span>
           </li>
         </ul>
-        <p className="pp-note">
-          पहले प्लान के क्रेडिट लगते हैं, फिर बूस्टर के। जवाब या तस्वीर मिलने पर ही क्रेडिट कटते हैं।
-        </p>
+        <p className="pp-note">{T("rulesNote")}</p>
       </section>
 
       {!signedIn && (
         <p className="pp-login">
-          खरीदने के लिए <Link to="/login">लॉग-इन करें</Link>।
+          {T("loginLead")} <Link to="/login">{T("loginCta")}</Link>{T("loginEnd")}
         </p>
       )}
       <PolicyLinks />
