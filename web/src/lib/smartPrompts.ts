@@ -3,7 +3,8 @@
 // - Auto: wahi sawal 3 baar bheja to ek shortcut slot banta hai (max 4 auto, aur total 5).
 // Pinned slot ko auto-logic kabhi nahi hatata. Server par kuch nahi jaata.
 
-export const MAX_PER_CATEGORY = 5;
+// Kul 4 shortcut per category, sab auto (dohraye sawal se). User pin ya hata sakta hai.
+export const MAX_PER_CATEGORY = 4;
 export const MAX_AUTO = 4;
 export const AUTO_AFTER = 3;
 const MAX_TEXT = 300;

@@ -1,15 +1,7 @@
 // Sthamly web: category ke Smart Prompts (chips). Chip dabane par sawal chat mein jaata hai.
 // Pin, hatao, aur "+ नया जोड़ें". Data phone par (localStorage) hai.
 import { useState } from "react";
-import {
-  addCustom,
-  loadStore,
-  MAX_PER_CATEGORY,
-  removePrompt,
-  saveStore,
-  togglePin,
-  type SmartStore,
-} from "../lib/smartPrompts";
+import { loadStore, removePrompt, saveStore, togglePin, type SmartStore } from "../lib/smartPrompts";
 import "./SmartPromptBar.css";
 
 interface Props {
@@ -24,9 +16,6 @@ function storeKey(userId: string): string {
 
 export function SmartPromptBar({ userId, category, onSend }: Props) {
   const [store, setStore] = useState<SmartStore>(() => loadStore(storeKey(userId)));
-  const [adding, setAdding] = useState(false);
-  const [draft, setDraft] = useState("");
-  const [error, setError] = useState<string | null>(null);
   const list = store[category] ?? [];
 
   function commit(next: SmartStore) {
@@ -34,26 +23,8 @@ export function SmartPromptBar({ userId, category, onSend }: Props) {
     saveStore(storeKey(userId), next);
   }
 
-  function onAdd() {
-    const id = crypto.randomUUID();
-    const res = addCustom(store, category, draft, id);
-    if (res.error) {
-      setError(res.error);
-      return;
-    }
-    commit(res.store);
-    setDraft("");
-    setError(null);
-    setAdding(false);
-  }
-
-  if (list.length === 0 && !adding) {
-    return (
-      <div className="spb">
-        <button type="button" className="spb-add" onClick={() => setAdding(true)}>+ नया जोड़ें</button>
-      </div>
-    );
-  }
+  // Khaali ho to kuch nahi dikhta: shortcut sirf dohraye sawal se apne-aap bante hain.
+  if (list.length === 0) return null;
 
   return (
     <div className="spb" aria-label="मेरे शॉर्टकट">
@@ -71,24 +42,6 @@ export function SmartPromptBar({ userId, category, onSend }: Props) {
           </li>
         ))}
       </ul>
-      {adding ? (
-        <div className="spb-form">
-          <input
-            value={draft}
-            maxLength={300}
-            placeholder="जैसे: मेरी दुकान का आज का ऑफ़र लिखो"
-            aria-label="नया शॉर्टकट"
-            onChange={(e) => setDraft(e.target.value)}
-          />
-          <button type="button" className="spb-add" onClick={onAdd}>सेव करें</button>
-          <button type="button" className="spb-icon" onClick={() => { setAdding(false); setError(null); }}>रद्द</button>
-        </div>
-      ) : list.length < MAX_PER_CATEGORY ? (
-        <button type="button" className="spb-add" onClick={() => setAdding(true)}>+ नया जोड़ें</button>
-      ) : (
-        <p className="spb-note">हर श्रेणी में {MAX_PER_CATEGORY} शॉर्टकट हो सकते हैं।</p>
-      )}
-      {error && <p className="spb-error" role="alert">{error}</p>}
     </div>
   );
 }
