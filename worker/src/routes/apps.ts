@@ -88,12 +88,18 @@ async function handleConnect(request: Request, env: Env, userId: string): Promis
   if (!isPlatform(slug)) {
     if (!isToolkitSlug(slug)) return json({ ok: false, message: "यह app अभी जोड़ा नहीं जा सकता। जल्द आएगा।" });
     // Store ke alawa baaki apps: Composio MCP ka "add" (API key ya OAuth, jo app ke hisaab se).
-    const session = await getMcpSession(env.STATE, userId, env.COMPOSIO_API_KEY);
-    if (!session) return json({ ok: false, message: "Composio कनेक्शन अभी शुरू नहीं हो पाया। थोड़ी देर बाद फिर कोशिश करें।" });
-    const res = await callMcpTool(session, "COMPOSIO_MANAGE_CONNECTIONS", {
-      toolkits: [{ name: String(slug), action: "add" }],
-    });
-    const outcome = parseConnectResult(String(slug), res.data);
+    let outcome;
+    try {
+      const session = await getMcpSession(env.STATE, userId, env.COMPOSIO_API_KEY);
+      if (!session) return json({ ok: false, message: "Composio कनेक्शन अभी शुरू नहीं हो पाया। थोड़ी देर बाद फिर कोशिश करें।", code: "session_failed" });
+      const res = await callMcpTool(session, "COMPOSIO_MANAGE_CONNECTIONS", {
+        toolkits: [{ name: String(slug), action: "add" }],
+      });
+      outcome = parseConnectResult(String(slug), res.data);
+    } catch (err) {
+      console.error(JSON.stringify({ event: "connect_mcp_exception", slug: String(slug), message: String(err) }));
+      return json({ ok: false, message: "कनेक्ट नहीं हो पाया। थोड़ी देर बाद कोशिश करें।", code: "connect_failed" });
+    }
     if (outcome.kind === "link") return json({ ok: true, connect_url: outcome.url });
     if (outcome.kind === "setup") return json({ ok: false, message: outcome.message, setup_url: outcome.url });
     return json({ ok: false, message: outcome.message });
