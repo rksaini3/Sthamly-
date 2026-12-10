@@ -49,7 +49,7 @@ const GOVT_DISCLAIMER = {
   en: "Schemes and rules change. Confirm the final details on the official government website. Never share Aadhaar, PAN, bank details or OTP.",
 } as const;
 
-const ADD_ROLE = { hi: "+ श्रेणी", hinglish: "+ Shreni", en: "+ Categories" } as const;
+const ADD_ROLE = { hi: "+ एजेंट", hinglish: "+ Agent", en: "+ Categories" } as const;
 const ADD_ROLE_ARIA = { hi: "श्रेणी चुनें", hinglish: "Shreni chunein", en: "Choose categories" } as const;
 
 function ToolIcon({ name }: { name: HomeIconName }) {

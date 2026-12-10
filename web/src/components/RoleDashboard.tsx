@@ -142,7 +142,7 @@ export function RoleDashboard({ active, roles, onChangeCategory, onPickTool, onA
           ))}
         </div>
         <button type="button" className="role-dash-tab role-dash-tab-add" onClick={() => setPickerOpen(true)}>
-          + श्रेणी
+          + एजेंट
         </button>
       </div>
 
