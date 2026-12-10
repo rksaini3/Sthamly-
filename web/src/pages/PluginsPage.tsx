@@ -758,6 +758,9 @@ const ROLE_LABEL: Record<PickableRole, string> = {
   research: "रिसर्चर",
 };
 
+// Tool cards is page par nahi dikhte. Code rehta hai, bas list mein nahi aata.
+const SHOW_TOOLS = false;
+
 export function PluginsPage() {
   const scheduleOn = useFeatureOn("schedule");
   // Users ke chune hue rol (settings/home se). Inhi ke chip dikhte hain.
@@ -805,7 +808,7 @@ export function PluginsPage() {
       </div>
 
       <ul className="pl-list">
-        {pluginsForRole(role).filter((p) => matches(p.title, p.hint)).map((p) => {
+        {pluginsForRole(role).filter((p) => SHOW_TOOLS && matches(p.title, p.hint)).map((p) => {
           const on = enabled[p.id];
           const isOpen = open === p.id;
           const hidden = p.id === "reminder" && !scheduleOn;
@@ -873,10 +876,6 @@ export function PluginsPage() {
         })}
       </ul>
 
-      <section className="pl-connectors" aria-label="कनेक्टर">
-        <h2>कनेक्टर</h2>
-        <p className="pl-note">WhatsApp, Google Sheets और दूसरे कनेक्टर जल्द यहीं जुड़ेंगे और खोज में भी दिखेंगे।</p>
-      </section>
     </main>
   );
 }
