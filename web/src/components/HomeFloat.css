@@ -135,5 +135,5 @@
 }
 
 /* छिपाएँ बटन: कार्ड के कंटेनर के ऊपर-दाएँ कोने में */
-.hf-stage { position: relative; }
-.hf-hide { position: absolute; top: 0; right: 0; background: transparent; border: 1px solid var(--border); color: var(--text); border-radius: 999px; padding: 4px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+.hf-hide-row { display: flex; justify-content: flex-end; }
+.hf-hide { background: transparent; border: 1px solid var(--border); color: var(--text); border-radius: 999px; padding: 4px 12px; font: inherit; font-size: 13px; cursor: pointer; }

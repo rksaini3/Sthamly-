@@ -23,6 +23,9 @@ const SCIENCE_RE = /विज्ञान|वैज्ञानिक|अंत�
 const TECH_RE = /टेक्नोलॉजी|तकनीक|\bAI\b|एआई|इंटरनेट|स्मार्टफ़ोन|स्मार्टफोन|मोबाइल|साइबर|ऐप|सॉफ़्टवेयर|सॉफ्टवेयर|गूगल|चिप|रोबोट/i;
 // Financial: sirf bazaar, arthvyavastha wali khabren. Koi general fallback nahi.
 const FIN_RE = /शेयर|सेंसेक्स|निफ़्टी|निफ्टी|निवेश|म्यूचुअल फंड|म्यूचुअल फ़ंड|बैंक|ब्याज|महंगाई|रुपय|डॉलर|रिज़र्व बैंक|रिजर्व बैंक|आरबीआई|बजट|अर्थव्यवस्था|जीडीपी|आयकर|बीमा|सोना|चांदी|\bGDP\b|\bRBI\b|\bIPO\b|\bGST\b/;
+// Google News ki Hindi khoj: business aur student ke liye, phir filter se saaf karte hain.
+const SELLER_QUERY = "व्यापार OR बाज़ार OR कारोबार OR ई-कॉमर्स OR उद्योग OR निर्यात OR GST OR महंगाई";
+const STUDY_QUERY = "परीक्षा OR परिणाम OR नतीजे OR छात्रवृत्ति OR स्कॉलरशिप OR नीट OR जेईई OR शिक्षा OR विश्वविद्यालय";
 const FIN_QUERY = "शेयर बाज़ार OR सेंसेक्स OR निफ़्टी OR म्यूचुअल फंड OR रिज़र्व बैंक OR महंगाई OR अर्थव्यवस्था OR निवेश";
 // Business ki news mein apradh aur raajneeti nahi.
 const CRIME_POLITICS_RE = /अपराध|हत्या|चोरी|लूट|बलात्कार|गिरफ़्तार|गिरफ्तार|पुलिस|आतंक|दंगा|धमाका|मारपीट|हमला|चुनाव|नेता|मंत्री|विधायक|सांसद|प्रधानमंत्री|मुख्यमंत्री|राजनीति|राजनीतिक|कांग्रेस|भाजपा|बीजेपी|सपा|बसपा|आम आदमी पार्टी/;
@@ -43,6 +46,7 @@ const FEEDS: Record<string, Feed[]> = {
   ],
   // Business: sirf kaam ki khabar, apradh/raajneeti hatakar. Koi aam fallback nahi.
   seller: [
+    { url: `https://news.google.com/rss/search?q=${encodeURIComponent(SELLER_QUERY)}&hl=hi&gl=IN&ceid=IN:hi`, label: "Google News", keep: SELLER_RE, drop: CRIME_POLITICS_RE },
     { url: BBC_HINDI, label: "BBC Hindi", keep: SELLER_RE, drop: CRIME_POLITICS_RE },
   ],
   farmer: [
@@ -52,6 +56,7 @@ const FEEDS: Record<string, Feed[]> = {
   ],
   // Student: sirf padhai ki khabar (exam, nateeje, chhatravritti). Koi aam fallback nahi.
   study: [
+    { url: `https://news.google.com/rss/search?q=${encodeURIComponent(STUDY_QUERY)}&hl=hi&gl=IN&ceid=IN:hi`, label: "Google News", keep: STUDY_RE },
     { url: BBC_HINDI, label: "BBC Hindi", keep: STUDY_RE },
   ],
   legal: [
