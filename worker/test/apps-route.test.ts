@@ -20,11 +20,32 @@ describe("POST /api/apps/connect", () => {
     expect(out.connect_url).toBeUndefined();
   });
 
-  it("jo platform manzoor nahi (jaise gmail) to 'jaldi aayega'", async () => {
+  it("galat slug par 'jaldi aayega'", async () => {
     const env = { COMPOSIO_API_KEY: "k", COMPOSIO_AUTH_CONFIG_SHOPIFY: "ac" } as any;
-    const out = (await (await handleApps(post({ slug: "gmail" }), env)).json()) as any;
+    const out = (await (await handleApps(post({ slug: "../bad" }), env)).json()) as any;
     expect(out.ok).toBe(false);
     expect(out.message).toContain("जल्द");
+  });
+
+  it("store ke alawa app (gmail) managed auth se link paata hai", async () => {
+    const calls: string[] = [];
+    const fetchMock = vi.fn(async (url: string) => {
+      calls.push(String(url));
+      if (String(url).endsWith("/auth_configs")) {
+        return new Response(JSON.stringify({ auth_config: { id: "ac_gmail1" } }), { status: 201 });
+      }
+      return new Response(JSON.stringify({ redirect_url: "https://connect.composio.dev/g" }), { status: 201 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const kv = new Map<string, string>();
+    const env = {
+      COMPOSIO_API_KEY: "k",
+      STATE: { get: async (k: string) => kv.get(k) ?? null, put: async (k: string, v: string) => void kv.set(k, v) },
+    } as any;
+    const out = (await (await handleApps(post({ slug: "gmail" }), env)).json()) as any;
+    vi.unstubAllGlobals();
+    expect(out).toEqual({ ok: true, connect_url: "https://connect.composio.dev/g" });
+    expect(calls.some((u) => u.endsWith("/auth_configs"))).toBe(true);
   });
 
   it("auth config set ho to Composio se link", async () => {
