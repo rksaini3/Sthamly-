@@ -23,6 +23,7 @@ import {
   validEmailArgs,
 } from "../composio/gmailAgent";
 import { ApiError } from "../errors";
+import { APP_CREDITS, takeAppAction } from "../composio/toolLoop";
 
 const SYSTEM =
   "तुम Sthamly के सहायक हो। अगर user ईमेल भेजने या अपना Gmail पढ़ने को कहे, तभी tool चुनो। बाकी सवालों पर कोई tool मत चुनो।";
@@ -143,6 +144,19 @@ export async function handleActions(
   if (new URL(request.url).pathname.endsWith("/cancel")) {
     await takePending(env.STATE, id, userId);
     return json({ ok: true, message: "ईमेल रद्द कर दिया गया।" });
+  }
+
+  const generic = await takeAppAction(env.STATE, id, userId);
+  if (generic) {
+    if (!env.COMPOSIO_API_KEY) return json({ ok: false, message: "यह सुविधा अभी सेट-अप नहीं हुई है।" });
+    const paidApp = await spendCredits(db, userId, APP_CREDITS, `app_run:${id}`);
+    if (!paidApp) return json({ ok: false, message: "इस काम के लिए क्रेडिट कम हैं।" });
+    const runApp = await executeComposioTool(generic.tool, userId, generic.arguments, env.COMPOSIO_API_KEY);
+    if (!runApp.ok) {
+      await grantTopupCredits(db, userId, APP_CREDITS, `app_refund:${id}`);
+      return json({ ok: false, message: "काम नहीं हो सका। क्रेडिट वापस जोड़ दिए गए हैं।" });
+    }
+    return json({ ok: true, message: "काम पूरा हो गया।" });
   }
 
   const draft = await takePending(env.STATE, id, userId);

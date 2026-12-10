@@ -262,7 +262,7 @@ export interface ConfirmRequest {
   action_id: string;
   tool: string;
   connector: string;
-  arguments: { to: string; subject: string; body: string };
+  arguments: Record<string, unknown>;
 }
 
 export interface StreamChatHandlers {
@@ -405,20 +405,17 @@ export async function streamChat(
       return;
     }
     if (name === "confirm_required") {
-      const args = isRecord(obj.arguments) ? obj.arguments : {};
       if (
         typeof obj.action_id === "string" &&
         typeof obj.tool === "string" &&
         typeof obj.connector === "string" &&
-        typeof args.to === "string" &&
-        typeof args.subject === "string" &&
-        typeof args.body === "string"
+        isRecord(obj.arguments)
       ) {
         handlers.onConfirm?.({
           action_id: obj.action_id,
           tool: obj.tool,
           connector: obj.connector,
-          arguments: { to: args.to, subject: args.subject, body: args.body },
+          arguments: obj.arguments,
         });
       }
       return;

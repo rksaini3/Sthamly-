@@ -20,6 +20,7 @@
   font-size: 14px;
   line-height: 1.6;
 }
+.gmail-card-title { margin: 0 0 8px; font-size: 14px; font-weight: 600; text-transform: capitalize; }
 .gmail-card-actions { display: flex; gap: 8px; justify-content: flex-end; }
 .gmail-card-btn {
   min-height: 40px;

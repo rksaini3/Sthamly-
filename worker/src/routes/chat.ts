@@ -26,6 +26,7 @@ import { signedDownloadUrl } from "../storage";
 import { createSupabase, type SupabaseClient } from "../supabase";
 import { assertCredits, CREDITS_CHAT, CREDITS_LIVE_EXTRA, spendCredits } from "../credits";
 import { tryGmailTurn } from "./gmail-turn";
+import { tryAppTurn } from "./app-turn";
 
 // ---- Limits ----
 const MAX_BODY_BYTES = 32 * 1024;
@@ -760,6 +761,8 @@ async function handleUserChat(
   if (!body.skipPlan) {
     const gmailReply = await tryGmailTurn(env, db, user.id, body.message, traceId);
     if (gmailReply !== null) return gmailReply;
+    const appReply = await tryAppTurn(env, db, user.id, body.message, traceId);
+    if (appReply !== null) return appReply;
   }
 
   // Mode "general" (default) ho to planner ka role lete hain. Chip se chuna role wahi rehta hai.

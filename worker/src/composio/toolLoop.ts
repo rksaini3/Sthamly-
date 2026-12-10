@@ -1,0 +1,114 @@
+// Sthamly worker: connected app ke tools ko chat mein model ke saath chalana (MCP jaisa, generic).
+// Read tool seedha chalta hai. Write tool (bhejna, banana, badalna, hatana) pehle user ki pushti maangta hai.
+// Har call user_id ke saath hota hai, taaki account ek user se doosre tak na jaaye.
+
+import { COMPOSIO_BASE } from "./client";
+
+const TIMEOUT_MS = 10000;
+export const APP_CREDITS = 5;
+export const MAX_TOOLS = 24;
+export const MAX_TOOLKITS = 3;
+const PENDING_TTL_S = 600;
+
+const READ_VERB = /_(GET|LIST|FETCH|SEARCH|FIND|READ|CHECK|VIEW|RETRIEVE|DOWNLOAD|COUNT|QUERY|LOOKUP)(_|$)/;
+
+export interface AppTool {
+  slug: string;
+  description: string;
+  parameters: Record<string, unknown>;
+  write: boolean;
+}
+
+// Tool write hai ya read. Pehchan na ho to write maante hain (surakshit side).
+export function isWriteTool(slug: string): boolean {
+  return !READ_VERB.test(`_${slug.toUpperCase()}_`);
+}
+
+// Composio se ek toolkit ke tools. Galat shape wale tools chhod dete hain.
+export async function fetchToolkitTools(
+  toolkit: string,
+  apiKey: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<AppTool[]> {
+  const qs = new URLSearchParams({ toolkit_slug: toolkit, limit: "30" });
+  let res: Response;
+  try {
+    res = await fetchImpl(`${COMPOSIO_BASE}/tools?${qs.toString()}`, {
+      headers: { "x-api-key": apiKey },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+  } catch {
+    return [];
+  }
+  if (!res.ok) return [];
+  const body = (await res.json().catch(() => null)) as { items?: unknown } | null;
+  if (!body || !Array.isArray(body.items)) return [];
+
+  const out: AppTool[] = [];
+  for (const raw of body.items) {
+    if (typeof raw !== "object" || raw === null) continue;
+    const t = raw as { slug?: unknown; description?: unknown; input_parameters?: unknown };
+    if (typeof t.slug !== "string" || !/^[A-Z0-9_]{3,80}$/.test(t.slug)) continue;
+    const params =
+      typeof t.input_parameters === "object" && t.input_parameters !== null
+        ? (t.input_parameters as Record<string, unknown>)
+        : { type: "object", properties: {} };
+    out.push({
+      slug: t.slug,
+      description: typeof t.description === "string" ? t.description.slice(0, 300) : "",
+      parameters: params,
+      write: isWriteTool(t.slug),
+    });
+  }
+  return out;
+}
+
+// Model ko dene ka format (OpenAI jaisa function list).
+export function toFunctionDefs(tools: AppTool[]): unknown[] {
+  return tools.slice(0, MAX_TOOLS).map((t) => ({
+    type: "function",
+    function: { name: t.slug, description: t.description || t.slug, parameters: t.parameters },
+  }));
+}
+
+// Chat message app ka kaam hai ya nahi: connected app ka naam ya kaam wale shabd.
+const ACTION_HINT =
+  /(भेज|बना|ढूंढ|ढूँढ|खोज|दिखा|पढ़|लिख|जोड़|हटा|बदल|बुक|dikhao|dikha|dikhaao|dhundo|dhoondo|khojo|bhejo|bhej|banao|banado|padho|likho|batao|jodo|hatao|badlo|book|send|create|make|find|search|show|list|read|add|update|delete|remove|fetch|check|reply|share)/i;
+
+export function looksLikeAppTask(message: string, toolkits: string[]): boolean {
+  const lower = message.toLowerCase();
+  if (toolkits.some((k) => lower.includes(k.replace(/_/g, " ")) || lower.includes(k))) return true;
+  return ACTION_HINT.test(message);
+}
+
+// Pending action (write tool ka draft). Ek hi baar use hota hai, owner check ke saath.
+export interface PendingAppAction {
+  userId: string;
+  tool: string;
+  arguments: Record<string, unknown>;
+}
+
+export function validAppArgs(args: unknown): Record<string, unknown> | null {
+  if (typeof args !== "object" || args === null || Array.isArray(args)) return null;
+  const s = JSON.stringify(args);
+  return s.length <= 8000 ? (args as Record<string, unknown>) : null;
+}
+
+export async function storeAppAction(kv: KVNamespace, action: PendingAppAction): Promise<string> {
+  const id = crypto.randomUUID();
+  await kv.put(`app_pending:${id}`, JSON.stringify(action), { expirationTtl: PENDING_TTL_S });
+  return id;
+}
+
+export async function takeAppAction(kv: KVNamespace, id: string, userId: string): Promise<PendingAppAction | null> {
+  const key = `app_pending:${id}`;
+  const raw = await kv.get(key);
+  if (!raw) return null;
+  await kv.delete(key);
+  try {
+    const parsed = JSON.parse(raw) as PendingAppAction;
+    return parsed.userId === userId ? parsed : null;
+  } catch {
+    return null;
+  }
+}
