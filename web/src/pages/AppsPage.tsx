@@ -167,7 +167,10 @@ export function AppsPage() {
         <p className="ap-note">कोई ऐप नहीं मिला।</p>
       )}
 
-      <ul className="ap-grid">
+      <div className="ap-split">
+      <section className="ap-col-wrap" aria-label="ऐप्स">
+      <h2 className="ap-col-title">ऐप्स</h2>
+      <ul className="ap-col">
         {items.map((app) => (
           <li key={app.slug} className={`ap-card${app.featured ? " ap-card--featured" : ""}`}>
             <div className="ap-logo" aria-hidden="true">
@@ -191,6 +194,11 @@ export function AppsPage() {
             )}
           </li>
         ))}
+      </ul>
+      </section>
+      <section className="ap-col-wrap" aria-label="टूल्स">
+      <h2 className="ap-col-title">टूल्स</h2>
+      <ul className="ap-col">
         {customItems.map((t) => (
           <li key={`custom-${t.id}`} className="ap-card ap-card--tool">
             <Link to={`/custom-tool/${t.id}`} className="ap-tool-link">
@@ -226,6 +234,8 @@ export function AppsPage() {
           </li>
         ))}
       </ul>
+      </section>
+      </div>
     </main>
   );
 }
