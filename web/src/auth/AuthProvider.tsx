@@ -156,6 +156,13 @@ function friendlyError(err: AuthError | null, fallback: string): Error {
     return new AuthFlowError("पहले अपना ईमेल कन्फर्म करें।", code);
   }
   if (code === "user_already_exists") return new AuthFlowError("इस ईमेल से खाता पहले से है।", code);
+  // Ye number kisi aur khate mein pehle se judaa hai: OTP bhejne ki zaroorat hi nahi.
+  if (code === "phone_exists") {
+    return new AuthFlowError(
+      "यह नंबर पहले से किसी और खाते में जुड़ा है। उसी खाते से लॉग-इन करें, या दूसरा नंबर डालें।",
+      code,
+    );
+  }
   if (code === "otp_expired") {
     return new AuthFlowError("OTP की समय सीमा खत्म हो गई। नया OTP मँगाएँ।", code);
   }
