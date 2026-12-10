@@ -66,9 +66,17 @@ export async function tryGmailTurn(
   }
   if (!toolkits.includes("gmail")) return null;
 
+  // Email likhne/bhejne ka saaf sawal ho to tool zaroor chalega (model text na likhe).
+  const wantsSend = /(ईमेल|इमेल|मेल|email|mail).*(लिख|भेज|send|write|draft|बनाओ|करो)|(लिख|भेज|send|write).*(ईमेल|इमेल|मेल|email|mail)/i.test(message);
   let decision;
   try {
-    decision = await askGroqWithTools(env, [{ role: "system", content: SYSTEM }, { role: "user", content: message }], GMAIL_TOOL_DEFS);
+    decision = await askGroqWithTools(
+      env,
+      [{ role: "system", content: SYSTEM }, { role: "user", content: message }],
+      GMAIL_TOOL_DEFS,
+      undefined,
+      wantsSend ? "send_email" : undefined,
+    );
   } catch {
     return null;
   }
