@@ -15,7 +15,8 @@ import "./RoleDashboard.css";
 const COLLAPSE_KEY = "sthamly.roleDash.open.v2";
 
 // Chat ke upar kaun se rol ka dashboard dikhe. Voice aur chhupe rol nahi.
-export const DASHBOARD_ROLES: readonly HomeCategoryId[] = ["seller", "financial", "study"];
+// Creator bhi wahi dashboard lega jo Business aur Student ko milta hai (tabs, shortcut, tools). Khabar feed nahi hai, to khabar nahi dikhti.
+export const DASHBOARD_ROLES: readonly HomeCategoryId[] = ["seller", "financial", "study", "creator"];
 export function isDashboardRole(id: HomeCategoryId): boolean {
   return DASHBOARD_ROLES.includes(id);
 }
