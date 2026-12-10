@@ -75,6 +75,7 @@ export async function askGroqWithTools(
   messages: Array<{ role: "system" | "user" | "assistant"; content: string }>,
   tools: readonly unknown[],
   fetchImpl: typeof fetch = fetch,
+  forceTool?: string,
 ): Promise<ModelDecision> {
   const res = await fetchImpl(GROQ_URL, {
     method: "POST",
@@ -85,7 +86,14 @@ export async function askGroqWithTools(
       stream: false,
       max_tokens: 800,
       reasoning_effort: "low",
-      ...(tools.length > 0 ? { tools, tool_choice: "auto" } : {}),
+      ...(tools.length > 0
+        ? {
+            tools,
+            tool_choice: forceTool
+              ? { type: "function", function: { name: forceTool } }
+              : "auto",
+          }
+        : {}),
     }),
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
