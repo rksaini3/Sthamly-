@@ -1173,7 +1173,8 @@ export function ChatPage() {
           }
         />
 
-        {prefs.role === "user" && isDashboardRole(activeCategory) && (
+        {/* Dashboard sirf khali nayi chat par: sawal bhejte hi ya purani chat khulne par poori tarah hat jaata hai. */}
+        {prefs.role === "user" && isDashboardRole(activeCategory) && !loadingMessages && messages.length === 0 && (
           <RoleDashboard
             active={activeCategory}
             roles={prefs.roles}
