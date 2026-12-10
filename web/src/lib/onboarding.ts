@@ -45,7 +45,7 @@ export function mergeServerChoices(
 }
 
 // Auto ke liye server par bhasha "hi" (DEFAULT_AUTO_LANG). Explicit chunav wahi bhasha hai.
-export function serverLanguageFor(choice: LangChoice): "hi" | "hinglish" | "en" {
+export function serverLanguageFor(choice: LangChoice): "hi" | "en" {
   return choice === "auto" ? "hi" : choice;
 }
 

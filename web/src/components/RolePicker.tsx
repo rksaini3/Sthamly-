@@ -16,20 +16,18 @@ interface RolePickerProps {
   onClose: () => void;
 }
 
-const TITLE = { hi: "श्रेणी चुनें", hinglish: "Shreni chunein", en: "Choose categories" } as const;
+const TITLE = { hi: "श्रेणी चुनें", en: "Choose categories" } as const;
 const SUB = {
   hi: "अपने काम की 1 से 4 श्रेणियाँ चुनें। वही ऊपर टैब में दिखेंगी।",
-  hinglish: "Apne kaam ke 1 se 4 rol chunein. Wahi upar tab mein dikhenge.",
   en: "Pick 1 to 4 roles for your work. Only these show as tabs.",
 } as const;
 const SUB_SINGLE = {
   hi: "अपना मुख्य काम चुनें। बाद में और श्रेणियाँ जोड़ सकते हैं।",
-  hinglish: "Apna mukhya kaam chunein. Baad mein aur rol jod sakte hain.",
   en: "Pick your main work. You can add more roles later.",
 } as const;
-const COUNT = { hi: "चुने गए", hinglish: "chune gaye", en: "selected" } as const;
-const CLOSE = { hi: "बंद करें", hinglish: "Band karein", en: "Close" } as const;
-const SAVE = { hi: "सेव करें", hinglish: "Save karein", en: "Save" } as const;
+const COUNT = { hi: "चुने गए", en: "selected" } as const;
+const CLOSE = { hi: "बंद करें", en: "Close" } as const;
+const SAVE = { hi: "सेव करें", en: "Save" } as const;
 
 export function RolePicker({ selected, single = false, onSave, onClose }: RolePickerProps) {
   const { lang } = useLang();

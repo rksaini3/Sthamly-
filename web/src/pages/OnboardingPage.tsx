@@ -15,33 +15,30 @@ import "./OnboardingPage.css";
 type L = Record<SupportedLanguage, string>;
 
 const ROLE_LABEL: Record<OnboardRole, L> = {
-  seller: { hi: "बिज़नेस / दुकान", hinglish: "Business / Dukan", en: "Business / Shop" },
-  financial: { hi: "फाइनेंस", hinglish: "Finance", en: "Finance" },
-  creator: { hi: "क्रिएटर", hinglish: "Creator", en: "Creator" },
-  study: { hi: "स्टूडेंट", hinglish: "Student", en: "Student" },
+  seller: { hi: "बिज़नेस / दुकान", en: "Business / Shop" },
+  financial: { hi: "फाइनेंस", en: "Finance" },
+  creator: { hi: "क्रिएटर", en: "Creator" },
+  study: { hi: "स्टूडेंट", en: "Student" },
 };
 
 const LANG_LABEL: Record<LangChoice, L> = {
-  auto: { hi: "अपने आप", hinglish: "Auto", en: "Auto" },
-  hi: { hi: "हिन्दी", hinglish: "Hindi", en: "Hindi" },
-  hinglish: { hi: "Hinglish", hinglish: "Hinglish", en: "Hinglish" },
-  en: { hi: "English", hinglish: "English", en: "English" },
+  auto: { hi: "अपने आप", en: "Auto" },
+  hi: { hi: "हिन्दी", en: "Hindi" },
+  en: { hi: "English", en: "English" },
 };
 
-const LANG_ORDER: LangChoice[] = ["auto", "hi", "hinglish", "en"];
+const LANG_ORDER: LangChoice[] = ["auto", "hi", "en"];
 
 const TEXT: L = {
   hi: "आप अपना काम और भाषा चुनें। इसे बाद में Settings से बदल सकते हैं।",
-  hinglish: "Apna kaam aur bhasha chunein. Baad mein Settings se badal sakte hain.",
   en: "Choose your work and language. You can change them later in Settings.",
 };
-const ROLE_TITLE: L = { hi: "आपका काम", hinglish: "Aapka kaam", en: "Your work" };
-const LANG_TITLE: L = { hi: "भाषा", hinglish: "Bhasha", en: "Language" };
-const START: L = { hi: "शुरू करें", hinglish: "Shuru karein", en: "Get started" };
-const SAVING: L = { hi: "सेव हो रहा है…", hinglish: "Save ho raha hai…", en: "Saving…" };
+const ROLE_TITLE: L = { hi: "आपका काम", en: "Your work" };
+const LANG_TITLE: L = { hi: "भाषा", en: "Language" };
+const START: L = { hi: "शुरू करें", en: "Get started" };
+const SAVING: L = { hi: "सेव हो रहा है…", en: "Saving…" };
 const FAILED: L = {
   hi: "सेव नहीं हो पाया। दोबारा कोशिश करें।",
-  hinglish: "Save nahi ho paaya. Dobara koshish karein.",
   en: "Could not save. Please try again.",
 };
 

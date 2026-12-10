@@ -6,7 +6,7 @@
 //   2. worker/src/routes/chat.ts mein us bhasha ka prompt
 //   3. web ke UI text ka anuvaad (lib/uiText.ts)
 
-export type SupportedLanguage = "hi" | "hinglish" | "en";
+export type SupportedLanguage = "hi" | "en";
 
 export interface LanguageOption {
   code: string;
@@ -18,7 +18,6 @@ export interface LanguageOption {
 export const LANGUAGE_OPTIONS: readonly LanguageOption[] = [
   { code: "auto", label: "अपने-आप", english: "Auto (message se pehchaane)", supported: true },
   { code: "hi", label: "हिन्दी", english: "Hindi", supported: true },
-  { code: "hinglish", label: "Hinglish", english: "Roman Hindi", supported: true },
   { code: "en", label: "English", english: "English", supported: true },
   { code: "as", label: "অসমীয়া", english: "Assamese", supported: false },
   { code: "bn", label: "বাংলা", english: "Bengali", supported: false },
@@ -47,7 +46,7 @@ export function findLanguage(code: string): LanguageOption | undefined {
 }
 
 export function isSupportedLanguage(code: string): code is SupportedLanguage {
-  return code === "hi" || code === "hinglish" || code === "en";
+  return code === "hi" || code === "en";
 }
 
 const GUEST_LANG_KEY = "sthamly_guest_lang";

@@ -55,7 +55,8 @@ interface ProfileRow {
 
 // Onboarding mein user jo rol chun sakta hai (web ki LAUNCH_ROLES se milta hai).
 const ONBOARD_ROLES = ["seller", "financial", "creator", "study"] as const;
-const LANG_CHOICES = ["auto", "hi", "hinglish", "en"] as const;
+// Hinglish chunav hata diya gaya hai: auto, hi, en.
+const LANG_CHOICES = ["auto", "hi", "en"] as const;
 
 interface ConversationRow {
   id: string;
