@@ -13,6 +13,7 @@ import { ExtensionAuthPage } from "./pages/ExtensionAuthPage";
 // Home (chat) ke alawa sab pages lazy load hote hain, taaki pehla download halka rahe
 // aur chat ka input box jaldi dikhe.
 const LoginPage = lazy(() => import("./pages/LoginPage").then((m) => ({ default: m.LoginPage })));
+const CustomToolPage = lazy(() => import("./pages/CustomToolPage").then((m) => ({ default: m.CustomToolPage })));
 const CreatePage = lazy(() => import("./pages/CreatePage").then((m) => ({ default: m.CreatePage })));
 const SharePage = lazy(() => import("./pages/SharePage").then((m) => ({ default: m.SharePage })));
 const SchedulePage = lazy(() => import("./pages/SchedulePage").then((m) => ({ default: m.SchedulePage })));
@@ -118,6 +119,7 @@ function AppRoutes() {
       {/* Chat sabke liye khula hai: guest bhi. Login card ChatPage ke andar dikhta hai. */}
       <Route path="/chat" element={<OnboardingGate><ChatPage /></OnboardingGate>} />
       <Route path="/chat/:conversationId" element={<OnboardingGate><ChatPage /></OnboardingGate>} />
+      <Route path="/custom-tool/:id" element={<RequireAuth><CustomToolPage /></RequireAuth>} />
       <Route path="/onboarding" element={<RequireAuth><OnboardingPage /></RequireAuth>} />
 
       {/* Creation sabke liye khula hai. Guest ko CreatePage ke andar login card dikhta hai. */}

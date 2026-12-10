@@ -6,6 +6,7 @@ import { connectApp, listApps, listConnectedApps, type AppItem } from "../api/ap
 import { ApiClientError } from "../api/client";
 import { readPrefs, type PickableRole } from "../lib/prefs";
 import { pluginsForRole } from "../lib/plugins";
+import { listCustomTools, type CustomTool } from "../api/customTools";
 import "./AppsPage.css";
 import { AppLogo } from "../components/AppLogo";
 
@@ -27,6 +28,7 @@ const ROLES = Object.keys(ROLE_LABEL) as PickableRole[];
 
 export function AppsPage() {
   const { getAccessToken } = useAuth();
+  const [customTools, setCustomTools] = useState<CustomTool[]>([]);
   const [role, setRole] = useState<PickableRole>(() => readPrefs().roles[0] ?? "general");
   const [search, setSearch] = useState("");
   const [items, setItems] = useState<AppItem[]>([]);
@@ -109,6 +111,25 @@ export function AppsPage() {
     [getAccessToken],
   );
 
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const token = await getAccessToken();
+        if (!token) return;
+        const res = await listCustomTools(token);
+        if (alive) setCustomTools(res.tools);
+      } catch {
+        // custom tools optional: fail hone par bhi ऐप्स dikhte hain
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [getAccessToken]);
+
+  const q = search.trim();
+  const customItems = customTools.filter((t) => !q || t.name.includes(q));
   const toolItems = pluginsForRole(role).filter((p) => !search.trim() || p.title.includes(search.trim()));
   return (
     <main className="ap">
@@ -170,6 +191,28 @@ export function AppsPage() {
             )}
           </li>
         ))}
+        {customItems.map((t) => (
+          <li key={`custom-${t.id}`} className="ap-card ap-card--tool">
+            <Link to={`/custom-tool/${t.id}`} className="ap-tool-link">
+              <div className="ap-logo ap-logo--tool" aria-hidden="true">{t.name.charAt(0)}</div>
+              <div className="ap-info">
+                <strong>{t.name}</strong>
+                <span className="ap-cat">अपना टूल</span>
+              </div>
+              <span className="ap-open">खोलें</span>
+            </Link>
+          </li>
+        ))}
+        <li key="new-custom-tool" className="ap-card ap-card--tool">
+          <Link to="/custom-tool/new" className="ap-tool-link">
+            <div className="ap-logo ap-logo--tool" aria-hidden="true">+</div>
+            <div className="ap-info">
+              <strong>नया टूल बनाएँ</strong>
+              <span className="ap-cat">नाम, इनपुट और AI का नियम</span>
+            </div>
+            <span className="ap-open">बनाएँ</span>
+          </Link>
+        </li>
         {toolItems.map((p) => (
           <li key={`tool-${p.id}`} className="ap-card ap-card--tool">
             <Link to={`/plugins?tool=${p.id}`} className="ap-tool-link">
