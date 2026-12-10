@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
-import { connectApp, listApps, type AppItem } from "../api/apps";
+import { connectApp, listApps, listConnectedApps, type AppItem } from "../api/apps";
 import { readPrefs, type PickableRole } from "../lib/prefs";
 import "./AppsPage.css";
 import { AppLogo } from "../components/AppLogo";
@@ -33,7 +33,26 @@ export function AppsPage() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busySlug, setBusySlug] = useState<string | null>(null);
+  const [connected, setConnected] = useState<Set<string>>(new Set());
   const reqId = useRef(0);
+
+  // Jud chuke apps: page khulne par, aur connect window se wapas aane par (focus) dobara.
+  const loadConnected = useCallback(async () => {
+    try {
+      const token = await getAccessToken();
+      if (!token) return;
+      const res = await listConnectedApps(token);
+      setConnected(new Set(res.toolkits));
+    } catch {
+      // status optional hai: button "जोड़ें" hi rahega
+    }
+  }, [getAccessToken]);
+
+  useEffect(() => {
+    void loadConnected();
+    window.addEventListener("focus", loadConnected);
+    return () => window.removeEventListener("focus", loadConnected);
+  }, [loadConnected]);
 
   // Search ko 300ms ruk kar bhejta hai, aur purane jawab ko chhod deta hai।
   useEffect(() => {
@@ -129,14 +148,18 @@ export function AppsPage() {
               <strong>{app.name}</strong>
               {app.categories.length > 0 && <span className="ap-cat">{app.categories.join(" · ")}</span>}
             </div>
-            <button
-              type="button"
-              className="ap-connect"
-              onClick={() => onConnect(app.slug)}
-              disabled={busySlug === app.slug}
-            >
-              {busySlug === app.slug ? "रुकें…" : "जोड़ें"}
-            </button>
+            {connected.has(app.slug) ? (
+              <span className="ap-connected" aria-label="जुड़ गया">✓ जुड़ा</span>
+            ) : (
+              <button
+                type="button"
+                className="ap-connect"
+                onClick={() => onConnect(app.slug).then(() => loadConnected())}
+                disabled={busySlug === app.slug}
+              >
+                {busySlug === app.slug ? "रुकें…" : "जोड़ें"}
+              </button>
+            )}
           </li>
         ))}
       </ul>

@@ -8,6 +8,7 @@ import { AUTH_CONFIG_ENV, isPlatform } from "../composio/platforms";
 import { listToolkits, normalizeListInput } from "../composio/toolkits";
 import { fetchToolkitLogo } from "../composio/logo";
 import { ensureManagedAuthConfig, isToolkitSlug } from "../composio/managedAuth";
+import { listActiveToolkits } from "../composio/connections";
 
 const MAX_BODY_BYTES = 4 * 1024;
 
@@ -35,6 +36,12 @@ export async function handleApps(request: Request, env: Env): Promise<Response> 
   if (url.pathname === "/api/apps/logo") return handleLogo(request, env);
 
   const user = await authenticate(request, env);
+  if (url.pathname === "/api/apps/connected") {
+    if (request.method !== "GET") throw new ApiError("invalid_request");
+    if (!env.COMPOSIO_API_KEY) return json({ toolkits: [], configured: false });
+    const toolkits = await listActiveToolkits(user.id, env.COMPOSIO_API_KEY);
+    return json({ toolkits, configured: true });
+  }
 
   if (url.pathname === "/api/apps/connect") {
     if (request.method !== "POST") throw new ApiError("invalid_request");
