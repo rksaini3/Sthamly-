@@ -109,6 +109,7 @@ export function AppsPage() {
     [getAccessToken],
   );
 
+  const toolItems = pluginsForRole(role).filter((p) => !search.trim() || p.title.includes(search.trim()));
   return (
     <main className="ap">
       <header className="ap-head">
@@ -136,19 +137,6 @@ export function AppsPage() {
         />
       </div>
 
-      <section className="ap-tools" aria-label="हमारे टूल्स">
-        <h2 className="ap-tools-title">हमारे टूल्स</h2>
-        <ul className="ap-tools-list">
-          {pluginsForRole(role).map((p) => (
-            <li key={p.id}>
-              <Link to={`/plugins?tool=${p.id}`} className="ap-tool-card">
-                <span className="ap-tool-name">{p.title}</span>
-                <span className="ap-tool-hint">{p.hint}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
 
       {!configured && <p className="ap-note">यह सुविधा अभी सेट-अप हो रही है।</p>}
       {notice && <p className="ap-note" role="status">{notice}</p>}
@@ -159,6 +147,18 @@ export function AppsPage() {
       )}
 
       <ul className="ap-grid">
+        {toolItems.map((p) => (
+          <li key={`tool-${p.id}`} className="ap-card ap-card--tool">
+            <Link to={`/plugins?tool=${p.id}`} className="ap-tool-link">
+              <div className="ap-logo ap-logo--tool" aria-hidden="true">{p.title.charAt(0)}</div>
+              <div className="ap-info">
+                <strong>{p.title}</strong>
+                <span className="ap-cat">{p.hint}</span>
+              </div>
+              <span className="ap-open">खोलें</span>
+            </Link>
+          </li>
+        ))}
         {items.map((app) => (
           <li key={app.slug} className={`ap-card${app.featured ? " ap-card--featured" : ""}`}>
             <div className="ap-logo" aria-hidden="true">
