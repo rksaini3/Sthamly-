@@ -92,6 +92,8 @@ export function AppsPage() {
         if (res.ok && res.connect_url) {
           window.open(res.connect_url, "_blank", "noopener,noreferrer");
         } else {
+          // Setup link ho to naye tab mein khol do, user wahan apna developer app bana sake.
+          if (res.setup_url) window.open(res.setup_url, "_blank", "noopener,noreferrer");
           setNotice(res.message ?? "अभी यह ऐप नहीं जुड़ सकता।");
         }
       } catch {

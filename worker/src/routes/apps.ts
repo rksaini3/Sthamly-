@@ -7,7 +7,10 @@ import { createConnectLink } from "../composio/client";
 import { AUTH_CONFIG_ENV, isPlatform } from "../composio/platforms";
 import { listToolkits, normalizeListInput } from "../composio/toolkits";
 import { fetchToolkitLogo } from "../composio/logo";
-import { ensureManagedAuthConfig, isToolkitSlug } from "../composio/managedAuth";
+import { isToolkitSlug } from "../composio/managedAuth";
+import { getMcpSession } from "../composio/mcpSession";
+import { callMcpTool } from "../composio/mcpClient";
+import { parseConnectResult } from "../composio/connectViaMcp";
 import { listActiveToolkits } from "../composio/connections";
 import { handleActions } from "./gmail-turn";
 import { createSupabase } from "../supabase";
@@ -84,11 +87,16 @@ async function handleConnect(request: Request, env: Env, userId: string): Promis
   if (!env.COMPOSIO_API_KEY) return json({ ok: false, message: "यह सुविधा अभी सेट-अप नहीं हुई है।" });
   if (!isPlatform(slug)) {
     if (!isToolkitSlug(slug)) return json({ ok: false, message: "यह app अभी जोड़ा नहीं जा सकता। जल्द आएगा।" });
-    // Store ke alawa baaki apps: Composio ka managed auth (koi alag secret nahi chahiye).
-    const authConfigId = await ensureManagedAuthConfig(String(slug ?? ""), env.COMPOSIO_API_KEY, env.STATE);
-    if (!authConfigId) return json({ ok: false, message: "यह app अभी जोड़ा नहीं जा सकता।" });
-    const connectUrl = await createConnectLink({ apiKey: env.COMPOSIO_API_KEY, authConfigId }, userId);
-    return json({ ok: true, connect_url: connectUrl });
+    // Store ke alawa baaki apps: Composio MCP ka "add" (API key ya OAuth, jo app ke hisaab se).
+    const session = await getMcpSession(env.STATE, userId, env.COMPOSIO_API_KEY);
+    if (!session) return json({ ok: false, message: "यह app अभी जोड़ा नहीं जा सकता।" });
+    const res = await callMcpTool(session, "COMPOSIO_MANAGE_CONNECTIONS", {
+      toolkits: [{ name: String(slug), action: "add" }],
+    });
+    const outcome = parseConnectResult(String(slug), res.data);
+    if (outcome.kind === "link") return json({ ok: true, connect_url: outcome.url });
+    if (outcome.kind === "setup") return json({ ok: false, message: outcome.message, setup_url: outcome.url });
+    return json({ ok: false, message: outcome.message });
   }
 
   const authConfigId = env[AUTH_CONFIG_ENV[slug]];

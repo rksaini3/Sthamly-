@@ -27,14 +27,20 @@ describe("POST /api/apps/connect", () => {
     expect(out.message).toContain("जल्द");
   });
 
-  it("store ke alawa app (gmail) managed auth se link paata hai", async () => {
+  it("store ke alawa app (gmail) MCP connect se link paata hai", async () => {
     const calls: string[] = [];
-    const fetchMock = vi.fn(async (url: string) => {
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
       calls.push(String(url));
-      if (String(url).endsWith("/auth_configs")) {
-        return new Response(JSON.stringify({ auth_config: { id: "ac_gmail1" } }), { status: 201 });
+      const body = JSON.parse(String(init?.body ?? "{}")) as { method?: string };
+      if (String(url).endsWith("/tool_router/session")) {
+        return new Response(JSON.stringify({ mcp: { url: "https://mcp.example/s", headers: { "x-api-key": "k" } } }), { status: 201 });
       }
-      return new Response(JSON.stringify({ redirect_url: "https://connect.composio.dev/g" }), { status: 201 });
+      if (body.method === "initialize") return new Response('{"result":{}}', { status: 200 });
+      if (body.method === "tools/call") {
+        const data = { data: { results: { gmail: { redirect_url: "https://connect.composio.dev/g" } } } };
+        return new Response(JSON.stringify({ result: { content: [{ type: "text", text: JSON.stringify(data) }] } }), { status: 200 });
+      }
+      return new Response('{"result":{"tools":[]}}', { status: 200 });
     });
     vi.stubGlobal("fetch", fetchMock);
     const kv = new Map<string, string>();
@@ -45,7 +51,7 @@ describe("POST /api/apps/connect", () => {
     const out = (await (await handleApps(post({ slug: "gmail" }), env)).json()) as any;
     vi.unstubAllGlobals();
     expect(out).toEqual({ ok: true, connect_url: "https://connect.composio.dev/g" });
-    expect(calls.some((u) => u.endsWith("/auth_configs"))).toBe(true);
+    expect(calls.some((u) => u.endsWith("/tool_router/session"))).toBe(true);
   });
 
   it("auth config set ho to Composio se link", async () => {
