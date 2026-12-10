@@ -99,9 +99,12 @@ async function assertFreeAllowance(db: SupabaseClient, userId: string): Promise<
 async function paidPlanOf(db: SupabaseClient, userId: string): Promise<string | null> {
   const subs = await db.select<{ plan: string }>(
     "subscriptions",
-    `user_id=eq.${userId}&status=in.(active,past_due)&select=plan&limit=1`,
+    `user_id=eq.${userId}&select=plan,status,current_period_end&order=updated_at.desc&limit=1`,
   );
-  return subs[0]?.plan ?? null;
+  const row = subs[0] as { plan: string; status: string; current_period_end: string | null } | undefined;
+  if (!row) return null;
+  const live = row.status === "active" || row.status === "past_due" || (row.status === "trial" && row.current_period_end !== null && Date.parse(row.current_period_end) > Date.now());
+  return live ? row.plan : null;
 }
 
 // Paid plan ki 5 ghante ki seema: mahine ke credits ka ek hissa, pichhle 5 ghante ke kharch se.

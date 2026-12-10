@@ -1,9 +1,10 @@
 // Sthamly AI web: login. Sirf do raaste: Google, aur email par code. Password ka raasta nahi hai.
 // Naye user ka khata login ke waqt apne-aap banta hai. Phone ka kadam login ke baad alag screen par hai.
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAuth } from "../auth/AuthProvider";
 import { EmailOtpLogin } from "../components/EmailOtpLogin";
+import { saveRefCode } from "../api/billing";
 import { PolicyLinks } from "../components/PolicyLinks";
 import "../styles/login-method.css";
 
@@ -37,6 +38,12 @@ export function LoginPage() {
   const [view, setView] = useState<"choose" | "email">("choose");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Invite link (?ref=CODE) ko yaad rakhte hain. Phone pakka hone par inaam claim hota hai.
+  useEffect(() => {
+    const ref = new URLSearchParams(window.location.search).get("ref");
+    if (ref && /^[A-Za-z0-9]{4,12}$/.test(ref)) saveRefCode(ref);
+  }, []);
 
   async function handleGoogle(): Promise<void> {
     if (busy) return;

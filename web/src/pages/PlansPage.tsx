@@ -5,9 +5,10 @@
 // Koi bhi dekh sakta hai. Kharidne ke liye login zaroori. Billing server na chale to page phir bhi khulta hai,
 // bas khareed band rehti hai. Credits client par nahi jaate: webhook jorta hai, yahan sirf balance dikhta hai.
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
+import { getReferral, redeemPromo, type ReferralInfo } from "../api/billing";
 import {
   buySubscription,
   buyTopup,
@@ -55,6 +56,13 @@ export function PlansPage() {
   const [busy, setBusy] = useState<string | null>(null);
   // Booster ke liye kupon (optional). Server hi check karta hai; yahan sirf jo user ne likha wahi jaata hai.
   const [boosterCoupon, setBoosterCoupon] = useState("");
+  // Founder kupon: user ka likha code, server ka jawab, aur busy state.
+  const [promoCode, setPromoCode] = useState("");
+  const [promoResult, setPromoResult] = useState<{ ok: boolean; text: string } | null>(null);
+  const [promoBusy, setPromoBusy] = useState(false);
+  // Invite & Earn: user ka code aur link. Sirf login ke baad.
+  const [referral, setReferral] = useState<ReferralInfo | null>(null);
+  const [linkCopied, setLinkCopied] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   // Plan ka cycle: mahina ya saal. Default mahina.
@@ -98,6 +106,56 @@ export function PlansPage() {
       : billing?.subscription_status === "past_due"
         ? " · भुगतान बाकी है"
         : "";
+
+  // Login ke baad invite code ek baar lo. Fail hone par card "लोड हो रहा है" hi rehta hai, page nahi tootta.
+  useEffect(() => {
+    if (!signedIn) return;
+    let active = true;
+    void (async () => {
+      try {
+        const token = await getAccessToken();
+        if (!token) return;
+        const info = await getReferral(token);
+        if (active) setReferral(info);
+      } catch {
+        // Invite card ka data na aaye to bhi baaki page chalta hai.
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [signedIn, getAccessToken]);
+
+  async function handleRedeem(event: FormEvent<HTMLFormElement>): Promise<void> {
+    event.preventDefault();
+    if (promoBusy || promoCode.trim().length < 3) return;
+    setPromoBusy(true);
+    setPromoResult(null);
+    try {
+      const token = await getAccessToken();
+      if (!token) throw new Error("पहले लॉग-इन करें।");
+      const res = await redeemPromo(token, promoCode);
+      setPromoResult({ ok: res.status === "ok", text: res.message });
+      if (res.status === "ok") {
+        setPromoCode("");
+        void refresh();
+      }
+    } catch (err) {
+      setPromoResult({ ok: false, text: err instanceof Error ? err.message : "कूपन नहीं लग पाया। दोबारा कोशिश करें।" });
+    } finally {
+      setPromoBusy(false);
+    }
+  }
+
+  async function copyInviteLink(): Promise<void> {
+    if (!referral) return;
+    try {
+      await navigator.clipboard.writeText(referral.link);
+      setLinkCopied(true);
+    } catch {
+      // Clipboard band ho to user link khud select kar le (link neeche dikhta hai).
+    }
+  }
 
   // Ek hi booster pack, sabhi user ke liye.
   const packs: readonly TopupPack[] = TOPUP_PACKS;
@@ -244,6 +302,38 @@ export function PlansPage() {
         </p>
       </header>
 
+      <section className="pp-promo" aria-labelledby="pp-promo-title">
+        <h2 id="pp-promo-title" className="pp-h2">कूपन कोड लगाएं</h2>
+        <p className="pp-note">Have a promo code? यहाँ लिखें।</p>
+        {signedIn ? (
+          <form className="pp-promo-form" onSubmit={(e) => void handleRedeem(e)} noValidate>
+            <input
+              type="text"
+              className="pp-coupon"
+              value={promoCode}
+              onChange={(e) => setPromoCode(e.target.value)}
+              placeholder="कोड लिखें"
+              aria-label="प्रोमो कोड"
+              autoCapitalize="characters"
+              maxLength={32}
+              disabled={promoBusy}
+            />
+            <button type="submit" className="pp-btn pp-btn-primary" disabled={promoBusy || promoCode.trim().length < 3}>
+              {promoBusy ? "जाँच हो रही है…" : "लगाएँ"}
+            </button>
+          </form>
+        ) : (
+          <Link to="/login" className="pp-btn pp-btn-primary">
+            लॉग-इन करके कूपन लगाएं
+          </Link>
+        )}
+        {promoResult && (
+          <p className={promoResult.ok ? "pp-notice" : "pp-error"} role={promoResult.ok ? "status" : "alert"}>
+            {promoResult.text}
+          </p>
+        )}
+      </section>
+
       {signedIn && loadState === "ready" && billing !== null && (
         <section className="pp-balance" aria-labelledby="pp-balance-title">
           <h2 id="pp-balance-title" className="pp-h2">
@@ -381,6 +471,33 @@ export function PlansPage() {
             </li>
           ))}
         </ul>
+      </section>
+
+      <section className="pp-section" aria-labelledby="pp-invite-title">
+        <div className="pp-section-head">
+          <h2 id="pp-invite-title">Invite & Earn</h2>
+          <p>
+            दोस्त आपके लिंक से जुड़े और अपना मोबाइल नंबर पक्का करे, तो आप दोनों को {referral?.reward_credits ?? 300} बूस्टर
+            क्रेडिट मिलेंगे। ये कभी expire नहीं होते।
+          </p>
+        </div>
+        {!signedIn ? (
+          <Link to="/login" className="pp-btn">
+            लॉग-इन करें
+          </Link>
+        ) : referral === null ? (
+          <p className="pp-note">लिंक लोड हो रहा है…</p>
+        ) : (
+          <div className="pp-invite">
+            <p>
+              आपका कोड: <strong>{referral.code}</strong>
+            </p>
+            <p className="pp-invite-link">{referral.link}</p>
+            <button type="button" className="pp-btn pp-btn-small" onClick={() => void copyInviteLink()}>
+              {linkCopied ? "लिंक कॉपी हो गया" : "लिंक कॉपी करें"}
+            </button>
+          </div>
+        )}
       </section>
 
       <section className="pp-section" aria-labelledby="pp-rules-title">

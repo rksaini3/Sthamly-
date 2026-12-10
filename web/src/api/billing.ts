@@ -165,3 +165,69 @@ export async function buyTopup(token: string, pack: TopupPackId, coupon?: string
     description: PACK_LABEL[pack],
   });
 }
+// Founder kupon (FOUNDER100): Basic trial. Server hi check karta hai (ginti, ek user ek baar).
+export type PromoStatus = "ok" | "invalid" | "exhausted" | "already" | "has_plan";
+
+export interface PromoResponse {
+  status: PromoStatus;
+  message: string;
+}
+
+export function redeemPromo(token: string, code: string): Promise<PromoResponse> {
+  return requestJson<PromoResponse>("/api/billing/promo", {
+    token,
+    method: "POST",
+    body: { code: code.trim() },
+  });
+}
+
+// Invite & Earn: user ka code aur share link.
+export interface ReferralInfo {
+  code: string;
+  reward_credits: number;
+  link: string;
+}
+
+export function getReferral(token: string): Promise<ReferralInfo> {
+  return requestJson<ReferralInfo>("/api/billing/referral", { token, method: "GET" });
+}
+
+export interface ReferralClaimResponse {
+  status: "ok" | "invalid" | "self" | "already";
+  reward_credits: number;
+}
+
+export function claimReferral(token: string, code: string): Promise<ReferralClaimResponse> {
+  return requestJson<ReferralClaimResponse>("/api/billing/referral/claim", {
+    token,
+    method: "POST",
+    body: { code: code.trim() },
+  });
+}
+
+// Login par ?ref=CODE aaya to yahin rakhte hain, phone pakka hone par claim hota hai.
+const REF_STORAGE_KEY = "sthamly.refCode";
+
+export function saveRefCode(code: string): void {
+  try {
+    localStorage.setItem(REF_STORAGE_KEY, code.trim().toUpperCase());
+  } catch {
+    // Storage na mile to referral ka inaam nahi, login phir bhi chalta hai.
+  }
+}
+
+export function readRefCode(): string | null {
+  try {
+    return localStorage.getItem(REF_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function clearRefCode(): void {
+  try {
+    localStorage.removeItem(REF_STORAGE_KEY);
+  } catch {
+    // Kuch nahi karna.
+  }
+}
