@@ -44,3 +44,13 @@ export interface ConnectResponse {
 export function connectApp(token: string, slug: string): Promise<ConnectResponse> {
   return requestJson<ConnectResponse>("/api/apps/connect", { token, method: "POST", body: { slug } });
 }
+
+export interface ConnectedAppsResponse {
+  toolkits: string[];
+  configured: boolean;
+}
+
+// Login user ke ACTIVE connected apps (toolkit slugs).
+export function listConnectedApps(token: string, signal?: AbortSignal): Promise<ConnectedAppsResponse> {
+  return requestJson<ConnectedAppsResponse>("/api/apps/connected", { token, method: "GET", signal });
+}
