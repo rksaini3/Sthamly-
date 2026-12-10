@@ -89,7 +89,7 @@ async function handleConnect(request: Request, env: Env, userId: string): Promis
     if (!isToolkitSlug(slug)) return json({ ok: false, message: "यह app अभी जोड़ा नहीं जा सकता। जल्द आएगा।" });
     // Store ke alawa baaki apps: Composio MCP ka "add" (API key ya OAuth, jo app ke hisaab se).
     const session = await getMcpSession(env.STATE, userId, env.COMPOSIO_API_KEY);
-    if (!session) return json({ ok: false, message: "यह app अभी जोड़ा नहीं जा सकता।" });
+    if (!session) return json({ ok: false, message: "Composio कनेक्शन अभी शुरू नहीं हो पाया। थोड़ी देर बाद फिर कोशिश करें।" });
     const res = await callMcpTool(session, "COMPOSIO_MANAGE_CONNECTIONS", {
       toolkits: [{ name: String(slug), action: "add" }],
     });
