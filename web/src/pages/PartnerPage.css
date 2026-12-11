@@ -55,3 +55,10 @@
 .pt-details { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 12px; margin: 0; }
 .pt-details dt { color: #666; }
 .pt-details dd { margin: 0; overflow-wrap: anywhere; }
+
+/* Partner page par chat ka drawer ya uska scrim (blur + dim) kabhi nahi dikhna chahiye.
+   Agar chat wala drawer route badalne ke baad bhi DOM mein rah jaye, to yahan chhup jayega. */
+body:has(.pt-page) .cs-scrim,
+body:has(.pt-page) .cs-root {
+  display: none !important;
+}
