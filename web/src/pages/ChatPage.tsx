@@ -122,7 +122,6 @@ export function ChatPage() {
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [messages, setMessages] = useState<DisplayMessage[]>([]);
   const [input, setInput] = useState("");
-  const [dashCollapseTick, setDashCollapseTick] = useState(0);
   // Pehli baar yaad rakhwane ka sawal: "ask" par banner dikhta hai, "off" par nahi.
   const [memOnboard, setMemOnboard] = useState<"off" | "ask">("off");
   // "एक्सपर्ट से जुड़ें" (⋮ menu) ke liye sawal. null ho to sheet band.
@@ -814,8 +813,6 @@ export function ChatPage() {
     if (!text || sending || guestBlocked) return;
     // Smart Prompts: dohraya gaya sawal shortcut ban sakta hai (phone par hi).
     if (user) recordSmartQuery(user.id, activeCategory, text);
-    // Chat bhejte hi rol ka dashboard chhup jaata hai, taaki jawab padhne mein dikkat na ho.
-    setDashCollapseTick((n) => n + 1);
 
     // Tasveer ke baad ka badlaav wala sandesh (bina nayi tasveer ke): pichli tasveer par hi kaam, jaise chat mein.
     const lastImage = override === undefined && ready
@@ -1188,7 +1185,6 @@ export function ChatPage() {
             onPickTool={handlePickTool}
             userId={user?.id}
             onSendPrompt={(t) => void handleSend({ text: t, base: messages })}
-            collapseTick={dashCollapseTick}
             onAskAboutNews={(text) => void handleSend({ text, base: messages })}
             onSaveRoles={(roles) => {
               const next = settleRoles(roles, prefs.lastRole);

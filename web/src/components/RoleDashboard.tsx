@@ -12,7 +12,6 @@ import { RolePicker } from "./RolePicker";
 import "./RoleDashboard.css";
 
 // Naya key: purani "band" wali pasand ab lagu nahi hoti, dashboard hamesha khula shuru hota hai.
-const COLLAPSE_KEY = "sthamly.roleDash.open.v2";
 
 // Chat ke upar kaun se rol ka dashboard dikhe. Voice aur chhupe rol nahi.
 // Creator bhi wahi dashboard lega jo Business aur Student ko milta hai (tabs, shortcut, tools). Khabar feed nahi hai, to khabar nahi dikhti.
@@ -43,22 +42,6 @@ const NEWS_TITLE: Partial<Record<HomeCategoryId, string>> = {
 const NEWS_SHOWN = 3;
 const NEWS_DELAY_MS = 1500;
 
-// Default khula. Sirf wahi "band" hota hai jo user ne v2 mein khud band kiya.
-function readCollapsed(): boolean {
-  try {
-    return localStorage.getItem(COLLAPSE_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-
-function writeCollapsed(value: boolean): void {
-  try {
-    localStorage.setItem(COLLAPSE_KEY, value ? "1" : "0");
-  } catch {
-    // Storage na mile to bhi dashboard chalta hai.
-  }
-}
 
 interface RoleDashboardProps {
   active: HomeCategoryId;
@@ -66,22 +49,13 @@ interface RoleDashboardProps {
   onChangeCategory: (id: HomeCategoryId) => void;
   onPickTool: (tool: HomeTool) => void;
   onAskAboutNews: (text: string) => void;
-  // Har badlav par (chat bheji ya khabar chuni) dashboard chhup jaata hai. Ye sirf ginti badhane ka signal hai.
-  collapseTick: number;
   onSaveRoles: (roles: PickableRole[]) => void;
   getToken: () => Promise<string | null>;
   userId?: string;
   onSendPrompt?: (text: string) => void;
 }
 
-export function RoleDashboard({ active, roles, onChangeCategory, onPickTool, onAskAboutNews, onSaveRoles, getToken, collapseTick, userId, onSendPrompt }: RoleDashboardProps) {
-  const [collapsed, setCollapsed] = useState<boolean>(() => readCollapsed());
-
-  useEffect(() => {
-    if (collapseTick === 0) return;
-    setCollapsed(true);
-    writeCollapsed(true);
-  }, [collapseTick]);
+export function RoleDashboard({ active, roles, onChangeCategory, onPickTool, onAskAboutNews, onSaveRoles, getToken, userId, onSendPrompt }: RoleDashboardProps) {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [newsLoading, setNewsLoading] = useState(false);
   const [news, setNews] = useState<NewsState>({ status: "empty" });
@@ -111,22 +85,13 @@ export function RoleDashboard({ active, roles, onChangeCategory, onPickTool, onA
   const tools = HOME_TOOLS[active];
   const tabs = HOME_CATEGORIES.filter((c) => c.id !== "voice" && roles.includes(c.id as PickableRole));
 
-  function toggle(): void {
-    const next = !collapsed;
-    setCollapsed(next);
-    writeCollapsed(next);
-  }
-
   return (
     <section className="role-dash" aria-label={`${category?.label.hi ?? ""} डैशबोर्ड`} data-role-dash={active}>
       <div className="role-dash-head">
         <div className="role-dash-title">
-          <span className="role-dash-name">{category?.label.hi}</span>
+          <span className="role-dash-name">{category ? `${category.label.hi} एजेंट` : ""}</span>
           <span className="role-dash-tag">{ROLE_TAGLINE[active] ?? ""}</span>
         </div>
-        <button type="button" className="role-dash-toggle" onClick={toggle} aria-expanded={!collapsed}>
-          {collapsed ? "खोलें" : "छिपाएँ"}
-        </button>
       </div>
 
       <div className="role-dash-tabs">
@@ -150,7 +115,7 @@ export function RoleDashboard({ active, roles, onChangeCategory, onPickTool, onA
         </button>
       </div>
 
-      {!collapsed && (
+      {(
         <div className="role-dash-body">
           {active === "farmer" && (
             <details className="role-dash-farmer">
@@ -185,8 +150,6 @@ export function RoleDashboard({ active, roles, onChangeCategory, onPickTool, onA
                   type="button"
                   className="role-dash-news-item"
                   onClick={() => {
-                    setCollapsed(true);
-                    writeCollapsed(true);
                     onAskAboutNews(`इस खबर का आसान भाषा में छोटा सार दो, और बताओ इसका मेरे काम पर क्या असर हो सकता है: "${item.title}"`);
                   }}
                 >
