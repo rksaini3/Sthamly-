@@ -39,6 +39,7 @@ import { handleImageChat } from "./routes/image-chat";
 import { handleDocumentChat } from "./routes/document-chat";
 import { handleExtensionAsk } from "./routes/extension-ask";
 import { handleUser } from "./routes/user";
+import { handleAppView } from "./app-view";
 import { handleShare } from "./share";
 import { handleVoice } from "./routes/voice";
 import { handleFeatures } from "./routes/features";
@@ -72,6 +73,7 @@ const PREFLIGHT_MAX_AGE_SECONDS = "600";
 
 type Route =
   | "share"
+  | "appView"
   | "billing"
   | "verification"
   | "mcp"
@@ -195,6 +197,7 @@ function routeFor(pathname: string): Route | null {
   if (pathname === "/api/ai/chat") return "chat";
   if (pathname === "/api/chat/history") return "history";
   if (pathname.startsWith("/api/share/")) return "share";
+  if (pathname.startsWith("/api/app/")) return "appView";
   if (pathname.startsWith("/api/user/")) return "user";
   if (pathname.startsWith("/api/voice/")) return "voice";
   if (pathname === "/api/create" || pathname.startsWith("/api/create/")) return "create";
@@ -275,6 +278,9 @@ export default {
           break;
         case "share":
           response = await handleShare(request, env);
+          break;
+        case "appView":
+          response = await handleAppView(request, env);
           break;
         case "user":
           response = await handleUser(request, env);

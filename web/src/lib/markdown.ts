@@ -20,6 +20,12 @@ export type Block =
   | { t: "code"; v: string; lang?: string }
   | { t: "img"; src: string; alt: string };
 
+// Banai website ka id, agar link /api/app/<uuid> ho. Warna null.
+export function appViewId(href: string): string | null {
+  const m = /^\/api\/app\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.exec(href);
+  return m ? (m[1] ?? null) : null;
+}
+
 // Sirf http aur https links. javascript: jaise koi bhi aur protocol link nahi banta.
 export function safeHref(value: string): string | null {
   try {
@@ -38,9 +44,12 @@ interface Pattern {
 const PATTERNS: Pattern[] = [
   { re: /`([^`\n]+)`/, build: (m) => ({ t: "code", v: m[1] ?? "" }) },
   {
-    re: /\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/,
+    re: /\[([^\]\n]+)\]\((https?:\/\/[^\s)]+|\/api\/app\/[0-9a-f-]{36})\)/i,
     build: (m) => {
-      const href = safeHref(m[2] ?? "");
+      const raw = m[2] ?? "";
+      // Banai hui website ka apna link (/api/app/<id>): live preview ke liye, bina host ke.
+      if (appViewId(raw) !== null) return { t: "a", href: raw, c: parseInline(m[1] ?? "") };
+      const href = safeHref(raw);
       return href === null ? null : { t: "a", href, c: parseInline(m[1] ?? "") };
     },
   },

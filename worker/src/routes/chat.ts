@@ -594,9 +594,11 @@ const KIND_LABEL: Record<CreateKind, string> = {
 };
 
 // Markdown mein title ke [ ] aur new line hatate hain, taaki link ya image toote nahi.
-function fileMarkdown(kind: CreateKind, title: string, url: string): string {
+function fileMarkdown(kind: CreateKind, title: string, url: string, id: string): string {
   const safeTitle = title.replace(/[[\]\n\r]/g, " ").trim() || KIND_LABEL[kind];
   if (kind === "image") return `![${safeTitle}](${url})`;
+  // Website: chat mein live preview aur share ke liye stable link (signed link 1 ghante mein expire hota hai).
+  if (kind === "website") return `[${safeTitle}](/api/app/${id})`;
   return `[${KIND_LABEL[kind]} डाउनलोड करें: ${safeTitle}](${url})`;
 }
 
@@ -666,7 +668,7 @@ async function handleCreateRoute(
     const links =
       files.length === 0
         ? ""
-        : "\n\n" + files.map((f) => fileMarkdown(f.kind, f.title, f.download_url)).join("\n\n");
+        : "\n\n" + files.map((f) => fileMarkdown(f.kind, f.title, f.download_url, f.id)).join("\n\n");
     await send({ event: "delta", data: { text: `\n${summary}${links}` } });
 
     if (conversationId !== null) {

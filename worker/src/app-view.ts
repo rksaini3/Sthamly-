@@ -1,0 +1,69 @@
+// Sthamly AI Worker — banaye hue website/app ka public preview.
+// GET /api/app/<file_id> (bina login). File ka id hi link hai (UUID, andaaza lagana mushkil).
+// Jawab sirf tab jab file ready, kind=website, aur delete nahi hui. HTML sandbox mein chalta hai:
+// script chal sakti hai, par network, cookies, aur hamare app ka data nahi milta.
+
+import { createSupabase } from "./supabase";
+import { signedDownloadUrl } from "./storage";
+import { ApiError, toErrorResponse } from "./errors";
+import type { Env } from "./env";
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const APP_VIEW_MAX_BYTES = 1_000_000;
+
+// Sandbox CSP: script chale, par koi network (connect), form, ya bahar ka resource nahi.
+export const APP_VIEW_CSP = [
+  "sandbox allow-scripts",
+  "default-src 'none'",
+  "script-src 'unsafe-inline'",
+  "style-src 'unsafe-inline'",
+  "img-src data: blob:",
+  "font-src data:",
+  "media-src data: blob:",
+  "connect-src 'none'",
+  "form-action 'none'",
+  "base-uri 'none'",
+].join("; ");
+
+interface AppRow {
+  id: string;
+  kind: string;
+  storage_path: string | null;
+  status: string;
+}
+
+export async function handleAppView(request: Request, env: Env): Promise<Response> {
+  try {
+    if (request.method !== "GET") throw new ApiError("invalid_request", "रास्ता नहीं मिला।");
+    const { pathname } = new URL(request.url);
+    const id = pathname.slice("/api/app/".length);
+    if (!UUID_RE.test(id)) throw new ApiError("invalid_request", "रास्ता नहीं मिला।");
+
+    const db = createSupabase(env);
+    const rows = await db.select<AppRow>(
+      "generated_files",
+      `id=eq.${id}&kind=eq.website&status=eq.ready&deleted_at=is.null&select=id,kind,storage_path,status`,
+    );
+    const row = rows[0];
+    if (!row || !row.storage_path) throw new ApiError("invalid_request", "रास्ता नहीं मिला।");
+
+    const signed = await signedDownloadUrl(env, row.storage_path);
+    const res = await fetch(signed);
+    if (!res.ok) throw new ApiError("internal");
+    const text = await res.text();
+    if (text.length > APP_VIEW_MAX_BYTES) throw new ApiError("internal");
+
+    return new Response(text, {
+      status: 200,
+      headers: {
+        "Content-Type": "text/html; charset=utf-8",
+        "Content-Security-Policy": APP_VIEW_CSP,
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "no-referrer",
+        "Cache-Control": "public, max-age=300",
+      },
+    });
+  } catch (err) {
+    return toErrorResponse(err, crypto.randomUUID());
+  }
+}
