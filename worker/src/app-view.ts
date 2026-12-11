@@ -33,6 +33,16 @@ interface AppRow {
   status: string;
 }
 
+// A4 print ke liye chhota CSS aur load par print dialog. Stored HTML mein sirf yahi jodte hain.
+const PRINT_HELPER =
+  "<style>@page{size:A4;margin:12mm}@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style>" +
+  "<script>addEventListener('load',function(){setTimeout(function(){window.print()},600)})</script>";
+
+export function withPrintHelper(html: string): string {
+  const idx = html.toLowerCase().lastIndexOf("</body>");
+  return idx === -1 ? html + PRINT_HELPER : html.slice(0, idx) + PRINT_HELPER + html.slice(idx);
+}
+
 export async function handleAppView(request: Request, env: Env): Promise<Response> {
   try {
     if (request.method !== "GET") throw new ApiError("invalid_request", "रास्ता नहीं मिला।");
@@ -51,8 +61,10 @@ export async function handleAppView(request: Request, env: Env): Promise<Respons
     const signed = await signedDownloadUrl(env, row.storage_path);
     const res = await fetch(signed);
     if (!res.ok) throw new ApiError("internal");
-    const text = await res.text();
+    let text = await res.text();
     if (text.length > APP_VIEW_MAX_BYTES) throw new ApiError("internal");
+    // ?print=1: page khulte hi print dialog (browser mein "PDF mein save"). Sirf is flag par.
+    if (new URL(request.url).searchParams.get("print") === "1") text = withPrintHelper(text);
 
     return new Response(text, {
       status: 200,

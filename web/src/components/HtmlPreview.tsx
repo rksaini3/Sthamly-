@@ -81,6 +81,16 @@ export function HtmlPreview({ code }: { code: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [code, showCode]);
 
+  // PDF: save hue preview ko naye tab mein print dialog ke saath kholte hain (browser ka "PDF mein save").
+  const onPdf = () => {
+    if (!fileId) {
+      setNote("PDF के लिए लॉग-इन करें");
+      setTimeout(() => setNote(""), 2500);
+      return;
+    }
+    window.open(`${API_BASE}/api/app/${fileId}?print=1`, "_blank", "noopener");
+  };
+
   const onShare = async () => {
     const msg = await shareHtml(code);
     setNote(msg);
@@ -116,6 +126,9 @@ export function HtmlPreview({ code }: { code: string }) {
           </button>
           <button type="button" className="html-preview-btn" onClick={() => downloadHtml(code)}>
             डाउनलोड
+          </button>
+          <button type="button" className="html-preview-btn" onClick={onPdf}>
+            PDF
           </button>
           <button type="button" className="html-preview-btn" onClick={onShare}>
             शेयर
