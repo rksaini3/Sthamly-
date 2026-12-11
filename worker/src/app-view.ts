@@ -12,13 +12,14 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 export const APP_VIEW_MAX_BYTES = 1_000_000;
 
 // Sandbox CSP: script chale, par koi network (connect), form, ya bahar ka resource nahi.
+// Sirf pakki CDN (Tailwind, cdnjs, jsDelivr, unpkg) se script/style, aur Google Fonts se font.
 export const APP_VIEW_CSP = [
   "sandbox allow-scripts",
   "default-src 'none'",
-  "script-src 'unsafe-inline'",
-  "style-src 'unsafe-inline'",
+  "script-src 'unsafe-inline' https://cdn.tailwindcss.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com",
+  "style-src 'unsafe-inline' https://fonts.googleapis.com",
   "img-src data: blob:",
-  "font-src data:",
+  "font-src data: https://fonts.gstatic.com",
   "media-src data: blob:",
   "connect-src 'none'",
   "form-action 'none'",
