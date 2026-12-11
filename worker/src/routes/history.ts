@@ -278,6 +278,34 @@ function logHistoryFailure(requestId: string, err: unknown): void {
   console.error(JSON.stringify({ event: "history_request_failed", code, request_id: requestId }));
 }
 
+// Naam badalna: sirf apni chat ka title. Khali ya bahut lamba naam nahi chalta.
+async function renameConversation(
+  request: Request,
+  db: SupabaseClient,
+  userId: string,
+  conversationId: string,
+): Promise<Response> {
+  await ownConversation(db, userId, conversationId);
+  const raw = await request.text();
+  if (new TextEncoder().encode(raw).byteLength > MAX_TITLE_BODY_BYTES) throw invalid();
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    throw invalid();
+  }
+  if (!isRecord(parsed) || typeof parsed.title !== "string") throw invalid();
+  const title = parsed.title.trim();
+  if (title.length === 0) throw invalid();
+  const clipped = Array.from(title).slice(0, TITLE_CHARS).join("");
+  await db.update<ConversationRow>(
+    "conversations",
+    `id=eq.${conversationId}&user_id=eq.${userId}`,
+    { title: clipped },
+  );
+  return json({ conversation_id: conversationId, title: clipped });
+}
+
 export async function handleHistory(request: Request, env: Env): Promise<Response> {
   const traceId = crypto.randomUUID();
 
@@ -309,6 +337,11 @@ export async function handleHistory(request: Request, env: Env): Promise<Respons
 
       case "DELETE": {
         return await deleteConversation(db, user.id, parseConversationId(url));
+      }
+
+      case "PATCH": {
+        if (!userCtx.historyEnabled) throw invalid("इतिहास बंद है।");
+        return await renameConversation(request, db, user.id, parseConversationId(url));
       }
 
       default:

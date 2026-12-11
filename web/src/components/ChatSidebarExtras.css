@@ -180,3 +180,29 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+
+/* Chat row ka "⋯" menu popup */
+.crm-wrap { position: relative; display: inline-flex; }
+.crm-pop {
+  position: absolute; right: 0; top: calc(100% + 4px); z-index: 30;
+  min-width: 200px; padding: 6px; border-radius: 12px;
+  background: var(--bg, #fff); color: var(--fg, #111);
+  border: 1px solid rgba(127, 127, 127, 0.22);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.14);
+}
+.crm-item {
+  display: block; width: 100%; text-align: left; padding: 9px 10px;
+  border: 0; border-radius: 8px; background: transparent; color: inherit;
+  font: inherit; font-size: 14px; cursor: pointer;
+}
+.crm-item:hover, .crm-item:focus-visible { background: rgba(127, 127, 127, 0.12); outline: none; }
+.crm-danger { color: #c0392b; }
+.crm-rename, .crm-project { padding: 6px; display: grid; gap: 8px; min-width: 240px; }
+.crm-input {
+  width: 100%; padding: 8px 10px; border-radius: 8px; font: inherit; font-size: 14px;
+  border: 1px solid rgba(127, 127, 127, 0.35); background: transparent; color: inherit;
+}
+.crm-row-btns { display: flex; justify-content: flex-end; gap: 8px; }
+.crm-btn { padding: 6px 12px; border-radius: 8px; border: 1px solid rgba(127,127,127,.35); background: transparent; color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
+.crm-primary { background: var(--accent, #2b6cb0); color: #fff; border-color: transparent; }
+.crm-err { margin: 0; font-size: 12px; color: #c0392b; }
