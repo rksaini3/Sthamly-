@@ -39,6 +39,9 @@ export function PartnerPage() {
   const [bio, setBio] = useState("");
   const [upi, setUpi] = useState("");
 
+  // Dashboard ka tab (sirf approved partner ke liye)
+  const [tab, setTab] = useState<"inbox" | "earnings" | "profile">("inbox");
+
   // Inbox: har ticket ka faisla alag state mein
   const [verdicts, setVerdicts] = useState<Record<string, { verdict: "correct" | "corrected"; note: string }>>({});
 
@@ -133,7 +136,7 @@ export function PartnerPage() {
   if (status !== "signed_in") {
     return (
       <div className="pt-page">
-        <h1>Sthamly Partner</h1>
+        <h1>Partner</h1>
         <p>पार्टनर बनने या अपना dashboard देखने के लिए पहले लॉग-इन करें।</p>
         <Link to="/login" className="pt-btn">लॉग-इन करें</Link>
       </div>
@@ -144,7 +147,7 @@ export function PartnerPage() {
     <div className="pt-page">
       <header className="pt-head">
         <Link to="/chat" className="pt-back">← चैट पर वापस</Link>
-        <h1>Sthamly Partner</h1>
+        <h1>Partner</h1>
         <p className="pt-sub">वकील, CA, मेंटर या बिज़नेस कंसल्टेंट: AI के जवाब को असली अनुभव से जाँचें।</p>
       </header>
 
@@ -153,7 +156,7 @@ export function PartnerPage() {
 
       {data === null && !loadError && <p>लोड हो रहा है…</p>}
 
-      {data !== null && data.expert !== null && (
+      {data !== null && data.expert !== null && (!data.expert.is_approved || tab === "profile") && (
         <section className="pt-card" aria-labelledby="pt-cert">
           <h2 id="pt-cert">प्रमाण-पत्र (ID / Certificate)</h2>
           <p className="pt-note">JPG, PNG या PDF, 5 MB तक। यह सिर्फ़ admin देखेगा, सार्वजनिक नहीं होगा।</p>
@@ -168,7 +171,7 @@ export function PartnerPage() {
 
       {data !== null && data.expert === null && (
         <section className="pt-card" aria-labelledby="pt-join">
-          <h2 id="pt-join">Partner बनें (Join as Expert)</h2>
+          <h2 id="pt-join">प्रोफ़ाइल बनाएँ</h2>
           <form className="pt-form" onSubmit={(e) => void onRegister(e)} noValidate>
             <label className="pt-field">
               <span>पूरा नाम</span>
@@ -211,7 +214,40 @@ export function PartnerPage() {
 
       {data !== null && data.expert !== null && data.expert.is_approved && (
         <>
-          <section className="pt-card" aria-labelledby="pt-wallet">
+          <div className="pt-stats" aria-label="आपका सार">
+            <StatCard label="आज के जवाब" value={String(data.stats?.answered_today ?? 0)} />
+            <StatCard label="कुल जवाब" value={String(data.stats?.answered_total ?? 0)} />
+            <StatCard label="कुल कमाई" value={paiseToRupees(data.stats?.earned_total_paise ?? 0)} />
+            <StatCard label="रेटिंग" value={data.expert.rating !== null ? `⭐ ${data.expert.rating} (${data.expert.rating_count})` : "अभी नहीं"} />
+          </div>
+
+          <nav className="pt-tabs" aria-label="Dashboard">
+            <button type="button" className="pt-tab" aria-pressed={tab === "inbox"} onClick={() => setTab("inbox")}>
+              इनबॉक्स ({data.inbox.length})
+            </button>
+            <button type="button" className="pt-tab" aria-pressed={tab === "earnings"} onClick={() => setTab("earnings")}>
+              कमाई और payout
+            </button>
+            <button type="button" className="pt-tab" aria-pressed={tab === "profile"} onClick={() => setTab("profile")}>
+              प्रोफ़ाइल
+            </button>
+          </nav>
+
+          {tab === "profile" && (
+            <section className="pt-card" aria-labelledby="pt-details">
+              <h2 id="pt-details">आपकी प्रोफ़ाइल</h2>
+              <dl className="pt-details">
+                <dt>नाम</dt><dd>{data.expert.name}</dd>
+                <dt>क्षेत्र</dt><dd>{CATEGORY_LABEL[data.expert.category]}</dd>
+                <dt>अनुभव</dt><dd>{data.expert.experience_years} साल</dd>
+                <dt>UPI</dt><dd>{data.expert.upi_id}</dd>
+                <dt>स्थिति</dt><dd>{data.expert.is_active ? "सक्रिय" : "बंद"}</dd>
+              </dl>
+              {data.expert.bio && <p className="pt-note">{data.expert.bio}</p>}
+            </section>
+          )}
+
+          {tab === "earnings" && <section className="pt-card" aria-labelledby="pt-wallet">
             <h2 id="pt-wallet">आपका wallet</h2>
             <p className="pt-balance">{paiseToRupees(data.balance_paise)}</p>
             <p className="pt-note">हर ticket पर ₹35। ₹{MIN_PAYOUT / 100} होने पर payout माँग सकते हैं।</p>
@@ -227,9 +263,9 @@ export function PartnerPage() {
                 ))}
               </ul>
             )}
-          </section>
+          </section>}
 
-          <section className="pt-card" aria-labelledby="pt-inbox">
+          {tab === "inbox" && <section className="pt-card" aria-labelledby="pt-inbox">
             <h2 id="pt-inbox">Ticket inbox ({data.inbox.length})</h2>
             {data.inbox.length === 0 && <p className="pt-note">अभी कोई ticket नहीं है।</p>}
             {data.inbox.map((t) => {
@@ -279,9 +315,18 @@ export function PartnerPage() {
                 </article>
               );
             })}
-          </section>
+          </section>}
         </>
       )}
+    </div>
+  );
+}
+
+function StatCard({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="pt-stat">
+      <span className="pt-stat-label">{label}</span>
+      <strong className="pt-stat-value">{value}</strong>
     </div>
   );
 }

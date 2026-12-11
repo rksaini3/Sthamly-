@@ -13,3 +13,11 @@ describe("expert verification paisa ka hisaab", () => {
     expect(RESPONSE_WINDOW_MS).toBe(2 * 60 * 60 * 1000);
   });
 });
+
+describe("istDayStartIso", () => {
+  it("IST ki raat 00:00 ka UTC deta hai", async () => {
+    const { istDayStartIso } = await import("./verification");
+    // 2026-12-11 05:00 IST = 2026-12-10 23:30 UTC; IST ka din 11 Dec 00:00 IST = 10 Dec 18:30 UTC
+    expect(istDayStartIso(new Date("2026-12-10T23:30:00Z"))).toBe("2026-12-10T18:30:00.000Z");
+  });
+});
