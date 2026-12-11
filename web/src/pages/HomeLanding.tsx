@@ -1,6 +1,7 @@
 // Sthamly: "/" (Hindi) aur "/en" (English) ka homepage. Sirf wo log dekhte hain jo login nahi hain (signed-in user seedha /chat par jaata hai).
 // Design: Claude jaisa chat-first (bada composer), aur Anthropic jaisa saaf editorial layout. Font system ke hi hain (CSP mein Google Fonts band hai).
 
+import { PublicAppReviews } from "../components/PublicAppReviews";
 import { Link } from "react-router-dom";
 import type { Lang } from "../lib/seo";
 import "./HomeLanding.css";
@@ -98,6 +99,8 @@ export function HomeLanding({ lang = "hi" }: { lang?: Lang }) {
           </Link>
         </div>
       </main>
+
+      <PublicAppReviews lang={lang} />
 
       <footer className="home-min-footer">
         <Link to="/privacy">{lang === "en" ? "Privacy" : "गोपनीयता"}</Link>

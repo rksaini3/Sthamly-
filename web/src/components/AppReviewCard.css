@@ -20,3 +20,7 @@
 .app-review-submit:disabled { opacity: 0.5; cursor: default; }
 .app-review-ok { font-size: 13px; color: #2f855a; }
 .app-review-err { font-size: 13px; color: #c0392b; }
+
+.public-reviews { max-width: 640px; margin: 24px auto; padding: 0 16px; text-align: center; }
+.public-reviews-score { margin: 0 0 10px; font-weight: 600; }
+.public-reviews-quote { margin: 8px 0; font-size: 14px; opacity: 0.85; }

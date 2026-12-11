@@ -31,3 +31,20 @@ describe("parseAppReview", () => {
     expect(() => parseAppReview(raw)).toThrow();
   });
 });
+
+import { parseVisibility } from "./app-review";
+
+describe("parseVisibility", () => {
+  const id = "3f2b8c1e-9a4d-4b7e-8f10-2c5d6e7f8a9b";
+  it("accepts a uuid and a boolean", () => {
+    expect(parseVisibility(JSON.stringify({ id, is_public: true }))).toEqual({ id, is_public: true });
+  });
+  it.each([
+    ["non-uuid id", JSON.stringify({ id: "abc", is_public: true })],
+    ["string flag", JSON.stringify({ id, is_public: "true" })],
+    ["missing flag", JSON.stringify({ id })],
+    ["bad json", "{"],
+  ])("rejects %s", (_label, raw) => {
+    expect(() => parseVisibility(raw)).toThrow();
+  });
+});

@@ -87,11 +87,95 @@ async function handlePost(request: Request, db: SupabaseClient, user: AuthUser):
   return json({ review: saved[0] ?? { rating: input.rating, comment: input.comment, updated_at: new Date().toISOString() } });
 }
 
+// Admin ki sachi: ADMIN_USER_IDS (Cloudflare secret) mein jo ID hai, wahi.
+function requireAdmin(user: AuthUser, env: Env): void {
+  const ids = (env.ADMIN_USER_IDS ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+  if (!ids.includes(user.id)) throw new ApiError("unauthenticated", "यह सिर्फ़ admin के लिए है।");
+}
+
+// Sirf sahi UUID aur true/false wale badlaav chalte hain.
+export function parseVisibility(raw: string): { id: string; is_public: boolean } {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    throw invalid();
+  }
+  if (!isRecord(parsed) || typeof parsed.id !== "string" || typeof parsed.is_public !== "boolean") {
+    throw invalid();
+  }
+  if (!UUID_RE.test(parsed.id)) throw invalid();
+  return { id: parsed.id.toLowerCase(), is_public: parsed.is_public };
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export interface PublicReviewsPayload {
+  count: number;
+  average: number | null;
+  reviews: { rating: number; comment: string; updated_at: string }[];
+}
+
+// Sirf admin ki manzoor ki hui, aur comment wali samiksha (naam ya ID nahi).
+async function handlePublic(db: SupabaseClient): Promise<Response> {
+  const rows = await db.select<{ rating: number; comment: string | null; updated_at: string }>(
+    "app_reviews",
+    "is_public=eq.true&select=rating,comment,updated_at&order=updated_at.desc&limit=200",
+  );
+  const count = rows.length;
+  const average = count > 0 ? Math.round((rows.reduce((a, r) => a + r.rating, 0) / count) * 10) / 10 : null;
+  const reviews = rows
+    .filter((r) => r.comment !== null && r.comment.length > 0)
+    .slice(0, 12)
+    .map((r) => ({ rating: r.rating, comment: r.comment ?? "", updated_at: r.updated_at }));
+  const payload: PublicReviewsPayload = { count, average, reviews };
+  return new Response(JSON.stringify(payload), {
+    status: 200,
+    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=300" },
+  });
+}
+
+async function handleAdminList(db: SupabaseClient): Promise<Response> {
+  const rows = await db.select<Record<string, unknown>>(
+    "app_reviews",
+    "select=id,user_id,rating,comment,is_public,updated_at&order=updated_at.desc&limit=100",
+  );
+  return json({ reviews: rows });
+}
+
+async function handleAdminSetVisibility(request: Request, db: SupabaseClient): Promise<Response> {
+  const input = parseVisibility(await request.text());
+  const rows = await db.update<Record<string, unknown>>(
+    "app_reviews",
+    `id=eq.${input.id}`,
+    { is_public: input.is_public },
+  );
+  if (rows.length === 0) throw invalid("समीक्षा नहीं मिली।");
+  return json({ id: input.id, is_public: input.is_public });
+}
+
 export async function handleAppReview(request: Request, env: Env): Promise<Response> {
   const traceId = crypto.randomUUID();
   try {
-    const user = await authenticate(request, env);
+    const url = new URL(request.url);
+    const path = url.pathname.replace(/\/+$/, "");
     const db = createSupabase(env);
+
+    if (path === "/api/app-review/public") {
+      if (request.method !== "GET") throw invalid();
+      return await handlePublic(db);
+    }
+
+    const user = await authenticate(request, env);
+
+    if (path === "/api/app-review/admin") {
+      requireAdmin(user, env);
+      if (request.method === "GET") return await handleAdminList(db);
+      if (request.method === "PATCH") return await handleAdminSetVisibility(request, db);
+      throw invalid();
+    }
+
+    if (path !== "/api/app-review") throw invalid();
     switch (request.method) {
       case "GET":
         return await handleGet(db, user);
