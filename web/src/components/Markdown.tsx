@@ -4,12 +4,21 @@
 import { useState, type ReactNode } from "react";
 import "katex/dist/katex.min.css";
 import { renderMath } from "../lib/mathRender";
-import { parseMarkdown, type Block, type Inline } from "../lib/markdown";
+import { appViewId, parseMarkdown, type Block, type Inline } from "../lib/markdown";
+import { AppPreview } from "./AppPreview";
 import { InlineForm, parseFormSpec } from "./InlineForm";
 import { ActionButton, parseActionSpec } from "./ActionButton";
 import "./Markdown.css";
 
 // Code block: upar bhasha ka naam aur "कॉपी करें" button. Clipboard band ho to chup rehta hai.
+// Link ke andar ka saadha text (preview ke naam ke liye).
+function plainText(nodes: Inline[]): string {
+  return nodes
+    .map((n) => ("v" in n ? n.v : "c" in n ? plainText(n.c) : ""))
+    .join("")
+    .trim();
+}
+
 function CodeBlock({ code, lang }: { code: string; lang?: string }) {
   const [copied, setCopied] = useState(false);
 
@@ -53,12 +62,17 @@ function renderInline(nodes: Inline[]): ReactNode[] {
             {n.v}
           </code>
         );
-      case "a":
+      case "a": {
+        const appId = appViewId(n.href);
+        if (appId !== null) {
+          return <AppPreview key={i} id={appId} title={plainText(n.c)} />;
+        }
         return (
           <a key={i} href={n.href} target="_blank" rel="noopener noreferrer">
             {renderInline(n.c)}
           </a>
         );
+      }
       case "math":
         // KaTeX ka HTML (trust:false). Formula ka text pehle se escape hota hai.
         return (
