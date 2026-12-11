@@ -671,13 +671,20 @@ async function handleCreateRoute(
         : "\n\n" + files.map((f) => fileMarkdown(f.kind, f.title, f.download_url, f.id)).join("\n\n");
     await send({ event: "delta", data: { text: `\n${summary}${links}` } });
 
+    // Website ka link (/api/app/<id>) stable hai, isliye saved jawab mein bhi rehta hai: reload ke baad preview wapas dikhe.
+    const savedAppLinks = files
+      .filter((f) => f.kind === "website")
+      .map((f) => fileMarkdown(f.kind, f.title, f.download_url, f.id))
+      .join("\n\n");
+    const savedReply = savedAppLinks.length > 0 ? `${summary}\n\n${savedAppLinks}` : summary;
+
     if (conversationId !== null) {
       execCtx.waitUntil(
         saveTurn(db, {
           conversationId,
           traceId,
           userMessage: body.message,
-          reply: summary,
+          reply: savedReply,
           provider: "groq",
           model: CREATE_TEXT_MODEL,
           inputTokens: 0,
