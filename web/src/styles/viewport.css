@@ -81,3 +81,12 @@ html.chat-lock body {
 .chat-main:has(> .htp) > .chat-messages {
   overflow: clip;
 }
+
+/* Pura page bagal mein na khisak sake: root par horizontal clip (scroll container nahi banata).
+   Mobile browser isse sideways pan nahi karta, to chat aur dashboard apni jagah par rehte hain. */
+html,
+body,
+#root {
+  overflow-x: clip;
+  max-width: 100%;
+}
