@@ -783,3 +783,23 @@ export function renameConversation(
     body: { title },
   });
 }
+
+// ---------------------------------------------------------------
+// ऐप की समीक्षा: हर यूज़र एक बार में 1-5 स्टार और छोटा कमेंट (बाद में बदल सकता है)।
+export interface AppReview {
+  rating: number;
+  comment: string | null;
+  updated_at: string;
+}
+
+export function getAppReview(token: string): Promise<{ review: AppReview | null }> {
+  return requestJson("/api/app-review", { token, method: "GET" });
+}
+
+export function submitAppReview(
+  token: string,
+  rating: number,
+  comment: string | null,
+): Promise<{ review: AppReview }> {
+  return requestJson("/api/app-review", { token, method: "POST", body: { rating, comment } });
+}
