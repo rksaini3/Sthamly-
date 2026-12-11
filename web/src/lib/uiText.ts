@@ -5,6 +5,13 @@ import type { SupportedLanguage } from "./languages";
 
 const UI = {
   newChat: { hi: "नई बातचीत", en: "New chat" },
+  projects: { hi: "प्रोजेक्ट", en: "Projects" },
+  chatMore: { hi: "और विकल्प", en: "More options" },
+  renameChat: { hi: "नाम बदलें", en: "Rename" },
+  renameSave: { hi: "सेव करें", en: "Save" },
+  renameCancel: { hi: "रद्द करें", en: "Cancel" },
+  addToProject: { hi: "प्रोजेक्ट में जोड़ें", en: "Add to project" },
+  deleteChatMenu: { hi: "हटाएँ", en: "Delete" },
   menuOpen: { hi: "मेन्यू खोलें", en: "Open menu" },
   upgrade: { hi: "Upgrade", en: "Upgrade" },
   booster: { hi: "+ Booster", en: "+ Booster" },

@@ -769,3 +769,17 @@ export async function visionFillForm(
     body: { form, image },
   });
 }
+
+// Chat ka naam badalna (sirf apni chat). Server par title 40 akshar tak kaata jaata hai.
+export function renameConversation(
+  token: string,
+  conversationId: string,
+  title: string,
+): Promise<{ conversation_id: string; title: string }> {
+  const params = new URLSearchParams({ conversation_id: conversationId });
+  return requestJson(`/api/chat/history?${params.toString()}`, {
+    token,
+    method: "PATCH",
+    body: { title },
+  });
+}

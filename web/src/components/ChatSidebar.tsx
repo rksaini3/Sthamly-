@@ -14,6 +14,7 @@ import { LANGUAGE_OPTIONS, findLanguage } from "../lib/languages";
 import { useLang } from "../lib/langContext";
 import { t, type UiKey } from "../lib/uiText";
 import { isNoiseChatTitle } from "../lib/chatNoise";
+import { ChatRowMenu } from "./ChatRowMenu";
 import "./ChatSidebar.css";
 import "./ChatSidebarExtras.css";
 
@@ -37,6 +38,8 @@ export interface ChatSidebarProps {
   onNewChat: () => void;
   onOpen: (id: string) => void;
   onDelete: (id: string) => void;
+  onRenamed: (id: string, title: string) => void;
+  getAccessToken: () => Promise<string | null>;
   onLoadMore: () => void;
   onSignOut: () => void;
   // Sab chats ke messages mein khojna (server). Sirf signed-in members ke liye.
@@ -225,33 +228,17 @@ export function ChatSidebar(p: ChatSidebarProps) {
         >
           {c.title}
         </button>
-        <button
-          type="button"
-          className={`cs-item-act${pinOn ? " on" : ""}`}
-          onClick={() => togglePin(c.id)}
-          aria-pressed={pinOn}
-          aria-label={t(lang, pinOn ? "pinOn" : "pinOff")}
-          title={t(lang, pinOn ? "pinOn" : "pinOff")}
-        >
-          <Icon>
-            <path d="M12 17v5" />
-            <path d="M9 3h6l-1 6 3 3v2H7v-2l3-3-1-6z" />
-          </Icon>
-        </button>
-        <button
-          type="button"
-          className="cs-item-del"
-          onClick={() => p.onDelete(c.id)}
-          disabled={p.busy}
-          aria-label={t(lang, "deleteChatAria")}
-          title={t(lang, "deleteChat")}
-        >
-          <Icon>
-            <path d="M3 6h18" />
-            <path d="M8 6V4h8v2" />
-            <path d="M19 6l-1 14H6L5 6" />
-          </Icon>
-        </button>
+        <ChatRowMenu
+          lang={lang}
+          conversationId={c.id}
+          title={c.title}
+          pinned={pinOn}
+          busy={p.busy}
+          getAccessToken={p.getAccessToken}
+          onTogglePin={() => togglePin(c.id)}
+          onRenamed={(title) => p.onRenamed(c.id, title)}
+          onDelete={() => p.onDelete(c.id)}
+        />
       </li>
     );
   }
@@ -316,18 +303,12 @@ export function ChatSidebar(p: ChatSidebarProps) {
 
         {/* Naya chat, banane ka link, khoj */}
         <div className="cs-top">
-          <button
-            type="button"
-            className="cs-nav-btn"
-            onClick={p.onNewChat}
-            disabled={p.newChatDisabled}
-          >
+          <Link to="/settings" className="cs-nav-btn" onClick={onClose}>
             <Icon>
-              <path d="M12 20h9" />
-              <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+              <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
             </Icon>
-            <span>{t(lang, "newChat")}</span>
-          </button>
+            <span>{t(lang, "projects")}</span>
+          </Link>
 
           {notebookOn && (
           <Link to="/notebook" className="cs-nav-btn" onClick={onClose}>

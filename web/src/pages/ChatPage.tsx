@@ -1128,6 +1128,10 @@ export function ChatPage() {
         onNewChat={handleNewChat}
         onOpen={openConversation}
         onDelete={(id) => void handleDelete(id)}
+        getAccessToken={getAccessToken}
+        onRenamed={(id, title) =>
+          setConversations((prev) => prev.map((c) => (c.id === id ? { ...c, title } : c)))
+        }
         onLoadMore={() => void handleLoadMore()}
         onSignOut={() => void handleSignOut()}
         collapsed={sidebarCollapsed}
