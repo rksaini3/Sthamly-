@@ -249,8 +249,8 @@ export function ChatPage() {
 
   const guestLeft = Math.max(0, GUEST_MESSAGES_PER_DAY - guestUsed);
   const guestBlocked = isGuest && guestLeft === 0;
-  // Guest hamesha tayyar. Login user ke liye profile load hona zaroori hai.
-  const ready = isGuest || (isMember && profile !== null);
+  // Guest aur login user, dono turant bhej sakte hain. Profile ka intezaar nahi: server user ka context khud padhta hai.
+  const ready = isGuest || isMember;
   // Login user ki profile aate hi outbox ka pehla sandesh (agar pehle se pada hai).
   useEffect(() => {
     if (ready && isMember) flushRef.current();
