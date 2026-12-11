@@ -244,7 +244,7 @@ export const TOOL_PAGES: ToolPageDef[] = [
   {
     slug: "shop-ad-hindi",
     path: "/tools/shop-ad-hindi",
-    title: "दुकान का विज्ञापन हिंदी में लिखें · Sthamly",
+    title: "AI Agent for Business · दुकान का विज्ञापन · Sthamly",
     description:
       "छोटी दुकान का विज्ञापन, बोर्ड और पैम्फ़लेट का टेक्स्ट हिंदी में लिखें। दुकान की जानकारी दें और Sthamly पर मुफ़्त आज़माएँ।",
     h1: "दुकान का विज्ञापन हिंदी में कैसे लिखें",

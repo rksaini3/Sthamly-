@@ -27,7 +27,7 @@ export const PAGES = {
   home: {
     title: "Sthamly | AI Agent for Everyone — No Prompts Needed",
     description:
-      "Sthamly एक रोज़ का AI एजेंट है, जो काम, पढ़ाई और कंटेंट बनाने में मदद करता है। हिंदी, हिंग्लिश या अंग्रेज़ी में काम सौंपें, बिना लंबा प्रॉम्प्ट लिखे।",
+      "Sthamly is an everyday AI agent built to simplify work, study and creation. Hand off tasks in Hindi, Hinglish or English, without writing complex prompts.",
     indexable: true,
     path: "/",
   },
