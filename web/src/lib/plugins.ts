@@ -195,7 +195,7 @@ export const PLUGINS: PluginInfo[] = [
 ];
 
 // Mini tools abhi band hain (chat, Apps page, home panel). Wapas chalu karne ke liye sirf yeh true karein.
-export const TOOLS_ENABLED = false;
+export const TOOLS_ENABLED = true;
 
 export const PLUGINS_KEY = "sthamly_plugins_v1";
 
