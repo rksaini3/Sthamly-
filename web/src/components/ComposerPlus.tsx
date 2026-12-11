@@ -2,6 +2,7 @@
 // ComposerPlus: "+" button aur uska menu (फ़ोटो, कैमरा, PDF). ComposerChip: chuni hui tasveer ya PDF, composer ke andar.
 // Tasveer kahin edit nahi hoti: AI chat mein karta hai. Menu bahar click ya Esc se band hota hai.
 
+import { Link } from "react-router-dom";
 import {
   forwardRef,
   useEffect,
@@ -195,6 +196,11 @@ export const ComposerPlus = forwardRef<ComposerPlusHandle, ComposerPlusProps>(fu
             </Icon>
             <span className="cp-label">PDF या फ़ाइल चुनें</span>
           </button>
+
+
+          <Link to="/plugins" role="menuitem" className="cp-item" onClick={() => setOpen(false)}>
+            <span className="cp-label">प्लगइन्स (GST, मार्जिन, रिमाइंडर)</span>
+          </Link>
 
           <div className="cp-sep" aria-hidden="true" />
           {isGuest && <p className="cp-note">फ़ोटो और PDF के लिए लॉग-इन करें।</p>}

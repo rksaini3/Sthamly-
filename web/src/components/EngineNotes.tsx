@@ -1,5 +1,6 @@
 // Sthamly AI web: jawab ke neeche engine ke chhote sujhav. Ek chip (form par le jaaye), GST ka sandarbh,
 // legal disclaimer, aur gahre sawal par "एक्सपर्ट से जुड़ें" (⋮ menu) ka sanket.
+import { Link } from "react-router-dom";
 import { expertHintFor, gstNoteFor, legalNoteFor, shortcutFor } from "../lib/engine";
 import "./EngineNotes.css";
 
@@ -17,6 +18,11 @@ export function EngineNotes({ userText, mode }: Props) {
 
   return (
     <div className="engine-notes">
+      {shortcut !== null && (
+        <Link className="engine-chip" to="/plugins">
+          {shortcut.label} →
+        </Link>
+      )}
       {gst !== null && <p className="engine-note">{gst}</p>}
       {legal !== null && <p className="engine-note">{legal}</p>}
       {expert !== null && <p className="engine-note">{expert}</p>}
