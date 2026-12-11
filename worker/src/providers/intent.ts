@@ -99,11 +99,22 @@ function parseDecision(raw: string): ImageDecision | null {
 }
 
 // Tasveer ke saath aaye prompt ka intent aur English image prompt. Koi bhi galti ho to keyword fallback.
+// Dekhne, batane, padhne ya saaraansh ke sher. Inke saath koi banane/badalne ka shabd na ho to tasveer sirf "ask" hai.
+const ASK_WORDS =
+  /बताओ|बताइए|बताइये|बताएं|बता\s*दो|देखो|देखिए|देखिये|देखें|बारे में|बारे मे|क्या है|क्या लिखा|क्या दिख|पढ़ो|पढ़ें|पढ़िए|समझाओ|समझाइए|सारांश|समराइज|summar|describe|explain|identify|what|who|कौन|कितना|कितने|कहाँ|कहां|क्यों|कैसे/i;
+
+// Model se pehle hi saaf sawal ho to model ki zaroorat nahi (dheemi aur galat decision se bachav).
+export function clearAskIntent(prompt: string): boolean {
+  const text = prompt.replace(/\s+/g, " ");
+  return ASK_WORDS.test(text) && !EDIT_WORDS.test(text) && !REMOVE_BG_WORDS.test(text);
+}
+
 export async function classifyImageRequest(
   env: Env,
   prompt: string,
   signal: AbortSignal,
 ): Promise<ImageDecision> {
+  if (clearAskIntent(prompt)) return { intent: "ask", imagePrompt: null };
   try {
     const raw = await askGroqText(env, {
       model: DECIDE_MODEL,
