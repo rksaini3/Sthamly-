@@ -52,7 +52,9 @@
   flex-direction: column;
   margin: 6px 10px 0;
   padding: 8px 10px;
+  /* clip: browser focus par is box ko side mein nahi khiskaata (overflow:hidden khiskata tha). */
   overflow: hidden;
+  overflow: clip;
 }
 .chat-main > .role-dash .role-dash-head { flex: 0 0 auto; }
 .chat-main > .role-dash .role-dash-tabs { flex: 0 0 auto; }

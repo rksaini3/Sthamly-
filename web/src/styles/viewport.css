@@ -73,3 +73,11 @@ html.chat-lock body {
   background: var(--bg);
   padding-bottom: 8px;
 }
+
+/* Input par focus hone par browser chat ke containers ko side mein na khiskaaye.
+   overflow:hidden se scrollLeft badalta tha (poora panel tirchha dikhta tha); clip se nahi badalta. */
+.chat-main,
+.chat-main > .htp,
+.chat-main:has(> .htp) > .chat-messages {
+  overflow: clip;
+}
