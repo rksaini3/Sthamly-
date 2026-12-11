@@ -131,7 +131,7 @@ export async function detectAutoRole(
       await askGroqText(env, {
         model: DECIDE_MODEL,
         system: ROLE_SYSTEM,
-        user: message,
+        user: message.length > 1800 ? `${message.slice(0, 1200)}\n…\n${message.slice(-400)}` : message,
         maxTokens: ROLE_MAX_TOKENS,
         signal,
       })
