@@ -146,13 +146,20 @@ export function estimatePlanCostInr(steps: readonly PlanStep[]): number {
 }
 
 // Planner ko ek baar chalata hai. Model fail ho to keyword fallback, usme bhi na mile to chat.
+// Lamba sandesh (jaise poora silabus) classifier ke liye poora nahi bhejte: shuru aur aakhri hisse mein hi
+// kaam ka ishara hota hai. Isse planner ka model call chhota aur tez rehta hai.
+export function classifierWindow(text: string, head = 1200, tail = 400): string {
+  if (text.length <= head + tail + 200) return text;
+  return `${text.slice(0, head)}\n…\n${text.slice(-tail)}`;
+}
+
 export async function planProject(
   env: Env,
   prompt: string,
   signal: AbortSignal,
   recent: readonly ChatMessage[] = [],
 ): Promise<{ plan: Plan; model: string; inputTokens: number; outputTokens: number }> {
-  const input = composePlannerInput(prompt, recent);
+  const input = composePlannerInput(classifierWindow(prompt), recent);
   try {
     const res = await generateText(env, {
       model: CREATE_TEXT_MODEL,
@@ -170,7 +177,7 @@ export async function planProject(
     };
   } catch (err) {
     if (signal.aborted) throw err;
-    const plan = guessPlanFromKeywords(prompt) ?? { route: "chat", role: "general", steps: [] };
+    const plan = guessPlanFromKeywords(classifierWindow(prompt)) ?? { route: "chat", role: "general", steps: [] };
     return { plan, model: "keyword", inputTokens: 0, outputTokens: 0 };
   }
 }
