@@ -25,3 +25,14 @@ describe("reported mistakes: keyword routing", () => {
     expect(designIntentPlan("मेरा जन्मदिन कब है?")).toBeNull();
   });
 });
+
+describe("banane wale sandesh seedhe create route par jaate hain (sawal nahi)", () => {
+  it("एनिमेटेड वीडियो माँगने par create", () => {
+    const plan = guessPlanFromKeywords("अब इसका एनीमेटेड वीडियो बना एनीमेटेड वीडियो बनाकर केदे दो");
+    expect(plan?.route).toBe("create");
+  });
+  it("व्हाट्सएप स्टेटस का कोड/पोस्टर माँगने par create", () => {
+    const plan = designIntentPlan("मेरे व्हाट्सएप स्टेटस के लिए एक एनिमेटेड पोस्टर बनाकर दे दो");
+    expect(plan?.route).toBe("create");
+  });
+});

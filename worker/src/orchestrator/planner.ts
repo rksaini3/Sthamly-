@@ -121,12 +121,12 @@ export function parsePlan(raw: string): Plan {
 
 // Keyword se pehchan: model fail ho to bhi saaf "create" pakdna. Galat ho to null (chat).
 const CREATE_VERB =
-  /बनाओ|बना\s*दो|बना\s*दे|बनाइए|बनाएं|बनवा|banao|bnao|bana\s*do|bana\s*de|bna\s*do|bna\s*de|bnado|bnade|create|generate|make|design/i;
+  /बनाओ|बना\s*दो|बना\s*दे|बनाइए|बनाएं|बनवा|बनाकर|बना\s*कर|केदे|के\s*दे|करके\s*दे|करके\s*दो|कर\s*दो|banao|bnao|bana\s*do|bana\s*de|bna\s*do|bna\s*de|bnado|bnade|kar\s*do|karke\s*de|create|generate|make|design/i;
 const KIND_RULES: ReadonlyArray<{ kind: CreateKind; re: RegExp }> = [
   { kind: "slides", re: /स्लाइड|slide|ppt|deck|प्रेज़ेंटेशन|presentation/i },
   {
     kind: "website",
-    re: /वेबसाइट|वेबसाइट|website|वेब\s*पेज|landing\s*page|html|गिफ्ट|gift|एनिमेशन|animation|घूम|घुमा|spin|इंटरैक्टिव|interactive|मिनी\s*ऐप|mini\s*app/i,
+    re: /वीडियो|video|रील|reel|वेबसाइट|वेबसाइट|website|वेब\s*पेज|landing\s*page|html|गिफ्ट|gift|एनिमेशन|animation|घूम|घुमा|spin|इंटरैक्टिव|interactive|मिनी\s*ऐप|mini\s*app/i,
   },
   { kind: "document", re: /दस्तावेज़|दस्तावेज|document|पत्र|letter|नोट्स|notes|article|लेख/i },
   { kind: "image", re: /तस्वीर|तसवीर|इमेज|image|फ़ोटो|फोटो|photo|पोस्टर|poster|लोगो|logo|collage|कोलाज|banner|बैनर/i },
