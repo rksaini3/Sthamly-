@@ -128,6 +128,19 @@ const KIND_RULES: ReadonlyArray<{ kind: CreateKind; re: RegExp }> = [
   { kind: "image", re: /तस्वीर|तसवीर|इमेज|image|फ़ोटो|फोटो|photo|पोस्टर|poster|लोगो|logo|collage|कोलाज|banner|बैनर/i },
 ];
 
+// Design ke sher (status, card, invitation, janmdin, shaadi, poster) + "नाम:" jaisi details.
+// Bina "बनाओ" wale sandesh bhi website (chalne wala artifact) banate hain, chat ka JSON nahi.
+const DESIGN_WORDS =
+  /स्टेटस|status|कार्ड|card|निमंत्रण|invitation|जन्मदिन|birthday|शादी|wedding|ग्रीटिंग|greeting|पोस्टर|poster/i;
+const DESIGN_FIELDS = /नाम\s*[:：]|भाषा\s*[:：]|थीम\s*[:：]|theme\s*:|name\s*:/i;
+
+export function designIntentPlan(message: string): Plan | null {
+  if (!DESIGN_WORDS.test(message)) return null;
+  if (!CREATE_VERB.test(message) && !DESIGN_FIELDS.test(message)) return null;
+  const prompt = Array.from(message.trim()).slice(0, MAX_STEP_PROMPT_CHARS).join("");
+  return { route: "create", role: "general", steps: [{ kind: "website", prompt }] };
+}
+
 export function guessPlanFromKeywords(message: string): Plan | null {
   if (!CREATE_VERB.test(message)) return null;
   const hit = KIND_RULES.find((r) => r.re.test(message));
@@ -172,8 +185,11 @@ export async function planProject(
       maxOutputTokens: PLAN_MAX_OUTPUT_TOKENS,
       signal,
     });
+    const parsed = parsePlan(res.text);
+    // Planner "chat" bole, par design ka saaf sandesh ho to website banao.
+    const forced = parsed.route === "chat" ? designIntentPlan(classifierWindow(prompt)) : null;
     return {
-      plan: parsePlan(res.text),
+      plan: forced ?? parsed,
       model: CREATE_TEXT_MODEL,
       inputTokens: res.inputTokens,
       outputTokens: res.outputTokens,
