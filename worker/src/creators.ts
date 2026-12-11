@@ -190,6 +190,12 @@ const SLIDES_STYLE = `
   @media print { .slide { page-break-after: always; min-height: 100vh; } }
 `;
 
+// Deck ka JSON HTML ke andar (non-executable script tag). Client isse PPTX banata hai.
+// "<" escape hota hai, taaki "</script>" text tag ko band na kare. CSP mein script nahi chalti, sirf padhi jaati hai.
+export function deckJsonForHtml(deck: Deck): string {
+  return JSON.stringify({ title: deck.title, slides: deck.slides }).replace(/</g, "\\u003c");
+}
+
 // Presentation ka HTML. Images data: URI ke roop mein andar hain, taaki file akeli chale.
 export function buildSlidesHtml(deck: Deck, images: ReadonlyArray<string | null>): string {
   const slides = deck.slides
@@ -219,6 +225,7 @@ export function buildSlidesHtml(deck: Deck, images: ReadonlyArray<string | null>
 <body>
 <header class="cover"><h1>${escapeHtml(deck.title)}</h1></header>
 ${slides}
+<script type="application/json" id="sthamly-deck">${deckJsonForHtml(deck)}</script>
 </body>
 </html>`;
 }
