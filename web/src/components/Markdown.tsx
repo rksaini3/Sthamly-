@@ -6,6 +6,7 @@ import "katex/dist/katex.min.css";
 import { renderMath } from "../lib/mathRender";
 import { appViewId, parseMarkdown, type Block, type Inline } from "../lib/markdown";
 import { AppPreview } from "./AppPreview";
+import { HtmlPreview } from "./HtmlPreview";
 import { InlineForm, parseFormSpec } from "./InlineForm";
 import { ActionButton, parseActionSpec } from "./ActionButton";
 import "./Markdown.css";
@@ -21,6 +22,10 @@ function plainText(nodes: Inline[]): string {
 
 function CodeBlock({ code, lang }: { code: string; lang?: string }) {
   const [copied, setCopied] = useState(false);
+  // HTML code: chat mein seedha live preview (artifact jaisa). Code "कोड देखें" se.
+  if ((lang ?? "").toLowerCase() === "html" && /<(!doctype|html|body|div|style|script)/i.test(code)) {
+    return <HtmlPreview code={code} />;
+  }
 
   async function copy(): Promise<void> {
     try {
