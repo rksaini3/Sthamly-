@@ -33,7 +33,6 @@ import { HomeTopBar } from "../components/HomeTopBar";
 import { HomeToolPanel } from "../components/HomeToolPanel";
 import { isDashboardRole, RoleDashboard } from "../components/RoleDashboard";
 import { useLang } from "../lib/langContext";
-import { loadCounts, loadStore, recordQuery, saveCounts, saveStore } from "../lib/smartPrompts";
 import { isLangChoice } from "../lib/lang";
 import { buildSendText, isOnboardDone, markOnboardDone } from "../lib/memoryOnboard";
 import { t } from "../lib/uiText";
@@ -520,15 +519,6 @@ export function ChatPage() {
 
   // Mic se mila text input mein jaata hai, user dekh kar bheje.
   // Card dabane par uska shuruaati text input mein aata hai (bhasha ke hisaab se), user use badal sakta hai.
-  // Smart Prompts: sawal dohraane ki ginti aur auto shortcut (localStorage, uid ke hisaab se).
-  function recordSmartQuery(uid: string, category: string, text: string): void {
-    const storeKey = `sthamly.smartPrompts.${uid}`;
-    const countsKey = `sthamly.smartCounts.${uid}`;
-    const res = recordQuery(loadStore(storeKey), loadCounts(countsKey), category, text, crypto.randomUUID());
-    saveStore(storeKey, res.store);
-    saveCounts(countsKey, res.counts);
-  }
-
   function handlePickTool(tool: HomeTool): void {
     if (tool.route) {
       navigate(tool.route);
@@ -812,9 +802,6 @@ export function ChatPage() {
 
     const text = (override ? override.text : input).trim();
     if (!text || sending || guestBlocked) return;
-    // Smart Prompts: dohraya gaya sawal shortcut ban sakta hai (phone par hi).
-    if (user) recordSmartQuery(user.id, activeCategory, text);
-
     // Tasveer ke baad ka badlaav wala sandesh (bina nayi tasveer ke): pichli tasveer par hi kaam, jaise chat mein.
     const lastImage = override === undefined && ready
       ? [...messagesRef.current].reverse().find((m) => m.role === "assistant" && m.image)?.image

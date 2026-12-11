@@ -23,13 +23,15 @@ export function SmartPromptBar({ userId, category, onSend }: Props) {
     saveStore(storeKey(userId), next);
   }
 
-  // Khaali ho to kuch nahi dikhta: shortcut sirf dohraye sawal se apne-aap bante hain.
-  if (list.length === 0) return null;
+  // Auto (dohraye sawal se bane) shortcut ab nahi dikhte: sirf user ke khud jode prompt dikhte hain.
+  const shown = list.filter((p) => !p.auto);
+  // Khaali ho to kuch nahi dikhta.
+  if (shown.length === 0) return null;
 
   return (
     <div className="spb" aria-label="मेरे शॉर्टकट">
       <ul className="spb-list">
-        {list.map((p) => (
+        {shown.map((p) => (
           <li key={p.id} className={p.pinned ? "spb-item spb-pinned" : "spb-item"}>
             <button type="button" className="spb-chip" onClick={() => onSend(p.text)}>
               {p.pinned && <span aria-hidden="true">📌 </span>}
