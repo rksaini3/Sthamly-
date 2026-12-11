@@ -1,6 +1,8 @@
 // Sthamly AI web: chat export ka button. Menu mein do rasta: text file, ya PDF (print dialog se "Save as PDF").
 import { useEffect, useRef, useState } from "react";
 import { chatToPrintHtml, chatToText, downloadText, exportFileBase, printHtml, type ExportMessage } from "../lib/exportChat";
+import { allArtifactsZip, collectChatArtifacts } from "../lib/artifactFiles";
+import { saveBlob, safeFileName } from "./ArtifactDownloads";
 import "./ExportChatButton.css";
 
 interface ExportChatButtonProps {
@@ -39,6 +41,14 @@ export function ExportChatButton({ title, messages }: ExportChatButtonProps) {
     setOpen(false);
   }
 
+  const onArtifacts = async () => {
+    setOpen(false);
+    const items = collectChatArtifacts(messages);
+    if (items.length === 0) return;
+    const blob = await allArtifactsZip(items);
+    saveBlob(blob, safeFileName(title || "sthamly-artifacts", "zip"));
+  };
+
   return (
     <div className="export-wrap" ref={wrapRef}>
       <button
@@ -58,6 +68,11 @@ export function ExportChatButton({ title, messages }: ExportChatButtonProps) {
         <div className="export-menu" role="menu">
           <button type="button" role="menuitem" onClick={onText}>टेक्स्ट फ़ाइल (.txt)</button>
           <button type="button" role="menuitem" onClick={onPdf}>PDF (प्रिंट से सेव करें)</button>
+          {collectChatArtifacts(messages).length > 0 ? (
+            <button type="button" role="menuitem" onClick={() => void onArtifacts()}>
+              सभी आर्टिफ़ैक्ट (ZIP)
+            </button>
+          ) : null}
         </div>
       )}
     </div>
