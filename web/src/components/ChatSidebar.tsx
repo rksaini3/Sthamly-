@@ -350,14 +350,6 @@ export function ChatSidebar(p: ChatSidebarProps) {
           </Link>
           )}
 
-          <Link to="/partner" className="cs-nav-btn" onClick={onClose}>
-            <Icon>
-              <circle cx="12" cy="8" r="4" />
-              <path d="M4 21c1-4 4-6 8-6s7 2 8 6" />
-            </Icon>
-            <span>Sthamly Partner बनें (Join as Expert)</span>
-          </Link>
-
           <Link to="/plugins" className="cs-nav-btn" onClick={onClose}>
             <Icon>
               <rect x="4" y="4" width="6" height="6" rx="1" />
@@ -567,6 +559,22 @@ export function ChatSidebar(p: ChatSidebarProps) {
                     <span className="cs-menu-label">{t(lang, "settings")}</span>
                   </Link>
                 )}
+
+                <Link
+                  to="/partner"
+                  role="menuitem"
+                  className="cs-menu-item"
+                  onClick={() => {
+                    closeMenu();
+                    onClose();
+                  }}
+                >
+                  <Icon>
+                    <circle cx="12" cy="8" r="4" />
+                    <path d="M4 21c1-4 4-6 8-6s7 2 8 6" />
+                  </Icon>
+                  <span className="cs-menu-label">Sthamly Partner बनें (Join as Expert)</span>
+                </Link>
 
                 {(() => {
                   const help = supportHref();
