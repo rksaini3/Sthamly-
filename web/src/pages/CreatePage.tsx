@@ -24,8 +24,6 @@ import { ImageViewer } from "../components/ImageViewer";
 import { getProfile } from "../api/client";
 import { ResultCard } from "../components/ResultCard";
 import { shareFromUrl } from "../lib/share";
-import { deckToPptx } from "../lib/deckToPptx";
-import { parseDeckFromSlidesHtml } from "../lib/deckFromHtml";
 
 const MAX_PROMPT_CHARS = 2000;
 
@@ -390,36 +388,6 @@ export function CreatePage() {
     }
   }
 
-  // Slides ko PowerPoint (.pptx) mein: server ke saved HTML se deck JSON padh kar browser mein file banati hai.
-  async function handlePptx(file: CreatedFile): Promise<void> {
-    setShareBusy(true);
-    setDownloadedHint(null);
-    try {
-      const t = await getAccessToken();
-      if (!t) throw new CreateApiError("unauthenticated", "पहले लॉग-इन करें।", false);
-      const url = await getDownloadUrl(t, file.id);
-      const parsed = parseDeckFromSlidesHtml(await fetchTextFile(url));
-      if (parsed === null) {
-        setDownloadedHint("यह पुराना प्रेज़ेंटेशन है, PPTX नहीं बन सकता। नया बनाएँ।");
-        return;
-      }
-      const blob = await deckToPptx(parsed.deck, parsed.images);
-      const objectUrl = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = objectUrl;
-      a.download = `${file.title}.pptx`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
-      setDownloadedHint("PPTX डाउनलोड हो गई।");
-    } catch (err) {
-      setError(errorText(err));
-    } finally {
-      setShareBusy(false);
-    }
-  }
-
   async function handleDelete(file: CreatedFile): Promise<void> {
     if (!window.confirm("यह फ़ाइल हमेशा के लिए हट जाएगी। पक्का?")) return;
     try {
@@ -574,7 +542,6 @@ export function CreatePage() {
               hint={downloadedHint}
               onShare={() => void handleShare(activeFile)}
               onSave={() => void handleDownload(activeFile)}
-              onPptx={activeFile.kind === "slides" ? () => void handlePptx(activeFile) : undefined}
               onNew={handleNew}
               onDelete={() => void handleDelete(activeFile)}
             >

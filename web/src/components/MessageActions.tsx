@@ -14,8 +14,6 @@ interface MessageActionsProps {
   onExpert?: () => void;
   // ⋮ menu: "असली एक्सपर्ट से जवाब चेक करवाएं (₹49)". Sirf tab jab sawal mil sake.
   onVerify?: () => void;
-  // PDF: true lautaye agar print window khul gayi. false ho to popup block hai.
-  onPdf?: () => boolean;
 }
 
 type Vote = "up" | "down" | null;
@@ -39,9 +37,8 @@ function Icon({ children }: { children: ReactNode }) {
   );
 }
 
-export function MessageActions({ text, onRegenerate, onExpert, onVerify, onPdf }: MessageActionsProps) {
+export function MessageActions({ text, onRegenerate, onExpert, onVerify }: MessageActionsProps) {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [pdfNote, setPdfNote] = useState(false);
   const [copied, setCopied] = useState(false);
   const [shared, setShared] = useState(false);
   const [speaking, setSpeaking] = useState(false);
@@ -132,25 +129,6 @@ export function MessageActions({ text, onRegenerate, onExpert, onVerify, onPdf }
         </Icon>
         <span>{shared ? "शेयर हो गया" : "शेयर"}</span>
       </button>
-
-      {onPdf && (
-        <button
-          type="button"
-          className="msg-action"
-          onClick={() => {
-            if (!onPdf()) {
-              setPdfNote(true);
-              window.setTimeout(() => setPdfNote(false), 3000);
-            }
-          }}
-        >
-          <Icon>
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-            <path d="M14 2v6h6" />
-          </Icon>
-          <span>{pdfNote ? "पॉप-अप की इजाज़त दें" : "PDF"}</span>
-        </button>
-      )}
 
       {onRegenerate && (
         <button type="button" className="msg-action" onClick={onRegenerate}>

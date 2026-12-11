@@ -80,19 +80,7 @@ import { ShareChatControl } from "../components/ShareChatControl";
 import { ProjectPicker } from "../components/ProjectPicker";
 import { GenProgress } from "../components/GenProgress";
 import { EngineNotes } from "../components/EngineNotes";
-import { answerDocument, openPrintWindow, writeAndPrint } from "../lib/printWindow";
 
-// Jawab ka PDF: window click par turant khulti hai (popup block se bachne ke liye), phir jawab ka render kiya HTML likhte hain.
-function printAnswer(key: string, question: string): boolean {
-  const w = openPrintWindow();
-  if (!w) return false;
-  const el = document.querySelector<HTMLElement>(`[data-answer-key="${CSS.escape(key)}"]`);
-  const clone = (el ?? document.createElement("div")).cloneNode(true) as HTMLElement;
-  clone.querySelectorAll("button, script, style, input, textarea").forEach((n) => n.remove());
-  const title = question.trim().slice(0, 80) || "Sthamly जवाब";
-  writeAndPrint(w, answerDocument(title, clone.innerHTML));
-  return true;
-}
 const ExpertSheet = lazy(() => import("../components/ExpertSheet").then((m) => ({ default: m.ExpertSheet })));
 const VerifyExpertSheet = lazy(() =>
   import("../components/VerifyExpertSheet").then((m) => ({ default: m.VerifyExpertSheet })),
@@ -1276,10 +1264,7 @@ export function ChatPage() {
               {m.pending && m.status !== undefined ? (
                 <GenProgress status={m.status} startedAt={m.startedAt} estimateMs={m.estimateMs} />
               ) : (
-                <div
-                  className={m.role === "assistant" ? "bubble-text bubble-md" : "bubble-text"}
-                  data-answer-key={m.role === "assistant" ? m.key : undefined}
-                >
+                <div className={m.role === "assistant" ? "bubble-text bubble-md" : "bubble-text"}>
                   {m.role === "assistant" ? (
                     <FormSubmitContext.Provider value={(t: string) => void handleSend({ text: t, base: messages, formSubmit: true })}>
                       <ActionSendContext.Provider value={(t: string) => void handleSend({ text: t, base: messages })}>
@@ -1356,7 +1341,6 @@ export function ChatPage() {
                       ? () => setVerifyFor({ question: precedingUserText(messages, m), answer: m.content })
                       : undefined
                   }
-                  onPdf={() => printAnswer(m.key, precedingUserText(messages, m))}
                 />
               )}
               {m.role === "assistant" && !m.pending && m.content.length > 0 && (
