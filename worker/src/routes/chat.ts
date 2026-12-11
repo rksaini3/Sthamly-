@@ -69,6 +69,13 @@ const FORM_NOTE =
   + "फ़ॉर्म के जवाब में सीधे चैट में नतीजा लिखो। दस्तावेज़, फ़ाइल या डाउनलोड लिंक तभी बनाओ जब user साफ़ शब्दों में माँगे। "
   + "अगर जानकारी अधूरी या ग़लत हो, तो एक लाइन में बताओ कि क्या चाहिए।";
 
+// Banane wale kaam: pehle sawal nahi. Ek hi jawab mein sahi default chunkar bana do.
+const CREATE_NOW_NOTE =
+  "बनाने का नियम: जब user पोस्टर, स्टेटस, वीडियो, एनिमेशन, गिफ़्ट, वेबसाइट या कोड बनाने को कहे, तो सवाल मत पूछो। "
+  + "रंग, भाषा, स्टाइल जो न बताया हो, उसके लिए सबसे अच्छा डिफ़ॉल्ट चुनो (हिंदी, साफ़ और आधुनिक डिज़ाइन, गहरा या हल्का थीम) "
+  + "और तुरंत पूरा बनाकर दो। आख़िर में सिर्फ़ एक लाइन में लिखो कि बदलना हो तो बताएँ। "
+  + "वीडियो माँगने पर: ऐसा एनिमेटेड HTML पेज बनाओ जो ब्राउज़र में चलता हो, और बताओ कि उसे स्क्रीन रिकॉर्ड करके वीडियो बना सकते हैं।\n\n";
+
 // Agla ek-click kaam: jawab ke aakhir mein zaroorat ho to ek ```action``` button. Click par "prompt" chat mein jaata hai.
 const ACTION_NOTE =
   "बटन का नियम: जवाब के आख़िर में सिर्फ़ तभी ज़्यादा से ज़्यादा एक ```action``` कोड ब्लॉक दो, जब अगला कदम साफ़ और उपयोगी हो (जैसे \"अब रूट निकालें\")। "
@@ -200,7 +207,7 @@ function buildMessages(
   message: string,
 ): ChatMessage[] {
   const hint = MODE_HINTS[mode];
-  const base = `${SYSTEM_PROMPTS[language]}\n\n${CAPABILITY_NOTE}\n\n${FORM_NOTE}\n\n${ACTION_NOTE}`;
+  const base = `${SYSTEM_PROMPTS[language]}\n\n${CAPABILITY_NOTE}\n\n${CREATE_NOW_NOTE}${FORM_NOTE}\n\n${ACTION_NOTE}`;
   const withMode = hint === null ? base : `${base}\n\n${hint}`;
   const system = `${withMode}\n\n${dateNote(language, new Date())}\n\n${LANGUAGE_RULES[language]}`;
   return [
