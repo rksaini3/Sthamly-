@@ -5,7 +5,7 @@
   border: 1px solid var(--border, #d8d4cc);
   border-radius: 14px;
   background: var(--surface, #fbfaf7);
-  color: var(--fg, #1d1b18);
+  color: var(--text, #1d1b18);
   max-width: 100%;
   min-width: 0;
 }
@@ -33,7 +33,7 @@
   font-size: 14px;
   cursor: pointer;
 }
-.gmail-card-btn.ghost { background: transparent; color: var(--fg, #1d1b18); border: 1px solid var(--border, #d8d4cc); }
+.gmail-card-btn.ghost { background: transparent; color: var(--text, #1d1b18); border: 1px solid var(--border, #d8d4cc); }
 .gmail-card-btn:disabled { opacity: 0.6; cursor: default; }
 .gmail-card-note { margin: 10px 0 0; font-size: 13px; color: var(--muted, #7a756c); }
 @media (prefers-color-scheme: dark) {

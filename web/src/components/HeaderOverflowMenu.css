@@ -15,7 +15,7 @@
   flex-direction: column;
   gap: 6px;
   background: var(--bg, #faf9f5);
-  color: var(--fg, #141413);
+  color: var(--text, #141413);
   border: 1px solid var(--line, #e4e1d6);
   border-radius: 12px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);

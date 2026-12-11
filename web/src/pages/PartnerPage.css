@@ -1,5 +1,5 @@
 /* Partner page. Rang tokens se, light aur dark dono mein. */
-.pt-page { max-width: 640px; margin: 0 auto; padding: 16px; box-sizing: border-box; color: var(--fg, #111); }
+.pt-page { max-width: 640px; margin: 0 auto; padding: 16px; box-sizing: border-box; color: var(--text, #111); }
 .pt-head h1 { font-size: 22px; margin: 4px 0; }
 .pt-sub { font-size: 14px; opacity: 0.8; margin: 0 0 12px; }
 .pt-back { font-size: 14px; color: inherit; }
@@ -8,10 +8,10 @@
 .pt-form { display: grid; gap: 10px; }
 .pt-field { display: grid; gap: 4px; font-size: 14px; }
 .pt-field input, .pt-field select, .pt-field textarea, .pt-correction { font: inherit; padding: 10px; border: 1px solid var(--border, #ccc); border-radius: 10px; background: var(--bg, #fff); color: inherit; min-width: 0; width: 100%; box-sizing: border-box; }
-.pt-btn { min-height: 44px; padding: 0 16px; border: none; border-radius: 10px; background: var(--accent-strong, #2a4bd7); color: #fff; font-weight: 600; cursor: pointer; }
+.pt-btn { min-height: 44px; padding: 0 16px; border: none; border-radius: 10px; background: var(--accent-strong, #2a4bd7); color: var(--on-accent, #fff); font-weight: 600; cursor: pointer; }
 .pt-btn:disabled { opacity: 0.55; cursor: default; }
 .pt-note { font-size: 13px; opacity: 0.8; margin: 6px 0; }
-.pt-error { color: #b42318; }
+.pt-error { color: var(--danger); }
 .pt-notice { background: var(--accent-bg, #eef2ff); color: var(--accent-strong, #2a4bd7); padding: 10px 12px; border-radius: 10px; }
 .pt-balance { font-size: 26px; font-weight: 700; margin: 4px 0; }
 .pt-list { padding-left: 18px; font-size: 14px; }
@@ -28,14 +28,14 @@
   margin-bottom: 12px;
 }
 .pt-stat {
-  border: 1px solid #d9d9d9;
+  border: 1px solid var(--border);
   border-radius: 12px;
   padding: 12px;
   min-width: 0;
   display: grid;
   gap: 4px;
 }
-.pt-stat-label { font-size: 13px; color: #666; }
+.pt-stat-label { font-size: 13px; color: var(--muted); }
 .pt-stat-value { font-size: 18px; overflow-wrap: anywhere; }
 .pt-tabs {
   display: flex;
@@ -46,14 +46,14 @@
 .pt-tab {
   padding: 8px 14px;
   border-radius: 999px;
-  border: 1px solid #999;
+  border: 1px solid var(--muted);
   background: transparent;
   color: inherit;
   cursor: pointer;
 }
-.pt-tab[aria-pressed="true"] { background: #1a1a1a; color: #fff; border-color: #1a1a1a; }
+.pt-tab[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 .pt-details { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 12px; margin: 0; }
-.pt-details dt { color: #666; }
+.pt-details dt { color: var(--muted); }
 .pt-details dd { margin: 0; overflow-wrap: anywhere; }
 
 /* Partner page par chat ka drawer ya uska scrim (blur + dim) kabhi nahi dikhna chahiye.
