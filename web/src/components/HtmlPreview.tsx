@@ -5,6 +5,8 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "../auth/AuthProvider";
 import { API_BASE } from "../lib/apiBase";
+import { ArtifactPanel } from "./ArtifactPanel";
+import { titleFromCode } from "./ArtifactDownloads";
 import "./HtmlPreview.css";
 
 // Ek hi HTML dobara save na ho (chat dobara khulne par bhi): code -> file id.
@@ -45,6 +47,7 @@ async function shareHtml(code: string): Promise<string> {
 export function HtmlPreview({ code }: { code: string }) {
   const { getAccessToken } = useAuth();
   const [showCode, setShowCode] = useState(false);
+  const [open, setOpen] = useState(false);
   const [note, setNote] = useState("");
   const [fileId, setFileId] = useState<string | null>(savedIds.get(code) ?? null);
   const [saving, setSaving] = useState(false);
@@ -106,24 +109,30 @@ export function HtmlPreview({ code }: { code: string }) {
     />
   );
 
-  return (
+  const title = titleFromCode(code);
+  const card = (
     <figure className="html-preview">
-      <figcaption className="html-preview-head">
-        <span className="html-preview-title">प्रीव्यू{saving ? " · सेव हो रहा है" : ""}</span>
-        <div className="html-preview-actions">
-          {note ? <span className="html-preview-note" role="status">{note}</span> : null}
-          <button type="button" className="html-preview-btn" onClick={() => setShowCode((v) => !v)}>
-            {showCode ? "प्रीव्यू देखें" : "कोड देखें"}
-          </button>
-          <button type="button" className="html-preview-btn" onClick={() => downloadHtml(code)}>
-            डाउनलोड
-          </button>
-          <button type="button" className="html-preview-btn" onClick={onShare}>
-            शेयर
-          </button>
-        </div>
-      </figcaption>
-      {showCode ? <pre className="html-preview-code"><code>{code}</code></pre> : frame}
+      <button type="button" className="html-preview-card" onClick={() => setOpen(true)}>
+        <span className="html-preview-title">{title}</span>
+        <span className="html-preview-sub">{saving ? "सेव हो रहा है…" : "खोलें"}</span>
+      </button>
+      {note ? <span className="html-preview-note" role="status">{note}</span> : null}
     </figure>
+  );
+  if (!open) return card;
+  return (
+    <>
+      {card}
+      <ArtifactPanel
+        title={title}
+        code={code}
+        showCode={showCode}
+        onToggleCode={() => setShowCode((v) => !v)}
+        onShare={() => void onShare()}
+        onClose={() => setOpen(false)}
+      >
+        {frame}
+      </ArtifactPanel>
+    </>
   );
 }
