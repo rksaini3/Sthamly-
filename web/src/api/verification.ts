@@ -89,8 +89,15 @@ export interface ExpertInboxItem {
   created_at: string;
 }
 
+export interface ExpertStats {
+  answered_total: number;
+  answered_today: number;
+  earned_total_paise: number;
+}
+
 export interface ExpertMe {
   expert: ExpertProfile | null;
+  stats?: ExpertStats;
   balance_paise: number;
   inbox: ExpertInboxItem[];
   payouts: { id: string; amount_paise: number; status: string; requested_at: string }[];

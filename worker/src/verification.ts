@@ -341,6 +341,14 @@ async function registerExpert(request: Request, user: AuthUser, db: SupabaseClie
 }
 
 // GET expert/me
+// Bharat ke din ki shuruaat (IST 00:00) ka UTC ISO. Dashboard ke "aaj" ke liye.
+export function istDayStartIso(now: Date): string {
+  const IST_OFFSET_MS = (5 * 60 + 30) * 60 * 1000;
+  const ist = new Date(now.getTime() + IST_OFFSET_MS);
+  const midnightUtcOfIstDay = Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate());
+  return new Date(midnightUtcOfIstDay - IST_OFFSET_MS).toISOString();
+}
+
 async function expertMe(user: AuthUser, db: SupabaseClient): Promise<Response> {
   const e = await myExpert(db, user.id);
   if (!e) return json({ expert: null });
@@ -354,7 +362,28 @@ async function expertMe(user: AuthUser, db: SupabaseClient): Promise<Response> {
     "expert_payouts",
     `expert_id=eq.${e.id}&select=id,amount_paise,status,requested_at&order=requested_at.desc&limit=20`,
   );
+  // Dashboard ke numbers: kitne jawab diye, aaj kitne, aur wallet mein kul kitna aaya.
+  const answered = e.is_approved
+    ? await db.select<{ answered_at: string | null }>(
+        "verification_tickets",
+        `expert_id=eq.${e.id}&status=eq.answered&select=answered_at&limit=5000`,
+      )
+    : [];
+  const todayStart = istDayStartIso(new Date());
+  const earnedRows = e.is_approved
+    ? await db.select<{ amount_paise: number }>(
+        "expert_wallet_entries",
+        `expert_id=eq.${e.id}&kind=eq.ticket_credit&select=amount_paise&limit=5000`,
+      )
+    : [];
+  const stats = {
+    answered_total: answered.length,
+    answered_today: answered.filter((r) => r.answered_at !== null && r.answered_at >= todayStart).length,
+    earned_total_paise: earnedRows.reduce((sum, r) => sum + r.amount_paise, 0),
+  };
+
   return json({
+    stats,
     expert: {
       id: e.id,
       name: e.name,

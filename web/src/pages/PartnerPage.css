@@ -20,3 +20,38 @@
 .pt-ai { white-space: pre-wrap; font-size: 13px; }
 .pt-verdict { border: none; padding: 0; margin: 0; display: grid; gap: 6px; }
 .pt-verdict label { font-size: 14px; }
+
+.pt-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.pt-stat {
+  border: 1px solid #d9d9d9;
+  border-radius: 12px;
+  padding: 12px;
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+.pt-stat-label { font-size: 13px; color: #666; }
+.pt-stat-value { font-size: 18px; overflow-wrap: anywhere; }
+.pt-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+.pt-tab {
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid #999;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.pt-tab[aria-pressed="true"] { background: #1a1a1a; color: #fff; border-color: #1a1a1a; }
+.pt-details { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 12px; margin: 0; }
+.pt-details dt { color: #666; }
+.pt-details dd { margin: 0; overflow-wrap: anywhere; }
