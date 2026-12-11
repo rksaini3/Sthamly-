@@ -70,6 +70,11 @@ const FORM_NOTE =
   + "अगर जानकारी अधूरी या ग़लत हो, तो एक लाइन में बताओ कि क्या चाहिए।";
 
 // Banane wale kaam: pehle sawal nahi. Ek hi jawab mein sahi default chunkar bana do.
+// Sawal kam: jo saaf na ho, uske liye adhiktam ek chhota sawal; baaki apne samajh se tay karo.
+const ASK_LESS_NOTE =
+  "सवाल का नियम: user को परेशान मत करो। अगर कुछ साफ़ न हो, तो ज़्यादा से ज़्यादा एक छोटा सवाल पूछो, "
+  + "और बाकी सब अपनी समझ से तय करके काम पूरा करो। कभी भी एक से ज़्यादा सवालों की सूची मत दो।\n\n";
+
 const CREATE_NOW_NOTE =
   "बनाने का नियम: जब user पोस्टर, स्टेटस, वीडियो, एनिमेशन, गिफ़्ट, वेबसाइट या कोड बनाने को कहे, तो सवाल मत पूछो। "
   + "रंग, भाषा, स्टाइल जो न बताया हो, उसके लिए सबसे अच्छा डिफ़ॉल्ट चुनो (हिंदी, साफ़ और आधुनिक डिज़ाइन, गहरा या हल्का थीम) "
@@ -207,7 +212,7 @@ function buildMessages(
   message: string,
 ): ChatMessage[] {
   const hint = MODE_HINTS[mode];
-  const base = `${SYSTEM_PROMPTS[language]}\n\n${CAPABILITY_NOTE}\n\n${CREATE_NOW_NOTE}${FORM_NOTE}\n\n${ACTION_NOTE}`;
+  const base = `${SYSTEM_PROMPTS[language]}\n\n${CAPABILITY_NOTE}\n\n${CREATE_NOW_NOTE}${ASK_LESS_NOTE}${FORM_NOTE}\n\n${ACTION_NOTE}`;
   const withMode = hint === null ? base : `${base}\n\n${hint}`;
   const system = `${withMode}\n\n${dateNote(language, new Date())}\n\n${LANGUAGE_RULES[language]}`;
   return [
