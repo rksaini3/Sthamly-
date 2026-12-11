@@ -16,6 +16,7 @@ import "./ChatControls.css";
 import "./ComposerPlus.css";
 import type { Attachment } from "../lib/attachment";
 import "./ComposerChip.css";
+import { collageFromImages } from "../lib/collage";
 
 interface ComposerPlusProps {
   modeLabel: string;
@@ -145,6 +146,23 @@ export const ComposerPlus = forwardRef<ComposerPlusHandle, ComposerPlusProps>(fu
     else fileRef.current?.click();
   }
 
+  // Ek se zyada tasveer: collage banakar ek tasveer ki tarah bhejte hain (number ke saath).
+  async function onPhotoChange(e: ChangeEvent<HTMLInputElement>): Promise<void> {
+    const files = Array.from(e.target.files ?? []).filter((f) => f.type.startsWith("image/"));
+    e.target.value = "";
+    const first = files[0];
+    if (first === undefined) return;
+    if (files.length === 1) {
+      onFile(first);
+      return;
+    }
+    try {
+      onFile(await collageFromImages(files));
+    } catch {
+      onFile(first);
+    }
+  }
+
   function onInputChange(e: ChangeEvent<HTMLInputElement>): void {
     const file = e.target.files?.[0];
     e.target.value = "";
@@ -207,7 +225,7 @@ export const ComposerPlus = forwardRef<ComposerPlusHandle, ComposerPlusProps>(fu
       </button>
 
       {/* Chhupe inputs: menu ke buttons inhe khol dete hain. */}
-      <input ref={photoRef} type="file" accept="image/*" hidden onChange={onInputChange} />
+      <input ref={photoRef} type="file" accept="image/*" multiple hidden onChange={onPhotoChange} />
       <input
         ref={cameraRef}
         type="file"
