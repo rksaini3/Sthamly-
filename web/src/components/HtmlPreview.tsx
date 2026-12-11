@@ -5,6 +5,7 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "../auth/AuthProvider";
 import { API_BASE } from "../lib/apiBase";
+import { openPrintWindow, writeAndPrint } from "../lib/printWindow";
 import "./HtmlPreview.css";
 
 // Ek hi HTML dobara save na ho (chat dobara khulne par bhi): code -> file id.
@@ -82,13 +83,26 @@ export function HtmlPreview({ code }: { code: string }) {
   }, [code, showCode]);
 
   // PDF: save hue preview ko naye tab mein print dialog ke saath kholte hain (browser ka "PDF mein save").
+  const flash = (msg: string) => {
+    setNote(msg);
+    setTimeout(() => setNote(""), 3000);
+  };
+
+  // Save hua ho to worker wala page (Tailwind/icon ke saath) print ke liye khulta hai.
+  // Login na ho ya save na hua ho to yahin ka code naye window mein print hota hai (CDN libraries ke bina).
   const onPdf = () => {
-    if (!fileId) {
-      setNote("PDF के लिए लॉग-इन करें");
-      setTimeout(() => setNote(""), 2500);
+    if (fileId) {
+      const w = window.open(`${API_BASE}/api/app/${fileId}?print=1`, "_blank");
+      if (w) w.opener = null;
+      else flash("पॉप-अप की इजाज़त दें, फिर PDF दबाएँ");
       return;
     }
-    window.open(`${API_BASE}/api/app/${fileId}?print=1`, "_blank", "noopener");
+    const w = openPrintWindow();
+    if (!w) {
+      flash("पॉप-अप की इजाज़त दें, फिर PDF दबाएँ");
+      return;
+    }
+    writeAndPrint(w, code, 600);
   };
 
   const onShare = async () => {
