@@ -32,6 +32,7 @@ import { handleAuthHook } from "./routes/auth-hook";
 import { handleChat } from "./routes/chat";
 import { handleCreate } from "./routes/create";
 import { handleProject } from "./routes/project";
+import { handleAppReview } from "./app-review";
 import { handleHistory } from "./routes/history";
 import { handleImages } from "./routes/images";
 import { handleImageTools } from "./routes/image-tools";
@@ -94,6 +95,7 @@ type Route =
   | "documentChat"
   | "extensionAsk"
   | "project"
+  | "appReview"
   | "features"
   | "notebook"
   | "schedules"
@@ -205,6 +207,7 @@ function routeFor(pathname: string): Route | null {
   if (pathname.startsWith("/api/voice/")) return "voice";
   if (pathname === "/api/create" || pathname.startsWith("/api/create/")) return "create";
   if (pathname === "/api/project" || pathname.startsWith("/api/project/")) return "project";
+  if (pathname === "/api/app-review") return "appReview";
   if (pathname === "/api/images" || pathname.startsWith("/api/images/")) return "images";
   if (pathname.startsWith("/api/image-tools/")) return "imageTools";
   if (pathname.startsWith("/api/image-chat/")) return "imageChat";
@@ -314,6 +317,9 @@ export default {
           break;
         case "project":
           response = await handleProject(request, env, ctx);
+          break;
+        case "appReview":
+          response = await handleAppReview(request, env);
           break;
         case "features":
           response = await handleFeatures(request, env);

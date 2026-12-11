@@ -13,6 +13,7 @@ import { useAuth } from "../auth/AuthProvider";
 import { ApiKeysCard } from "../components/ApiKeysCard";
 import { MemorySettings } from "../components/MemorySettings";
 import { ProjectsSettings } from "../components/ProjectsSettings";
+import { AppReviewCard } from "../components/AppReviewCard";
 import { enablePush, pushSupported } from "../lib/push";
 import {
   ApiClientError,
@@ -408,6 +409,11 @@ export function SettingsPage() {
           <section className="card" aria-labelledby="projects-title">
             <h2 id="projects-title">प्रोजेक्ट</h2>
             <ProjectsSettings />
+          </section>
+
+          <section className="card" aria-labelledby="app-review-title">
+            <h2 id="app-review-title">ऐप की समीक्षा</h2>
+            <AppReviewCard />
           </section>
 
           <section className="card" aria-labelledby="memory-title">
