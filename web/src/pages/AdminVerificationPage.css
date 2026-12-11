@@ -4,7 +4,7 @@
   padding-block: 24px;
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
-  color: var(--fg, #1a1a1a);
+  color: var(--text, #1a1a1a);
 }
 .ad-head { display: grid; gap: 8px; margin-bottom: 16px; }
 .ad-back { font-size: 14px; color: inherit; }
