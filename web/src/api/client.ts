@@ -803,3 +803,38 @@ export function submitAppReview(
 ): Promise<{ review: AppReview }> {
   return requestJson("/api/app-review", { token, method: "POST", body: { rating, comment } });
 }
+
+// ---------------------------------------------------------------
+// सार्वजनिक समीक्षा (लॉगिन के बिना) और admin मंज़ूरी।
+export interface PublicAppReviews {
+  count: number;
+  average: number | null;
+  reviews: { rating: number; comment: string; updated_at: string }[];
+}
+
+export async function getPublicAppReviews(signal?: AbortSignal): Promise<PublicAppReviews> {
+  const res = await fetch(`${API_BASE}/api/app-review/public`, { signal });
+  if (!res.ok) throw new Error(`reviews ${res.status}`);
+  return (await res.json()) as PublicAppReviews;
+}
+
+export interface AdminAppReview {
+  id: string;
+  user_id: string;
+  rating: number;
+  comment: string | null;
+  is_public: boolean;
+  updated_at: string;
+}
+
+export function adminListAppReviews(token: string): Promise<{ reviews: AdminAppReview[] }> {
+  return requestJson("/api/app-review/admin", { token, method: "GET" });
+}
+
+export function adminSetAppReviewPublic(
+  token: string,
+  id: string,
+  isPublic: boolean,
+): Promise<{ id: string; is_public: boolean }> {
+  return requestJson("/api/app-review/admin", { token, method: "PATCH", body: { id, is_public: isPublic } });
+}

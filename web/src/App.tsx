@@ -19,6 +19,7 @@ const SharePage = lazy(() => import("./pages/SharePage").then((m) => ({ default:
 const SchedulePage = lazy(() => import("./pages/SchedulePage").then((m) => ({ default: m.SchedulePage })));
 const PartnerPage = lazy(() => import("./pages/PartnerPage").then((m) => ({ default: m.PartnerPage })));
 const AdminVerificationPage = lazy(() => import("./pages/AdminVerificationPage").then((m) => ({ default: m.AdminVerificationPage })));
+const AdminAppReviewsPage = lazy(() => import("./pages/AdminAppReviewsPage").then((m) => ({ default: m.AdminAppReviewsPage })));
 const AppsPage = lazy(() => import("./pages/AppsPage").then((m) => ({ default: m.AppsPage })));
 const PlansPage = lazy(() => import("./pages/PlansPage").then((m) => ({ default: m.PlansPage })));
 const UsagePage = lazy(() => import("./pages/UsagePage").then((m) => ({ default: m.UsagePage })));
@@ -212,6 +213,14 @@ function AppRoutes() {
         element={
           <RequireAuth>
             <AppsPage />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/admin/reviews"
+        element={
+          <RequireAuth>
+            <AdminAppReviewsPage />
           </RequireAuth>
         }
       />
