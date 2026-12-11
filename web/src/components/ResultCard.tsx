@@ -11,6 +11,7 @@ interface ResultCardProps {
   children: ReactNode;
   onSave: () => void;
   onShare: () => void;
+  onPptx?: () => void;
   onNew: () => void;
   onDelete: () => void;
   busy: boolean;
@@ -24,6 +25,7 @@ export function ResultCard({
   children,
   onSave,
   onShare,
+  onPptx,
   onNew,
   onDelete,
   busy,
@@ -46,6 +48,11 @@ export function ResultCard({
         <button type="button" className="result-secondary" onClick={onSave} disabled={busy}>
           सेव करें
         </button>
+        {onPptx && (
+          <button type="button" className="result-secondary" onClick={onPptx} disabled={busy}>
+            PPTX
+          </button>
+        )}
       </div>
 
       <div className="result-footer">

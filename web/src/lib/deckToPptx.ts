@@ -1,5 +1,7 @@
 // Sthamly AI web: presentation ka structured data (heading, bullets, images) browser mein .pptx file banata hai.
 // Server sirf JSON deta hai; file yahin bant hai, to server par koi PPT load nahi.
+// Do master (cover aur content) hain, taaki PowerPoint mein theme aur layout ek jagah se badal sakein.
+
 export interface DeckSlide {
   heading: string;
   bullets: string[];
@@ -12,43 +14,82 @@ export interface Deck {
 }
 
 const SAFE_IMAGE = /^data:image\/(png|jpeg|gif);base64,[A-Za-z0-9+/=]+$/;
+const DEVANAGARI = /[ऀ-ॿ]/;
 
-// images[i] = slide i ki image (data URI), ya null. Sirf png, jpeg, gif allowed.
+// Hindi (Devanagari) ke liye Nirmala UI (Windows Office mein hota hai); baaki ke liye Arial.
+export function fontFor(text: string): string {
+  return DEVANAGARI.test(text) ? "Nirmala UI" : "Arial";
+}
+
+const INK = "14162E";
+const MUTED = "6B6F86";
+const NAVY = "14162E";
+const ACCENT = "4F46E5";
+
 export async function deckToPptx(deck: Deck, images: ReadonlyArray<string | null>): Promise<Blob> {
   // Library bhari hai, isliye sirf PPTX banane ke waqt load hoti hai (main bundle chhota rehta hai).
   const { default: PptxGenJS } = await import("pptxgenjs");
   const pres = new PptxGenJS();
   pres.layout = "LAYOUT_16x9";
   pres.title = deck.title;
+  pres.company = "Sthamly";
 
-  const cover = pres.addSlide();
-  cover.background = { color: "14162E" };
+  pres.defineSlideMaster({
+    title: "COVER",
+    background: { color: NAVY },
+    objects: [
+      { rect: { x: 0.6, y: 4.9, w: 1.2, h: 0.06, fill: { color: ACCENT }, line: { color: ACCENT } } },
+      {
+        text: {
+          text: "Sthamly",
+          options: { x: 0.6, y: 5.0, w: 4, h: 0.4, fontFace: "Arial", fontSize: 12, color: "A8ABC8", margin: 0 },
+        },
+      },
+    ],
+  });
+
+  pres.defineSlideMaster({
+    title: "CONTENT",
+    background: { color: "FFFFFF" },
+    objects: [
+      { rect: { x: 0.6, y: 0.4, w: 0.08, h: 0.7, fill: { color: ACCENT }, line: { color: ACCENT } } },
+      { line: { x: 0.6, y: 5.2, w: 8.8, h: 0, line: { color: "E4E5EE", width: 0.75 } } },
+      {
+        text: {
+          text: "Sthamly",
+          options: { x: 0.6, y: 5.25, w: 3, h: 0.25, fontFace: "Arial", fontSize: 9, color: MUTED, margin: 0 },
+        },
+      },
+    ],
+    slideNumber: { x: 8.9, y: 5.25, w: 0.5, h: 0.25, fontFace: "Arial", fontSize: 9, color: MUTED, align: "right" },
+  });
+
+  const cover = pres.addSlide({ masterName: "COVER" });
   cover.addText(deck.title, {
     x: 0.6,
-    y: 1.8,
+    y: 1.6,
     w: 8.8,
-    h: 1.6,
-    fontFace: "Arial",
-    fontSize: 34,
+    h: 2.0,
+    fontFace: fontFor(deck.title),
+    fontSize: 36,
     bold: true,
     color: "FFFFFF",
-    align: "center",
     valign: "middle",
+    margin: 0,
     isTextBox: true,
   });
 
   deck.slides.forEach((slide, index) => {
-    const s = pres.addSlide();
-    s.background = { color: "FFFFFF" };
+    const s = pres.addSlide({ masterName: "CONTENT" });
     s.addText(slide.heading, {
-      x: 0.6,
+      x: 0.85,
       y: 0.4,
-      w: 8.8,
-      h: 0.9,
-      fontFace: "Arial",
+      w: 8.55,
+      h: 0.7,
+      fontFace: fontFor(slide.heading),
       fontSize: 26,
       bold: true,
-      color: "14162E",
+      color: INK,
       valign: "middle",
       margin: 0,
       isTextBox: true,
@@ -62,25 +103,25 @@ export async function deckToPptx(deck: Deck, images: ReadonlyArray<string | null
       s.addText(
         slide.bullets.map((b, j) => ({
           text: b,
-          options: { bullet: true, breakLine: j < slide.bullets.length - 1 },
+          options: { bullet: { indent: 18 }, breakLine: j < slide.bullets.length - 1, fontFace: fontFor(b) },
         })),
         {
           x: 0.6,
-          y: 1.5,
+          y: 1.4,
           w: textW,
-          h: 3.8,
-          fontFace: "Arial",
+          h: 3.6,
           fontSize: 18,
-          color: "14162E",
+          color: INK,
           valign: "top",
-          paraSpaceAfter: 8,
+          paraSpaceAfter: 10,
+          margin: 0,
           isTextBox: true,
         },
       );
     }
 
     if (hasImage) {
-      s.addImage({ data: image, x: 6.1, y: 1.5, w: 3.3, h: 3.8, sizing: { type: "contain", w: 3.3, h: 3.8 } });
+      s.addImage({ data: image, x: 6.1, y: 1.4, w: 3.3, h: 3.6, sizing: { type: "contain", w: 3.3, h: 3.6 } });
     }
   });
 
