@@ -16,7 +16,7 @@ Allow: /blog
 Allow: /blog/
 Allow: /en
 Allow: /tools/
-Allow: /meesho-title-generator
+Allow: /product-title-generator
 Allow: /product-photo-white-background
 Allow: /dukan-offer-poster-maker
 Allow: /whatsapp-payment-reminder

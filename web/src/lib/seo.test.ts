@@ -60,7 +60,7 @@ describe("pageForPath", () => {
 
   it("anjaan tool path 404 hai", () => {
     expect(pageForPath("/tools/kuch-nahi").indexable).toBe(false);
-    expect(pageForPath("/meesho-title-generator-x").indexable).toBe(false);
+    expect(pageForPath("/product-title-generator-x").indexable).toBe(false);
   });
 });
 

@@ -331,16 +331,6 @@ export function ChatSidebar(p: ChatSidebarProps) {
           </Link>
           )}
 
-          <Link to="/plugins" className="cs-nav-btn" onClick={onClose}>
-            <Icon>
-              <rect x="4" y="4" width="6" height="6" rx="1" />
-              <rect x="14" y="4" width="6" height="6" rx="1" />
-              <rect x="4" y="14" width="6" height="6" rx="1" />
-              <path d="M14 17h6M17 14v6" />
-            </Icon>
-            <span>{t(lang, "plugins")}</span>
-          </Link>
-
           {scheduleOn && (
             <Link to="/schedule" className="cs-nav-btn" onClick={onClose}>
               <Icon>

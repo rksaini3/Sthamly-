@@ -6,18 +6,18 @@ import type { ToolPageDef } from "./toolPages";
 
 export const TOOL_PAGES_EN: ToolPageDef[] = [
   {
-    slug: "meesho-listing",
-    path: "/en/tools/meesho-listing",
+    slug: "product-listing",
+    path: "/en/tools/product-listing",
     title: "Product listing in English, free · Sthamly",
     description:
       "How to write a product title, description and keywords in English or Hinglish. Simple steps, examples and mistakes to avoid. Try Sthamly free.",
     h1: "How to write a product listing in English",
     intro:
-      "A good Meesho listing needs a clear title, the right keywords and simple wording. Sthamly helps you write all three from your product details, in English or Hinglish.",
+      "A good Product listing needs a clear title, the right keywords and simple wording. Sthamly helps you write all three from your product details, in English or Hinglish.",
     steps: [
       "Write the product name, colour, size range, and fabric or material.",
       "Ask Sthamly in the chat for a title, description and keywords.",
-      "Copy the reply into Meesho, then check the size, colour and price against your own details.",
+      "Copy the reply into online store, then check the size, colour and price against your own details.",
     ],
     example: {
       input: "Cotton kurti, yellow, sizes M to XXL, light and comfortable in summer",
@@ -25,9 +25,9 @@ export const TOOL_PAGES_EN: ToolPageDef[] = [
     },
     article: [
       {
-        h: "What goes into a Meesho listing",
+        h: "What goes into a Product listing",
         p: [
-          "A Meesho listing has three parts: the title, the description and the keywords. The title tells the buyer what the product is at a glance. The description covers fabric or material, size details, care instructions and who the product is for. Keywords are the words buyers type when they search, such as 'cotton kurti' or 'kitchen set'. Use only the keywords that truly describe your product.",
+          "A Product listing has three parts: the title, the description and the keywords. The title tells the buyer what the product is at a glance. The description covers fabric or material, size details, care instructions and who the product is for. Keywords are the words buyers type when they search, such as 'cotton kurti' or 'kitchen set'. Use only the keywords that truly describe your product.",
           "Write in plain language that your buyers use, such as 'comfortable in summer' or 'easy to wash'. Every claim must be true. If the product is not waterproof, do not use that word. After Sthamly writes the text, check the fabric, sizes and price against your own stock records before you publish.",
         ],
       },
@@ -286,14 +286,14 @@ export const TOOL_PAGES_EN: ToolPageDef[] = [
     ],
   },
   {
-    slug: "meesho-title-generator",
-    path: "/en/tools/meesho-title-generator",
+    slug: "product-title-generator",
+    path: "/en/tools/product-title-generator",
     title: "Product title generator in English · Sthamly",
     description:
       "Create a clear product title in English or Hinglish with the right keywords, size and colour. Simple steps and examples. Try Sthamly free.",
     h1: "Product title generator in English",
     intro:
-      "The product title is the first thing a buyer reads in Meesho search. Sthamly creates a clear title with the main keyword, size, colour and key feature, from the details you give.",
+      "The product title is the first thing a buyer reads in online store search. Sthamly creates a clear title with the main keyword, size, colour and key feature, from the details you give.",
     steps: [
       "Write the product name, colour, size range and one main feature.",
       "Ask Sthamly for 3 title options in English or Hinglish.",
@@ -307,7 +307,7 @@ export const TOOL_PAGES_EN: ToolPageDef[] = [
       {
         h: "What a good title includes",
         p: [
-          "A strong Meesho title names the product clearly, adds the most useful feature, and shows size or colour where it matters. Buyers search with words like 'kurti', 'cotton' or 'water bottle', so these words should appear early in the title. Keep the title readable. A buyer should understand it in one glance.",
+          "A strong Product title names the product clearly, adds the most useful feature, and shows size or colour where it matters. Buyers search with words like 'kurti', 'cotton' or 'water bottle', so these words should appear early in the title. Keep the title readable. A buyer should understand it in one glance.",
           "Use the order that suits your product: product type, then key feature, then size or colour. For example, 'Silver Steel Water Bottle 1 Litre, Leak-Proof, for Office' gives the product, capacity, feature and use in one line.",
         ],
       },
@@ -328,8 +328,8 @@ export const TOOL_PAGES_EN: ToolPageDef[] = [
     ],
     faqs: [
       {
-        q: "How long should a Meesho title be?",
-        a: "Keep it short and clear. Put the most important words first: product, key feature, size or colour. Check Meesho's own guidance for any limits.",
+        q: "How long should a Product title be?",
+        a: "Keep it short and clear. Put the most important words first: product, key feature, size or colour. Check online store's own guidance for any limits.",
       },
       {
         q: "Can I use the same title for different products?",

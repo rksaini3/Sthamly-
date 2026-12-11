@@ -20,6 +20,26 @@
   ],
   "redirects": [
     {
+      "source": "/meesho-title-generator",
+      "destination": "/product-title-generator",
+      "permanent": true
+    },
+    {
+      "source": "/en/tools/meesho-title-generator",
+      "destination": "/en/tools/product-title-generator",
+      "permanent": true
+    },
+    {
+      "source": "/en/tools/meesho-listing",
+      "destination": "/en/tools/product-listing",
+      "permanent": true
+    },
+    {
+      "source": "/tools/meesho-listing-hindi",
+      "destination": "/tools/product-listing-hindi",
+      "permanent": true
+    },
+    {
       "source": "/:path*",
       "has": [
         {
@@ -48,7 +68,7 @@
   ],
   "headers": [
     {
-      "source": "/((?!$|chat$|create$|plans$|terms$|privacy$|refund$|contact$|delete-account$|faq$|tools/|en$|en/|meesho-title-generator$|product-photo-white-background$|dukan-offer-poster-maker$|whatsapp-payment-reminder$|blog$|blog/|assets/|\\.well-known/|[^/]+\\.[a-z0-9]+$).*)",
+      "source": "/((?!$|chat$|create$|plans$|terms$|privacy$|refund$|contact$|delete-account$|faq$|tools/|en$|en/|product-title-generator$|product-photo-white-background$|dukan-offer-poster-maker$|whatsapp-payment-reminder$|blog$|blog/|assets/|\\.well-known/|[^/]+\\.[a-z0-9]+$).*)",
       "headers": [
         {
           "key": "X-Robots-Tag",

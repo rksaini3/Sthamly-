@@ -113,6 +113,33 @@ export function ToolPage({ slug: slugProp, lang = "hi" }: { slug?: string; lang?
 
       <section>
         <h2>{L.faq}</h2>
+        {/* WebPage + BreadcrumbList: Google aur AI search ko page ka dhaancha saaf dikhe. */}
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@graph": [
+                {
+                  "@type": "WebPage",
+                  "@id": `https://www.sthamly.com${tool.path}#webpage`,
+                  url: `https://www.sthamly.com${tool.path}`,
+                  name: tool.title,
+                  description: tool.description,
+                  inLanguage: lang === "en" ? "en" : "hi",
+                  isPartOf: { "@id": "https://www.sthamly.com/#website" },
+                },
+                {
+                  "@type": "BreadcrumbList",
+                  itemListElement: [
+                    { "@type": "ListItem", position: 1, name: "Sthamly", item: "https://www.sthamly.com/" },
+                    { "@type": "ListItem", position: 2, name: tool.h1, item: `https://www.sthamly.com${tool.path}` },
+                  ],
+                },
+              ],
+            }),
+          }}
+        />
         {/* FAQPage schema: server par bhi bane, isliye inline script. */}
         <script
           type="application/ld+json"

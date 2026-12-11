@@ -5,6 +5,7 @@
 // Koi bhi dekh sakta hai. Kharidne ke liye login zaroori. Billing server na chale to page phir bhi khulta hai,
 // bas khareed band rehti hai. Credits client par nahi jaate: webhook jorta hai, yahan sirf balance dikhta hai.
 
+import { track } from "../lib/analytics";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
@@ -178,6 +179,8 @@ export function PlansPage() {
       }
       const result = await run(token);
       if (result === "paid") {
+        // Razorpay ne payment poori batayi (credits webhook ke baad aate hain). Plan ka naam GA mein nahi jaata.
+        track("purchase", { currency: "INR" });
         setNotice(T("paid"));
         await loadStatus();
       }
