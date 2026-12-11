@@ -31,6 +31,8 @@ export interface FriendlyError {
   showMicHelp: boolean;
   // Sujhaav: likhkar bhejne ka rasta khula hai.
   offerTyping: boolean;
+  // Support ke liye chhota sandarbh code (server ka request id). User ko sirf chhota hissa dikhta hai.
+  reference?: string;
 }
 
 const BASE: Omit<FriendlyError, "kind" | "title" | "message"> = {
@@ -124,12 +126,15 @@ export function friendlyFromApi(err: unknown): FriendlyError {
           message: "यह कार्रवाई अभी अनुमति में नहीं है।",
         };
       default:
+        // Ye zyaadatar asthayi (temporary) dikkat hai: apne-aap dobara koshish, aur sandarbh code.
         return {
           ...BASE,
-          kind: "other",
-          title: "कुछ गड़बड़",
-          message: "कुछ गड़बड़ हो गई। कृपया दोबारा कोशिश करें।",
+          kind: "busy",
+          title: "थोड़ी देर में",
+          message: "जवाब बनाने में रुकावट आई। कुछ देर में अपने-आप फिर कोशिश होगी।",
           canRetry: true,
+          autoRetry: true,
+          reference: err.requestId ? err.requestId.slice(0, 8) : undefined,
         };
     }
   }

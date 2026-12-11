@@ -21,6 +21,7 @@ export function ErrorPanel({ info, onRetry, onLogin, onTypeInstead, onDismiss }:
         <p style={{ margin: "4px 0 0" }}>{info.message}</p>
 
         {info.autoRetry && <p className="muted small error-note">थोड़ी देर बाद अपने-आप फिर कोशिश होगी।</p>}
+        {info.reference && <p className="muted small error-note">संदर्भ: {info.reference}</p>}
 
         {info.showMicHelp && <MicHelp />}
 

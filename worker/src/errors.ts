@@ -82,6 +82,17 @@ export class ApiError extends Error {
 // Kisi bhi unknown error ko safe response mein badalta hai.
 // Raw message client ko nahi jaata, sirf 'internal' code.
 export function toErrorResponse(err: unknown, requestId?: string): Response {
+  if (!(err instanceof ApiError)) {
+    // Asli vajah sirf worker log mein jaati hai (admin dekhta hai). User ko saaf sandesh milta hai.
+    console.error(
+      JSON.stringify({
+        event: "unhandled_error",
+        request_id: requestId ?? null,
+        name: err instanceof Error ? err.name : typeof err,
+        message: err instanceof Error ? err.message.slice(0, 200) : String(err).slice(0, 200),
+      }),
+    );
+  }
   const apiErr =
     err instanceof ApiError ? err : new ApiError("internal");
 

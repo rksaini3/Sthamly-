@@ -431,6 +431,30 @@ async function saveTurn(
   });
 }
 
+// Sahayak kaam (memory, project, live search, Gmail/app). Fail ho to chat ruki nahi; khaali/null se aage.
+// Log mein sirf label aur error ka naam, message ka chhota hissa. User ka sawal kabhi nahi.
+async function optionalStep<T>(
+  label: string,
+  traceId: string,
+  run: () => Promise<T>,
+  fallback: T,
+): Promise<T> {
+  try {
+    return await run();
+  } catch (err) {
+    console.error(
+      JSON.stringify({
+        event: "optional_step_failed",
+        step: label,
+        request_id: traceId,
+        name: err instanceof Error ? err.name : typeof err,
+        message: err instanceof Error ? err.message.slice(0, 160) : String(err).slice(0, 160),
+      }),
+    );
+    return fallback;
+  }
+}
+
 // Log mein sirf event, code aur request id. Message, prompt ya token kabhi nahi.
 function logFailure(event: string, requestId: string): (err: unknown) => void {
   return (err: unknown): void => {
@@ -783,9 +807,11 @@ async function handleUserChat(
 
   // Gmail jude ho to email ka kaam pehle (tool call). Tool na chune to normal chat chalti hai.
   if (!body.skipPlan) {
-    const gmailReply = await tryGmailTurn(env, db, user.id, body.message, traceId);
+    const gmailReply = await optionalStep("gmail", traceId, () =>
+      tryGmailTurn(env, db, user.id, body.message, traceId), null);
     if (gmailReply !== null) return gmailReply;
-    const appReply = await tryMcpTurn(env, db, user.id, body.message, traceId);
+    const appReply = await optionalStep("mcp", traceId, () =>
+      tryMcpTurn(env, db, user.id, body.message, traceId), null);
     if (appReply !== null) return appReply;
   }
 
@@ -794,11 +820,16 @@ async function handleUserChat(
   let messages = buildMessages(body.language ?? userCtx.language, mode, priorMessages, body.message);
   // Memory on ho to सहेजी बातें system message में जाती हैं। बंद हो तो कुछ नहीं जाता।
   if (userCtx.memoryEnabled) {
-    messages = withMemoryContext(messages, await loadMemories(db, user.id, MEMORY_CONTEXT_ITEMS));
+    const memories = await optionalStep("memory", traceId, () =>
+      loadMemories(db, user.id, MEMORY_CONTEXT_ITEMS), []);
+    messages = withMemoryContext(messages, memories);
   }
   // Chat kisi project mein ho to us project ke nirdesh.
   if (userCtx.historyEnabled && body.conversationId !== null) {
-    messages = withProjectInstructions(messages, await loadConversationInstructions(db, user.id, body.conversationId));
+    const convId = body.conversationId;
+    const instructions = await optionalStep("project", traceId, () =>
+      loadConversationInstructions(db, user.id, convId), null);
+    if (instructions !== null) messages = withProjectInstructions(messages, instructions);
   }
   // Live search: taaza jaankari wale sawal (aaj ka bhaav, train, hotel, khabar) par apne-aap.
   // Bina koi button ke. Nateeja mile to hi ⚡ extra kategta hai.
@@ -806,7 +837,8 @@ async function handleUserChat(
   let liveFound = false;
   let liveSources: LiveSource[] = [];
   if (liveRequested) {
-    const live = await fetchLiveAnswer(env, body.message, request.signal, "advanced");
+    const live = await optionalStep("live", traceId, () =>
+      fetchLiveAnswer(env, body.message, request.signal, "advanced"), null);
     if (live !== null) {
       messages = withLiveContext(messages, live, true);
       liveFound = true;
