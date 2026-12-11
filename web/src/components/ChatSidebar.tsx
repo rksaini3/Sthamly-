@@ -108,13 +108,14 @@ export function groupConversations(
   return groups.filter((g) => g.items.length > 0);
 }
 
-function Icon({ children }: { children: ReactNode }) {
+function Icon({ children, tone }: { children: ReactNode; tone?: string }) {
   return (
     <svg
       width="18"
       height="18"
       viewBox="0 0 24 24"
       fill="none"
+      style={tone ? { color: tone } : undefined}
       stroke="currentColor"
       strokeWidth="1.8"
       strokeLinecap="round"
@@ -304,7 +305,7 @@ export function ChatSidebar(p: ChatSidebarProps) {
         {/* Naya chat, banane ka link, khoj */}
         <div className="cs-top">
           <Link to="/settings" className="cs-nav-btn" onClick={onClose}>
-            <Icon>
+            <Icon tone="#7C5CFA">
               <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
             </Icon>
             <span>{t(lang, "projects")}</span>
@@ -312,7 +313,7 @@ export function ChatSidebar(p: ChatSidebarProps) {
 
           {notebookOn && (
           <Link to="/notebook" className="cs-nav-btn" onClick={onClose}>
-            <Icon>
+            <Icon tone="#F59E0B">
               <path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6.5A2.5 2.5 0 0 0 4 19.5z" />
               <path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20" />
             </Icon>
@@ -322,7 +323,7 @@ export function ChatSidebar(p: ChatSidebarProps) {
 
           {galleryOn && (
           <Link to="/gallery" className="cs-nav-btn" onClick={onClose}>
-            <Icon>
+            <Icon tone="#EC4899">
               <rect x="3" y="3" width="18" height="18" rx="3" />
               <circle cx="9" cy="9" r="2" />
               <path d="M21 15l-5-5L5 21" />
@@ -332,7 +333,7 @@ export function ChatSidebar(p: ChatSidebarProps) {
           )}
 
           <Link to="/plugins" className="cs-nav-btn" onClick={onClose}>
-            <Icon>
+            <Icon tone="#10B981">
               <rect x="4" y="4" width="6" height="6" rx="1" />
               <rect x="14" y="4" width="6" height="6" rx="1" />
               <rect x="4" y="14" width="6" height="6" rx="1" />
@@ -343,7 +344,7 @@ export function ChatSidebar(p: ChatSidebarProps) {
 
           {scheduleOn && (
             <Link to="/schedule" className="cs-nav-btn" onClick={onClose}>
-              <Icon>
+              <Icon tone="#3B82F6">
                 <rect x="3" y="4" width="18" height="18" rx="2" />
                 <path d="M16 2v4M8 2v4M3 10h18" />
                 <path d="M12 14v3l2 1" />
