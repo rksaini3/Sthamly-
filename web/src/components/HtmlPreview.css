@@ -43,3 +43,19 @@
 /* Buttons aur status ek line mein; chhote screen par wrap ho jayein */
 .html-preview-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; justify-content: flex-end; min-width: 0; }
 .html-preview-note { font-size: 12px; color: var(--muted); margin-right: 4px; }
+.html-preview-card {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.html-preview-sub { font-size: 0.85rem; opacity: 0.7; flex-shrink: 0; }
