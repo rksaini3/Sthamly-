@@ -1,4 +1,5 @@
 import { API_BASE } from "../lib/apiBase";
+import { isOfflineError, loadOffline, saveOffline } from "../lib/offlineCache";
 // Sthamly AI web: Worker API client (Blueprint 3.0, section 6 aur 10, guest mode)
 // Login hai to token jaata hai (Authorization). Nahi hai to guest ID jaati hai (X-Guest-Id).
 // Guest ID browser mein ek baar banti hai aur save rehti hai. Ye secret nahi, bas pehchan hai.
@@ -568,11 +569,21 @@ export function listConversations(
   if (opts.limit !== undefined) params.set("limit", String(opts.limit));
   if (opts.before !== undefined) params.set("before", opts.before);
   const query = params.toString();
-  return requestJson(`/api/chat/history${query ? `?${query}` : ""}`, {
-    token,
-    method: "GET",
-    signal,
-  });
+  const cacheKey = opts.before === undefined ? "conversations" : null;
+  return requestJson<{ conversations: ConversationSummary[]; next_cursor: string | null }>(
+    `/api/chat/history${query ? `?${query}` : ""}`,
+    { token, method: "GET", signal },
+  ).then(
+    (res) => {
+      if (cacheKey !== null) saveOffline(cacheKey, res);
+      return res;
+    },
+    (err: unknown) => {
+      const cached = cacheKey !== null && isOfflineError(err) ? loadOffline<{ conversations: ConversationSummary[]; next_cursor: string | null }>(cacheKey) : null;
+      if (cached !== null) return cached;
+      throw err;
+    },
+  );
 }
 
 export interface MessageSearchResult {
@@ -605,11 +616,23 @@ export function listMessages(
   signal?: AbortSignal,
 ): Promise<{ conversation: ConversationSummary; messages: StoredMessage[] }> {
   const params = new URLSearchParams({ conversation_id: conversationId });
-  return requestJson(`/api/chat/history?${params.toString()}`, {
-    token,
-    method: "GET",
-    signal,
-  });
+  const cacheKey = `chat:${conversationId}`;
+  return requestJson<{ conversation: ConversationSummary; messages: StoredMessage[] }>(
+    `/api/chat/history?${params.toString()}`,
+    { token, method: "GET", signal },
+  ).then(
+    (res) => {
+      saveOffline(cacheKey, res);
+      return res;
+    },
+    (err: unknown) => {
+      const cached = isOfflineError(err)
+        ? loadOffline<{ conversation: ConversationSummary; messages: StoredMessage[] }>(cacheKey)
+        : null;
+      if (cached !== null) return cached;
+      throw err;
+    },
+  );
 }
 
 export function createConversation(

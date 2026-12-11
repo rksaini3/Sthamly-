@@ -17,6 +17,10 @@ import {
   type CreateKind,
 } from "../creators";
 import { generateText } from "../providers/create-text";
+import { askGroqText } from "../providers/groq-text";
+
+// Planner ke liye tez, chhota model (Groq). Badi creation call CREATE_TEXT_MODEL par hi rehti hai.
+const PLANNER_MODEL = "openai/gpt-oss-20b";
 import type { AutoRole } from "../providers/intent";
 import type { ChatMessage } from "../providers/types";
 
@@ -177,14 +181,15 @@ export async function planProject(
 ): Promise<{ plan: Plan; model: string; inputTokens: number; outputTokens: number }> {
   const input = composePlannerInput(classifierWindow(prompt), recent);
   try {
-    const res = await generateText(env, {
-      model: CREATE_TEXT_MODEL,
+    // Planner chhota JSON deta hai: tez, chhote Groq model par (badi call se pehle ka intezaar kam).
+    const text = await askGroqText(env, {
+      model: PLANNER_MODEL,
       system: PLANNER_SYSTEM,
       user: userText(input),
-      json: true,
-      maxOutputTokens: PLAN_MAX_OUTPUT_TOKENS,
+      maxTokens: PLAN_MAX_OUTPUT_TOKENS,
       signal,
     });
+    const res = { text, inputTokens: 0, outputTokens: 0 };
     const parsed = parsePlan(res.text);
     // Planner "chat" bole, par design ka saaf sandesh ho to website banao.
     const forced = parsed.route === "chat" ? designIntentPlan(classifierWindow(prompt)) : null;
