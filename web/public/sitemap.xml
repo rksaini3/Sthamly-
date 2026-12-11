@@ -85,19 +85,19 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://www.sthamly.com/tools/meesho-listing-hindi</loc>
-    <xhtml:link rel="alternate" hreflang="hi" href="https://www.sthamly.com/tools/meesho-listing-hindi" />
-    <xhtml:link rel="alternate" hreflang="en" href="https://www.sthamly.com/en/tools/meesho-listing" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.sthamly.com/tools/meesho-listing-hindi" />
+    <loc>https://www.sthamly.com/tools/product-listing-hindi</loc>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://www.sthamly.com/tools/product-listing-hindi" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.sthamly.com/en/tools/product-listing" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.sthamly.com/tools/product-listing-hindi" />
     <lastmod>2026-12-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.sthamly.com/en/tools/meesho-listing</loc>
-    <xhtml:link rel="alternate" hreflang="hi" href="https://www.sthamly.com/tools/meesho-listing-hindi" />
-    <xhtml:link rel="alternate" hreflang="en" href="https://www.sthamly.com/en/tools/meesho-listing" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.sthamly.com/tools/meesho-listing-hindi" />
+    <loc>https://www.sthamly.com/en/tools/product-listing</loc>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://www.sthamly.com/tools/product-listing-hindi" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.sthamly.com/en/tools/product-listing" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.sthamly.com/tools/product-listing-hindi" />
     <lastmod>2026-12-05</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
@@ -175,19 +175,19 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.sthamly.com/meesho-title-generator</loc>
-    <xhtml:link rel="alternate" hreflang="hi" href="https://www.sthamly.com/meesho-title-generator" />
-    <xhtml:link rel="alternate" hreflang="en" href="https://www.sthamly.com/en/tools/meesho-title-generator" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.sthamly.com/meesho-title-generator" />
+    <loc>https://www.sthamly.com/product-title-generator</loc>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://www.sthamly.com/product-title-generator" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.sthamly.com/en/tools/product-title-generator" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.sthamly.com/product-title-generator" />
     <lastmod>2026-12-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://www.sthamly.com/en/tools/meesho-title-generator</loc>
-    <xhtml:link rel="alternate" hreflang="hi" href="https://www.sthamly.com/meesho-title-generator" />
-    <xhtml:link rel="alternate" hreflang="en" href="https://www.sthamly.com/en/tools/meesho-title-generator" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.sthamly.com/meesho-title-generator" />
+    <loc>https://www.sthamly.com/en/tools/product-title-generator</loc>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://www.sthamly.com/product-title-generator" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.sthamly.com/en/tools/product-title-generator" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.sthamly.com/product-title-generator" />
     <lastmod>2026-12-05</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>

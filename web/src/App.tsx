@@ -184,7 +184,7 @@ function AppRoutes() {
       <Route path="/extension-auth" element={<ExtensionAuthPage />} />
       <Route path="/en/studio" element={<SitelinkPage content={STUDIO_EN} />} />
       <Route path="/en/tools/:slug" element={<ToolPage lang="en" />} />
-      <Route path="/meesho-title-generator" element={<ToolPage slug="meesho-title-generator" />} />
+      <Route path="/product-title-generator" element={<ToolPage slug="product-title-generator" />} />
       <Route path="/product-photo-white-background" element={<ToolPage slug="product-photo-white-background" />} />
       <Route path="/dukan-offer-poster-maker" element={<ToolPage slug="dukan-offer-poster-maker" />} />
       <Route path="/whatsapp-payment-reminder" element={<ToolPage slug="whatsapp-payment-reminder" />} />

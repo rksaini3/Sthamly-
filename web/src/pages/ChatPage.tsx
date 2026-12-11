@@ -4,6 +4,7 @@
 // Creation (image, slides, website, document) /create par hai. Yahan se link hai.
 // Raw server ya provider error nahi dikhta, sirf Hindi message.
 
+import { track, trackFirstQuestionOnce } from "../lib/analytics";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
@@ -802,6 +803,8 @@ export function ChatPage() {
 
     const text = (override ? override.text : input).trim();
     if (!text || sending || guestBlocked) return;
+    track("chat_question", { has_image: attachment !== null ? 1 : 0 });
+    trackFirstQuestionOnce();
     // Tasveer ke baad ka badlaav wala sandesh (bina nayi tasveer ke): pichli tasveer par hi kaam, jaise chat mein.
     const lastImage = override === undefined && ready
       ? [...messagesRef.current].reverse().find((m) => m.role === "assistant" && m.image)?.image

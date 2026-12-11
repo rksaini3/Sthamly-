@@ -18,10 +18,10 @@ const T = {
     tagline: "",
     lead: "फ़ोटो भेजिए या सवाल पूछिए। Sthamly आपका काम और रोल अपने-आप समझ लेता है, इसलिए लंबा प्रॉम्प्ट लिखने की ज़रूरत नहीं।",
     composerLabel: "चैट में सवाल लिखें",
-    composerPlaceholder: "जैसे: Meesho के लिए कुर्ती का टाइटल लिखो…",
+    composerPlaceholder: "जैसे: मेरे प्रोडक्ट के लिए कुर्ती का टाइटल लिखो…",
     chips: [
       { label: "प्रोडक्ट फ़ोटो का बैकग्राउंड", path: "/product-photo-white-background" },
-      { label: "Meesho टाइटल", path: "/meesho-title-generator" },
+      { label: "प्रोडक्ट टाइटल", path: "/product-title-generator" },
       { label: "पेमेंट रिमाइंडर", path: "/whatsapp-payment-reminder" },
     ],
     howH2: "यह कैसे काम करता है",
@@ -58,7 +58,7 @@ const T = {
     composerPlaceholder: "For example: write a product title for a cotton kurti…",
     chips: [
       { label: "Clean a product photo", path: "/en/tools/product-photo-white-background" },
-      { label: "Product title", path: "/en/tools/meesho-title-generator" },
+      { label: "Product title", path: "/en/tools/product-title-generator" },
       { label: "Payment reminder", path: "/en/tools/whatsapp-payment-reminder" },
     ],
     howH2: "How it works",

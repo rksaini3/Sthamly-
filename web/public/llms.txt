@@ -20,11 +20,11 @@ Sthamly के मुख्य काम:
 - [अक्सर पूछे सवाल](https://www.sthamly.com/faq): ऐप, भुगतान, रिफ़ंड और डेटा के सवाल-जवाब
 
 ## छोटे टूल पेज
-- [Meesho टाइटल जनरेटर](https://www.sthamly.com/meesho-title-generator): हिंदी में टाइटल और कीवर्ड
+- [प्रोडक्ट टाइटल जनरेटर](https://www.sthamly.com/product-title-generator): हिंदी में टाइटल और कीवर्ड
 - [प्रोडक्ट फ़ोटो का सफ़ेद बैकग्राउंड](https://www.sthamly.com/product-photo-white-background): फ़ोटो साफ़ करने का तरीका
 - [दुकान के लिए ऑफ़र पोस्टर](https://www.sthamly.com/dukan-offer-poster-maker): पोस्टर का टेक्स्ट और ढाँचा
 - [WhatsApp पेमेंट रिमाइंडर](https://www.sthamly.com/whatsapp-payment-reminder): विनम्र रिमाइंडर मैसेज
-- [Meesho लिस्टिंग हिंदी में](https://www.sthamly.com/tools/meesho-listing-hindi): टाइटल, विवरण और कीवर्ड
+- [प्रोडक्ट लिस्टिंग हिंदी में](https://www.sthamly.com/tools/product-listing-hindi): टाइटल, विवरण और कीवर्ड
 - [दुकान का नाम कैसे रखें](https://www.sthamly.com/tools/shop-name-hindi): नाम के आइडिया
 - [WhatsApp ऑफ़र पोस्टर](https://www.sthamly.com/tools/whatsapp-offer-poster): ऑफ़र का पोस्टर और मैसेज
 - [Instagram कैप्शन हिंदी में](https://www.sthamly.com/tools/instagram-caption-hindi): कैप्शन और हैशटैग
@@ -42,8 +42,8 @@ Sthamly के मुख्य काम:
 
 - [Home (English)](https://www.sthamly.com/en): Sthamly in English: what it does and how to start
 - [FAQ (English)](https://www.sthamly.com/en/faq): answers about the app, payments, refunds and data
-- [Meesho listing in English](https://www.sthamly.com/en/tools/meesho-listing): title, description and keywords
-- [Meesho title generator in English](https://www.sthamly.com/en/tools/meesho-title-generator): clear product titles
+- [Product listing in English](https://www.sthamly.com/en/tools/product-listing): title, description and keywords
+- [Product title generator in English](https://www.sthamly.com/en/tools/product-title-generator): clear product titles
 - [White background for product photos](https://www.sthamly.com/en/tools/product-photo-white-background): photo tips and background clean-up
 - [Shop offer poster maker](https://www.sthamly.com/en/tools/shop-offer-poster): poster text for offers
 - [WhatsApp offer message and poster](https://www.sthamly.com/en/tools/whatsapp-offer-poster): offer messages for customers

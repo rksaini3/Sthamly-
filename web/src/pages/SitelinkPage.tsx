@@ -17,7 +17,7 @@ export const WORK_EN: SitelinkContent = {
   intro:
     "Sthamly gets everyday business work done. Choose the task, add a few details, and get the text in Hindi, Hinglish or English.",
   sections: [
-    { h2: "Product listings", p: "Titles, descriptions and key points for your products.", to: "/en/tools/meesho-listing", linkText: "Write a product listing" },
+    { h2: "Product listings", p: "Titles, descriptions and key points for your products.", to: "/en/tools/product-listing", linkText: "Write a product listing" },
     { h2: "Shop ads", p: "Short ad text for a shop board, pamphlet or local notice.", to: "/en/tools/shop-ad", linkText: "Write shop ad text" },
     { h2: "Payment reminders", p: "Polite WhatsApp messages to remind customers about payment.", to: "/en/tools/whatsapp-payment-reminder", linkText: "Write a payment reminder" },
   ],

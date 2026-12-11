@@ -4,6 +4,7 @@
 // Worker ko token getAccessToken() se milta hai. Token kabhi console ya log mein nahi jaata.
 // Raw Supabase error UI tak nahi jaata, sirf Hindi message jaata hai.
 
+import { track } from "../lib/analytics";
 import type { GoTrueClient } from "@supabase/auth-js";
 import type { AuthError, Session, User } from "@supabase/supabase-js";
 import { hasAuthParamsIn, hasStoredSessionIn } from "./session-hints";
@@ -225,6 +226,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Pehle listener, taaki koi change miss na ho (token refresh, Google redirect, doosre tab se logout).
     authEventHandler = (event, session) => {
       if (!active) return;
+      if (event === "SIGNED_IN") track("login", { method: session?.user?.app_metadata?.provider ?? "email" });
       if (event === "PASSWORD_RECOVERY" && !suppressRecovery.current) setRecovering(true);
       apply(session);
     };

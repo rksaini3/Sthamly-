@@ -1,6 +1,7 @@
 // Sthamly AI web: registration ke baad ek baar role aur bhasha. Chunav server par save hota hai,
 // aur is browser mein bhi, taaki agle chat mein phir na puchna pade.
 
+import { track } from "../lib/analytics";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { updateProfile } from "../api/client";
@@ -70,6 +71,8 @@ export function OnboardingPage() {
       const roles = [role, ...prefs.roles.filter((r) => r !== role)].slice(0, 4) as PickableRole[];
       writePrefs({ ...prefs, roles, lastRole: role });
       setChoice(choice);
+      // Onboarding poora = naya account pakka (sign_up).
+      track("sign_up", { role });
       navigate("/chat", { replace: true });
     } catch {
       setError(FAILED[lang]);
