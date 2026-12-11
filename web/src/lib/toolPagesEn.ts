@@ -176,7 +176,7 @@ export const TOOL_PAGES_EN: ToolPageDef[] = [
   {
     slug: "instagram-caption",
     path: "/en/tools/instagram-caption",
-    title: "Instagram captions in English and Hindi · Sthamly",
+    title: "AI Agent for Creators · Sthamly",
     description:
       "Write Instagram captions and hashtags for your shop or product in English, Hindi or Hinglish. Simple steps and examples. Try Sthamly free.",
     h1: "How to write Instagram captions for your shop",
@@ -232,7 +232,7 @@ export const TOOL_PAGES_EN: ToolPageDef[] = [
   {
     slug: "shop-ad",
     path: "/en/tools/shop-ad",
-    title: "Shop advertisement text in English · Sthamly",
+    title: "AI Agent for Business · Sthamly",
     description:
       "Write short ad text for a shop board, pamphlet or local notice in English or Hinglish. Share your shop details and get simple text.",
     h1: "How to write shop advertisement text",
