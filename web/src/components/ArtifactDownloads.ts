@@ -3,7 +3,7 @@ import { deckToPptx } from "../lib/deckToPptx";
 import { parseDeckFromSlidesHtml } from "../lib/deckFromHtml";
 
 export interface DownloadOption {
-  id: "html" | "pdf" | "pptx";
+  id: "html" | "pdf" | "pptx" | "zip";
   label: string;
   hint: string;
 }
@@ -13,6 +13,7 @@ export function downloadOptionsFor(code: string): DownloadOption[] {
   const opts: DownloadOption[] = [
     { id: "html", label: "HTML", hint: "वेब पेज, इमेज और कोड के साथ" },
     { id: "pdf", label: "PDF", hint: "A4 पेज पर, प्रिंट डायलॉग से" },
+    { id: "zip", label: "फ़ाइलें (ZIP)", hint: "index.html, styles.css, script.js अलग-अलग" },
   ];
   if (parseDeckFromSlidesHtml(code) !== null) {
     opts.push({ id: "pptx", label: "PPTX", hint: "PowerPoint फ़ाइल, हर स्लाइड अलग" });
