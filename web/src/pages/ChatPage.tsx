@@ -564,6 +564,8 @@ export function ChatPage() {
     if (!voiceAutoSendRef.current) return;
     voiceAutoSendRef.current = false;
     void handleSend();
+    // Bolne ka poora text bhej diya: input box turant khaali, taaki wahi text dobara na dikhe.
+    setInput("");
     // handleSend har render par naya banta hai; sirf tick badalne par chalana hai.
   }, [voiceSendTick]);
   function handleVoiceAutoSend(text: string): void {
