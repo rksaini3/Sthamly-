@@ -94,6 +94,12 @@ export function ChatComposer(props: ChatComposerProps) {
             maxLength={MAX_INPUT_CHARS}
             disabled={guestBlocked}
             aria-label="संदेश"
+            name="sthamly-message"
+            autoComplete="off"
+            autoCorrect="on"
+            autoCapitalize="sentences"
+            data-form-type="other"
+            data-lpignore="true"
           />
 
           {isMember && (
