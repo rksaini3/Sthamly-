@@ -5,7 +5,7 @@ import type { Env } from "../env";
 import type { SupabaseClient } from "../supabase";
 import { createSseResponse } from "../sse";
 import { grantTopupCredits, spendCredits } from "../credits";
-import { askGroqWithTools, GMAIL_MODEL } from "../composio/gmailAgent";
+import { askModelWithTools, GMAIL_MODEL } from "../composio/gmailAgent";
 import { getMcpSession } from "../composio/mcpSession";
 import { callMcpTool, listMcpTools, type McpTool } from "../composio/mcpClient";
 import {
@@ -124,7 +124,7 @@ export async function tryMcpTurn(
   for (let step = 0; step < MAX_STEPS; step++) {
     let decision;
     try {
-      decision = await askGroqWithTools(env, messages, defs);
+      decision = await askModelWithTools(env, messages, defs);
     } catch (err) {
       const why = err instanceof Error ? err.message.slice(0, 140) : "unknown";
       return step === 0 ? appFailure(traceId, `model_error ${why}`) : textReply(traceId, "काम पूरा नहीं हो सका। फिर से लिखें।");
@@ -175,7 +175,7 @@ export async function tryMcpTurn(
 
 async function summarize(env: Env, question: string, data: unknown): Promise<string> {
   try {
-    const out = await askGroqWithTools(
+    const out = await askModelWithTools(
       env,
       [
         { role: "system", content: "नीचे app से मिला डेटा है। user की भाषा में छोटा और साफ़ जवाब दो। कोई tool मत चुनो।" },

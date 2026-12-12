@@ -17,7 +17,7 @@ import {
   GMAIL_CREDITS,
   GMAIL_MODEL,
   GMAIL_TOOL_DEFS,
-  askGroqWithTools,
+  askModelWithTools,
   storePending,
   takePending,
   validEmailArgs,
@@ -70,7 +70,7 @@ export async function tryGmailTurn(
   const wantsSend = /(ईमेल|इमेल|मेल|email|mail).*(लिख|भेज|send|write|draft|बनाओ|करो)|(लिख|भेज|send|write).*(ईमेल|इमेल|मेल|email|mail)/i.test(message);
   let decision;
   try {
-    decision = await askGroqWithTools(
+    decision = await askModelWithTools(
       env,
       [{ role: "system", content: SYSTEM }, { role: "user", content: message }],
       GMAIL_TOOL_DEFS,
@@ -116,7 +116,7 @@ export async function tryGmailTurn(
 
     let summary = "ईमेल मिल गए हैं।";
     try {
-      const out = await askGroqWithTools(
+      const out = await askModelWithTools(
         env,
         [
           { role: "system", content: "नीचे Gmail के ईमेल की जानकारी JSON में है। user की भाषा में छोटा और साफ़ सार दो। कोई tool मत चुनो।" },
