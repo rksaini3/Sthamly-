@@ -27,6 +27,10 @@ const S = {
   soon: { hi: "जल्द उपलब्ध", en: "Coming soon" },
   currentPlan: { hi: "आपका मौजूदा प्लान", en: "Your current plan" },
   changeSoon: { hi: "प्लान बदलना जल्द", en: "Plan change coming soon" },
+  changeSoonInfo: {
+    hi: "आपका सब्सक्रिप्शन चालू है। प्लान बदलने का विकल्प जल्द आएगा।",
+    en: "Your subscription is active. Changing plans is coming soon.",
+  },
   opening: { hi: "खुल रहा है…", en: "Opening…" },
   takePlan: { hi: "यह प्लान लें", en: "Choose this plan" },
   buy: { hi: "खरीदें", en: "Buy" },

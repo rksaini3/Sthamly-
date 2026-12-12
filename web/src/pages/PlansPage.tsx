@@ -231,8 +231,16 @@ export function PlansPage() {
       );
     }
     if (hasLiveSub) {
+      // Button chalu rehta hai: click par saaf sandesh dikhta hai (dead button nahi).
       return (
-        <button type="button" className="pp-btn" disabled>
+        <button
+          type="button"
+          className="pp-btn"
+          onClick={() => {
+            setActionError(null);
+            setNotice(T("changeSoonInfo"));
+          }}
+        >
           {T("changeSoon")}
         </button>
       );
