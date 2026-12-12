@@ -1,0 +1,24 @@
+import { describe, expect, it } from "vitest";
+import { sanitizeWebsite } from "./creators";
+
+const PAGE =
+  "<!doctype html><html><head><title>राजू</title></head><body>" +
+  "<nav><a href='#home'>होम</a> <a href='/about'>हमारे बारे में</a></nav>" +
+  "<section><h2>हमारे बारे में</h2><p>विवरण</p></section>" +
+  "</body></html>";
+
+describe("sanitizeWebsite link shim", () => {
+  it("adds the in-page link handler just before </body>", () => {
+    const out = sanitizeWebsite(PAGE);
+    const shimAt = out.indexOf("scrollIntoView");
+    expect(shimAt).toBeGreaterThan(-1);
+    expect(out.lastIndexOf("</body>")).toBeGreaterThan(shimAt);
+  });
+
+  it("keeps the CSP meta and does not touch external links", () => {
+    const out = sanitizeWebsite(PAGE.replace("</body>", "<a href='https://example.com'>x</a></body>"));
+    expect(out).toContain("Content-Security-Policy");
+    expect(out).toContain("https://example.com");
+    expect(out).toContain("/^(https?:|mailto:|tel:|sms:|whatsapp:)/i");
+  });
+});
