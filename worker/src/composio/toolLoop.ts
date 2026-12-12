@@ -75,7 +75,7 @@ export function toFunctionDefs(tools: AppTool[]): unknown[] {
 
 // Chat message app ka kaam hai ya nahi: connected app ka naam ya kaam wale shabd.
 // Chhote naam bhi pakde jaayen: "calendar" = googlecalendar, "sheets" = googlesheets, etc.
-const TOOLKIT_ALIASES: Record<string, string[]> = {
+export const TOOLKIT_ALIASES: Record<string, string[]> = {
   googlecalendar: ["calendar", "कैलेंडर", "कैलेन्डर", "meeting", "मीटिंग"],
   gmail: ["gmail", "जीमेल", "email", "ईमेल", "mail", "मेल", "inbox", "इनबॉक्स"],
   googlesheets: ["sheets", "sheet", "शीट", "स्प्रेडशीट", "spreadsheet"],
@@ -86,7 +86,7 @@ const TOOLKIT_ALIASES: Record<string, string[]> = {
 };
 
 const ACTION_HINT =
-  /(भेज|बना|ढूंढ|ढूँढ|खोज|दिखा|पढ़|लिख|जोड़|हटा|बदल|बुक|dikhao|dikha|dikhaao|dhundo|dhoondo|khojo|bhejo|bhej|banao|banado|padho|likho|batao|jodo|hatao|badlo|book|send|create|make|find|search|show|list|read|add|update|delete|remove|fetch|check|reply|share)/i;
+  /(भेज|बना|ढूंढ|ढूँढ|खोज|दिखा|पढ़|लिख|जोड़|हटा|बदल|बुक|dikhao|dikha|dikhaao|dhundo|dhoondo|khojo|bhejo|bhej|banao|banado|padho|likho|batao|jodo|hatao|badlo|book|send|create|make|find|search|show|list|read|add|update|delete|remove|fetch|check|reply|share|सेट|set|याद|reminder|remind|इवेंट|event|शेड्यूल|schedule)/i;
 
 // Message kisi connected app ko naam ya alias se maanta hai?
 export function mentionedToolkits(message: string, toolkits: string[]): string[] {
