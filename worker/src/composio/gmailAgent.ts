@@ -97,7 +97,10 @@ export async function askGroqWithTools(
     }),
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
-  if (!res.ok) throw new Error("groq_failed");
+  if (!res.ok) {
+    const detail = (await res.text().catch(() => "")).replace(/\s+/g, " ").slice(0, 120);
+    throw new Error(`groq_failed_${res.status} ${detail}`.trim());
+  }
 
   const json = (await res.json().catch(() => null)) as {
     choices?: Array<{ message?: { content?: string | null; tool_calls?: Array<{ function?: { name?: string; arguments?: string } }> } }>;

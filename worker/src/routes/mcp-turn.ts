@@ -125,8 +125,9 @@ export async function tryMcpTurn(
     let decision;
     try {
       decision = await askGroqWithTools(env, messages, defs);
-    } catch {
-      return step === 0 ? appFailure(traceId, "model_error") : textReply(traceId, "काम पूरा नहीं हो सका। फिर से लिखें।");
+    } catch (err) {
+      const why = err instanceof Error ? err.message.slice(0, 140) : "unknown";
+      return step === 0 ? appFailure(traceId, `model_error ${why}`) : textReply(traceId, "काम पूरा नहीं हो सका। फिर से लिखें।");
     }
     const name = decision.toolName;
     if (!name || !byName.has(name) || !decision.toolArgs || typeof decision.toolArgs !== "object") {
