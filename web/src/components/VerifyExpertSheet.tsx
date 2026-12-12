@@ -97,6 +97,25 @@ export function VerifyExpertSheet({ question, answer, homeCategory, getAccessTok
               ₹49 में एक्सपर्ट इस AI जवाब को देखेगा और बताएगा कि सही है या नहीं। जवाब 2 घंटे के अंदर आएगा।
             </p>
 
+            {/* Fare summary: payment se pehle hi pakka daam aur shart dikhti hai (koi chhupa shulk nahi). */}
+            <div className="vs-fare" aria-label="किराया विवरण">
+              <div className="vs-fare-row vs-fare-total">
+                <span>कुल</span>
+                <strong>{paiseToRupees(4900)}</strong>
+              </div>
+              <div className="vs-fare-row">
+                <span>एक्सपर्ट का हिस्सा</span>
+                <span>₹35</span>
+              </div>
+              <div className="vs-fare-row">
+                <span>प्लेटफ़ॉर्म शुल्क</span>
+                <span>₹14</span>
+              </div>
+              <p className="vs-fare-note">
+                लक्ष्य लगभग 30 मिनट। 2 घंटे में जवाब न आए तो पूरे ₹49 अपने-आप वापस। भुगतान से पहले कोई अतिरिक्त शुल्क नहीं।
+              </p>
+            </div>
+
             {experts === null && !error && <p className="vs-note">एक्सपर्ट लोड हो रहे हैं…</p>}
             {experts !== null && experts.length === 0 && (
               <p className="vs-note">इस विषय में अभी कोई एक्सपर्ट उपलब्ध नहीं है।</p>

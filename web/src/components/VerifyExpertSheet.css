@@ -33,3 +33,20 @@
   font-size: 14px;
   margin: 12px 0;
 }
+
+.vs-fare {
+  margin: 8px 0 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.vs-fare-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.92rem;
+  padding: 3px 0;
+}
+.vs-fare-total { font-size: 1.05rem; padding-bottom: 6px; border-bottom: 1px dashed var(--border); margin-bottom: 6px; }
+.vs-fare-note { margin: 8px 0 0; font-size: 0.82rem; opacity: 0.75; }
