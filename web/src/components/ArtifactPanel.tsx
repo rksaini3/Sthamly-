@@ -1,9 +1,8 @@
 // Sthamly AI web: artifact ka full-screen panel (Claude ke artifact jaisa). Chat mein sirf ek card rehta hai;
 // download, share aur code yahan, ek hi jagah par. Chat ke bubble mein buttons nahi.
 import { useState, type ReactNode } from "react";
-import { downloadOptionsFor, downloadHtmlFile, downloadPng, downloadPptx, printAsPdf, type DownloadOption } from "./ArtifactDownloads";
+import { downloadOptionsFor, downloadHtmlFile, downloadPng, downloadPptx, printAsPdf, saveBlob, safeFileName, type DownloadOption } from "./ArtifactDownloads";
 import { splitHtmlFiles, zipBlob } from "../lib/artifactFiles";
-import { saveBlob, safeFileName } from "./ArtifactDownloads";
 import "./ArtifactPanel.css";
 
 interface Props {
@@ -16,6 +15,49 @@ interface Props {
   children: ReactNode;
 }
 
+// Icons: SVG hain taaki har phone par dikhen (text glyph kai fonts mein blank aata tha).
+const ICON_PROPS = {
+  width: 20,
+  height: 20,
+  viewBox: "0 0 24 24",
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: 2,
+  strokeLinecap: "round" as const,
+  strokeLinejoin: "round" as const,
+  "aria-hidden": true,
+  focusable: false,
+  style: { display: "block" },
+};
+
+export function CloseIcon() {
+  return (
+    <svg {...ICON_PROPS}>
+      <path d="M6 6l12 12M18 6L6 18" />
+    </svg>
+  );
+}
+
+export function ShareIcon() {
+  return (
+    <svg {...ICON_PROPS}>
+      <path d="M12 3v12" />
+      <path d="M7 8l5-5 5 5" />
+      <path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" />
+    </svg>
+  );
+}
+
+export function DownloadIcon() {
+  return (
+    <svg {...ICON_PROPS}>
+      <path d="M12 4v11" />
+      <path d="M7 10l5 5 5-5" />
+      <path d="M5 20h14" />
+    </svg>
+  );
+}
+
 export function ArtifactPanel({ title, code, showCode, onToggleCode, onShare, onClose, children }: Props) {
   const [sheet, setSheet] = useState(false);
   const [note, setNote] = useState("");
@@ -25,10 +67,12 @@ export function ArtifactPanel({ title, code, showCode, onToggleCode, onShare, on
     setSheet(false);
     try {
       if (opt.id === "html") downloadHtmlFile(code, title);
-      else if (opt.id === "pdf") {
+      else if (opt.id === "png1") {
+        if (!(await downloadPng(code, title, 1))) setNote("PNG नहीं बन सका (बाहरी फ़ॉन्ट या तस्वीर की वजह से)");
+      } else if (opt.id === "png2") {
+        if (!(await downloadPng(code, title, 2))) setNote("PNG नहीं बन सका (बाहरी फ़ॉन्ट या तस्वीर की वजह से)");
+      } else if (opt.id === "pdf") {
         if (!printAsPdf(code)) setNote("पॉप-अप चालू करें, फिर दोबारा कोशिश करें");
-      } else if (opt.id === "png") {
-        if (!(await downloadPng(code, title))) setNote("PNG नहीं बन सका (बाहरी फ़ॉन्ट या तस्वीर की वजह से)");
       } else if (opt.id === "zip") {
         saveBlob(await zipBlob(splitHtmlFiles(code)), safeFileName(title, "zip"));
       } else if (opt.id === "pptx") {
@@ -43,10 +87,16 @@ export function ArtifactPanel({ title, code, showCode, onToggleCode, onShare, on
   return (
     <div className="artifact-panel" role="dialog" aria-modal="true" aria-label={title}>
       <header className="artifact-panel-bar">
-        <button type="button" className="artifact-icon" onClick={onClose} aria-label="बंद करें">✕</button>
+        <button type="button" className="artifact-icon" onClick={onClose} aria-label="बंद करें">
+          <CloseIcon />
+        </button>
         <span className="artifact-panel-title">{title}</span>
-        <button type="button" className="artifact-icon" onClick={onShare} aria-label="शेयर करें">↑</button>
-        <button type="button" className="artifact-icon" onClick={() => setSheet(true)} aria-label="डाउनलोड">⤓</button>
+        <button type="button" className="artifact-icon" onClick={onShare} aria-label="शेयर करें">
+          <ShareIcon />
+        </button>
+        <button type="button" className="artifact-icon" onClick={() => setSheet(true)} aria-label="डाउनलोड">
+          <DownloadIcon />
+        </button>
       </header>
       {note ? <p className="artifact-note" role="status">{note}</p> : null}
       <div className="artifact-panel-body">

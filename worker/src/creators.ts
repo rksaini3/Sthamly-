@@ -175,6 +175,30 @@ export function parseDeck(raw: string): Deck {
 const SLIDES_CSP =
   "default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:";
 
+// Website ke andar ka link shim (sirf script, koi network nahi). Heading ka text link ke text se milta hai.
+const NAV_SHIM = [
+  "<script>(function(){",
+  "var n=0;",
+  "function norm(s){return (s||'').replace(/\\s+/g,' ').trim().toLowerCase();}",
+  "document.querySelectorAll('h1,h2,h3,h4,section').forEach(function(el){if(!el.id){el.id='sthamly-s'+(++n);}});",
+  "function byText(text){var t=norm(text);if(!t)return null;",
+  "var hs=document.querySelectorAll('h1,h2,h3,h4');",
+  "for(var i=0;i<hs.length;i++){var h=norm(hs[i].textContent);",
+  "if(h&&(h===t||h.indexOf(t)!==-1||t.indexOf(h)!==-1)){return hs[i].closest('section')||hs[i];}}",
+  "return null;}",
+  "document.addEventListener('click',function(e){",
+  "var a=e.target&&e.target.closest?e.target.closest('a[href]'):null;if(!a)return;",
+  "var href=a.getAttribute('href')||'';",
+  "if(/^(https?:|mailto:|tel:|sms:|whatsapp:)/i.test(href))return;",
+  "e.preventDefault();var target=null;",
+  "if(href.charAt(0)==='#'&&href.length>1){try{target=document.getElementById(decodeURIComponent(href.slice(1)));}catch(err){target=null;}}",
+  "if(!target)target=byText(a.textContent);",
+  "if(target){target.scrollIntoView({behavior:'smooth',block:'start'});}",
+  "else{window.scrollTo({top:0,behavior:'smooth'});}",
+  "},true);",
+  "})();</script>",
+].join("");
+
 const WEBSITE_CSP =
   "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-src 'none'; object-src 'none'";
 
@@ -252,6 +276,11 @@ export function sanitizeWebsite(raw: string): string {
   } else {
     doc = `<!doctype html><html lang="hi"><head>${cspMeta}</head><body>${doc}</body></html>`;
   }
+
+  // Andar ke links (होम, संपर्क, #section, "/") bina iske kaam nahi karte. Chhota shim unhe
+  // sahi section par le jaata hai, ya upar. Bahar ke link (https, mailto, tel) ko nahi chhedta.
+  const shimAt = doc.toLowerCase().lastIndexOf("</body>");
+  doc = shimAt === -1 ? doc + NAV_SHIM : doc.slice(0, shimAt) + NAV_SHIM + doc.slice(shimAt);
 
   if (new TextEncoder().encode(doc).byteLength > MAX_WEBSITE_BYTES) {
     throw new ApiError("provider_unavailable", "वेबसाइट बहुत बड़ी बनी। छोटा विवरण दें।");
