@@ -176,7 +176,7 @@ const SLIDES_CSP =
   "default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:";
 
 // Website ke andar ka link shim (sirf script, koi network nahi). Heading ka text link ke text se milta hai.
-const NAV_SHIM = [
+export const NAV_SHIM = [
   "<script>(function(){",
   "var n=0;",
   "function norm(s){return (s||'').replace(/\\s+/g,' ').trim().toLowerCase();}",
