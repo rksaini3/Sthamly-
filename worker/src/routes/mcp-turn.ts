@@ -65,6 +65,11 @@ export function executeHasWrite(args: unknown): boolean {
   return slugs.some((s) => isWriteTool(s));
 }
 
+// App wala kaam shuru to hua par pakka nahi hua: normal chat ko nahi jaane dete (wo jhooth bol sakti hai).
+function appFailure(traceId: string): Response {
+  return textReply(traceId, "जुड़े हुए ऐप से यह काम अभी पूरा नहीं हो पाया। एक बार फिर लिखें, और ऐप का नाम साफ़ लिखें (जैसे: Google Calendar में ...)।");
+}
+
 export async function tryMcpTurn(
   env: Env,
   db: SupabaseClient,
@@ -106,18 +111,25 @@ export async function tryMcpTurn(
     { role: "user", content: message },
   ];
 
+  // Pehla kadam hum khud chalate hain: app ke tools ki khoj. Model ke forced tool choice par nirbhar nahi.
+  try {
+    const found = await callMcpTool(session, SEARCH, { queries: [{ use_case: message.slice(0, 500) }] });
+    messages.push({ role: "user", content: `ऐप टूल खोज का नतीजा: ${JSON.stringify(found.data).slice(0, 6000)}` });
+  } catch {
+    return appFailure(traceId);
+  }
+
   for (let step = 0; step < MAX_STEPS; step++) {
     let decision;
     try {
-      // Pehle kadam par search tool zaroor chalega, taaki model "access nahi hai" likh kar na chhoote.
-      decision = await askGroqWithTools(env, messages, defs, undefined, step === 0 ? SEARCH : undefined);
+      decision = await askGroqWithTools(env, messages, defs);
     } catch {
-      return null;
+      return step === 0 ? appFailure(traceId) : textReply(traceId, "काम पूरा नहीं हो सका। फिर से लिखें।");
     }
     const name = decision.toolName;
     if (!name || !byName.has(name) || !decision.toolArgs || typeof decision.toolArgs !== "object") {
-      // Tool nahi chuna: agar pehle ka nateeja hai to usi se jawab, warna normal chat.
-      if (step === 0) return null;
+      // Pehle kadam par tool nahi chuna: normal chat "access nahi" likhti hai, isliye saaf message dete hain.
+      if (step === 0) return appFailure(traceId);
       return textReply(traceId, decision.content ?? "काम पूरा नहीं हो सका। फिर से लिखें।");
     }
     const args = decision.toolArgs as Record<string, unknown>;

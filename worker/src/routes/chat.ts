@@ -88,6 +88,12 @@ const ACTION_NOTE =
   + "हर जवाब में बटन ज़रूरी नहीं। पैसे, ऑर्डर या संदेश भेजने जैसे काम के लिए बटन न दो, सिर्फ़ जानकारी या अगला सवाल वाले बटन दो। "
   + "अभी कोई टूल चालू नहीं है: कोई href वाला बटन मत बनाओ, और किसी टूल को खोलने या उसे आज़माने की सलाह भी मत दो। निवेश, सिद्धांत या सामान्य सवाल का जवाब सिर्फ़ जानकारी से दो।";
 
+// Jhooth ka rok: normal chat kisi app mein kuch sachmuch nahi karti. "सेट कर दिया" tab hi kaho jab app ka kaam sach mein hua ho.
+const NO_FAKE_ACTION_NOTE =
+  "सच्चाई का नियम: तुम खुद किसी ऐप (कैलेंडर, ईमेल, नोट्स, रिमाइंडर) में कुछ सेट, भेज या सेव नहीं करते। " +
+  "कभी मत लिखो कि 'सेट कर दिया', 'जोड़ दिया', 'भेज दिया' या 'याद दिला देंगे', जब तक इसी जवाब में ऐप का काम सच में न हुआ हो। " +
+  "ऐप वाला काम हो और वो नहीं हुआ, तो साफ़ कहो कि अभी नहीं हुआ और दोबारा लिखने को कहो।";
+
 const CAPABILITY_NOTE =
   "Sthamly can also create images (posters, logos, product pictures), slides, one-page websites and documents. " +
   "When the user asks for one of these in chat, do not say you cannot make images. Briefly say you will make it, " +
@@ -212,7 +218,7 @@ function buildMessages(
   message: string,
 ): ChatMessage[] {
   const hint = MODE_HINTS[mode];
-  const base = `${SYSTEM_PROMPTS[language]}\n\n${CAPABILITY_NOTE}\n\n${CREATE_NOW_NOTE}${ASK_LESS_NOTE}${FORM_NOTE}\n\n${ACTION_NOTE}`;
+  const base = `${SYSTEM_PROMPTS[language]}\n\n${CAPABILITY_NOTE}\n\n${CREATE_NOW_NOTE}${ASK_LESS_NOTE}${FORM_NOTE}\n\n${ACTION_NOTE}\n\n${NO_FAKE_ACTION_NOTE}`;
   const withMode = hint === null ? base : `${base}\n\n${hint}`;
   const system = `${withMode}\n\n${dateNote(language, new Date())}\n\n${LANGUAGE_RULES[language]}`;
   return [
