@@ -23,6 +23,7 @@ const AdminAppReviewsPage = lazy(() => import("./pages/AdminAppReviewsPage").the
 const AppsPage = lazy(() => import("./pages/AppsPage").then((m) => ({ default: m.AppsPage })));
 const PlansPage = lazy(() => import("./pages/PlansPage").then((m) => ({ default: m.PlansPage })));
 const UsagePage = lazy(() => import("./pages/UsagePage").then((m) => ({ default: m.UsagePage })));
+const ProjectsPage = lazy(() => import("./pages/ProjectsPage").then((m) => ({ default: m.ProjectsPage })));
 const SettingsPage = lazy(() => import("./pages/SettingsPage").then((m) => ({ default: m.SettingsPage })));
 const QrPage = lazy(() => import("./pages/QrPage").then((m) => ({ default: m.QrPage })));
 const GalleryPage = lazy(() => import("./pages/GalleryPage").then((m) => ({ default: m.GalleryPage })));
@@ -273,6 +274,14 @@ function AppRoutes() {
         element={
           <RequireAuth>
             <AppsPage />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/projects"
+        element={
+          <RequireAuth>
+            <ProjectsPage />
           </RequireAuth>
         }
       />
