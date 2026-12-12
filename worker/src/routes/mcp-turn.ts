@@ -66,8 +66,9 @@ export function executeHasWrite(args: unknown): boolean {
 }
 
 // App wala kaam shuru to hua par pakka nahi hua: normal chat ko nahi jaane dete (wo jhooth bol sakti hai).
-function appFailure(traceId: string): Response {
-  return textReply(traceId, "जुड़े हुए ऐप से यह काम अभी पूरा नहीं हो पाया। एक बार फिर लिखें, और ऐप का नाम साफ़ लिखें (जैसे: Google Calendar में ...)।");
+function appFailure(traceId: string, reason: string): Response {
+  console.log(JSON.stringify({ event: "mcp_turn_failed", reason, traceId }));
+  return textReply(traceId, `जुड़े हुए ऐप से यह काम अभी पूरा नहीं हो पाया। एक बार फिर लिखें, और ऐप का नाम साफ़ लिखें (जैसे: Google Calendar में ...)। [कोड: ${reason}]`);
 }
 
 export async function tryMcpTurn(
@@ -114,9 +115,10 @@ export async function tryMcpTurn(
   // Pehla kadam hum khud chalate hain: app ke tools ki khoj. Model ke forced tool choice par nirbhar nahi.
   try {
     const found = await callMcpTool(session, SEARCH, { queries: [{ use_case: message.slice(0, 500) }] });
+    if (!found.ok) return appFailure(traceId, "search_not_ok");
     messages.push({ role: "user", content: `ऐप टूल खोज का नतीजा: ${JSON.stringify(found.data).slice(0, 6000)}` });
   } catch {
-    return appFailure(traceId);
+    return appFailure(traceId, "search_error");
   }
 
   for (let step = 0; step < MAX_STEPS; step++) {
@@ -124,12 +126,12 @@ export async function tryMcpTurn(
     try {
       decision = await askGroqWithTools(env, messages, defs);
     } catch {
-      return step === 0 ? appFailure(traceId) : textReply(traceId, "काम पूरा नहीं हो सका। फिर से लिखें।");
+      return step === 0 ? appFailure(traceId, "model_error") : textReply(traceId, "काम पूरा नहीं हो सका। फिर से लिखें।");
     }
     const name = decision.toolName;
     if (!name || !byName.has(name) || !decision.toolArgs || typeof decision.toolArgs !== "object") {
       // Pehle kadam par tool nahi chuna: normal chat "access nahi" likhti hai, isliye saaf message dete hain.
-      if (step === 0) return appFailure(traceId);
+      if (step === 0) return appFailure(traceId, "model_no_tool");
       return textReply(traceId, decision.content ?? "काम पूरा नहीं हो सका। फिर से लिखें।");
     }
     const args = decision.toolArgs as Record<string, unknown>;
