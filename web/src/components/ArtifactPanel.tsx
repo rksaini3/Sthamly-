@@ -1,7 +1,7 @@
 // Sthamly AI web: artifact ka full-screen panel (Claude ke artifact jaisa). Chat mein sirf ek card rehta hai;
 // download, share aur code yahan, ek hi jagah par. Chat ke bubble mein buttons nahi.
 import { useState, type ReactNode } from "react";
-import { downloadOptionsFor, downloadHtmlFile, downloadPptx, printAsPdf, type DownloadOption } from "./ArtifactDownloads";
+import { downloadOptionsFor, downloadHtmlFile, downloadPng, downloadPptx, printAsPdf, type DownloadOption } from "./ArtifactDownloads";
 import { splitHtmlFiles, zipBlob } from "../lib/artifactFiles";
 import { saveBlob, safeFileName } from "./ArtifactDownloads";
 import "./ArtifactPanel.css";
@@ -27,6 +27,8 @@ export function ArtifactPanel({ title, code, showCode, onToggleCode, onShare, on
       if (opt.id === "html") downloadHtmlFile(code, title);
       else if (opt.id === "pdf") {
         if (!printAsPdf(code)) setNote("पॉप-अप चालू करें, फिर दोबारा कोशिश करें");
+      } else if (opt.id === "png") {
+        if (!(await downloadPng(code, title))) setNote("PNG नहीं बन सका (बाहरी फ़ॉन्ट या तस्वीर की वजह से)");
       } else if (opt.id === "zip") {
         saveBlob(await zipBlob(splitHtmlFiles(code)), safeFileName(title, "zip"));
       } else if (opt.id === "pptx") {
