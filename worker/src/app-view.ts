@@ -82,6 +82,8 @@ export async function handleAppView(request: Request, env: Env): Promise<Respons
         "Content-Security-Policy": APP_VIEW_CSP,
         "X-Content-Type-Options": "nosniff",
         "Referrer-Policy": "no-referrer",
+        // Web app is HTML ko code ke roop mein laati hai (download ke liye). Page public hai (UUID se), to ye safe hai.
+        "Access-Control-Allow-Origin": "*",
         "Cache-Control": "public, max-age=300",
       },
     });
