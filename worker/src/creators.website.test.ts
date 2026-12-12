@@ -22,3 +22,14 @@ describe("sanitizeWebsite link shim", () => {
     expect(out).toContain("/^(https?:|mailto:|tel:|sms:|whatsapp:)/i");
   });
 });
+
+import { withNavShim } from "./app-view";
+
+describe("withNavShim for saved sites", () => {
+  it("adds the shim to an old saved page once", () => {
+    const old = "<html><body><a href='#home'>होम</a></body></html>";
+    const once = withNavShim(old);
+    expect(once).toContain("scrollIntoView");
+    expect(withNavShim(once)).toBe(once);
+  });
+});

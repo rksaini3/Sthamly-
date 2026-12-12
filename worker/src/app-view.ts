@@ -7,6 +7,7 @@ import { createSupabase } from "./supabase";
 import { signedDownloadUrl } from "./storage";
 import { ApiError, toErrorResponse } from "./errors";
 import type { Env } from "./env";
+import { NAV_SHIM } from "./creators";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const APP_VIEW_MAX_BYTES = 1_000_000;
@@ -43,6 +44,13 @@ export function withPrintHelper(html: string): string {
   return idx === -1 ? html + PRINT_HELPER : html.slice(0, idx) + PRINT_HELPER + html.slice(idx);
 }
 
+// Purani saved website mein bhi links chalein: shim pehle se na ho to jodte hain (ek hi baar).
+export function withNavShim(html: string): string {
+  if (html.includes(NAV_SHIM)) return html;
+  const idx = html.toLowerCase().lastIndexOf("</body>");
+  return idx === -1 ? html + NAV_SHIM : html.slice(0, idx) + NAV_SHIM + html.slice(idx);
+}
+
 export async function handleAppView(request: Request, env: Env): Promise<Response> {
   try {
     if (request.method !== "GET") throw new ApiError("invalid_request", "रास्ता नहीं मिला।");
@@ -64,6 +72,7 @@ export async function handleAppView(request: Request, env: Env): Promise<Respons
     let text = await res.text();
     if (text.length > APP_VIEW_MAX_BYTES) throw new ApiError("internal");
     // ?print=1: page khulte hi print dialog (browser mein "PDF mein save"). Sirf is flag par.
+    text = withNavShim(text);
     if (new URL(request.url).searchParams.get("print") === "1") text = withPrintHelper(text);
 
     return new Response(text, {
