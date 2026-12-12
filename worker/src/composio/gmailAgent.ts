@@ -69,6 +69,59 @@ export interface ModelDecision {
   toolArgs: unknown;
 }
 
+// Cloudflare Workers AI (binding, koi key nahi). Groq ki key kharab ho to yahi backup chalta hai.
+const CF_TOOL_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+type AiRun = { run: (model: string, input: unknown) => Promise<unknown> };
+
+export async function askWorkersAiWithTools(
+  env: Env,
+  messages: Array<{ role: "system" | "user" | "assistant"; content: string }>,
+  tools: readonly unknown[],
+): Promise<ModelDecision> {
+  const ai = (env as Env & { AI?: AiRun }).AI;
+  if (!ai) throw new Error("workers_ai_missing");
+  const fns = (tools as Array<{ function?: unknown }>).map((t) => t.function).filter(Boolean);
+  const out = (await ai.run(CF_TOOL_MODEL, {
+    messages,
+    max_tokens: 800,
+    ...(fns.length > 0 ? { tools: fns } : {}),
+  })) as { response?: string | null; tool_calls?: Array<{ name?: string; arguments?: unknown }> } | null;
+  const call = out?.tool_calls?.[0];
+  let toolArgs: unknown = call?.arguments ?? null;
+  if (typeof toolArgs === "string") {
+    try {
+      toolArgs = JSON.parse(toolArgs);
+    } catch {
+      toolArgs = null;
+    }
+  }
+  return {
+    content: typeof out?.response === "string" ? out.response : null,
+    toolName: typeof call?.name === "string" ? call.name : null,
+    toolArgs,
+  };
+}
+
+// Pehle Groq; Groq fail ho (key kharab, limit, timeout) to Workers AI. Dono fail hon to pehli galti dikhti hai.
+export async function askModelWithTools(
+  env: Env,
+  messages: Array<{ role: "system" | "user" | "assistant"; content: string }>,
+  tools: readonly unknown[],
+  fetchImpl: typeof fetch = fetch,
+  forceTool?: string,
+): Promise<ModelDecision> {
+  try {
+    return await askGroqWithTools(env, messages, tools, fetchImpl, forceTool);
+  } catch (first) {
+    console.log(JSON.stringify({ event: "groq_tool_call_failed", error: String(first).slice(0, 200) }));
+    try {
+      return await askWorkersAiWithTools(env, messages, tools);
+    } catch {
+      throw first;
+    }
+  }
+}
+
 // Non-stream Groq call. Tools diye to tool call parse hota hai; na diye to sirf jawab.
 export async function askGroqWithTools(
   env: Env,
