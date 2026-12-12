@@ -8,7 +8,14 @@ import { grantTopupCredits, spendCredits } from "../credits";
 import { askGroqWithTools, GMAIL_MODEL } from "../composio/gmailAgent";
 import { getMcpSession } from "../composio/mcpSession";
 import { callMcpTool, listMcpTools, type McpTool } from "../composio/mcpClient";
-import { APP_CREDITS, isWriteTool, looksLikeAppTask, storeAppAction } from "../composio/toolLoop";
+import {
+  APP_CREDITS,
+  TOOLKIT_ALIASES,
+  isWriteTool,
+  looksLikeAppTask,
+  mentionedToolkits,
+  storeAppAction,
+} from "../composio/toolLoop";
 import { listActiveToolkits } from "../composio/connections";
 
 const MAX_STEPS = 4;
@@ -39,9 +46,15 @@ function textReply(traceId: string, text: string): Response {
 }
 
 // System prompt mein user ke jude hue apps ki list, taaki model unhe "unavailable" na samjhe.
-export function buildSystem(toolkits: string[]): string {
+export function buildSystem(toolkits: string[], now: Date = new Date()): string {
   const list = toolkits.length > 0 ? toolkits.join(", ") : "कोई नहीं";
-  return `${SYSTEM}\nUser ke जुड़े हुए ऐप: ${list}। अगर ऐप इस सूची में है तो उसे जुड़ा मानो और उसी से काम करो।`;
+  return `${SYSTEM}\nUser ke जुड़े हुए ऐप: ${list}। अगर ऐप इस सूची में है तो उसे जुड़ा मानो और उसी से काम करो।`
+    + `\nआज की तारीख (IST): ${todayIst(now)}। "आज", "कल", "परसों" इसी तारीख से गिनो और पूरी तारीख (YYYY-MM-DD) tool को दो।`;
+}
+
+// Aaj ki tareekh IST mein (YYYY-MM-DD), taaki "कल" sahi din par jaaye.
+export function todayIst(now: Date = new Date()): string {
+  return new Date(now.getTime() + 5.5 * 60 * 60 * 1000).toISOString().slice(0, 10);
 }
 
 // Execute ke arguments mein jo tool slugs hain, unme se koi likhne wala ho to true.
@@ -68,11 +81,19 @@ export async function tryMcpTurn(
   } catch {
     toolkits = [];
   }
+  // App ki list na mile to alias (कैलेंडर, ईमेल...) se pehchan karte hain, taaki kaam na ruke.
+  const matchNames = toolkits.length > 0 ? toolkits : Object.keys(TOOLKIT_ALIASES);
   // Instant apps (jo connect nahi hote) ke liye bhi kaam chale, isliye sirf shabd check karte hain.
-  if (!looksLikeAppTask(message, toolkits)) return null;
+  if (!looksLikeAppTask(message, matchNames)) return null;
 
   const session = await getMcpSession(env.STATE, userId, apiKey);
-  if (!session) return null;
+  if (!session) {
+    // App jude hain aur user ne unka naam liya: chup chaap normal chat na jaaye (wo "access nahi" bolti hai).
+    if (toolkits.length > 0 && mentionedToolkits(message, toolkits).length > 0) {
+      return textReply(traceId, "जुड़े हुए ऐप से अभी संपर्क नहीं हो पाया। थोड़ी देर बाद फिर से लिखें।");
+    }
+    return null;
+  }
   const tools: McpTool[] = await listMcpTools(session);
   const byName = new Map(tools.map((t) => [t.name, t]));
   const defs = tools
