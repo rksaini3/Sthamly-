@@ -532,7 +532,19 @@ export function ChatPage() {
       composerPlusRef.current?.openPhoto();
       return;
     }
-    // Seedha chat mein bhejo: user ko input mein kuch copy nahi karna.
+    // Prompt ":" par khatam ho (topic ya sawal bharna baaki): input box mein rakho, user apna topic jodkar bheje.
+    // Poora prompt ho to seedha chat mein bhejo.
+    if (text.length > 0 && /[:：]\s*$/.test(text)) {
+      setInput(text.endsWith(" ") ? text : `${text} `);
+      requestAnimationFrame(() => {
+        const el = textareaRef.current;
+        if (!el) return;
+        el.focus();
+        const end = el.value.length;
+        el.setSelectionRange(end, end);
+      });
+      return;
+    }
     if (text.length > 0) {
       void handleSend({ text, base: messages });
       return;
