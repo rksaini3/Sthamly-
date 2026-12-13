@@ -265,9 +265,9 @@ export function ChatSidebar(p: ChatSidebarProps) {
                 type="button"
                 className="cs-icon-btn cs-desktop-only"
                 onClick={p.onToggleCollapse}
-                aria-label={p.collapsed ? "साइडबार खोलें" : "साइडबार छोटा करें"}
+                aria-label={p.collapsed ? (lang === "en" ? "Open sidebar" : "साइडबार खोलें") : (lang === "en" ? "Collapse sidebar" : "साइडबार छोटा करें")}
                 aria-expanded={!p.collapsed}
-                title={p.collapsed ? "साइडबार खोलें" : "साइडबार छोटा करें"}
+                title={p.collapsed ? (lang === "en" ? "Open sidebar" : "साइडबार खोलें") : (lang === "en" ? "Collapse sidebar" : "साइडबार छोटा करें")}
               >
                 <Icon>
                   <rect x="3" y="4" width="18" height="16" rx="3" />
@@ -386,12 +386,12 @@ export function ChatSidebar(p: ChatSidebarProps) {
           )}
 
           {query.trim().length >= 2 && p.searchMessages && p.isMember && (
-            <section className="cs-group cs-msg-results" aria-label="संदेशों में मिला">
-              <p className="cs-group-label">संदेशों में मिला</p>
-              {msgState === "loading" && <p className="cs-note">खोज रहे हैं…</p>}
-              {msgState === "error" && <p className="cs-note">खोज नहीं हो पाई। फिर कोशिश करें।</p>}
+            <section className="cs-group cs-msg-results" aria-label={lang === "en" ? "Found in messages" : "संदेशों में मिला"}>
+              <p className="cs-group-label">{lang === "en" ? "Found in messages" : "संदेशों में मिला"}</p>
+              {msgState === "loading" && <p className="cs-note">{lang === "en" ? "Searching…" : "खोज रहे हैं…"}</p>}
+              {msgState === "error" && <p className="cs-note">{lang === "en" ? "Search failed. Please try again." : "खोज नहीं हो पाई। फिर कोशिश करें।"}</p>}
               {msgState === "idle" && msgResults.length === 0 && (
-                <p className="cs-note">इस शब्द का कोई संदेश नहीं मिला।</p>
+                <p className="cs-note">{lang === "en" ? "No messages found for this word." : "इस शब्द का कोई संदेश नहीं मिला।"}</p>
               )}
               {msgResults.length > 0 && (
                 <ul className="cs-list">
@@ -554,7 +554,7 @@ export function ChatSidebar(p: ChatSidebarProps) {
                     <circle cx="12" cy="8" r="4" />
                     <path d="M4 21c1-4 4-6 8-6s7 2 8 6" />
                   </Icon>
-                  <span className="cs-menu-label">Sthamly Partner बनें (Join as Expert)</span>
+                  <span className="cs-menu-label">{lang === "en" ? "Become a Sthamly Partner (join as expert)" : "Sthamly Partner बनें (Join as Expert)"}</span>
                 </Link>
 
                 {(() => {
