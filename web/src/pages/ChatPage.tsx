@@ -135,6 +135,8 @@ export function ChatPage() {
   const closeExpert = useCallback(() => setExpertQuestion(null), []);
   // Bhasha ka ek hi sach: langContext. Sidebar, Settings aur chat ki bhasha sab yahin se.
   const { lang: uiLang, choice: langChoice, setChoice, observe } = useLang();
+  // Hindi / English: jo language chuni ho, wahi text. (Auto mein Hindi.)
+  const tx = (hi: string, en: string): string => (uiLang === "en" ? en : hi);
   // "बोलकर" tab sirf tab dikhta hai jab 'voice' flag chalu ho.
   const voiceOn = useFeatureOn("voice");
   // Shuruaat mein akhri chuna hua rol khulta hai (yaad rehta hai).
@@ -355,7 +357,7 @@ export function ChatPage() {
       } catch (err) {
         window.clearTimeout(timer);
         if (isAbort(err)) {
-          if (timedOut) setError("प्रोफ़ाइल लोड नहीं हुई, नेटवर्क धीमा हो सकता है। फिर से कोशिश करें।");
+          if (timedOut) setError(tx("प्रोफ़ाइल लोड नहीं हुई, नेटवर्क धीमा हो सकता है। फिर से कोशिश करें।", "Profile did not load, the network may be slow. Please try again."));
           return;
         }
         setError(errorText(err));
@@ -585,7 +587,7 @@ export function ChatPage() {
   // Chuni hui file (phone ki photo, camera ya PDF). Login zaroori.
   async function handleFile(file: File): Promise<void> {
     if (!isMember) {
-      setError("तस्वीर या PDF भेजने के लिए लॉग-इन करें।");
+      setError(tx("तस्वीर या PDF भेजने के लिए लॉग-इन करें।", "Log in to send a photo or PDF."));
       return;
     }
     try {
@@ -596,7 +598,7 @@ export function ChatPage() {
         return next;
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "फ़ाइल नहीं खुल सकी।");
+      setError(err instanceof Error ? err.message : tx("फ़ाइल नहीं खुल सकी।", "The file could not be opened."));
     }
   }
 
@@ -760,7 +762,7 @@ export function ChatPage() {
       setEditNext(true);
       textareaRef.current?.focus();
     } catch {
-      setError("यह तस्वीर अभी नहीं खुल पा रही। डाउनलोड करके फिर से चुनें।");
+      setError(tx("यह तस्वीर अभी नहीं खुल पा रही। डाउनलोड करके फिर से चुनें।", "This photo cannot be opened right now. Download it and choose again."));
     }
   }
 
@@ -779,7 +781,7 @@ export function ChatPage() {
         intent: "remove_bg",
       });
     } catch {
-      setError("यह तस्वीर अभी नहीं खुल पा रही। डाउनलोड करके फिर से चुनें।");
+      setError(tx("यह तस्वीर अभी नहीं खुल पा रही। डाउनलोड करके फिर से चुनें।", "This photo cannot be opened right now. Download it and choose again."));
     }
   }
 
@@ -791,7 +793,7 @@ export function ChatPage() {
       const next = await imageToAttachment(f.src, "Sthamly-tasveer.jpg");
       await sendAttachment({ label: f.label, prompt: f.text, att: next, restoreText: "", intent: f.intent });
     } catch {
-      setError("यह तस्वीर अभी नहीं खुल पा रही। डाउनलोड करके फिर से चुनें।");
+      setError(tx("यह तस्वीर अभी नहीं खुल पा रही। डाउनलोड करके फिर से चुनें।", "This photo cannot be opened right now. Download it and choose again."));
     }
   }
 
@@ -828,7 +830,7 @@ export function ChatPage() {
         const next = await imageToAttachment(lastImage, "Sthamly-tasveer.jpg");
         await sendAttachment({ label: text, prompt: text, att: next, restoreText: text, intent: "auto" });
       } catch {
-        setError("यह तस्वीर अभी नहीं खुल पा रही। डाउनलोड करके फिर से चुनें।");
+        setError(tx("यह तस्वीर अभी नहीं खुल पा रही। डाउनलोड करके फिर से चुनें।", "This photo cannot be opened right now. Download it and choose again."));
       }
       return;
     }
@@ -836,13 +838,13 @@ export function ChatPage() {
     // Profile abhi nahi aayi (login user): sandesh outbox mein rakho, input turant khaali. Profile aate hi apne-aap jaayega.
     if (!ready && override === undefined) {
       if (text.length > MAX_INPUT_CHARS) {
-        setError(`संदेश ${MAX_INPUT_CHARS} अक्षर से ज़्यादा नहीं हो सकता।`);
+        setError(tx(`संदेश ${MAX_INPUT_CHARS} अक्षर से ज़्यादा नहीं हो सकता।`, `A message cannot be longer than ${MAX_INPUT_CHARS} characters.`));
         return;
       }
       // Profile load hi nahi hui (error aaya): outbox mein rakhne se sandesh atak jaata hai.
       // Text input mein wapas rakho aur saaf bataao, taaki user ka sawal gayab na lage.
       if (errorInfo !== null) {
-        setError("प्रोफ़ाइल लोड नहीं हुई, इसलिए संदेश नहीं भेजा गया। ऊपर से फिर कोशिश करें।");
+        setError(tx("प्रोफ़ाइल लोड नहीं हुई, इसलिए संदेश नहीं भेजा गया। ऊपर से फिर कोशिश करें।", "Profile did not load, so the message was not sent. Please try again."));
         return;
       }
       enqueue({ text, conversationId: activeId, mode });
@@ -855,7 +857,7 @@ export function ChatPage() {
           role: "assistant",
           content: "",
           pending: true,
-          status: "प्रोफ़ाइल लोड हो रही है… जवाब अपने-आप आएगा।",
+          status: tx("प्रोफ़ाइल लोड हो रही है… जवाब अपने-आप आएगा।", "Loading profile… the reply will come automatically."),
         },
       ]);
       setInput("");
@@ -863,7 +865,7 @@ export function ChatPage() {
     }
 
     if (text.length > MAX_INPUT_CHARS) {
-      setError(`संदेश ${MAX_INPUT_CHARS} अक्षर से ज़्यादा नहीं हो सकता।`);
+      setError(tx(`संदेश ${MAX_INPUT_CHARS} अक्षर से ज़्यादा नहीं हो सकता।`, `A message cannot be longer than ${MAX_INPUT_CHARS} characters.`));
       return;
     }
 
@@ -1035,7 +1037,7 @@ export function ChatPage() {
 
   async function handleDelete(id: string): Promise<void> {
     if (sending) return;
-    if (!window.confirm("यह बातचीत हमेशा के लिए हट जाएगी। क्या आप सहमत हैं?")) return;
+    if (!window.confirm(tx("यह बातचीत हमेशा के लिए हट जाएगी। क्या आप सहमत हैं?", "This chat will be deleted permanently. Are you sure?"))) return;
 
     try {
       const token = await authToken();
@@ -1100,9 +1102,9 @@ export function ChatPage() {
   // Profile fail ho to "लोड हो रहा है…" par atkaayen nahi, saaf batayen.
   const profileFailed = isMember && profile === null && error !== null;
   const placeholder = profileFailed
-    ? "प्रोफ़ाइल नहीं खुली। ऊपर का संदेश देखें।"
+    ? tx("प्रोफ़ाइल नहीं खुली। ऊपर का संदेश देखें।", "Profile did not open. See the message above.")
     : guestBlocked
-        ? "आज के मुफ़्त संदेश खत्म हो गए"
+        ? tx("आज के मुफ़्त संदेश खत्म हो गए", "Today's free messages are over")
         : t(uiLang, "composerPlaceholder");
 
   // Export ki file ka naam: is chat ka title, nahi mila to default.
@@ -1214,7 +1216,7 @@ export function ChatPage() {
           {loadingMessages && <p className="muted">{t(uiLang, "chatLoading")}</p>}
           {!loadingMessages && convoEmpty && messages.length === 0 && (
             <p className="muted small" role="status">
-              इस बातचीत में अभी कोई संदेश सेव नहीं है। नीचे लिखकर बात जारी रखें।
+              {tx("इस बातचीत में अभी कोई संदेश सेव नहीं है। नीचे लिखकर बात जारी रखें।", "No messages are saved in this chat yet. Type below to continue.")}
             </p>
           )}
 
@@ -1254,7 +1256,7 @@ export function ChatPage() {
                   }}
                 />
                 {isGuest && (
-                  <p className="small">मेहमान के रूप में आज {GUEST_MESSAGES_PER_DAY} संदेश मुफ़्त हैं।</p>
+                  <p className="small">{tx(`मेहमान के रूप में आज ${GUEST_MESSAGES_PER_DAY} संदेश मुफ़्त हैं।`, `As a guest you get ${GUEST_MESSAGES_PER_DAY} free messages today.`)}</p>
                 )}
               </div>
             )
@@ -1416,16 +1418,16 @@ export function ChatPage() {
             aria-label="लॉग-इन करें"
             style={{ margin: "0 16px 8px" }}
           >
-            <h2>आज के मुफ़्त संदेश खत्म हो गए</h2>
+            <h2>{tx("आज के मुफ़्त संदेश खत्म हो गए", "Today's free messages are over")}</h2>
             <p className="muted small">
-              आगे बात जारी रखने और अपनी बातचीत सेव करने के लिए लॉग-इन करें। कल फिर मुफ़्त संदेश मिलेंगे।
+              {tx("आगे बात जारी रखने और अपनी बातचीत सेव करने के लिए लॉग-इन करें। कल फिर मुफ़्त संदेश मिलेंगे।", "Log in to keep chatting and save your conversations. You get free messages again tomorrow.")}
             </p>
             <Link
               to="/login"
               className="btn-primary"
               style={{ textDecoration: "none", alignSelf: "flex-start" }}
             >
-              लॉग-इन करें
+              {tx("लॉग-इन करें", "Log in")}
             </Link>
           </section>
         )}
@@ -1443,7 +1445,7 @@ export function ChatPage() {
                 setMemOnboard("off");
               }}
             >
-              अभी नहीं
+              {tx("अभी नहीं", "Not now")}
             </button>
           </div>
         )}
@@ -1462,7 +1464,7 @@ export function ChatPage() {
               <p style={{ margin: 0 }}>{error}</p>
               {creditsError !== null && error === creditsError && (
                 <Link to="/plans" className="btn-ghost" style={{ marginTop: 8, display: "inline-block" }}>
-                  प्लान देखें / Upgrade करें
+                  {tx("प्लान देखें / Upgrade करें", "See plans / Upgrade")}
                 </Link>
               )}
               {profileFailed && (
@@ -1472,7 +1474,7 @@ export function ChatPage() {
                   onClick={handleRetryProfile}
                   style={{ marginTop: 8 }}
                 >
-                  फिर से कोशिश करें
+                  {tx("फिर से कोशिश करें", "Try again")}
                 </button>
               )}
             </div>
