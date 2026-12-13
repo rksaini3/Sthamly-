@@ -3,6 +3,7 @@
 // Naye numbers ya fake data yahan nahi hai. Khabar par tap karne se chat mein sawal pehle se bhar jaata hai, bhejna user ke haath mein.
 
 import { useEffect, useState } from "react";
+import { useLang } from "../lib/langContext";
 import { fetchNews, type NewsState } from "../api/news";
 import { HOME_CATEGORIES, HOME_TOOLS, type HomeCategoryId, type HomeTool } from "../lib/homeTools";
 import type { PickableRole } from "../lib/prefs";
@@ -20,22 +21,22 @@ export function isDashboardRole(id: HomeCategoryId): boolean {
   return DASHBOARD_ROLES.includes(id);
 }
 
-const ROLE_TAGLINE: Partial<Record<HomeCategoryId, string>> = {
-  general: "कुछ भी पूछो, नीचे लिखकर बात करो",
-  seller: "अपने प्रोडक्ट की लिस्टिंग और फ़ोटो का काम यहाँ से",
-  farmer: "मंडी भाव और मौसम, सीधे ऊपर",
-  study: "पढ़ाई के नोट्स, सवाल और निबंध, एक जगह",
-  legal: "नोटिस, शिकायत और आवेदन के ढाँचे",
-  financial: "बाज़ार और अर्थव्यवस्था की ताज़ा खबरें",
+const ROLE_TAGLINE: Partial<Record<HomeCategoryId, { hi: string; en: string }>> = {
+  general: { hi: "कुछ भी पूछो, नीचे लिखकर बात करो", en: "Ask anything, type below to chat" },
+  seller: { hi: "अपने प्रोडक्ट की लिस्टिंग और फ़ोटो का काम यहाँ से", en: "Product listings and photo work, from here" },
+  farmer: { hi: "मंडी भाव और मौसम, सीधे ऊपर", en: "Mandi prices and weather, right here" },
+  study: { hi: "पढ़ाई के नोट्स, सवाल और निबंध, एक जगह", en: "Study notes, questions and essays, in one place" },
+  legal: { hi: "नोटिस, शिकायत और आवेदन के ढाँचे", en: "Templates for notices, complaints and applications" },
+  financial: { hi: "बाज़ार और अर्थव्यवस्था की ताज़ा खबरें", en: "Latest market and economy news" },
 };
 
-const NEWS_TITLE: Partial<Record<HomeCategoryId, string>> = {
-  general: "आज की ताज़ा खबरें",
-  seller: "बिज़नेस के लिए ताज़ा खबरें",
-  financial: "बाज़ार और अर्थव्यवस्था की ताज़ा खबरें",
-  farmer: "किसानों के लिए ताज़ा खबरें",
-  study: "पढ़ाई से जुड़ी खबरें",
-  legal: "कानूनी ताज़ा खबरें",
+const NEWS_TITLE: Partial<Record<HomeCategoryId, { hi: string; en: string }>> = {
+  general: { hi: "आज की ताज़ा खबरें", en: "Today's top news" },
+  seller: { hi: "बिज़नेस के लिए ताज़ा खबरें", en: "Latest business news" },
+  financial: { hi: "बाज़ार और अर्थव्यवस्था की ताज़ा खबरें", en: "Latest market and economy news" },
+  farmer: { hi: "किसानों के लिए ताज़ा खबरें", en: "Latest news for farmers" },
+  study: { hi: "पढ़ाई से जुड़ी खबरें", en: "News related to studies" },
+  legal: { hi: "कानूनी ताज़ा खबरें", en: "Latest legal news" },
 };
 // Jin roles ki khabar feed nahi hai, unmein khabron ka hissa nahi dikhta (sirf tool cards).
 
@@ -56,6 +57,7 @@ interface RoleDashboardProps {
 }
 
 export function RoleDashboard({ active, roles, onChangeCategory, onPickTool, onAskAboutNews, onSaveRoles, getToken, userId, onSendPrompt }: RoleDashboardProps) {
+  const { lang } = useLang();
   const [pickerOpen, setPickerOpen] = useState(false);
   const [newsLoading, setNewsLoading] = useState(false);
   const [news, setNews] = useState<NewsState>({ status: "empty" });
@@ -86,17 +88,17 @@ export function RoleDashboard({ active, roles, onChangeCategory, onPickTool, onA
   const tabs = HOME_CATEGORIES.filter((c) => c.id !== "voice" && roles.includes(c.id as PickableRole));
 
   return (
-    <section className="role-dash" aria-label={`${category?.label.hi ?? ""} डैशबोर्ड`} data-role-dash={active}>
+    <section className="role-dash" aria-label={`${category?.label[lang] ?? ""} ${lang === "en" ? "dashboard" : "डैशबोर्ड"}`} data-role-dash={active}>
       <div className="role-dash-head">
         <div className="role-dash-title">
-          <span className="role-dash-name">{category ? `${category.label.hi} एजेंट` : ""}</span>
-          <span className="role-dash-tag">{ROLE_TAGLINE[active] ?? ""}</span>
+          <span className="role-dash-name">{category ? (lang === "en" ? `${category.label.en} agent` : `${category.label.hi} एजेंट`) : ""}</span>
+          <span className="role-dash-tag">{ROLE_TAGLINE[active]?.[lang] ?? ""}</span>
         </div>
       </div>
 
       <div className="role-dash-tabs">
         {/* "+ श्रेणी" tablist ke bahar hai, taaki tablist mein sirf role="tab" wale bachche hon. */}
-        <div role="tablist" aria-label="श्रेणी चुनें" style={{ display: "contents" }}>
+        <div role="tablist" aria-label={lang === "en" ? "Choose category" : "श्रेणी चुनें"} style={{ display: "contents" }}>
           {tabs.map((cat) => (
             <button
               key={cat.id}
@@ -111,7 +113,7 @@ export function RoleDashboard({ active, roles, onChangeCategory, onPickTool, onA
           ))}
         </div>
         <button type="button" className="role-dash-tab role-dash-tab-add" onClick={() => setPickerOpen(true)}>
-          + एजेंट
+          {lang === "en" ? "+ Agent" : "+ एजेंट"}
         </button>
       </div>
 
@@ -119,7 +121,7 @@ export function RoleDashboard({ active, roles, onChangeCategory, onPickTool, onA
         <div className="role-dash-body">
           {active === "farmer" && (
             <details className="role-dash-farmer">
-              <summary>मंडी भाव और मौसम देखें</summary>
+              <summary>{lang === "en" ? "See mandi prices and weather" : "मंडी भाव और मौसम देखें"}</summary>
               <FarmerLive getToken={getToken} />
             </details>
           )}
@@ -130,18 +132,18 @@ export function RoleDashboard({ active, roles, onChangeCategory, onPickTool, onA
             <div className="role-dash-actions">
               {tools.map((tool) => (
                 <button key={tool.id} type="button" className="role-dash-action" onClick={() => onPickTool(tool)}>
-                  <span className="role-dash-action-title">{tool.title.hi}</span>
-                  <span className="role-dash-action-hint">{tool.hint.hi}</span>
+                  <span className="role-dash-action-title">{tool.title[lang]}</span>
+                  <span className="role-dash-action-hint">{tool.hint[lang]}</span>
                 </button>
               ))}
             </div>
           )}
 
           {NEWS_TITLE[active] && (
-          <div className="role-dash-news" aria-label={NEWS_TITLE[active]}>
-            <span className="role-dash-news-head">{NEWS_TITLE[active]}</span>
-            {newsLoading && <p className="role-dash-news-note">खबरें लोड हो रही हैं…</p>}
-            {!newsLoading && news.status === "empty" && <p className="role-dash-news-note">अभी कोई खबर नहीं मिली।</p>}
+          <div className="role-dash-news" aria-label={NEWS_TITLE[active]?.[lang]}>
+            <span className="role-dash-news-head">{NEWS_TITLE[active]?.[lang]}</span>
+            {newsLoading && <p className="role-dash-news-note">{lang === "en" ? "Loading news…" : "खबरें लोड हो रही हैं…"}</p>}
+            {!newsLoading && news.status === "empty" && <p className="role-dash-news-note">{lang === "en" ? "No news found yet." : "अभी कोई खबर नहीं मिली।"}</p>}
             {!newsLoading && news.status === "error" && <p className="role-dash-news-note">खबरें अभी नहीं आ पा रहीं। थोड़ी देर बाद देखें।</p>}
             {!newsLoading && news.status === "ok" &&
               news.items.map((item) => (
