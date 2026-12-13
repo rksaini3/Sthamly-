@@ -14,33 +14,61 @@ interface Feed {
   drop?: RegExp;
 }
 
-const BBC_HINDI = "https://feeds.bbci.co.uk/hindi/rss.xml";
-// Har agent ki apni filter wali khabren. Koi aam fallback nahi: relevant khabar na ho to section chhupa rahega.
-// Google News Cloudflare se nahi chalta, isliye yahan sirf seedhi feeds.
+// Bharosemand Hindi newsrooms ke RSS (seedhe feed URL). Har agent ko uski apni feeds, uske filter ke saath.
+const AMAR_UJALA = "https://www.amarujala.com/rss/breaking-news.xml";
+const NEWS18_NATION = "https://hindi.news18.com/rss/khabar/nation/nation.xml";
+const TV9_HINDI = "https://www.tv9hindi.com/feed";
+const AAJ_TAK = "https://www.aajtak.in/rssfeeds/?id=home";
+const NBT = "https://navbharattimes.indiatimes.com/langapi/sitemap/gstandrssfeed.xml";
+const BHASKAR_NATIONAL = "https://www.bhaskarhindi.com/rss/national";
+const VR_FIN = "https://hindi.valueresearchonline.com/stories/type/143/trending/rss/";
+const BT_BAZAAR = "https://bazaar.businesstoday.in/rssfeeds?id=home";
+const MERI_KHETI = "https://www.merikheti.com/feed";
+const CAREER_BHASKAR = "https://www.careerbhaskar.com/feed/";
+
 const FARM_RE = /किसान|खेत|फ़सल|फसल|मंडी|मौसम|बारिश|बीज|खाद|कृषि|अनाज|पशु|दूध|सिंचाई|आलू|प्याज|गेहूँ|गेहूं|चावल/;
 const STUDY_RE = /पढ़ाई|शिक्षा|स्कूल|कॉलेज|छात्र|विश्वविद्यालय|परीक्षा|नीट|जेईई|स्कॉलरशिप|यूनिवर्सिटी|बोर्ड/;
 const LEGAL_RE = /कानून|अदालत|सुप्रीम कोर्ट|हाईकोर्ट|न्यायालय|फ़ैसला|फैसला|विधेयक|बिल|संसद|जमानत|सज़ा|सजा|गिरफ़्तार|गिरफ्तार|वारंट|पुलिस/;
 const FIN_RE = /शेयर|सेंसेक्स|निफ़्टी|निफ्टी|निवेश|म्यूचुअल फंड|म्यूचुअल फ़ंड|बैंक|ब्याज|महंगाई|रुपय|डॉलर|रिज़र्व बैंक|रिजर्व बैंक|आरबीआई|बजट|अर्थव्यवस्था|जीडीपी|आयकर|बीमा|सोना|चांदी|\bGDP\b|\bRBI\b|\bIPO\b|\bGST\b/;
 const SELLER_RE = /व्यापार|बाज़ार|बाजार|कारोबार|ई-कॉमर्स|ई कॉमर्स|उद्योग|निर्यात|GST|जीएसटी|महंगाई|बिक्री|दुकान|उपभोक्ता|कंपनी|कंपनियों|व्यवसाय|आयात|शेयर|निवेश/i;
 const CRIME_POLITICS_RE = /अपराध|हत्या|चोरी|लूट|बलात्कार|गिरफ़्तार|गिरफ्तार|पुलिस|आतंक|दंगा|धमाका|मारपीट|हमला|चुनाव|नेता|मंत्री|विधायक|सांसद|प्रधानमंत्री|मुख्यमंत्री|राजनीति|राजनीतिक|कांग्रेस|भाजपा|बीजेपी|सपा|बसपा|आम आदमी पार्टी/;
-const VR_FIN = "https://hindi.valueresearchonline.com/stories/type/143/trending/rss/";
-const BT_BAZAAR = "https://bazaar.businesstoday.in/rssfeeds?id=home";
 
-// Topic -> feeds (har ek apne filter ke saath). Pehla jisme relevant khabar ho, wahi chalega.
+// Topic -> feeds. Pehli feed jisme relevant khabar ho, wahi chalegi. Koi aam fallback nahi.
 const FEEDS: Record<string, Feed[]> = {
-  general: [{ url: BBC_HINDI, label: "BBC Hindi", drop: CRIME_POLITICS_RE }],
+  general: [
+    { url: AMAR_UJALA, label: "Amar Ujala", drop: CRIME_POLITICS_RE },
+    { url: NEWS18_NATION, label: "News18 Hindi", drop: CRIME_POLITICS_RE },
+    { url: TV9_HINDI, label: "TV9 Hindi", drop: CRIME_POLITICS_RE },
+    { url: AAJ_TAK, label: "Aaj Tak", drop: CRIME_POLITICS_RE },
+  ],
   financial: [
     { url: VR_FIN, label: "Value Research", keep: FIN_RE },
     { url: BT_BAZAAR, label: "BT Bazaar", keep: FIN_RE },
-    { url: BBC_HINDI, label: "BBC Hindi", keep: FIN_RE },
+    { url: NBT, label: "Navbharat Times", keep: FIN_RE },
+    { url: AMAR_UJALA, label: "Amar Ujala", keep: FIN_RE },
   ],
   seller: [
     { url: BT_BAZAAR, label: "BT Bazaar", keep: SELLER_RE, drop: CRIME_POLITICS_RE },
-    { url: BBC_HINDI, label: "BBC Hindi", keep: SELLER_RE, drop: CRIME_POLITICS_RE },
+    { url: NBT, label: "Navbharat Times", keep: SELLER_RE, drop: CRIME_POLITICS_RE },
+    { url: AMAR_UJALA, label: "Amar Ujala", keep: SELLER_RE, drop: CRIME_POLITICS_RE },
+    { url: BHASKAR_NATIONAL, label: "Dainik Bhaskar", keep: SELLER_RE, drop: CRIME_POLITICS_RE },
   ],
-  farmer: [{ url: BBC_HINDI, label: "BBC Hindi", keep: FARM_RE }],
-  study: [{ url: BBC_HINDI, label: "BBC Hindi", keep: STUDY_RE }],
-  legal: [{ url: BBC_HINDI, label: "BBC Hindi", keep: LEGAL_RE }],
+  farmer: [
+    { url: MERI_KHETI, label: "Meri Kheti" },
+    { url: AMAR_UJALA, label: "Amar Ujala", keep: FARM_RE },
+    { url: BHASKAR_NATIONAL, label: "Dainik Bhaskar", keep: FARM_RE },
+  ],
+  study: [
+    { url: CAREER_BHASKAR, label: "Career Bhaskar" },
+    { url: NEWS18_NATION, label: "News18 Hindi", keep: STUDY_RE },
+    { url: AMAR_UJALA, label: "Amar Ujala", keep: STUDY_RE },
+  ],
+  legal: [
+    { url: AMAR_UJALA, label: "Amar Ujala", keep: LEGAL_RE },
+    { url: NEWS18_NATION, label: "News18 Hindi", keep: LEGAL_RE },
+    { url: TV9_HINDI, label: "TV9 Hindi", keep: LEGAL_RE },
+    { url: BHASKAR_NATIONAL, label: "Dainik Bhaskar", keep: LEGAL_RE },
+  ],
 };
 
 const TTL_SECONDS = 30 * 60;
@@ -77,7 +105,7 @@ async function fetchFeed(feed: Feed): Promise<Fetched | Attempt> {
 }
 
 async function loadTopic(env: Env, topic: string): Promise<Loaded> {
-  const key = `news:v7:${topic}`;
+  const key = `news:v8:${topic}`;
   try {
     const hit = await env.STATE.get(key, "json");
     if (hit !== null) return hit as Loaded;
