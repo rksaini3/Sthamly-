@@ -32,9 +32,9 @@ const THEME_OPTIONS: Array<{ value: ThemeChoice; label: string; hint: string; la
   { value: "eye_care", label: "आई-केयर", hint: "गर्म रंग, आँखों पर कम ज़ोर।", labelEn: "Eye care", hintEn: "Warm colours, easier on the eyes." },
 ];
 
-function errorText(err: unknown): string {
+function errorText(err: unknown, uiLang: "hi" | "en" = "hi"): string {
   if (err instanceof ApiClientError) return err.message;
-  return "कुछ गड़बड़ हो गई। दोबारा कोशिश करें।";
+  return uiLang === "en" ? "Something went wrong. Please try again." : "कुछ गड़बड़ हो गई। दोबारा कोशिश करें।";
 }
 
 // Export file browser mein download karta hai. Blob URL turant free hota hai.
@@ -87,7 +87,7 @@ export function SettingsPage() {
         setName(res.profile.display_name ?? "");
       } catch (err) {
         if (err instanceof DOMException && err.name === "AbortError") return;
-        setError(errorText(err));
+        setError(errorText(err, uiLang));
       } finally {
         if (!ctrl.signal.aborted) setLoading(false);
       }
@@ -115,7 +115,7 @@ export function SettingsPage() {
       setName(res.profile.display_name ?? "");
       setNotice(successMessage);
     } catch (err) {
-      setError(errorText(err));
+      setError(errorText(err, uiLang));
     } finally {
       setBusy(false);
     }
@@ -125,10 +125,10 @@ export function SettingsPage() {
     event.preventDefault();
     const trimmed = name.trim();
     if (Array.from(trimmed).length > NAME_MAX) {
-      setError(`नाम ${NAME_MAX} अक्षर से ज़्यादा नहीं हो सकता।`);
+      setError(tx(`नाम ${NAME_MAX} अक्षर से ज़्यादा नहीं हो सकता।`, `Name cannot be longer than ${NAME_MAX} characters.`));
       return;
     }
-    void applyPatch({ display_name: trimmed.length === 0 ? null : trimmed }, "नाम सहेज लिया गया।");
+    void applyPatch({ display_name: trimmed.length === 0 ? null : trimmed }, tx("नाम सहेज लिया गया।", "Name saved."));
   }
 
   // Bhasha chunav: auto ya khud chuni hui bhasha. Chat ki bhasha isi se chalti hai.
@@ -147,15 +147,15 @@ export function SettingsPage() {
     void applyPatch(
       { history_enabled: enabled },
       enabled
-        ? "इतिहास चालू हो गया।"
-        : "इतिहास बंद हो गया। नई बातचीत सेव नहीं होगी।",
+        ? tx("इतिहास चालू हो गया।", "Chat history is on.")
+        : tx("इतिहास बंद हो गया। नई बातचीत सेव नहीं होगी।", "Chat history is off. New chats will not be saved."),
     );
   }
 
   function handleMemoryToggle(enabled: boolean): void {
     void applyPatch(
       { memory_enabled: enabled },
-      enabled ? "याददाश्त चालू हो गई।" : "याददाश्त बंद हो गई।",
+      enabled ? tx("याददाश्त चालू हो गई।", "Memory is on.") : tx("याददाश्त बंद हो गई।", "Memory is off."),
     );
   }
 
@@ -178,7 +178,7 @@ export function SettingsPage() {
       );
       if (!res.ok) {
         let code: ApiClientError["code"] = "internal";
-        let message = "डेटा निर्यात नहीं हो सका। दोबारा कोशिश करें।";
+        let message = tx("डेटा निर्यात नहीं हो सका। दोबारा कोशिश करें।", "Could not export data. Please try again.");
         try {
           const body = (await res.json()) as { error?: { code?: string; message?: string } };
           if (body.error?.message) message = body.error.message;
@@ -193,7 +193,7 @@ export function SettingsPage() {
       downloadBlob(blob, `sthamly-export-${date}.json`);
       setNotice(tx("आपका डेटा डाउनलोड हो गया।", "Your data has been downloaded."));
     } catch (err) {
-      setError(errorText(err));
+      setError(errorText(err, uiLang));
     } finally {
       setBusy(false);
     }
@@ -202,7 +202,7 @@ export function SettingsPage() {
   async function handleDeleteData(): Promise<void> {
     if (busy) return;
     if (deleteText !== DELETE_CONFIRM_TEXT) {
-      setError(`पुष्टि के लिए "${DELETE_CONFIRM_TEXT}" लिखें।`);
+      setError(tx(`पुष्टि के लिए "${DELETE_CONFIRM_TEXT}" लिखें।`, `Type "${DELETE_CONFIRM_TEXT}" to confirm.`));
       return;
     }
     if (!window.confirm(tx("सभी बातचीत हमेशा के लिए हट जाएँगी। क्या आप पक्का चाहते हैं?", "All conversations will be deleted permanently. Are you sure?"))) return;
@@ -225,13 +225,13 @@ export function SettingsPage() {
         body: JSON.stringify({ confirm: DELETE_CONFIRM_TEXT }),
       });
       if (!res.ok) {
-        throw new ApiClientError("internal", "डेटा नहीं हटाया जा सका। दोबारा कोशिश करें।", false, null);
+        throw new ApiClientError("internal", tx("डेटा नहीं हटाया जा सका। दोबारा कोशिश करें।", "Could not delete data. Please try again."), false, null);
       }
       const body = (await res.json()) as { conversations_deleted?: number };
       setDeleteText("");
-      setNotice(`${body.conversations_deleted ?? 0} बातचीत हटा दी गईं।`);
+      setNotice(tx(`${body.conversations_deleted ?? 0} बातचीत हटा दी गईं।`, `${body.conversations_deleted ?? 0} conversations deleted.`));
     } catch (err) {
-      setError(errorText(err));
+      setError(errorText(err, uiLang));
     } finally {
       setBusy(false);
     }
@@ -294,7 +294,7 @@ export function SettingsPage() {
                     onChange={() => handleLanguage(opt.code)}
                   />
                   {opt.label}
-                  {!opt.supported && <span className="muted small"> · जल्द</span>}
+                  {!opt.supported && <span className="muted small"> · {tx("जल्द", "Soon")}</span>}
                 </label>
               ))}
             </fieldset>
@@ -311,19 +311,19 @@ export function SettingsPage() {
                   try {
                     const token = await getAccessToken();
                     if (!token) {
-                      setPushMsg("पहले लॉग-इन करें।");
+                      setPushMsg(tx("पहले लॉग-इन करें।", "Please log in first."));
                       return;
                     }
                     const r = await enablePush(token);
                     setPushMsg(
                       r === "on"
-                        ? "सूचनाएँ चालू हैं।"
+                        ? tx("सूचनाएँ चालू हैं।", "Notifications are on.")
                         : r === "denied"
-                          ? "सूचनाओं की अनुमति नहीं दी गई।"
-                          : "यह browser सूचनाएँ सपोर्ट नहीं करता।",
+                          ? tx("सूचनाओं की अनुमति नहीं दी गई।", "Notification permission was not given.")
+                          : tx("यह browser सूचनाएँ सपोर्ट नहीं करता।", "This browser does not support notifications."),
                     );
                   } catch {
-                    setPushMsg("सूचनाएँ चालू नहीं हो सकीं। दोबारा कोशिश करें।");
+                    setPushMsg(tx("सूचनाएँ चालू नहीं हो सकीं। दोबारा कोशिश करें।", "Could not turn on notifications. Please try again."));
                   }
                 }}
               >
@@ -366,9 +366,9 @@ export function SettingsPage() {
                 }
               />
               <span>
-                <strong>पार्टनर मोड (CSC / वकील)</strong>
+                <strong>{tx("पार्टनर मोड (CSC / वकील)", "Partner mode (CSC / lawyer)")}</strong>
                 <br />
-                <span className="muted small">चालू करने पर चैट की शुरुआत में पार्टनर के कार्ड दिखेंगे।</span>
+                <span className="muted small">{tx("चालू करने पर चैट की शुरुआत में पार्टनर के कार्ड दिखेंगे।", "When on, partner cards will show at the start of chat.")}</span>
               </span>
             </label>
           </section>
@@ -386,7 +386,7 @@ export function SettingsPage() {
               <span>
                 <strong>{tx("बातचीत का इतिहास सेव करें", "Save chat history")}</strong>
                 <span className="muted small">
-                  बंद करने पर नई बातचीत सेव नहीं होगी, और पुरानी सूची नहीं दिखेगी।
+                  {tx("बंद करने पर नई बातचीत सेव नहीं होगी, और पुरानी सूची नहीं दिखेगी।", "When off, new chats will not be saved and the old list will be hidden.")}
                 </span>
               </span>
             </label>
@@ -401,7 +401,7 @@ export function SettingsPage() {
               <span>
                 <strong>{tx("याददाश्त चालू करें", "Turn on memory")}</strong>
                 <span className="muted small">
-                  डिफ़ॉल्ट रूप से बंद है। चालू करने पर Sthamly आपकी बातें याद रख सकता है।
+                  {tx("डिफ़ॉल्ट रूप से बंद है। चालू करने पर Sthamly आपकी बातें याद रख सकता है।", "Off by default. When on, Sthamly can remember your details.")}
                 </span>
               </span>
             </label>
@@ -428,7 +428,7 @@ export function SettingsPage() {
             <h2 id="data-title">{tx("आपका डेटा", "Your data")}</h2>
 
             <p className="muted small">
-              आपका सारा डेटा एक JSON फ़ाइल में डाउनलोड कर सकते हैं: प्रोफ़ाइल, बातचीत और संदेश।
+              {tx("आपका सारा डेटा एक JSON फ़ाइल में डाउनलोड कर सकते हैं: प्रोफ़ाइल, बातचीत और संदेश।", "You can download all your data as one JSON file: profile, conversations and messages.")}
             </p>
             <button type="button" className="btn-ghost" onClick={() => void handleExport()} disabled={busy}>
               {tx("डेटा डाउनलोड करें", "Download data")}
@@ -437,8 +437,8 @@ export function SettingsPage() {
             <div className="danger-zone">
               <h3>{tx("बातचीत हटाएँ", "Delete conversations")}</h3>
               <p className="muted small">
-                यह सारी बातचीत हमेशा के लिए हटा देगा। खाता नहीं हटेगा। पुष्टि के लिए{" "}
-                <code>{DELETE_CONFIRM_TEXT}</code> लिखें।
+                {tx("यह सारी बातचीत हमेशा के लिए हटा देगा। खाता नहीं हटेगा। पुष्टि के लिए", "This permanently deletes all your conversations. Your account will not be deleted. To confirm,")}{" "}
+                <code>{DELETE_CONFIRM_TEXT}</code> {tx("लिखें।", "type it.")}
               </p>
               <input
                 type="text"
