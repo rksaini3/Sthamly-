@@ -139,3 +139,19 @@ export async function promptForImageModel(env: Env, text: string, signal: AbortS
   throw new ApiError("provider_unavailable");
 }
 
+
+// Tasveer ko edit karne ka fallback (img2img). FLUX.2 partner model hai aur uska bill gateway credits se katta hai,
+// isliye credits khatam hon to ye free Neurons par chalta hai.
+export async function editImageWithSdxl(
+  env: Env,
+  opts: { prompt: string; image: { base64: string } },
+): Promise<{ bytes: ArrayBuffer; mimeType: OutputMime; text: null }> {
+  const imageBytes = Array.from(new Uint8Array(fromBase64(opts.image.base64)));
+  const result = await runSdxl(
+    env,
+    { prompt: opts.prompt, image: imageBytes, strength: 0.6 },
+    new AbortController().signal,
+    CF_SDXL_MODEL,
+  );
+  return { bytes: result.bytes, mimeType: result.mimeType, text: null };
+}
