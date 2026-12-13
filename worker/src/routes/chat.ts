@@ -14,7 +14,7 @@ import { assertSecretsPresent, loadConfig, type Config, type Env } from "../env"
 import { ApiError, toErrorResponse } from "../errors";
 import { identifyGuest, reserveGuestMessage, type GuestIdentity } from "../guest";
 import { assertWithinDailyQuota, loadUserContext, type UserContext } from "../plan";
-import { planProject, type Plan } from "../orchestrator/planner";
+import { pdfIntentPlan, planProject, type Plan } from "../orchestrator/planner";
 import { runProjectNow, type StepOutcome } from "./project";
 import { CREATE_TEXT_MODEL, type CreateKind } from "../creators";
 import { routeChat } from "../providers/router";
@@ -817,7 +817,8 @@ async function handleUserChat(
   // Orchestrator: planner tay karta hai ki ye baatcheet hai ya kuch banana hai.
   const plan: Plan = body.skipPlan
     ? { route: "chat", role: "general", steps: [] }
-    : await planOrChat(env, body.message, priorMessages, request.signal, traceId);
+    : pdfIntentPlan(body.message, priorMessages) ??
+      (await planOrChat(env, body.message, priorMessages, request.signal, traceId));
 
   if (plan.route === "create") {
     return handleCreateRoute(request, env, config, db, user, userCtx, body, plan, traceId, execCtx);

@@ -145,6 +145,26 @@ export function designIntentPlan(message: string): Plan | null {
   return { route: "create", role: "general", steps: [{ kind: "website", prompt }] };
 }
 
+// "PDF बना दो": chat ke pichhle jawab ka chhapne layak A4 page banta hai (artifact card, download menu mein PDF).
+const PDF_WORD = /pdf|पीडीएफ|पी\.डी\.एफ/i;
+export const PDF_CONTENT_MAX_CHARS = 6000;
+
+export function pdfIntentPlan(
+  message: string,
+  prior: ReadonlyArray<{ role: string; content: string }>,
+): Plan | null {
+  if (!PDF_WORD.test(message) || !CREATE_VERB.test(message)) return null;
+  const lastAnswer = [...prior].reverse().find((m) => m.role === "assistant" && m.content.trim().length > 0);
+  const source = lastAnswer ? Array.from(lastAnswer.content.trim()).slice(0, PDF_CONTENT_MAX_CHARS).join("") : "";
+  const ask = Array.from(message.trim()).slice(0, 300).join("");
+  const prompt = [
+    "ISE CHHAPNE LAYAK A4 DOCUMENT (PDF) BANAO: safed background, kaala text, bade saaf headings, @page A4 margin, koi menu/button/animation nahi.",
+    `User ne kaha: ${ask}`,
+    source ? `Is jawab ko document mein badlo (matlab na badlo, poora rakho):\n${source}` : "Pichhla jawab nahi mila: user ke kahe ke hisaab se document banao.",
+  ].join("\n");
+  return { route: "create", role: "general", steps: [{ kind: "website", prompt }] };
+}
+
 export function guessPlanFromKeywords(message: string): Plan | null {
   if (!CREATE_VERB.test(message)) return null;
   const hit = KIND_RULES.find((r) => r.re.test(message));

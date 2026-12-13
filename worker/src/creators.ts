@@ -8,7 +8,7 @@ import { ApiError } from "./errors";
 // Text model (slides, website, document). Groq par free tier mein chalta hai.
 export const CREATE_TEXT_MODEL = "openai/gpt-oss-120b";
 
-export const MAX_PROMPT_CHARS = 2000;
+export const MAX_PROMPT_CHARS = 8000;
 export const MAX_TITLE_CHARS = 60;
 export const MIN_SLIDES = 1;
 export const MAX_SLIDES = 10;
