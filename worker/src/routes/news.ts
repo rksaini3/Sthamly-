@@ -39,6 +39,8 @@ const FEEDS: Record<string, Feed[]> = {
     { url: "https://bazaar.businesstoday.in/rssfeeds?id=home", label: "BT Bazaar", keep: FIN_RE },
     { url: `https://news.google.com/rss/search?q=${encodeURIComponent(FIN_QUERY)}&hl=hi&gl=IN&ceid=IN:hi`, label: "Google News", keep: FIN_RE },
     { url: BBC_HINDI, label: "BBC Hindi", keep: FIN_RE },
+    // Sab topics ke liye aakhri fallback: BBC Hindi (bina filter), taaki section khaali na rahe.
+    { url: BBC_HINDI, label: "BBC Hindi" },
   ],
   general: [
     { url: BBC_HINDI, label: "BBC Hindi" },
@@ -48,6 +50,8 @@ const FEEDS: Record<string, Feed[]> = {
   seller: [
     { url: `https://news.google.com/rss/search?q=${encodeURIComponent(SELLER_QUERY)}&hl=hi&gl=IN&ceid=IN:hi`, label: "Google News", keep: SELLER_RE, drop: CRIME_POLITICS_RE },
     { url: BBC_HINDI, label: "BBC Hindi", keep: SELLER_RE, drop: CRIME_POLITICS_RE },
+    // Sab topics ke liye aakhri fallback: BBC Hindi (bina filter), taaki section khaali na rahe.
+    { url: BBC_HINDI, label: "BBC Hindi" },
   ],
   farmer: [
     { url: BBC_HINDI, label: "BBC Hindi", keep: FARM_RE },
@@ -58,6 +62,8 @@ const FEEDS: Record<string, Feed[]> = {
   study: [
     { url: `https://news.google.com/rss/search?q=${encodeURIComponent(STUDY_QUERY)}&hl=hi&gl=IN&ceid=IN:hi`, label: "Google News", keep: STUDY_RE },
     { url: BBC_HINDI, label: "BBC Hindi", keep: STUDY_RE },
+    // Sab topics ke liye aakhri fallback: BBC Hindi (bina filter), taaki section khaali na rahe.
+    { url: BBC_HINDI, label: "BBC Hindi" },
   ],
   legal: [
     { url: BBC_HINDI, label: "BBC Hindi", keep: LEGAL_RE },
@@ -76,7 +82,7 @@ const FEEDS: Record<string, Feed[]> = {
   ],
 };
 const TTL_SECONDS = 30 * 60;
-const TIMEOUT_MS = 6000;
+const TIMEOUT_MS = 4000;
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -87,9 +93,10 @@ function json(body: unknown, status = 200): Response {
 
 type Attempt = { source: string; reason: string };
 type Loaded = { items: NewsItem[]; fetched_at: string; source: string };
+type Fetched = { label: string; filtered: NewsItem[]; all: NewsItem[] };
 
-// Feed chali to khabren (filter ke baad) lautata hai. Filter wali feed mein 0 khabar = "aaj koi khabar nahi", galti nahi.
-async function trySource(feed: Feed): Promise<{ items: NewsItem[] } | Attempt> {
+// Ek feed fetch karke filter se pehle aur baad dono ki khabren lautata hai.
+async function fetchFeed(feed: Feed): Promise<Fetched | Attempt> {
   const source = new URL(feed.url).host;
   let res: Response;
   try {
@@ -99,15 +106,16 @@ async function trySource(feed: Feed): Promise<{ items: NewsItem[] } | Attempt> {
   }
   if (!res.ok) return { source, reason: `http_${res.status}` };
   const parsed = parseRss(await res.text());
-  const kept = parsed.filter(
-    (i) => (!feed.keep || feed.keep.test(i.title)) && !(feed.drop && feed.drop.test(i.title)),
-  );
-  const items = kept.map((i) => ({ ...i, source: i.source ?? feed.label }));
-  return items.length > 0 ? { items } : { source, reason: "no_items" };
+  const label = feed.label;
+  const all = parsed.map((i) => ({ ...i, source: i.source ?? label }));
+  const filtered = parsed
+    .filter((i) => (!feed.keep || feed.keep.test(i.title)) && !(feed.drop && feed.drop.test(i.title)))
+    .map((i) => ({ ...i, source: i.source ?? label }));
+  return { label, filtered, all };
 }
 
 async function loadTopic(env: Env, topic: string): Promise<Loaded> {
-  const key = `news:v5:${topic}`;
+  const key = `news:v6:${topic}`;
   try {
     const hit = await env.STATE.get(key, "json");
     if (hit !== null) return hit as Loaded;
@@ -116,25 +124,37 @@ async function loadTopic(env: Env, topic: string): Promise<Loaded> {
   }
   const feeds = FEEDS[topic];
   if (!feeds) throw new ApiError("invalid_request", "यह विषय नहीं है।");
+
+  // Sab feeds ek saath: total wait = sabse dheemi feed (TIMEOUT_MS), feeds ka jod nahi.
+  const results = await Promise.all(feeds.map((feed) => fetchFeed(feed)));
   const attempts: Attempt[] = [];
-  for (const feed of feeds) {
-    const r = await trySource(feed);
-    if ("items" in r) {
-      const value: Loaded = { items: r.items, fetched_at: new Date().toISOString(), source: feed.label };
-      try {
-        await env.STATE.put(key, JSON.stringify(value), { expirationTtl: TTL_SECONDS });
-      } catch {
-        // Cache na likhe to bhi jawab do.
-      }
-      return value;
+  let fallback: Loaded | null = null;
+  let chosen: Loaded | null = null;
+  results.forEach((r) => {
+    if (!("label" in r)) {
+      attempts.push(r);
+      return;
     }
-    attempts.push(r);
+    if (!chosen && r.filtered.length > 0) {
+      chosen = { items: r.filtered, fetched_at: new Date().toISOString(), source: r.label };
+    }
+    if (!fallback && r.all.length > 0) {
+      fallback = { items: r.all, fetched_at: new Date().toISOString(), source: r.label };
+    }
+  });
+  // Topic ki khabar nahi mili to wahi feeds ki aam khabren: section khaali na dikhe.
+  const value: Loaded | null = chosen ?? fallback;
+  if (value !== null) {
+    try {
+      await env.STATE.put(key, JSON.stringify(value), { expirationTtl: TTL_SECONDS });
+    } catch {
+      // Cache na likhe to bhi jawab do.
+    }
+    return value;
   }
-  // Koi feed chali (khabar aayi) par filter se ek bhi kaam ki nahi: ye "khaali" hai, gadbad nahi.
-  const reachedButEmpty = attempts.some((a) => "reason" in a && a.reason === "no_items");
-  if (reachedButEmpty) {
-    return { items: [], fetched_at: new Date().toISOString(), source: "" };
-  }
+  // Koi feed chali par khabar ek bhi nahi: "khaali" (galti nahi).
+  const reached = results.some((r) => "label" in r);
+  if (reached) return { items: [], fetched_at: new Date().toISOString(), source: "" };
   console.error(JSON.stringify({ event: "news_all_sources_failed", topic, attempts }));
   throw new NewsUnavailable(attempts);
 }
