@@ -211,7 +211,6 @@ export function ChatSidebar(p: ChatSidebarProps) {
   const nothingShown = pinned.length === 0 && groups.length === 0;
 
   const currentLabel = findLanguage(p.currentLang)?.label ?? "हिन्दी";
-  const initial = p.email ? (Array.from(p.email)[0]?.toUpperCase() ?? "?") : "?";
 
   function renderItem(c: ConversationSummary) {
     const isActive = c.id === p.activeId;
@@ -667,11 +666,7 @@ export function ChatSidebar(p: ChatSidebarProps) {
               aria-expanded={menuOpen}
             >
               <span className="cs-avatar" aria-hidden="true">
-                {p.isMember ? (
-                  initial
-                ) : (
-                  <img src="/brand-logo.png" alt="" className="cs-avatar-img" width={32} height={32} />
-                )}
+                <img src="/brand-logo.png" alt="" className="cs-avatar-img" width={32} height={32} />
               </span>
               <span className="cs-user-text">
                 <span className="cs-email">{p.isMember ? (p.email ?? t(lang, "login")) : t(lang, "guest")}</span>
