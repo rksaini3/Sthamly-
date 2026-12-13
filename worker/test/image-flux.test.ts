@@ -46,9 +46,9 @@ describe("generateImage: sirf FLUX parivaar", () => {
     expect(models.some((m) => m.includes("stable-diffusion") || m.includes("leonardo"))).toBe(false);
   });
 
-  it("dono FLUX model fail ho to provider_unavailable", async () => {
+  it("sab models (FLUX + SDXL fallback) fail ho to provider_unavailable", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    const run = fakeAi({ [FLUX_SCHNELL]: "fail", [FLUX_DEV]: "fail" });
+    const run = fakeAi({ [FLUX_SCHNELL]: "fail", [FLUX_DEV]: "fail", "@cf/bytedance/stable-diffusion-xl-lightning": "fail" });
     await expect(generateImage(env(run), { model: "x", prompt: "onion", signal: signal() })).rejects.toMatchObject({
       code: "provider_unavailable",
     });

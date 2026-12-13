@@ -61,6 +61,20 @@ export const HOME_TOOLS: Record<HomeCategoryId, HomeTool[]> = {
       prompt: { hi: "मेरे प्रोडक्ट के लिए ऑनलाइन लिस्टिंग बनाओ, जो Meesho, Amazon, Flipkart या किसी भी ई-कॉमर्स प्लेटफ़ॉर्म पर चले। नियम: 1) टाइटल छोटा और साफ़ हो, लगभग 60 अक्षर तक, जिसमें प्रोडक्ट का नाम, मुख्य खूबी और रंग या साइज़ आए। 2) 6–8 खोजे जाने वाले कीवर्ड, कॉमा से अलग। 3) विवरण में 4–5 छोटे बिंदुओं में खूबियाँ। कोई इमोजी, झूठा दावा या बढ़ा-चढ़ाकर लिखा वाक्य नहीं। ", en: "Create an online listing for my product that works on Meesho, Amazon, Flipkart or any e-commerce platform. Rules: 1) a short, clear title, around 60 characters, with the product name, main feature, and colour or size. 2) 6–8 searchable keywords, comma separated. 3) description as 4–5 short bullet points of features. No emojis, no false or exaggerated claims. " },
       icon: "doc",
     },
+    {
+      id: "shop_studio",
+      title: { hi: "प्रोडक्ट स्टूडियो फ़ोटो", en: "Product studio photo" },
+      hint: { hi: "साफ़ सफ़ेद बैकग्राउंड पर प्रोडक्ट", en: "Product on a clean white background" },
+      prompt: { hi: "मेरे प्रोडक्ट की साफ़ स्टूडियो तस्वीर बनाओ, सफ़ेद बैकग्राउंड पर, प्रोडक्ट: ", en: "Make a clean studio product photo on a plain white background, product: " },
+      icon: "image",
+    },
+    {
+      id: "shop_offer_poster",
+      title: { hi: "सेल / ऑफ़र पोस्टर", en: "Sale / offer poster" },
+      hint: { hi: "WhatsApp और सोशल मीडिया के लिए", en: "For WhatsApp and social media" },
+      prompt: { hi: "सेल या ऑफ़र का पोस्टर बनाओ, ऑफ़र की जानकारी: ", en: "Make a sale or offer poster, offer details: " },
+      icon: "image",
+    },
   ],
   general: [
     {
@@ -150,6 +164,20 @@ export const HOME_TOOLS: Record<HomeCategoryId, HomeTool[]> = {
       hint: { hi: "हफ़्ते भर का कंटेंट", en: "A week of content" },
       prompt: { hi: "अगले हफ़्ते के लिए पोस्ट का प्लान बनाओ: ", en: "Make a post plan for next week: " },
       icon: "chart",
+    },
+    {
+      id: "cre_yt_thumb_visual",
+      title: { hi: "YouTube थंबनेल तस्वीर", en: "YouTube thumbnail image" },
+      hint: { hi: "बड़े अक्षर, चमकदार रंग, क्लिक करने लायक", en: "Bold text, bright colours, click-worthy" },
+      prompt: { hi: "YouTube वीडियो का थंबनेल तस्वीर बनाओ, विषय: ", en: "Make a YouTube thumbnail image, topic: " },
+      icon: "image",
+    },
+    {
+      id: "cre_reel_cover",
+      title: { hi: "Reel / Shorts कवर", en: "Reel / Shorts cover" },
+      hint: { hi: "9:16 कवर तस्वीर", en: "9:16 cover image" },
+      prompt: { hi: "Reel या Shorts का 9:16 कवर तस्वीर बनाओ, विषय: ", en: "Make a 9:16 reel or shorts cover image, topic: " },
+      icon: "image",
     },
   ],
   study: [
@@ -244,6 +272,13 @@ export const HOME_TOOLS: Record<HomeCategoryId, HomeTool[]> = {
         en: "Make an essay outline on this topic: introduction, 3 main points (each with an example), and conclusion. Then write the full 4-sentence introduction. Topic: ",
       },
       icon: "doc",
+    },
+    {
+      id: "stu_diagram",
+      title: { hi: "साइंस डायग्राम / माइंड मैप", en: "Science diagram / mind map" },
+      hint: { hi: "विषय का साफ़ चित्र और लेबल", en: "Labeled picture of the topic" },
+      prompt: { hi: "इस विषय का साइंस डायग्राम तस्वीर बनाओ, लेबल के साथ: ", en: "Make a labeled science diagram image of this topic: " },
+      icon: "image",
     },
   ],
   legal: [
