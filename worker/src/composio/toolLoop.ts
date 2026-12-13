@@ -97,8 +97,13 @@ export function mentionedToolkits(message: string, toolkits: string[]): string[]
   });
 }
 
+// Lamba text (notes, article paste) mein "बना", "add", "set" jaise shabd apne-aap mil jaate hain.
+// Isliye sirf chhote sandesh par shabd se pehchan; lambe par tabhi jab user ne app ka naam liya ho.
+const HINT_MAX_CHARS = 280;
+
 export function looksLikeAppTask(message: string, toolkits: string[]): boolean {
   if (mentionedToolkits(message, toolkits).length > 0) return true;
+  if (message.length > HINT_MAX_CHARS) return false;
   return ACTION_HINT.test(message);
 }
 

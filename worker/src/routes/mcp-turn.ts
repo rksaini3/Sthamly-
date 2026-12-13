@@ -132,7 +132,11 @@ export async function tryMcpTurn(
     const name = decision.toolName;
     if (!name || !byName.has(name) || !decision.toolArgs || typeof decision.toolArgs !== "object") {
       // Pehle kadam par tool nahi chuna: normal chat "access nahi" likhti hai, isliye saaf message dete hain.
-      if (step === 0) return appFailure(traceId, "model_no_tool");
+      if (step === 0) {
+        // User ne kisi app ka naam hi nahi liya aur model ne tool nahi chuna: ye app ka kaam tha hi nahi, normal chat chale.
+        if (mentionedToolkits(message, toolkits.length > 0 ? toolkits : Object.keys(TOOLKIT_ALIASES)).length === 0) return null;
+        return appFailure(traceId, "model_no_tool");
+      }
       return textReply(traceId, decision.content ?? "काम पूरा नहीं हो सका। फिर से लिखें।");
     }
     const args = decision.toolArgs as Record<string, unknown>;
