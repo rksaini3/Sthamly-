@@ -277,6 +277,13 @@ export function sanitizeWebsite(raw: string): string {
     doc = `<!doctype html><html lang="hi"><head>${cspMeta}</head><body>${doc}</body></html>`;
   }
 
+  // Phone par page poori chaudai mein fit ho aur zoom chale: bada layout chhota dikhe, pinch-zoom band na ho.
+  const fitMeta = `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">`;
+  const fitCss = `<style>html,body{max-width:100%;overflow-x:hidden}img,svg,video,iframe,table{max-width:100%;height:auto}body{word-wrap:break-word;overflow-wrap:anywhere}</style>`;
+  doc = doc
+    .replace(/<meta[^>]*name\s*=\s*["']?viewport["']?[^>]*>/gi, "")
+    .replace(/<head([^>]*)>/i, (_m, attrs: string) => `<head${attrs}>${fitMeta}${fitCss}`);
+
   // Andar ke links (होम, संपर्क, #section, "/") bina iske kaam nahi karte. Chhota shim unhe
   // sahi section par le jaata hai, ya upar. Bahar ke link (https, mailto, tel) ko nahi chhedta.
   const shimAt = doc.toLowerCase().lastIndexOf("</body>");

@@ -33,3 +33,12 @@ describe("withNavShim for saved sites", () => {
     expect(withNavShim(once)).toBe(once);
   });
 });
+
+describe("sanitizeWebsite: phone par fit", () => {
+  it("viewport aur overflow rule har page mein hota hai, zoom band nahi", () => {
+    const out = sanitizeWebsite("<!doctype html><html><head><title>x</title></head><body><p>नमस्ते</p></body></html>");
+    expect(out).toContain('name="viewport"');
+    expect(out).not.toMatch(/maximum-scale|user-scalable=no/);
+    expect(out).toContain("overflow-x:hidden");
+  });
+});
