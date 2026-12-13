@@ -139,14 +139,11 @@ export function RoleDashboard({ active, roles, onChangeCategory, onPickTool, onA
             </div>
           )}
 
-          {NEWS_TITLE[active] && (
+          {/* Khabar tabhi dikhe jab asli khabren aayen: loading, khaali ya error par section chhupa rahe. */}
+          {NEWS_TITLE[active] && !newsLoading && news.status === "ok" && news.items.length > 0 && (
           <div className="role-dash-news" aria-label={NEWS_TITLE[active]?.[lang]}>
             <span className="role-dash-news-head">{NEWS_TITLE[active]?.[lang]}</span>
-            {newsLoading && <p className="role-dash-news-note">{lang === "en" ? "Loading news…" : "खबरें लोड हो रही हैं…"}</p>}
-            {!newsLoading && news.status === "empty" && <p className="role-dash-news-note">{lang === "en" ? "No news found yet." : "अभी कोई खबर नहीं मिली।"}</p>}
-            {!newsLoading && news.status === "error" && <p className="role-dash-news-note">खबरें अभी नहीं आ पा रहीं। थोड़ी देर बाद देखें।</p>}
-            {!newsLoading && news.status === "ok" &&
-              news.items.map((item) => (
+            {news.items.map((item) => (
                 <button
                   key={item.link}
                   type="button"
