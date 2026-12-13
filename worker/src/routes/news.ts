@@ -39,6 +39,8 @@ const FEEDS: Record<string, Feed[]> = {
     { url: "https://bazaar.businesstoday.in/rssfeeds?id=home", label: "BT Bazaar", keep: FIN_RE },
     { url: `https://news.google.com/rss/search?q=${encodeURIComponent(FIN_QUERY)}&hl=hi&gl=IN&ceid=IN:hi`, label: "Google News", keep: FIN_RE },
     { url: BBC_HINDI, label: "BBC Hindi", keep: FIN_RE },
+    // Sab topics ke liye aakhri fallback: BBC Hindi (bina filter), taaki section khaali na rahe.
+    { url: BBC_HINDI, label: "BBC Hindi" },
   ],
   general: [
     { url: BBC_HINDI, label: "BBC Hindi" },
@@ -48,6 +50,8 @@ const FEEDS: Record<string, Feed[]> = {
   seller: [
     { url: `https://news.google.com/rss/search?q=${encodeURIComponent(SELLER_QUERY)}&hl=hi&gl=IN&ceid=IN:hi`, label: "Google News", keep: SELLER_RE, drop: CRIME_POLITICS_RE },
     { url: BBC_HINDI, label: "BBC Hindi", keep: SELLER_RE, drop: CRIME_POLITICS_RE },
+    // Sab topics ke liye aakhri fallback: BBC Hindi (bina filter), taaki section khaali na rahe.
+    { url: BBC_HINDI, label: "BBC Hindi" },
   ],
   farmer: [
     { url: BBC_HINDI, label: "BBC Hindi", keep: FARM_RE },
@@ -58,6 +62,8 @@ const FEEDS: Record<string, Feed[]> = {
   study: [
     { url: `https://news.google.com/rss/search?q=${encodeURIComponent(STUDY_QUERY)}&hl=hi&gl=IN&ceid=IN:hi`, label: "Google News", keep: STUDY_RE },
     { url: BBC_HINDI, label: "BBC Hindi", keep: STUDY_RE },
+    // Sab topics ke liye aakhri fallback: BBC Hindi (bina filter), taaki section khaali na rahe.
+    { url: BBC_HINDI, label: "BBC Hindi" },
   ],
   legal: [
     { url: BBC_HINDI, label: "BBC Hindi", keep: LEGAL_RE },
