@@ -15,72 +15,34 @@ interface Feed {
 }
 
 const BBC_HINDI = "https://feeds.bbci.co.uk/hindi/rss.xml";
-
+// Har agent ki apni filter wali khabren. Koi aam fallback nahi: relevant khabar na ho to section chhupa rahega.
+// Google News Cloudflare se nahi chalta, isliye yahan sirf seedhi feeds.
 const FARM_RE = /किसान|खेत|फ़सल|फसल|मंडी|मौसम|बारिश|बीज|खाद|कृषि|अनाज|पशु|दूध|सिंचाई|आलू|प्याज|गेहूँ|गेहूं|चावल/;
 const STUDY_RE = /पढ़ाई|शिक्षा|स्कूल|कॉलेज|छात्र|विश्वविद्यालय|परीक्षा|नीट|जेईई|स्कॉलरशिप|यूनिवर्सिटी|बोर्ड/;
 const LEGAL_RE = /कानून|अदालत|सुप्रीम कोर्ट|हाईकोर्ट|न्यायालय|फ़ैसला|फैसला|विधेयक|बिल|संसद|जमानत|सज़ा|सजा|गिरफ़्तार|गिरफ्तार|वारंट|पुलिस/;
-const SCIENCE_RE = /विज्ञान|वैज्ञानिक|अंतरिक्ष|इसरो|शोध|अनुसंधान|वैक्सीन|जलवायु|उपग्रह|स्वास्थ्य|खोज/;
-const TECH_RE = /टेक्नोलॉजी|तकनीक|\bAI\b|एआई|इंटरनेट|स्मार्टफ़ोन|स्मार्टफोन|मोबाइल|साइबर|ऐप|सॉफ़्टवेयर|सॉफ्टवेयर|गूगल|चिप|रोबोट/i;
-// Financial: sirf bazaar, arthvyavastha wali khabren. Koi general fallback nahi.
 const FIN_RE = /शेयर|सेंसेक्स|निफ़्टी|निफ्टी|निवेश|म्यूचुअल फंड|म्यूचुअल फ़ंड|बैंक|ब्याज|महंगाई|रुपय|डॉलर|रिज़र्व बैंक|रिजर्व बैंक|आरबीआई|बजट|अर्थव्यवस्था|जीडीपी|आयकर|बीमा|सोना|चांदी|\bGDP\b|\bRBI\b|\bIPO\b|\bGST\b/;
-// Google News ki Hindi khoj: business aur student ke liye, phir filter se saaf karte hain.
-const SELLER_QUERY = "व्यापार OR बाज़ार OR कारोबार OR ई-कॉमर्स OR उद्योग OR निर्यात OR GST OR महंगाई";
-const STUDY_QUERY = "परीक्षा OR परिणाम OR नतीजे OR छात्रवृत्ति OR स्कॉलरशिप OR नीट OR जेईई OR शिक्षा OR विश्वविद्यालय";
-const FIN_QUERY = "शेयर बाज़ार OR सेंसेक्स OR निफ़्टी OR म्यूचुअल फंड OR रिज़र्व बैंक OR महंगाई OR अर्थव्यवस्था OR निवेश";
-// Business ki news mein apradh aur raajneeti nahi.
-const CRIME_POLITICS_RE = /अपराध|हत्या|चोरी|लूट|बलात्कार|गिरफ़्तार|गिरफ्तार|पुलिस|आतंक|दंगा|धमाका|मारपीट|हमला|चुनाव|नेता|मंत्री|विधायक|सांसद|प्रधानमंत्री|मुख्यमंत्री|राजनीति|राजनीतिक|कांग्रेस|भाजपा|बीजेपी|सपा|बसपा|आम आदमी पार्टी/;
 const SELLER_RE = /व्यापार|बाज़ार|बाजार|कारोबार|ई-कॉमर्स|ई कॉमर्स|उद्योग|निर्यात|GST|जीएसटी|महंगाई|बिक्री|दुकान|उपभोक्ता|कंपनी|कंपनियों|व्यवसाय|आयात|शेयर|निवेश/i;
+const CRIME_POLITICS_RE = /अपराध|हत्या|चोरी|लूट|बलात्कार|गिरफ़्तार|गिरफ्तार|पुलिस|आतंक|दंगा|धमाका|मारपीट|हमला|चुनाव|नेता|मंत्री|विधायक|सांसद|प्रधानमंत्री|मुख्यमंत्री|राजनीति|राजनीतिक|कांग्रेस|भाजपा|बीजेपी|सपा|बसपा|आम आदमी पार्टी/;
+const VR_FIN = "https://hindi.valueresearchonline.com/stories/type/143/trending/rss/";
+const BT_BAZAAR = "https://bazaar.businesstoday.in/rssfeeds?id=home";
 
-// Har topic ke liye kai स्रोत, क्रम से. Pehla jo chale, wahi. Har fail ka kaaran jawab mein jaata hai.
+// Topic -> feeds (har ek apne filter ke saath). Pehla jisme relevant khabar ho, wahi chalega.
 const FEEDS: Record<string, Feed[]> = {
+  general: [{ url: BBC_HINDI, label: "BBC Hindi", drop: CRIME_POLITICS_RE }],
   financial: [
-    // Value Research Hindi: shuddh nivesh/bazaar ki khabrein. Pehle isi ko try karte hain.
-    { url: "https://hindi.valueresearchonline.com/stories/type/143/trending/rss/", label: "Value Research", keep: FIN_RE },
-    { url: "https://bazaar.businesstoday.in/rssfeeds?id=home", label: "BT Bazaar", keep: FIN_RE },
-    { url: `https://news.google.com/rss/search?q=${encodeURIComponent(FIN_QUERY)}&hl=hi&gl=IN&ceid=IN:hi`, label: "Google News", keep: FIN_RE },
+    { url: VR_FIN, label: "Value Research", keep: FIN_RE },
+    { url: BT_BAZAAR, label: "BT Bazaar", keep: FIN_RE },
     { url: BBC_HINDI, label: "BBC Hindi", keep: FIN_RE },
-    // Sab topics ke liye aakhri fallback: BBC Hindi (bina filter), taaki section khaali na rahe.
-    { url: BBC_HINDI, label: "BBC Hindi" },
   ],
-  general: [
-    { url: BBC_HINDI, label: "BBC Hindi" },
-    { url: "https://news.google.com/rss?hl=hi&gl=IN&ceid=IN:hi", label: "Google News" },
-  ],
-  // Business: sirf kaam ki khabar, apradh/raajneeti hatakar. Koi aam fallback nahi.
   seller: [
-    { url: `https://news.google.com/rss/search?q=${encodeURIComponent(SELLER_QUERY)}&hl=hi&gl=IN&ceid=IN:hi`, label: "Google News", keep: SELLER_RE, drop: CRIME_POLITICS_RE },
+    { url: BT_BAZAAR, label: "BT Bazaar", keep: SELLER_RE, drop: CRIME_POLITICS_RE },
     { url: BBC_HINDI, label: "BBC Hindi", keep: SELLER_RE, drop: CRIME_POLITICS_RE },
-    // Sab topics ke liye aakhri fallback: BBC Hindi (bina filter), taaki section khaali na rahe.
-    { url: BBC_HINDI, label: "BBC Hindi" },
   ],
-  farmer: [
-    { url: BBC_HINDI, label: "BBC Hindi", keep: FARM_RE },
-    // Filter se is topic ki khabar na mile to aam khabarein, taaki har rol mein news dikhe.
-    { url: BBC_HINDI, label: "BBC Hindi" },
-  ],
-  // Student: sirf padhai ki khabar (exam, nateeje, chhatravritti). Koi aam fallback nahi.
-  study: [
-    { url: `https://news.google.com/rss/search?q=${encodeURIComponent(STUDY_QUERY)}&hl=hi&gl=IN&ceid=IN:hi`, label: "Google News", keep: STUDY_RE },
-    { url: BBC_HINDI, label: "BBC Hindi", keep: STUDY_RE },
-    // Sab topics ke liye aakhri fallback: BBC Hindi (bina filter), taaki section khaali na rahe.
-    { url: BBC_HINDI, label: "BBC Hindi" },
-  ],
-  legal: [
-    { url: BBC_HINDI, label: "BBC Hindi", keep: LEGAL_RE },
-    // Filter se is topic ki khabar na mile to aam khabarein, taaki har rol mein news dikhe.
-    { url: BBC_HINDI, label: "BBC Hindi" },
-  ],
-  science: [
-    { url: BBC_HINDI, label: "BBC Hindi", keep: SCIENCE_RE },
-    // Filter se is topic ki khabar na mile to aam khabarein, taaki har rol mein news dikhe.
-    { url: BBC_HINDI, label: "BBC Hindi" },
-  ],
-  technology: [
-    { url: BBC_HINDI, label: "BBC Hindi", keep: TECH_RE },
-    // Filter se is topic ki khabar na mile to aam khabarein, taaki har rol mein news dikhe.
-    { url: BBC_HINDI, label: "BBC Hindi" },
-  ],
+  farmer: [{ url: BBC_HINDI, label: "BBC Hindi", keep: FARM_RE }],
+  study: [{ url: BBC_HINDI, label: "BBC Hindi", keep: STUDY_RE }],
+  legal: [{ url: BBC_HINDI, label: "BBC Hindi", keep: LEGAL_RE }],
 };
+
 const TTL_SECONDS = 30 * 60;
 const TIMEOUT_MS = 4000;
 
@@ -115,7 +77,7 @@ async function fetchFeed(feed: Feed): Promise<Fetched | Attempt> {
 }
 
 async function loadTopic(env: Env, topic: string): Promise<Loaded> {
-  const key = `news:v6:${topic}`;
+  const key = `news:v7:${topic}`;
   try {
     const hit = await env.STATE.get(key, "json");
     if (hit !== null) return hit as Loaded;
@@ -128,7 +90,6 @@ async function loadTopic(env: Env, topic: string): Promise<Loaded> {
   // Sab feeds ek saath: total wait = sabse dheemi feed (TIMEOUT_MS), feeds ka jod nahi.
   const results = await Promise.all(feeds.map((feed) => fetchFeed(feed)));
   const attempts: Attempt[] = [];
-  let fallback: Loaded | null = null;
   let chosen: Loaded | null = null;
   results.forEach((r) => {
     if (!("label" in r)) {
@@ -138,12 +99,9 @@ async function loadTopic(env: Env, topic: string): Promise<Loaded> {
     if (!chosen && r.filtered.length > 0) {
       chosen = { items: r.filtered, fetched_at: new Date().toISOString(), source: r.label };
     }
-    if (!fallback && r.all.length > 0) {
-      fallback = { items: r.all, fetched_at: new Date().toISOString(), source: r.label };
-    }
   });
-  // Topic ki khabar nahi mili to wahi feeds ki aam khabren: section khaali na dikhe.
-  const value: Loaded | null = chosen ?? fallback;
+  // Sirf relevant khabar lautao. Aam khabar kisi agent mein nahi jaati.
+  const value: Loaded | null = chosen;
   if (value !== null) {
     try {
       await env.STATE.put(key, JSON.stringify(value), { expirationTtl: TTL_SECONDS });
