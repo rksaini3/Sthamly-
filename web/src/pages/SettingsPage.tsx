@@ -25,11 +25,11 @@ import {
 const DELETE_CONFIRM_TEXT = "DELETE_MY_DATA";
 const NAME_MAX = 60;
 
-const THEME_OPTIONS: Array<{ value: ThemeChoice; label: string; hint: string }> = [
-  { value: "dark", label: "डार्क", hint: "डिफ़ॉल्ट। रात में आराम से पढ़ें।" },
-  { value: "light", label: "लाइट", hint: "सफ़ेद पृष्ठभूमि, दिन की रोशनी में।" },
-  { value: "system", label: "सिस्टम", hint: "फ़ोन की सेटिंग के हिसाब से।" },
-  { value: "eye_care", label: "आई-केयर", hint: "गर्म रंग, आँखों पर कम ज़ोर।" },
+const THEME_OPTIONS: Array<{ value: ThemeChoice; label: string; hint: string; labelEn: string; hintEn: string }> = [
+  { value: "dark", label: "डार्क", hint: "डिफ़ॉल्ट। रात में आराम से पढ़ें।", labelEn: "Dark", hintEn: "Default. Easy on the eyes at night." },
+  { value: "light", label: "लाइट", hint: "सफ़ेद पृष्ठभूमि, दिन की रोशनी में।", labelEn: "Light", hintEn: "White background, for daylight." },
+  { value: "system", label: "सिस्टम", hint: "फ़ोन की सेटिंग के हिसाब से।", labelEn: "System", hintEn: "Follows your phone settings." },
+  { value: "eye_care", label: "आई-केयर", hint: "गर्म रंग, आँखों पर कम ज़ोर।", labelEn: "Eye care", hintEn: "Warm colours, easier on the eyes." },
 ];
 
 function errorText(err: unknown): string {
@@ -51,7 +51,8 @@ function downloadBlob(blob: Blob, filename: string): void {
 
 export function SettingsPage() {
   const { getAccessToken, user } = useAuth();
-  const { choice: langChoice, setChoice } = useLang();
+  const { choice: langChoice, setChoice, lang: uiLang } = useLang();
+  const tx = (hi: string, en: string): string => (uiLang === "en" ? en : hi);
   const [pushMsg, setPushMsg] = useState("");
 
   const [profile, setProfile] = useState<ProfileView | null>(null);
@@ -78,7 +79,7 @@ export function SettingsPage() {
       try {
         const token = await getAccessToken();
         if (!token) {
-          throw new ApiClientError("unauthenticated", "पहले लॉग-इन करें।", false, null);
+          throw new ApiClientError("unauthenticated", tx("पहले लॉग-इन करें।", "Please log in first."), false, null);
         }
         const res = await getProfile(token, ctrl.signal);
         if (ctrl.signal.aborted) return;
@@ -107,7 +108,7 @@ export function SettingsPage() {
     try {
       const token = await getAccessToken();
       if (!token) {
-        throw new ApiClientError("unauthenticated", "पहले लॉग-इन करें।", false, null);
+        throw new ApiClientError("unauthenticated", tx("पहले लॉग-इन करें।", "Please log in first."), false, null);
       }
       const res = await updateProfile(token, patch);
       setProfile(res.profile);
@@ -134,7 +135,7 @@ export function SettingsPage() {
   function handleLanguage(code: string): void {
     if (!isLangChoice(code)) return;
     setChoice(code);
-    setNotice("भाषा बदल गई।");
+    setNotice(tx("भाषा बदल गई।", "Language changed."));
   }
 
   function handleTheme(value: ThemeChoice): void {
@@ -166,7 +167,7 @@ export function SettingsPage() {
     try {
       const token = await getAccessToken();
       if (!token) {
-        throw new ApiClientError("unauthenticated", "पहले लॉग-इन करें।", false, null);
+        throw new ApiClientError("unauthenticated", tx("पहले लॉग-इन करें।", "Please log in first."), false, null);
       }
       const res = await fetch(
         `${(import.meta.env.VITE_API_BASE ?? "").replace(/\/+$/, "")}/api/user/export`,
@@ -190,7 +191,7 @@ export function SettingsPage() {
       const blob = await res.blob();
       const date = new Date().toISOString().slice(0, 10);
       downloadBlob(blob, `sthamly-export-${date}.json`);
-      setNotice("आपका डेटा डाउनलोड हो गया।");
+      setNotice(tx("आपका डेटा डाउनलोड हो गया।", "Your data has been downloaded."));
     } catch (err) {
       setError(errorText(err));
     } finally {
@@ -204,7 +205,7 @@ export function SettingsPage() {
       setError(`पुष्टि के लिए "${DELETE_CONFIRM_TEXT}" लिखें।`);
       return;
     }
-    if (!window.confirm("सभी बातचीत हमेशा के लिए हट जाएँगी। क्या आप पक्का चाहते हैं?")) return;
+    if (!window.confirm(tx("सभी बातचीत हमेशा के लिए हट जाएँगी। क्या आप पक्का चाहते हैं?", "All conversations will be deleted permanently. Are you sure?"))) return;
 
     setBusy(true);
     setError(null);
@@ -212,7 +213,7 @@ export function SettingsPage() {
     try {
       const token = await getAccessToken();
       if (!token) {
-        throw new ApiClientError("unauthenticated", "पहले लॉग-इन करें।", false, null);
+        throw new ApiClientError("unauthenticated", tx("पहले लॉग-इन करें।", "Please log in first."), false, null);
       }
       const base = (import.meta.env.VITE_API_BASE ?? "").replace(/\/+$/, "");
       const res = await fetch(`${base}/api/user/data`, {
@@ -240,12 +241,12 @@ export function SettingsPage() {
     <main className="settings-page">
       <header className="page-header">
         <Link to="/chat" className="btn-ghost">
-          ← वापस चैट पर
+          {tx("← वापस चैट पर", "← Back to chat")}
         </Link>
-        <h1>सेटिंग्स</h1>
+        <h1>{tx("सेटिंग्स", "Settings")}</h1>
       </header>
 
-      {loading && <p className="muted">लोड हो रहा है…</p>}
+      {loading && <p className="muted">{tx("लोड हो रहा है…", "Loading…")}</p>}
 
       {error !== null && (
         <p className="page-error" role="alert">
@@ -261,12 +262,12 @@ export function SettingsPage() {
       {!loading && profile !== null && (
         <>
           <section className="card" aria-labelledby="account-title">
-            <h2 id="account-title">खाता</h2>
+            <h2 id="account-title">{tx("खाता", "Account")}</h2>
             <p className="muted small">{user?.email ?? ""}</p>
 
             <form className="settings-form" onSubmit={handleNameSubmit}>
               <label className="auth-field">
-                <span>नाम</span>
+                <span>{tx("नाम", "Name")}</span>
                 <input
                   type="text"
                   value={name}
@@ -276,12 +277,12 @@ export function SettingsPage() {
                 />
               </label>
               <button type="submit" className="btn-primary" disabled={busy}>
-                नाम सहेजें
+                {tx("नाम सहेजें", "Save name")}
               </button>
             </form>
 
             <fieldset className="lang-group" disabled={busy}>
-              <legend>भाषा</legend>
+              <legend>{tx("भाषा", "Language")}</legend>
               {LANGUAGE_OPTIONS.map((opt) => (
                 <label key={opt.code} className="radio">
                   <input
@@ -300,8 +301,8 @@ export function SettingsPage() {
           </section>
 
           <section className="card" aria-labelledby="push-title">
-            <h2 id="push-title">सूचनाएँ</h2>
-            <p className="muted small">रिमाइंडर तैयार होने पर फ़ोन पर सूचना आएगी।</p>
+            <h2 id="push-title">{tx("सूचनाएँ", "Notifications")}</h2>
+            <p className="muted small">{tx("रिमाइंडर तैयार होने पर फ़ोन पर सूचना आएगी।", "You will get a phone notification when a reminder is ready.")}</p>
             {pushSupported() ? (
               <button
                 type="button"
@@ -326,19 +327,19 @@ export function SettingsPage() {
                   }
                 }}
               >
-                सूचनाएँ चालू करें
+                {tx("सूचनाएँ चालू करें", "Turn on notifications")}
               </button>
             ) : (
-              <p className="muted small">इस browser में सूचनाएँ उपलब्ध नहीं हैं।</p>
+              <p className="muted small">{tx("इस browser में सूचनाएँ उपलब्ध नहीं हैं।", "Notifications are not available in this browser.")}</p>
             )}
             {pushMsg && <p className="muted small">{pushMsg}</p>}
           </section>
 
           <section className="card" aria-labelledby="look-title">
-            <h2 id="look-title">दिखावट और मोड</h2>
+            <h2 id="look-title">{tx("दिखावट और मोड", "Appearance and mode")}</h2>
 
             <fieldset className="lang-group">
-              <legend>थीम</legend>
+              <legend>{tx("थीम", "Theme")}</legend>
               {THEME_OPTIONS.map((opt) => (
                 <label key={opt.value} className="radio">
                   <input
@@ -349,8 +350,8 @@ export function SettingsPage() {
                     onChange={() => handleTheme(opt.value)}
                   />
                   <span>
-                    {opt.label}
-                    <span className="muted small"> · {opt.hint}</span>
+                    {tx(opt.label, opt.labelEn)}
+                    <span className="muted small"> · {tx(opt.hint, opt.hintEn)}</span>
                   </span>
                 </label>
               ))}
@@ -373,7 +374,7 @@ export function SettingsPage() {
           </section>
 
           <section className="card" aria-labelledby="privacy-title">
-            <h2 id="privacy-title">गोपनीयता</h2>
+            <h2 id="privacy-title">{tx("गोपनीयता", "Privacy")}</h2>
 
             <label className="toggle">
               <input
@@ -383,7 +384,7 @@ export function SettingsPage() {
                 disabled={busy}
               />
               <span>
-                <strong>बातचीत का इतिहास सेव करें</strong>
+                <strong>{tx("बातचीत का इतिहास सेव करें", "Save chat history")}</strong>
                 <span className="muted small">
                   बंद करने पर नई बातचीत सेव नहीं होगी, और पुरानी सूची नहीं दिखेगी।
                 </span>
@@ -398,7 +399,7 @@ export function SettingsPage() {
                 disabled={busy}
               />
               <span>
-                <strong>याददाश्त चालू करें</strong>
+                <strong>{tx("याददाश्त चालू करें", "Turn on memory")}</strong>
                 <span className="muted small">
                   डिफ़ॉल्ट रूप से बंद है। चालू करने पर Sthamly आपकी बातें याद रख सकता है।
                 </span>
@@ -407,34 +408,34 @@ export function SettingsPage() {
           </section>
 
           <section className="card" aria-labelledby="projects-title">
-            <h2 id="projects-title">प्रोजेक्ट</h2>
+            <h2 id="projects-title">{tx("प्रोजेक्ट", "Projects")}</h2>
             <ProjectsSettings />
           </section>
 
           <section className="card" aria-labelledby="app-review-title">
-            <h2 id="app-review-title">ऐप की समीक्षा</h2>
+            <h2 id="app-review-title">{tx("ऐप की समीक्षा", "Rate the app")}</h2>
             <AppReviewCard />
           </section>
 
           <section className="card" aria-labelledby="memory-title">
-            <h2 id="memory-title">सहेजी गई बातें</h2>
+            <h2 id="memory-title">{tx("सहेजी गई बातें", "Saved memories")}</h2>
             <MemorySettings />
           </section>
 
           <ApiKeysCard />
 
           <section className="card" aria-labelledby="data-title">
-            <h2 id="data-title">आपका डेटा</h2>
+            <h2 id="data-title">{tx("आपका डेटा", "Your data")}</h2>
 
             <p className="muted small">
               आपका सारा डेटा एक JSON फ़ाइल में डाउनलोड कर सकते हैं: प्रोफ़ाइल, बातचीत और संदेश।
             </p>
             <button type="button" className="btn-ghost" onClick={() => void handleExport()} disabled={busy}>
-              डेटा डाउनलोड करें
+              {tx("डेटा डाउनलोड करें", "Download data")}
             </button>
 
             <div className="danger-zone">
-              <h3>बातचीत हटाएँ</h3>
+              <h3>{tx("बातचीत हटाएँ", "Delete conversations")}</h3>
               <p className="muted small">
                 यह सारी बातचीत हमेशा के लिए हटा देगा। खाता नहीं हटेगा। पुष्टि के लिए{" "}
                 <code>{DELETE_CONFIRM_TEXT}</code> लिखें।
@@ -445,7 +446,7 @@ export function SettingsPage() {
                 onChange={(e) => setDeleteText(e.target.value)}
                 placeholder={DELETE_CONFIRM_TEXT}
                 disabled={busy}
-                aria-label="पुष्टि लिखें"
+                aria-label={tx("पुष्टि लिखें", "Type to confirm")}
               />
               <button
                 type="button"
@@ -453,7 +454,7 @@ export function SettingsPage() {
                 onClick={() => void handleDeleteData()}
                 disabled={busy || deleteText !== DELETE_CONFIRM_TEXT}
               >
-                सारी बातचीत हटाएँ
+                {tx("सारी बातचीत हटाएँ", "Delete all conversations")}
               </button>
             </div>
           </section>

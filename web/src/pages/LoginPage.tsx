@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from "react";
 import { useAuth } from "../auth/AuthProvider";
+import { useLang } from "../lib/langContext";
 import { EmailOtpLogin } from "../components/EmailOtpLogin";
 import { saveRefCode } from "../api/billing";
 import { PolicyLinks } from "../components/PolicyLinks";
@@ -33,6 +34,8 @@ function GoogleIcon() {
 }
 
 export function LoginPage() {
+  const { lang: uiLang } = useLang();
+  const tx = (hi: string, en: string): string => (uiLang === "en" ? en : hi);
   const { signInWithGoogle } = useAuth();
 
   const [view, setView] = useState<"choose" | "email">("choose");
@@ -53,7 +56,7 @@ export function LoginPage() {
       // Safal hone par browser Google par redirect hota hai, isliye busy reset nahi karte.
       await signInWithGoogle();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Google से लॉग-इन नहीं हो सका।");
+      setError(err instanceof Error ? err.message : tx("Google से लॉग-इन नहीं हो सका।", "Could not log in with Google."));
       setBusy(false);
     }
   }
@@ -64,7 +67,7 @@ export function LoginPage() {
         <h1 id="auth-title" className="auth-title">
           Sthamly
         </h1>
-        <p className="auth-subtitle">{view === "email" ? "ईमेल से लॉग-इन करें" : "लॉग-इन करें"}</p>
+        <p className="auth-subtitle">{view === "email" ? tx("ईमेल से लॉग-इन करें", "Log in with email") : tx("लॉग-इन करें", "Log in")}</p>
 
         {view === "choose" ? (
           <div className="auth-form">
@@ -73,13 +76,13 @@ export function LoginPage() {
               onClick={() => void handleGoogle()}
               disabled={busy}
               className="auth-google"
-              aria-label="Google से जारी रखें"
+              aria-label={tx("Google से जारी रखें", "Continue with Google")}
             >
               <GoogleIcon />
-              <span>Google से जारी रखें</span>
+              <span>{tx("Google से जारी रखें", "Continue with Google")}</span>
             </button>
             <button type="button" className="auth-google" onClick={() => setView("email")} disabled={busy}>
-              <span>ईमेल से जारी रखें</span>
+              <span>{tx("ईमेल से जारी रखें", "Continue with email")}</span>
             </button>
             {error && (
               <p className="auth-error" role="alert">
