@@ -18,6 +18,7 @@ import { removeBackgroundWithCloudflare } from "../providers/cf-image";
 import { promptForImageModel } from "../providers/cf-sdxl";
 import type { EditedImage } from "../providers/image-types";
 import { CF_EDIT_MODEL, CF_EDIT_MODEL_DEV, CF_EDIT_MODEL_LARGE, editImageWithCloudflare } from "../providers/cf-image-edit";
+import { editImageWithSdxl } from "../providers/cf-sdxl";
 import { askImageAnswer } from "../providers/vision-ask";
 import { classifyImageRequest, type ImageDecision, type ResolvedIntent } from "../providers/intent";
 import { ProviderError } from "../providers/types";
@@ -358,6 +359,8 @@ async function editWithFallback(
           () => editImageWithCloudflare(env, { prompt: englishEdit, image: p.image, model: CF_EDIT_MODEL }),
           () => editImageWithCloudflare(env, { prompt: englishEdit, image: p.image, model: CF_EDIT_MODEL_LARGE }),
           () => editImageWithCloudflare(env, { prompt: englishEdit, image: p.image, model: CF_EDIT_MODEL_DEV }),
+          // Aakhri fallback: FLUX credits khatam hon to free Neurons wala SDXL img2img.
+          () => editImageWithSdxl(env, { prompt: englishEdit, image: p.image }),
         ];
 
   let firstErr: unknown = null;
