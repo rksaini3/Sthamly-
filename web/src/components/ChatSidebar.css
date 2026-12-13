@@ -36,7 +36,23 @@
   font-weight: 600;
 }
 
+.cs-logo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.cs-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+  display: block;
+}
+
 .cs-logo {
+  overflow: hidden;
   width: 26px;
   height: 26px;
   border-radius: 8px;

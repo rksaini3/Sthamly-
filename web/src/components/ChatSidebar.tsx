@@ -255,7 +255,7 @@ export function ChatSidebar(p: ChatSidebarProps) {
         <div className="cs-head">
           <div className="cs-brand">
             <span className="cs-logo" aria-hidden="true">
-              S
+              <img src="/brand-logo.png" alt="" className="cs-logo-img" width={26} height={26} />
             </span>
             <span>Sthamly</span>
           </div>
@@ -667,7 +667,11 @@ export function ChatSidebar(p: ChatSidebarProps) {
               aria-expanded={menuOpen}
             >
               <span className="cs-avatar" aria-hidden="true">
-                {p.isMember ? initial : "?"}
+                {p.isMember ? (
+                  initial
+                ) : (
+                  <img src="/brand-logo.png" alt="" className="cs-avatar-img" width={32} height={32} />
+                )}
               </span>
               <span className="cs-user-text">
                 <span className="cs-email">{p.isMember ? (p.email ?? t(lang, "login")) : t(lang, "guest")}</span>
