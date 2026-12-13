@@ -144,12 +144,12 @@ export async function promptForImageModel(env: Env, text: string, signal: AbortS
 // isliye credits khatam hon to ye free Neurons par chalta hai.
 export async function editImageWithSdxl(
   env: Env,
-  opts: { prompt: string; image: { base64: string } },
+  opts: { prompt: string; image: { base64: string }; strength?: number },
 ): Promise<{ bytes: ArrayBuffer; mimeType: OutputMime; text: null }> {
   const imageBytes = Array.from(new Uint8Array(fromBase64(opts.image.base64)));
   const result = await runSdxl(
     env,
-    { prompt: opts.prompt, image: imageBytes, strength: 0.6 },
+    { prompt: opts.prompt, image: imageBytes, strength: opts.strength ?? 0.6 },
     new AbortController().signal,
     CF_SDXL_MODEL,
   );

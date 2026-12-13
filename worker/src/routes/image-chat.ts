@@ -19,6 +19,10 @@ import { promptForImageModel } from "../providers/cf-sdxl";
 import type { EditedImage } from "../providers/image-types";
 import { CF_EDIT_MODEL, CF_EDIT_MODEL_DEV, CF_EDIT_MODEL_LARGE, editImageWithCloudflare } from "../providers/cf-image-edit";
 import { editImageWithSdxl } from "../providers/cf-sdxl";
+
+// Background hatane ka free fallback: bria credits khatam hon to SDXL se saaf white background.
+const BG_FREE_FALLBACK_PROMPT =
+  "the same product, unchanged, isolated on a plain pure white studio background, no green screen, no other objects";
 import { askImageAnswer } from "../providers/vision-ask";
 import { classifyImageRequest, type ImageDecision, type ResolvedIntent } from "../providers/intent";
 import { ProviderError } from "../providers/types";
@@ -353,7 +357,10 @@ async function editWithFallback(
 
   const attempts: Array<() => Promise<EditedImage>> =
     p.intent === "remove_bg" && !whiteBg
-      ? [() => removeBackgroundWithCloudflare(env, dataUri)]
+      ? [
+          () => removeBackgroundWithCloudflare(env, dataUri),
+          () => editImageWithSdxl(env, { prompt: BG_FREE_FALLBACK_PROMPT, image: p.image, strength: 0.9 }),
+        ]
       : [
           // FLUX.2 parivaar: sasta pehle (4B), phir bade (9B), phir dev.
           () => editImageWithCloudflare(env, { prompt: englishEdit, image: p.image, model: CF_EDIT_MODEL }),
