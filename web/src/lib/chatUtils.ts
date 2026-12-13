@@ -76,6 +76,8 @@ export interface DisplayMessage {
   estimateMs?: number;
   // Tasveer ke baad agle kadam ke suggestion buttons (chat mein hi, click par apne-aap chalte hain).
   followUps?: FollowUp[];
+  // Jawab ke neeche tap karne layak agla sawal (sirf tap, koi likhna nahi).
+  nextChips?: Array<{ label: string; text: string }>;
   // 🔍 Live search: maanga gaya tha? mila? aur kaun se स्रोत.
   // Gmail draft ki pushti ka card (ek hi baar confirm/cancel ho sakta hai).
   confirm?: import("../api/client").ConfirmRequest;
@@ -168,3 +170,17 @@ export function writeGuestCount(count: number): void {
 export const VISUAL_FOLLOWUP_RE =
   /बैकग्राउंड|background|back\s*ground|हटा|साफ़|साफ|सफ़ेद|सफेद|बदल|बनाओ|बना\s*दो|बना\s*दे|बनाइए|बनाइये|bnao|banao|bana\s*do|इस्तेमाल|istemal|use\s*case|scene|पोस्टर|poster|बेहतर|सुधार|change|edit|remove|जोड़|लगा|style/i;
 
+
+// Lamba text jawab ke baad teen aam agle kaam. Tap karte hi wahi sandesh chat mein chala jaata hai.
+export const NEXT_CHIPS: Array<{ label: string; text: string }> = [
+  { label: "PDF बनाओ", text: "iska pdf bana do" },
+  { label: "आसान समझाओ", text: "इसे और आसान भाषा में, एक मिसाल के साथ समझाओ" },
+  { label: "5 सवाल बनाओ", text: "इस पर 5 अभ्यास सवाल बनाओ, जवाब बाद में बताना" },
+];
+
+// Sirf asli, lamba jawab par chips: error, card, live search wale sandesh par nahi.
+export function chipsFor(content: string): Array<{ label: string; text: string }> | undefined {
+  const t = content.trim();
+  if (t.length < 120 || t.includes("[कोड:")) return undefined;
+  return NEXT_CHIPS;
+}

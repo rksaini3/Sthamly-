@@ -105,6 +105,7 @@ import {
   titleFrom,
   toDisplay,
   writeGuestCount,
+  chipsFor,
   type DisplayMessage,
   type FollowUp,
 } from "../lib/chatUtils";
@@ -952,7 +953,11 @@ export function ChatPage() {
 
       newId = result.conversationId;
       setMessages((prev) =>
-        prev.map((m) => (m.key === assistantKey ? { ...m, pending: false } : m)),
+        prev.map((m) =>
+          m.key === assistantKey
+            ? { ...m, pending: false, nextChips: m.confirm === undefined ? chipsFor(m.content) : undefined }
+            : m,
+        ),
       );
     } catch (err) {
       if (isAbort(err)) {
@@ -1283,6 +1288,21 @@ export function ChatPage() {
                       ▍
                     </span>
                   )}
+                </div>
+              )}
+              {m.role === "assistant" && !m.pending && m.nextChips !== undefined && m.nextChips.length > 0 && (
+                <div className="msg-actions follow-ups next-chips" role="group" aria-label="अगला कदम">
+                  {m.nextChips.map((c) => (
+                    <button
+                      key={c.label}
+                      type="button"
+                      className="msg-action"
+                      disabled={sending}
+                      onClick={() => void handleSend({ text: c.text, base: messages })}
+                    >
+                      {c.label}
+                    </button>
+                  ))}
                 </div>
               )}
               {m.role === "assistant" && !m.pending && m.followUps !== undefined && m.followUps.length > 0 && (
