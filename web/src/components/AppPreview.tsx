@@ -63,7 +63,7 @@ export function AppPreview({ id, title }: AppPreviewProps) {
       <figure className="html-preview">
         <button type="button" className="html-preview-card" onClick={() => void openPanel()}>
           <span className="html-preview-title">{label}</span>
-          <span className="html-preview-sub">{loading ? "खुल रहा है…" : "वेबसाइट · खोलें"}</span>
+          <span className="html-preview-sub">{loading ? "खुल रहा है…" : "पेज · खोलें"}</span>
         </button>
         {note ? <span className="html-preview-note" role="status">{note}</span> : null}
       </figure>

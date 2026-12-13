@@ -24,3 +24,16 @@ describe("pdfIntentPlan", () => {
     expect(pdfIntentPlan("pdf bana do", [])?.steps[0]?.prompt).toContain("Pichhla jawab nahi mila");
   });
 });
+
+describe("pdfIntentPlan: sahi samagri", () => {
+  it("status sandesh chhod kar user ke paste kiye notes lega", () => {
+    const notes = "अध्याय 1: माँग और पूर्ति। ".repeat(20);
+    const plan = pdfIntentPlan("Iska pdf bnao notes ka", [
+      { role: "user", content: notes },
+      { role: "assistant", content: "आपका काम तैयार है: दस्तावेज़" },
+      { role: "user", content: "Isko ek ek kerke samghao" },
+    ]);
+    expect(plan?.steps[0]?.prompt).toContain("अध्याय 1");
+    expect(plan?.steps[0]?.prompt).not.toContain("आपका काम तैयार");
+  });
+});

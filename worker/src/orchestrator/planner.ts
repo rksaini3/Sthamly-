@@ -18,6 +18,7 @@ import {
 } from "../creators";
 import { generateText } from "../providers/create-text";
 import { askGroqText } from "../providers/groq-text";
+import { askWorkersAiText } from "../providers/cf-text";
 
 // Planner ke liye tez, chhota model (Groq). Badi creation call CREATE_TEXT_MODEL par hi rehti hai.
 const PLANNER_MODEL = "openai/gpt-oss-20b";
@@ -58,6 +59,9 @@ const PLANNER_SYSTEM = `आप Sthamly के मुख्य ऑर्केस
   "legal": कानूनी कागज़ (नोटिस, शिकायत, आवेदन, किराया, सरकारी काम)
   "creator": सोशल मीडिया (रील, कैप्शन, हैशटैग, स्क्रिप्ट)
   "general": बाकी सब
+
+- शब्द नहीं, मतलब पकड़ें। "नोट्स" शब्द होने भर से "document" न चुनें। अगर उपयोगकर्ता पहले से लिखे जवाब या नोट्स का PDF, प्रिंट या डाउनलोड चाहता है, तो kind "website" चुनें और prompt में साफ़ लिखें: "A4 छापने लायक पेज बनाओ" और पिछली बातचीत का पूरा विषय डालें।
+- "presentation", "PPT", "slides" का मतलब "slides"। "वेबसाइट", "लैंडिंग पेज", "कार्ड", "गिफ्ट", "वीडियो जैसा एनिमेशन" का मतलब "website"। "पत्र", "आवेदन", "नोट्स लिख दो" का मतलब "document"।
 
 route "create" के लिए हर काम का kind इनमें से एक हो:
 - "image": एक तस्वीर (पोस्टर, प्रोडक्ट फ़ोटो, लोगो)
@@ -154,7 +158,11 @@ export function pdfIntentPlan(
   prior: ReadonlyArray<{ role: string; content: string }>,
 ): Plan | null {
   if (!PDF_WORD.test(message) || !CREATE_VERB.test(message)) return null;
-  const lastAnswer = [...prior].reverse().find((m) => m.role === "assistant" && m.content.trim().length > 0);
+  // Asli samagri: sabse naya lamba sandesh (user ke paste kiye notes ya assistant ka jawab). Status/error sandesh chhodo.
+  const STATUS = /^(आपका काम तैयार|योजना बन गई|जुड़े हुए ऐप|काम पूरा नहीं)/;
+  const lastAnswer = [...prior]
+    .reverse()
+    .find((m) => m.content.trim().length >= 40 && !STATUS.test(m.content.trim()));
   const source = lastAnswer ? Array.from(lastAnswer.content.trim()).slice(0, PDF_CONTENT_MAX_CHARS).join("") : "";
   const ask = Array.from(message.trim()).slice(0, 300).join("");
   const prompt = [
@@ -202,13 +210,24 @@ export async function planProject(
   const input = composePlannerInput(classifierWindow(prompt), recent);
   try {
     // Planner chhota JSON deta hai: tez, chhote Groq model par (badi call se pehle ka intezaar kam).
-    const text = await askGroqText(env, {
-      model: PLANNER_MODEL,
-      system: PLANNER_SYSTEM,
-      user: userText(input),
-      maxTokens: PLAN_MAX_OUTPUT_TOKENS,
-      signal,
-    });
+    let text: string;
+    try {
+      text = await askGroqText(env, {
+        model: PLANNER_MODEL,
+        system: PLANNER_SYSTEM,
+        user: userText(input),
+        maxTokens: PLAN_MAX_OUTPUT_TOKENS,
+        signal,
+      });
+    } catch (groqErr) {
+      if (signal.aborted) throw groqErr;
+      // Groq fail (key, limit): shabd-pehchan se pehle Cloudflare ke model se matlab samjho.
+      text = await askWorkersAiText(env, {
+        system: PLANNER_SYSTEM,
+        user: userText(input),
+        maxTokens: PLAN_MAX_OUTPUT_TOKENS,
+      });
+    }
     const res = { text, inputTokens: 0, outputTokens: 0 };
     const parsed = parsePlan(res.text);
     // Planner "chat" bole, par design ka saaf sandesh ho to website banao.
