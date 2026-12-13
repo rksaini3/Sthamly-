@@ -8,6 +8,7 @@ import type { Env } from "../env";
 import { ApiError } from "../errors";
 import { promptForImageModel } from "./cf-sdxl";
 import { textToImageWithFlux2Dev } from "./cf-image-edit";
+import { runSdxl } from "./cf-sdxl";
 
 
 // Workers AI ka FLUX model. Source: Cloudflare Workers AI model catalog.
@@ -127,6 +128,14 @@ export async function generateImage(
     return { bytes: out.bytes, mimeType: out.mimeType, inputTokens: 0, outputTokens: 0 };
   } catch (err) {
     console.error(JSON.stringify({ event: "image_flux2dev_failed", detail: errorDetailOf(err) }));
+  }
+
+  // Aakhri fallback: FLUX dono partner models hain (credits par nirbhar). SDXL-lightning free Neurons par chalta hai.
+  try {
+    const out = await runSdxl(env, { prompt: opts.prompt }, opts.signal);
+    return { bytes: out.bytes, mimeType: out.mimeType, inputTokens: 0, outputTokens: 0 };
+  } catch (err) {
+    console.error(JSON.stringify({ event: "image_sdxl_failed", detail: errorDetailOf(err) }));
   }
 
   throw firstErr;
