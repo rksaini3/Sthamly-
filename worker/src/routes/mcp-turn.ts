@@ -141,6 +141,10 @@ export async function tryMcpTurn(
     }
     const args = decision.toolArgs as Record<string, unknown>;
 
+    if (name === CONNECT && mentionedToolkits(message, toolkits.length > 0 ? toolkits : Object.keys(TOOLKIT_ALIASES)).length === 0) {
+      // User ne kisi app ka naam nahi liya: "ऐप जोड़ो" ka link nahi dikhana, normal chat chalegi.
+      return null;
+    }
     if (name === CONNECT) {
       const res = await callMcpTool(session, name, args);
       const link = findUrl(res.data);
