@@ -136,46 +136,76 @@ export function ChatHeaderMenu(p: ChatHeaderMenuProps) {
   return (
     <div className="chm-list" role="menu">
       <button type="button" role="menuitem" className="chm-item" onClick={() => { setPinned(togglePinned(p.conversationId).includes(p.conversationId)); }}>
-        {pinned ? "अनपिन करें" : "पिन करें"}
+        <Ico d={ICON.pin} />
+        <span>{pinned ? "अनपिन करें" : "पिन करें"}</span>
       </button>
       {p.isMember && hasText ? (
         <div className="chm-slot" role="none">
-          <ShareChatControl conversationId={p.conversationId} getAccessToken={p.getAccessToken} />
+          <ShareChatControl conversationId={p.conversationId} getAccessToken={p.getAccessToken} rowIcon={<Ico d={ICON.share} />} rowLabel="शेयर करें" />
         </div>
       ) : null}
       <button type="button" role="menuitem" className="chm-item" onClick={() => { setDraft(p.title); setErr(""); setView("rename"); }}>
-        नाम बदलें
+        <Ico d={ICON.edit} />
+        <span>नाम बदलें</span>
       </button>
       <button type="button" role="menuitem" className="chm-item" onClick={() => setView("outline")}>
-        सवालों की सूची
+        <Ico d={ICON.list} />
+        <span>सवालों की सूची</span>
       </button>
       {hasText ? (
         <button type="button" role="menuitem" className="chm-item" onClick={() => printHtml(chatToPrintHtml(p.title, p.messages))}>
-          प्रिंट करें
+          <Ico d={ICON.print} />
+          <span>प्रिंट करें</span>
         </button>
       ) : null}
       {p.isMember ? (
         <button type="button" role="menuitem" className="chm-item" onClick={() => setView("project")}>
-          प्रोजेक्ट में जोड़ें
+          <Ico d={ICON.folder} />
+          <span>प्रोजेक्ट में जोड़ें</span>
         </button>
       ) : null}
       <button type="button" role="menuitem" className="chm-item" onClick={() => void addToHome()}>
-        {isInstalled() ? "होम स्क्रीन पर है" : "होम स्क्रीन पर जोड़ें"}
+        <Ico d={ICON.phone} />
+        <span>{isInstalled() ? "होम स्क्रीन पर है" : "होम स्क्रीन पर जोड़ें"}</span>
       </button>
       {hasText ? (
         <div className="chm-slot" role="none">
-          <ExportChatButton title={p.title} messages={p.messages} />
+          <ExportChatButton title={p.title} messages={p.messages} rowIcon={<Ico d={ICON.download} />} rowLabel="डाउनलोड करें" />
         </div>
       ) : null}
       <button type="button" role="menuitem" className="chm-item chm-danger" onClick={p.onDelete}>
-        हटाएँ
+        <Ico d={ICON.trash} />
+        <span>हटाएँ</span>
       </button>
       {p.isMember ? (
         <Link to="/settings" role="menuitem" className="chm-item">
-          सेटिंग्स
+          <Ico d={ICON.gear} />
+          <span>सेटिंग्स</span>
         </Link>
       ) : null}
       {homeNote ? <p className="chm-note">{homeNote}</p> : null}
     </div>
   );
 }
+
+const ICON = {
+  pin: "M12 17v5M9 3h6l-1 6 3 3v2H7v-2l3-3-1-6z",
+  share: "M4 12v7a1 1 0 001 1h14a1 1 0 001-1v-7M16 6l-4-4-4 4M12 2v13",
+  edit: "M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4",
+  list: "M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01",
+  print: "M6 9V2h12v7M6 18H4v-7h16v7h-2M6 14h12v8H6z",
+  folder: "M3 6a2 2 0 012-2h4l2 2h8a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2z",
+  phone: "M7 2h10a1 1 0 011 1v18a1 1 0 01-1 1H7a1 1 0 01-1-1V3a1 1 0 011-1zM11 18h2",
+  download: "M12 3v12M7 10l5 5 5-5M5 21h14",
+  trash: "M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14",
+  gear: "M12 15a3 3 0 100-6 3 3 0 000 6zM19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z",
+};
+
+function Ico({ d }: { d: string }) {
+  return (
+    <svg className="chm-ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={d} />
+    </svg>
+  );
+}
+
