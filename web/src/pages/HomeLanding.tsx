@@ -112,7 +112,7 @@ export function HomeLanding({ lang = "hi" }: { lang?: Lang }) {
                 ? "Certificate: Sthamly Technologies completed the IdeaNest 6.0 Pre-Incubation Program, AIC-NITF, June to August 2026"
                 : "प्रमाणपत्र: Sthamly Technologies ने IdeaNest 6.0 प्री-इनक्यूबेशन प्रोग्राम पूरा किया, AIC-NITF, जून से अगस्त 2026"
             }
-            loading="lazy"
+            decoding="sync"
             width={805}
             height={587}
           />
