@@ -72,6 +72,9 @@
   h2 { font-size: 1.3rem; margin: 28px 0 8px; }
   .meta { color: var(--muted); font-size: 0.9rem; margin-bottom: 18px; }
   .answer { background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 10px; padding: 14px 16px; }
+  .fig { margin: 20px 0; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; color: var(--ink); }
+  .fig svg { width: 100%; height: auto; display: block; }
+  .fig figcaption { color: var(--muted); font-size: 0.9rem; text-align: center; margin-top: 8px; }
   ul { padding-left: 20px; }
   li { margin: 6px 0; }
   .cta { margin: 24px 0; }
@@ -100,6 +103,27 @@
     </ul>
 
     <h2>शुरू कैसे करें</h2>
+    <figure class="fig">
+      <svg viewBox="0 0 560 150" role="img" aria-label="तीन कदम: लॉग-इन करें, कार्ड चुनें, काम का जवाब पाएँ">
+        <g fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="110" y1="60" x2="220" y2="60" stroke-dasharray="6 6"/>
+          <line x1="330" y1="60" x2="440" y2="60" stroke-dasharray="6 6"/>
+        </g>
+        <g>
+          <circle cx="80" cy="60" r="34" fill="var(--accent)"/>
+          <text x="80" y="67" text-anchor="middle" font-size="24" font-weight="700" fill="#fff">1</text>
+          <text x="80" y="125" text-anchor="middle" font-size="15" fill="currentColor">लॉग-इन करें</text>
+          <circle cx="280" cy="60" r="34" fill="var(--accent)"/>
+          <text x="280" y="67" text-anchor="middle" font-size="24" font-weight="700" fill="#fff">2</text>
+          <text x="280" y="125" text-anchor="middle" font-size="15" fill="currentColor">कार्ड चुनें</text>
+          <circle cx="480" cy="60" r="34" fill="var(--accent)"/>
+          <text x="480" y="67" text-anchor="middle" font-size="24" font-weight="700" fill="#fff">3</text>
+          <text x="480" y="125" text-anchor="middle" font-size="15" fill="currentColor">जवाब पाएँ</text>
+        </g>
+      </svg>
+      <figcaption>Sthamly में तीन आसान कदम।</figcaption>
+    </figure>
+
     <ul>
       <li>sthamly.com खोलें।</li>
       <li>Google या ईमेल से लॉग-इन करें।</li>
