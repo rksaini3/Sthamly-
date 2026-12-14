@@ -4,6 +4,7 @@
 // Creation (image, slides, website, document) /create par hai. Yahan se link hai.
 // Raw server ya provider error nahi dikhta, sirf Hindi message.
 
+import { ChatHeaderMenu } from "../components/ChatHeaderMenu";
 import { track, trackFirstQuestionOnce } from "../lib/analytics";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -75,9 +76,6 @@ import {
   type Attachment,
 } from "../lib/attachment";
 import { ChatComposer } from "../components/ChatComposer";
-import { ExportChatButton } from "../components/ExportChatButton";
-import { ShareChatControl } from "../components/ShareChatControl";
-import { ProjectPicker } from "../components/ProjectPicker";
 import { GenProgress } from "../components/GenProgress";
 import { EngineNotes } from "../components/EngineNotes";
 
@@ -1162,26 +1160,22 @@ export function ChatPage() {
           }}
           onNewChat={handleNewChat}
           exportSlot={
-            (activeId !== null && isMember) ||
-            messages.some((m) => m.content.trim().length > 0 || m.image || m.attachment) ? (
-              <>
-                {activeId !== null && isMember && (
-                  <ProjectPicker
-                    conversationId={activeId}
-                    currentProjectId={conversations.find((c) => c.id === activeId)?.project_id ?? null}
-                    getAccessToken={getAccessToken}
-                  />
-                )}
-                {activeId !== null && isMember && messages.some((m) => !m.pending && m.content.trim().length > 0) && (
-                  <ShareChatControl conversationId={activeId} getAccessToken={getAccessToken} />
-                )}
-                {messages.some((m) => m.content.trim().length > 0 || m.image || m.attachment) && (
-                  <ExportChatButton
-                    title={conversationTitleForExport}
-                    messages={messages.filter((m) => !m.pending)}
-                  />
-                )}
-              </>
+            activeId !== null && (isMember || messages.some((m) => m.content.trim().length > 0 || m.image || m.attachment)) ? (
+              <ChatHeaderMenu
+                conversationId={activeId}
+                title={conversationTitleForExport}
+                isMember={isMember}
+                messages={messages.filter((m) => !m.pending)}
+                outline={messages
+                  .filter((m) => m.role === "user" && m.content.trim().length > 0)
+                  .map((m) => ({ id: m.key, text: m.content.trim() }))}
+                currentProjectId={conversations.find((c) => c.id === activeId)?.project_id ?? null}
+                getAccessToken={getAccessToken}
+                onRenamed={(title) =>
+                  setConversations((prev) => prev.map((c) => (c.id === activeId ? { ...c, title } : c)))
+                }
+                onDelete={() => void handleDelete(activeId)}
+              />
             ) : undefined
           }
         />
@@ -1263,7 +1257,7 @@ export function ChatPage() {
           )}
 
           {messages.map((m) => (
-            <article key={m.key} className={`bubble ${m.role}`}>
+            <article key={m.key} id={`msg-${m.key}`} className={`bubble ${m.role}`}>
               {m.attachment !== undefined && <UserAttachment attachment={m.attachment} />}
               {m.image !== undefined && (
                 <AiImageBlock
