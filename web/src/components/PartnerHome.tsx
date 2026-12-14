@@ -33,7 +33,7 @@ export function PartnerHome({ onAction, onExit }: PartnerHomeProps) {
         <span className="small"> · CSC / वकील के लिए</span>
       </div>
       <h2 id="partner-home-title" className="partner-title">
-        नमस्ते, पार्टनर
+        पार्टनर डैशबोर्ड
       </h2>
 
       <div className="partner-grid">

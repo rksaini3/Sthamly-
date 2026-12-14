@@ -88,7 +88,7 @@ export function VerifyExpertSheet({ question, answer, homeCategory, getAccessTok
             </p>
             <p className="vs-note">2 घंटे में जवाब न आए तो ₹49 अपने-आप वापस हो जाएँगे।</p>
             <button type="button" className="vs-btn" onClick={onClose}>
-              ठीक है
+              बंद करें
             </button>
           </div>
         ) : (

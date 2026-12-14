@@ -297,7 +297,7 @@ export function PartnerPage() {
                         checked={v?.verdict === "correct"}
                         onChange={() => setVerdicts((m) => ({ ...m, [t.id]: { verdict: "correct", note: "" } }))}
                       />
-                      सही है ✅
+                      सही है
                     </label>
                     <label>
                       <input
