@@ -51,7 +51,7 @@ const T = {
     login: "Log in",
     cta: "Start chatting",
     pill: "English · Hindi · Hinglish",
-    h1: "Sthamly for Everyone, No Prompts Needed",
+    h1: "Sthamly — AI for everyone. No prompts needed.",
     tagline: "Sthamly: Your Trusted Business Partner.",
     lead: "Sthamly is an everyday AI agent built to simplify work, study and creation. Hand off tasks in Hindi, Hinglish or English, without writing complex prompts.",
     composerLabel: "Type a question in the chat",
