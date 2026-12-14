@@ -100,6 +100,30 @@ export function HomeLanding({ lang = "hi" }: { lang?: Lang }) {
         </div>
       </main>
 
+      <section className="home-recog" aria-labelledby="home-recog-title">
+        <h2 id="home-recog-title" className="home-recog-title">
+          {lang === "en" ? "Recognition" : "पहचान"}
+        </h2>
+        <a href="/recognition/ideanest-6-certificate.jpg" target="_blank" rel="noopener" className="home-recog-card">
+          <img
+            src="/recognition/ideanest-6-certificate.jpg"
+            alt={
+              lang === "en"
+                ? "Certificate: Sthamly Technologies completed the IdeaNest 6.0 Pre-Incubation Program, AIC-NITF, June to August 2026"
+                : "प्रमाणपत्र: Sthamly Technologies ने IdeaNest 6.0 प्री-इनक्यूबेशन प्रोग्राम पूरा किया, AIC-NITF, जून से अगस्त 2026"
+            }
+            loading="lazy"
+            width={805}
+            height={587}
+          />
+        </a>
+        <p className="home-recog-caption">
+          {lang === "en"
+            ? "IdeaNest 6.0 Pre-Incubation Program, AIC-Nalanda Institute of Technology Foundation (June to August 2026)"
+            : "IdeaNest 6.0 प्री-इनक्यूबेशन प्रोग्राम, AIC-Nalanda Institute of Technology Foundation (जून से अगस्त 2026)"}
+        </p>
+      </section>
+
       <PublicAppReviews lang={lang} />
 
       <footer className="home-min-footer">
