@@ -30,3 +30,18 @@
 .project-picker-create { padding: 8px 12px; border: 0; border-radius: 8px; background: var(--accent, #2563eb); color: #fff; font: inherit; cursor: pointer; }
 .project-picker-create:disabled { opacity: 0.5; cursor: default; }
 .project-picker-msg { flex-basis: 100%; font-size: 13px; opacity: 0.8; }
+
+/* Sab rows ek hi tarah: icon bayein, label usi line mein. */
+.chm-list .chm-item, .chm-list a.chm-item {
+  display: flex; align-items: center; gap: 12px; width: 100%; box-sizing: border-box;
+  min-height: 44px; padding: 10px 16px; border: 0; background: transparent; color: inherit;
+  font: inherit; font-size: 15px; text-align: left; text-decoration: none; cursor: pointer;
+}
+.chm-list .chm-item > span { flex: 1; min-width: 0; }
+.chm-list .chm-ico { flex: 0 0 20px; opacity: 0.85; }
+.chm-list .chm-danger, .chm-list .chm-danger .chm-ico { color: #e5484d; }
+.chm-list .chm-slot { padding: 0; }
+.chm-list .chm-slot .export-wrap { display: block; }
+.chm-list .chm-slot .export-menu { position: static; box-shadow: none; border: 0; margin: 0; padding: 0 0 0 52px; min-width: 0; }
+.chm-list .chm-slot .export-menu button { display: block; width: 100%; text-align: left; padding: 8px 0; background: transparent; border: 0; color: inherit; font: inherit; font-size: 14px; }
+.chm-list .chm-slot .share-panel { padding: 0 16px 8px 52px; }

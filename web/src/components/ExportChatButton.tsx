@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 // Sthamly AI web: chat export ka button. Menu mein do rasta: text file, ya PDF (print dialog se "Save as PDF").
 import { useEffect, useRef, useState } from "react";
 import { chatToPrintHtml, chatToText, downloadText, exportFileBase, printHtml, type ExportMessage } from "../lib/exportChat";
@@ -8,9 +9,11 @@ import "./ExportChatButton.css";
 interface ExportChatButtonProps {
   title: string;
   messages: ExportMessage[];
+  rowIcon?: ReactNode;
+  rowLabel?: string;
 }
 
-export function ExportChatButton({ title, messages }: ExportChatButtonProps) {
+export function ExportChatButton({ title, messages, rowIcon, rowLabel }: ExportChatButtonProps) {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement | null>(null);
 
@@ -51,6 +54,12 @@ export function ExportChatButton({ title, messages }: ExportChatButtonProps) {
 
   return (
     <div className="export-wrap" ref={wrapRef}>
+      {rowLabel ? (
+        <button type="button" role="menuitem" className="chm-item" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
+          {rowIcon}
+          <span>{rowLabel}</span>
+        </button>
+      ) : (
       <button
         type="button"
         className="htb-icon-btn"
@@ -64,6 +73,7 @@ export function ExportChatButton({ title, messages }: ExportChatButtonProps) {
           <path d="M12 3v12M7 10l5 5 5-5M5 21h14" />
         </svg>
       </button>
+      )}
       {open && (
         <div className="export-menu" role="menu">
           <button type="button" role="menuitem" onClick={onText}>टेक्स्ट फ़ाइल (.txt)</button>

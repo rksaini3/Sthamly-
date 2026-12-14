@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 // Sthamly AI web: chat ka share link banane, copy karne aur band karne ka chhota panel.
 // Chetavani: jiske paas link hai wo is chat ka snapshot dekh sakta hai.
 import { useEffect, useRef, useState } from "react";
@@ -7,9 +8,11 @@ import "./ExportChatButton.css";
 interface ShareChatControlProps {
   conversationId: string;
   getAccessToken: () => Promise<string | null>;
+  rowIcon?: ReactNode;
+  rowLabel?: string;
 }
 
-export function ShareChatControl({ conversationId, getAccessToken }: ShareChatControlProps) {
+export function ShareChatControl({ conversationId, getAccessToken, rowIcon, rowLabel }: ShareChatControlProps) {
   const [open, setOpen] = useState(false);
   const [shareToken, setShareToken] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -102,6 +105,12 @@ export function ShareChatControl({ conversationId, getAccessToken }: ShareChatCo
 
   return (
     <div className="export-wrap" ref={wrapRef}>
+      {rowLabel ? (
+        <button type="button" role="menuitem" className="chm-item" onClick={() => void toggle()} aria-expanded={open}>
+          {rowIcon}
+          <span>{rowLabel}</span>
+        </button>
+      ) : (
       <button
         type="button"
         className="htb-icon-btn"
@@ -118,6 +127,7 @@ export function ShareChatControl({ conversationId, getAccessToken }: ShareChatCo
           <path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4" />
         </svg>
       </button>
+      )}
       {open && (
         <div className="export-menu share-panel" role="dialog" aria-label="चैट साझा करें">
           <p className="share-warn">
