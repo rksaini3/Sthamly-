@@ -41,6 +41,8 @@ import { PageMeta } from "./components/PageMeta";
 import { OnboardingGate } from "./components/OnboardingGate";
 import { OnboardingPage } from "./pages/OnboardingPage";
 import { PhoneVerifyGate } from "./components/PhoneVerifyGate";
+import { ConsentGate } from "./components/ConsentGate";
+import "./components/ConsentGate.css";
 
 // Login zaroori routes ke liye. Session load hone tak kuch nahi dikhata.
 function RequireAuth({ children }: { children: React.ReactNode }) {
@@ -145,6 +147,7 @@ function AppRoutes() {
     <PageMeta />
     <RecoveryGate />
     <Suspense fallback={<div className="boot">लोड हो रहा है…</div>}>
+    <ConsentGate>
     <Routes>
       <Route
         path="/login"
@@ -297,6 +300,7 @@ function AppRoutes() {
       <Route path="/" element={<HomeGate />} />
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
+    </ConsentGate>
     </Suspense>
     </>
   );

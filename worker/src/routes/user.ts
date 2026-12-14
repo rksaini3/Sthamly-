@@ -27,6 +27,7 @@ import {
   updateProject,
 } from "../projects";
 import { createSupabase, type SupabaseClient } from "../supabase";
+import { CONSENT_VERSION, hasCurrentConsent, isValidConsentSubmission } from "../consent";
 
 const MAX_BODY_BYTES = 4 * 1024;
 const MAX_DISPLAY_NAME_CHARS = 60;
@@ -182,6 +183,38 @@ function profileView(row: ProfileRow): Record<string, unknown> {
 }
 
 // GET /api/user/profile
+// DPDP sahmati: profile par version aur samay. Naya version aaya to accepted=false.
+async function getConsent(db: SupabaseClient, ctx: UserContext): Promise<Response> {
+  const rows = await db.select<{ consent_version: string | null; consent_at: string | null }>(
+    "profiles",
+    `user_id=eq.${ctx.userId}&select=consent_version,consent_at`,
+  );
+  const row = rows[0];
+  return json({
+    accepted: hasCurrentConsent(row?.consent_version),
+    version: CONSENT_VERSION,
+    accepted_at: row?.consent_at ?? null,
+  });
+}
+
+async function postConsent(request: Request, db: SupabaseClient, ctx: UserContext): Promise<Response> {
+  const body = await readJsonBody(request);
+  if (!isValidConsentSubmission(body.version)) throw invalid();
+  const rows = await db.update<{ consent_at: string }>("profiles", `user_id=eq.${ctx.userId}`, {
+    consent_version: CONSENT_VERSION,
+    consent_at: new Date().toISOString(),
+  });
+  if (rows.length === 0) {
+    // Profile abhi nahi bana: pehle banao, phir sahmati likho.
+    await readProfile(db, ctx.userId);
+    await db.update("profiles", `user_id=eq.${ctx.userId}`, {
+      consent_version: CONSENT_VERSION,
+      consent_at: new Date().toISOString(),
+    });
+  }
+  return json({ accepted: true, version: CONSENT_VERSION });
+}
+
 async function getProfile(db: SupabaseClient, ctx: UserContext): Promise<Response> {
   const row = await readProfile(db, ctx.userId);
   return json({
@@ -459,6 +492,12 @@ export async function handleUser(request: Request, env: Env): Promise<Response> 
     if (pathname === "/api/user/profile") {
       if (method === "GET") return await getProfile(db, ctx);
       if (method === "PATCH") return await updateProfile(request, db, ctx);
+      throw invalid();
+    }
+
+    if (pathname === "/api/user/consent") {
+      if (method === "GET") return await getConsent(db, ctx);
+      if (method === "POST") return await postConsent(request, db, ctx);
       throw invalid();
     }
 
