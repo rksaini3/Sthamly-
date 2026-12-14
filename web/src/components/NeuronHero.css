@@ -1,21 +1,20 @@
-/* Sthamly login ka neuron. Theme ke tokens; reduced-motion par signal aur dhadkan ruk jati hai. */
-.nh-wrap { width: 100%; aspect-ratio: 5 / 3; display: flex; align-items: center; justify-content: center; }
-.nh-svg { width: 100%; height: 100%; max-width: 420px; color: var(--nh-ink, #9ca3af); overflow: visible; }
-.nh-dendrites path, .nh-axon { stroke: currentColor; stroke-width: 7; opacity: 0.6; }
-.nh-terminals .nh-tip, .nh-end { fill: currentColor; opacity: 0.7; }
-.nh-tip { animation: nh-blink 2.4s ease-in-out infinite; }
-.nh-segments rect { fill: currentColor; opacity: 0.5; }
-.nh-body { fill: var(--nh-accent, #5eead4); transform-box: fill-box; transform-origin: center; animation: nh-pulse-body 2.4s ease-in-out infinite; }
-.nh-ring { stroke: #1f1f1f; stroke-width: 4; }
-.nh-nucleus { fill: #1f1f1f; }
-.nh-pulse { fill: var(--nh-accent, #5eead4); filter: drop-shadow(0 0 6px var(--nh-accent, #5eead4)); }
-.nh-pulse-slow { opacity: 0.9; }
-.nh-end { animation: nh-blink 2.4s ease-in-out infinite 0.6s; }
-
-@keyframes nh-pulse-body { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }
-@keyframes nh-blink { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
-
+/* Sthamly ka न्यूरॉन लोगो login par: halka tairna aur ek roshni ki lehar. Reduced-motion par sthir. */
+.nh-wrap {
+  position: relative; width: 100%; aspect-ratio: 5 / 3; display: flex; align-items: center; justify-content: center;
+  overflow: hidden; border-radius: 28px; background: #ffffff; box-sizing: border-box;
+}
+.nh-logo {
+  width: min(78%, 300px); height: auto; display: block; user-select: none; -webkit-user-drag: none;
+  animation: nh-float 4.2s ease-in-out infinite;
+}
+.nh-wrap::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(105deg, transparent 35%, rgba(94, 234, 212, 0.45) 50%, transparent 65%);
+  transform: translateX(-120%); animation: nh-sweep 3.6s ease-in-out infinite;
+}
+@keyframes nh-float { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-6px) scale(1.02); } }
+@keyframes nh-sweep { 0% { transform: translateX(-120%); } 60%, 100% { transform: translateX(120%); } }
 @media (prefers-reduced-motion: reduce) {
-  .nh-body, .nh-tip, .nh-end { animation: none; }
-  .nh-pulse { display: none; }
+  .nh-logo, .nh-wrap::after { animation: none; }
+  .nh-wrap::after { display: none; }
 }
