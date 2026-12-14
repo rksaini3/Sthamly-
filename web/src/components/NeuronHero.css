@@ -1,20 +1,22 @@
-/* Sthamly ka न्यूरॉन लोगो login par: halka tairna aur ek roshni ki lehar. Reduced-motion par sthir. */
+/* Sthamly login ka न्यूरॉन: logo jaisi ek rang ki shape, signal chalte hue. Reduced-motion par sthir. */
 .nh-wrap {
-  position: relative; width: 100%; aspect-ratio: 5 / 3; display: flex; align-items: center; justify-content: center;
-  overflow: hidden; border-radius: 28px; background: #ffffff; box-sizing: border-box;
+  width: 100%; aspect-ratio: 5 / 3; display: flex; align-items: center; justify-content: center;
+  overflow: hidden; border-radius: 28px; background: #1e1e1e; box-sizing: border-box;
+  --nh-ink: #ececea; --nh-cut: #1e1e1e;
 }
-.nh-logo {
-  width: min(78%, 300px); height: auto; display: block; user-select: none; -webkit-user-drag: none;
-  animation: nh-float 4.2s ease-in-out infinite;
-}
-.nh-wrap::after {
-  content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(105deg, transparent 35%, rgba(94, 234, 212, 0.45) 50%, transparent 65%);
-  transform: translateX(-120%); animation: nh-sweep 3.6s ease-in-out infinite;
-}
-@keyframes nh-float { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-6px) scale(1.02); } }
-@keyframes nh-sweep { 0% { transform: translateX(-120%); } 60%, 100% { transform: translateX(120%); } }
+.nh-svg { width: 100%; height: 100%; max-width: 420px; overflow: visible; }
+.nh-shape path, .nh-shape .nh-axon { stroke: var(--nh-ink); stroke-width: 10; fill: none; }
+.nh-shape .nh-twig { stroke-width: 7; }
+.nh-segments rect, .nh-terminals circle, .nh-body { fill: var(--nh-ink); }
+.nh-ring { stroke: var(--nh-cut); stroke-width: 5; }
+.nh-nucleus { fill: var(--nh-cut); }
+.nh-soma { transform-box: fill-box; transform-origin: center; animation: nh-breathe 2.8s ease-in-out infinite; }
+.nh-signal { fill: #ffffff; filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.9)); }
+.nh-signal-soft { opacity: 0.6; }
+
+@keyframes nh-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
+
 @media (prefers-reduced-motion: reduce) {
-  .nh-logo, .nh-wrap::after { animation: none; }
-  .nh-wrap::after { display: none; }
+  .nh-soma { animation: none; }
+  .nh-signal { display: none; }
 }
