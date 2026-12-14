@@ -77,7 +77,7 @@ function BoltIcon() {
 }
 
 // Home screen ki tagline: har bhasha mein English hi default hai.
-const HOME_TAGLINE = "Sthamly for Everyone, No Prompts Needed.";
+const HOME_TAGLINE = "Sthamly — AI for everyone. No prompts needed.";
 
 // Rol ka naam, bhasha ke hisaab se, tab par dikhne ke liye.
 function greeting(cat: HomeCategory | undefined, lang: keyof typeof ADD_ROLE): string {

@@ -73,9 +73,9 @@ export function LoginPage() {
       <section className="lg-card" aria-labelledby="auth-title">
         <NeuronHero />
         <h1 id="auth-title" className="lg-title">
-          Sthamly for Everyone,
+          Sthamly — AI for everyone.
           <br />
-          No Prompts Needed.
+          No prompts needed.
         </h1>
 
         {view === "choose" ? (
