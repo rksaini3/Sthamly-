@@ -15,6 +15,7 @@ import { useLang } from "../lib/langContext";
 import { t, type UiKey } from "../lib/uiText";
 import { isNoiseChatTitle } from "../lib/chatNoise";
 import { ChatRowMenu } from "./ChatRowMenu";
+import { PINS_EVENT, readPins, writePins } from "../lib/pins";
 import "./ChatSidebar.css";
 import "./ChatSidebarExtras.css";
 
@@ -55,28 +56,6 @@ interface Group {
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const PIN_KEY = "sthamly_pins";
-
-// Pin ki ids is browser mein. Storage band ho to sirf is session mein rehte hain.
-function readPins(): string[] {
-  try {
-    const raw = window.localStorage.getItem(PIN_KEY);
-    if (raw === null) return [];
-    const parsed: unknown = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === "string") : [];
-  } catch {
-    return [];
-  }
-}
-
-function writePins(ids: string[]): void {
-  try {
-    window.localStorage.setItem(PIN_KEY, JSON.stringify(ids));
-  } catch {
-    // Storage nahi chal rahi: state is session mein already badal chuka hai.
-  }
-}
-
 // Baatein: aaj, pichhle 7 din, pichhle 30 din, aur pehle (ChatGPT ki tarah).
 export function groupConversations(
   list: ConversationSummary[],
@@ -140,6 +119,11 @@ export function ChatSidebar(p: ChatSidebarProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
   const [pins, setPins] = useState<string[]>(() => readPins());
+  useEffect(() => {
+    const sync = () => setPins(readPins());
+    window.addEventListener(PINS_EVENT, sync);
+    return () => window.removeEventListener(PINS_EVENT, sync);
+  }, []);
   // "Hi" jaisi chhoti chats chhupi rehti hain, jab tak user "छोटी चैट दिखाएँ" na dabaye.
   const [showShort, setShowShort] = useState(false);
   const [msgResults, setMsgResults] = useState<MessageSearchResult[]>([]);
