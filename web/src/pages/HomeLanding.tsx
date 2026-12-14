@@ -100,29 +100,24 @@ export function HomeLanding({ lang = "hi" }: { lang?: Lang }) {
         </div>
       </main>
 
-      <section className="home-recog" aria-labelledby="home-recog-title">
-        <h2 id="home-recog-title" className="home-recog-title">
-          {lang === "en" ? "Recognition" : "पहचान"}
-        </h2>
-        <a href="/recognition/ideanest-6-certificate.jpg" target="_blank" rel="noopener" className="home-recog-card">
-          <img
-            src="/recognition/ideanest-6-certificate.jpg"
-            alt={
-              lang === "en"
-                ? "Certificate: Sthamly Technologies completed the IdeaNest 6.0 Pre-Incubation Program, AIC-NITF, June to August 2026"
-                : "प्रमाणपत्र: Sthamly Technologies ने IdeaNest 6.0 प्री-इनक्यूबेशन प्रोग्राम पूरा किया, AIC-NITF, जून से अगस्त 2026"
-            }
-            decoding="sync"
-            width={805}
-            height={587}
-          />
+      <div className="home-trust">
+        <a
+          href="/recognition/ideanest-6-certificate.jpg"
+          target="_blank"
+          rel="noopener"
+          className="home-trust-badge"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="9" r="6" fill="none" stroke="currentColor" strokeWidth="2" />
+            <path d="M8.5 14 7 22l5-2.5L17 22l-1.5-8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+          </svg>
+          <span>
+            {lang === "en"
+              ? "Pre-Incubated at AIC-NITF · IdeaNest 6.0 · View certificate"
+              : "AIC-NITF में प्री-इनक्यूबेटेड · IdeaNest 6.0 · प्रमाणपत्र देखें"}
+          </span>
         </a>
-        <p className="home-recog-caption">
-          {lang === "en"
-            ? "IdeaNest 6.0 Pre-Incubation Program, AIC-Nalanda Institute of Technology Foundation (June to August 2026)"
-            : "IdeaNest 6.0 प्री-इनक्यूबेशन प्रोग्राम, AIC-Nalanda Institute of Technology Foundation (जून से अगस्त 2026)"}
-        </p>
-      </section>
+      </div>
 
       <PublicAppReviews lang={lang} />
 
