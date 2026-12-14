@@ -73,9 +73,9 @@ export function LoginPage() {
       <section className="lg-card" aria-labelledby="auth-title">
         <NeuronHero />
         <h1 id="auth-title" className="lg-title">
-          {tx("सबके लिए AI।", "AI for everyone.")}
+          AI for Everyone.
           <br />
-          {tx("बिना प्रॉम्प्ट के।", "No prompts needed.")}
+          No Prompts Needed.
         </h1>
 
         {view === "choose" ? (
@@ -85,16 +85,16 @@ export function LoginPage() {
               onClick={() => void handleGoogle()}
               disabled={busy}
               className="lg-btn lg-btn-google"
-              aria-label={tx("Google से जारी रखें", "Continue with Google")}
+              aria-label="Continue with Google"
             >
               <GoogleIcon />
-              <span>{tx("Google से जारी रखें", "Continue with Google")}</span>
+              <span>Continue with Google</span>
             </button>
             <div className="lg-or" aria-hidden="true">
-              <span>{tx("या", "OR")}</span>
+              <span>OR</span>
             </div>
             <button type="button" className="lg-btn lg-btn-email" onClick={() => setView("email")} disabled={busy}>
-              <span>{tx("ईमेल से जारी रखें", "Continue with email")}</span>
+              <span>Continue with Email</span>
             </button>
             {error && (
               <p className="lg-error" role="alert">

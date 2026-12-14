@@ -19,7 +19,7 @@ describe("LoginPage", () => {
       </LangProvider>,
     );
     const buttons = Array.from(container.querySelectorAll("button")).map((b) => b.textContent?.trim());
-    expect(buttons).toEqual(["Google से जारी रखें", "ईमेल से जारी रखें"]);
+    expect(buttons).toEqual(["Continue with Google", "Continue with Email"]);
     expect(container.textContent).not.toMatch(/पासवर्ड|WhatsApp/);
   });
 });
