@@ -5,9 +5,11 @@ import { useEffect, useState } from "react";
 import { useAuth } from "../auth/AuthProvider";
 import { useLang } from "../lib/langContext";
 import { EmailOtpLogin } from "../components/EmailOtpLogin";
+import { NeuronHero } from "../components/NeuronHero";
 import { saveRefCode } from "../api/billing";
 import { PolicyLinks } from "../components/PolicyLinks";
 import "../styles/login-method.css";
+import "../styles/login-claude.css";
 
 // Google ka official "G" logo (inline SVG, koi external image nahi).
 function GoogleIcon() {
@@ -62,39 +64,53 @@ export function LoginPage() {
   }
 
   return (
-    <main className="auth-page">
-      <section className="auth-card" aria-labelledby="auth-title">
-        <h1 id="auth-title" className="auth-title">
-          Sthamly
+    <main className="lg-page">
+      <header className="lg-brand">
+        <img src="/brand-logo.png" alt="" width="28" height="28" />
+        <span>Sthamly</span>
+      </header>
+
+      <section className="lg-card" aria-labelledby="auth-title">
+        <NeuronHero />
+        <h1 id="auth-title" className="lg-title">
+          {tx("सबके लिए AI।", "AI for everyone.")}
+          <br />
+          {tx("बिना प्रॉम्प्ट के।", "No prompts needed.")}
         </h1>
-        <p className="auth-subtitle">{view === "email" ? tx("ईमेल से लॉग-इन करें", "Log in with email") : tx("लॉग-इन करें", "Log in")}</p>
 
         {view === "choose" ? (
-          <div className="auth-form">
+          <div className="lg-actions">
             <button
               type="button"
               onClick={() => void handleGoogle()}
               disabled={busy}
-              className="auth-google"
+              className="lg-btn lg-btn-google"
               aria-label={tx("Google से जारी रखें", "Continue with Google")}
             >
               <GoogleIcon />
               <span>{tx("Google से जारी रखें", "Continue with Google")}</span>
             </button>
-            <button type="button" className="auth-google" onClick={() => setView("email")} disabled={busy}>
+            <div className="lg-or" aria-hidden="true">
+              <span>{tx("या", "OR")}</span>
+            </div>
+            <button type="button" className="lg-btn lg-btn-email" onClick={() => setView("email")} disabled={busy}>
               <span>{tx("ईमेल से जारी रखें", "Continue with email")}</span>
             </button>
             {error && (
-              <p className="auth-error" role="alert">
+              <p className="lg-error" role="alert">
                 {error}
               </p>
             )}
           </div>
         ) : (
-          <EmailOtpLogin onBack={() => setView("choose")} />
+          <div className="lg-actions">
+            <EmailOtpLogin onBack={() => setView("choose")} />
+          </div>
         )}
 
-        <PolicyLinks />
+        <div className="lg-legal">
+          <PolicyLinks />
+        </div>
       </section>
     </main>
   );

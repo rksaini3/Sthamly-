@@ -1,0 +1,23 @@
+/* Sthamly login ke neuron ka animation. Theme ke tokens; reduced-motion par sab ruk jata hai. */
+.nh-wrap { width: 100%; aspect-ratio: 5 / 3; display: flex; align-items: center; justify-content: center; }
+.nh-svg { width: 100%; height: 100%; max-width: 420px; color: var(--nh-ink, #e8e8e6); }
+.nh-dendrites path, .nh-axon, .nh-flow { stroke: currentColor; stroke-width: 7; opacity: 0.55; }
+.nh-terminals circle, .nh-end { fill: currentColor; opacity: 0.6; }
+.nh-segments rect { fill: currentColor; opacity: 0.45; }
+.nh-body { fill: var(--nh-accent, #5eead4); }
+.nh-ring { stroke: #1f1f1f; stroke-width: 4; }
+.nh-nucleus { fill: #1f1f1f; }
+.nh-flow { stroke: var(--nh-accent, #5eead4); stroke-width: 6; opacity: 1; stroke-dasharray: 10 60; }
+.nh-flow-a { animation: nh-flow 2.4s linear infinite; }
+.nh-flow-b { animation: nh-flow 2.4s linear infinite 1.2s; }
+.nh-soma { transform-box: fill-box; transform-origin: center; animation: nh-pulse 2.4s ease-in-out infinite; }
+.nh-end { animation: nh-blink 2.4s ease-in-out infinite; }
+
+@keyframes nh-flow { to { stroke-dashoffset: -70; } }
+@keyframes nh-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+@keyframes nh-blink { 0%, 100% { opacity: 0.4; } 50% { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .nh-flow, .nh-soma, .nh-end { animation: none; }
+  .nh-flow { opacity: 0.35; }
+}
