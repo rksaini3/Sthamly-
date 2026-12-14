@@ -1,6 +1,7 @@
 // Sthamly web: chat ke top bar ke ⋯ menu ke andar ke action. Pin, share, naam badlna, outline, print,
 // project, home screen par jodna, aur hatana. Har action wahi kaam karta hai jo sidebar ke menu mein hai.
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { renameConversation } from "../api/client";
 import { chatToPrintHtml, printHtml, type ExportMessage } from "../lib/exportChat";
 import { readPins, togglePinned } from "../lib/pins";
@@ -169,6 +170,11 @@ export function ChatHeaderMenu(p: ChatHeaderMenuProps) {
       <button type="button" role="menuitem" className="chm-item chm-danger" onClick={p.onDelete}>
         हटाएँ
       </button>
+      {p.isMember ? (
+        <Link to="/settings" role="menuitem" className="chm-item">
+          सेटिंग्स
+        </Link>
+      ) : null}
       {homeNote ? <p className="chm-note">{homeNote}</p> : null}
     </div>
   );
