@@ -22,7 +22,7 @@ export function isDashboardRole(id: HomeCategoryId): boolean {
 }
 
 const ROLE_TAGLINE: Partial<Record<HomeCategoryId, { hi: string; en: string }>> = {
-  general: { hi: "कुछ भी पूछो, नीचे लिखकर बात करो", en: "Ask anything, type below to chat" },
+  general: { hi: "कुछ भी पूछें, नीचे लिखकर बात करें", en: "Ask anything, type below to chat" },
   seller: { hi: "अपने प्रोडक्ट की लिस्टिंग और फ़ोटो का काम यहाँ से", en: "Product listings and photo work, from here" },
   farmer: { hi: "मंडी भाव और मौसम, सीधे ऊपर", en: "Mandi prices and weather, right here" },
   study: { hi: "पढ़ाई के नोट्स, सवाल और निबंध, एक जगह", en: "Study notes, questions and essays, in one place" },

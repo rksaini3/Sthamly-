@@ -67,7 +67,7 @@ export function ApiDocsPage() {
       <table>
         <thead>
           <tr>
-            <th>चीज़</th>
+            <th>आइटम</th>
             <th>सीमा</th>
           </tr>
         </thead>
@@ -121,7 +121,7 @@ export function ApiDocsPage() {
 
       <h2>Knapsack: बजट में चुनाव</h2>
       <p>
-        <code>POST /v1/optimize/knapsack</code>। <code>items</code> में हर चीज़ का <code>cost</code> (पूरा
+        <code>POST /v1/optimize/knapsack</code>। <code>items</code> में हर आइटम का <code>cost</code> (पूरा
         संख्या, 1 या ज़्यादा) और <code>value</code> होना चाहिए।
       </p>
       <pre>

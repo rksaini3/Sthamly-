@@ -70,7 +70,7 @@ function CreateForm({
         <Link to="/apps" className="ct-back">← ऐप्स</Link>
         <h1>नया टूल बनाएँ</h1>
       </header>
-      <p className="ct-sub">तीन चीज़ें भरें। फिर टूल में इनपुट डालकर जवाब पाएँ। हर बार चलाने पर 5 क्रेडिट लगेंगे।</p>
+      <p className="ct-sub">तीन फ़ील्ड भरें। फिर टूल में इनपुट डालकर जवाब पाएँ। हर बार चलाने पर 5 क्रेडिट लगेंगे।</p>
 
       <form className="ct-form" onSubmit={onSubmit}>
         <label className="ct-field">
