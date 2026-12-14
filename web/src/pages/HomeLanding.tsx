@@ -117,6 +117,9 @@ export function HomeLanding({ lang = "hi" }: { lang?: Lang }) {
               : "AIC-NITF में प्री-इनक्यूबेटेड · IdeaNest 6.0 · प्रमाणपत्र देखें"}
           </span>
         </a>
+        <p className="home-trust-caption">
+          IdeaNest 6.0 Pre-Incubation Program · Supported by NITI Aayog (AIM) &amp; AIC-NITF · June–August 2026
+        </p>
       </div>
 
       <PublicAppReviews lang={lang} />
