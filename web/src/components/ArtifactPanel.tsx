@@ -1,6 +1,6 @@
 // Sthamly AI web: artifact ka full-screen panel (Claude ke artifact jaisa). Chat mein sirf ek card rehta hai;
 // download, share aur code yahan, ek hi jagah par. Chat ke bubble mein buttons nahi.
-import { useState, type ReactNode } from "react";
+import { cloneElement, isValidElement, useEffect, useRef, useState, type CSSProperties, type ReactElement, type ReactNode } from "react";
 import { downloadOptionsFor, downloadHtmlFile, downloadPng, downloadPptx, printAsPdf, saveBlob, safeFileName, type DownloadOption } from "./ArtifactDownloads";
 import { splitHtmlFiles, zipBlob } from "../lib/artifactFiles";
 import "./ArtifactPanel.css";
@@ -58,8 +58,44 @@ export function DownloadIcon() {
   );
 }
 
+// Page isi chaudai par banta hai (desktop jaisi), phir phone par fit hota hai. Zoom +/- se badlta hai.
+const LAYOUT_W = 1000;
+const ZOOM_MIN = 0.5;
+const ZOOM_MAX = 3;
+const ZOOM_STEP = 0.25;
+
 export function ArtifactPanel({ title, code, showCode, onToggleCode, onShare, onClose, children }: Props) {
   const [sheet, setSheet] = useState(false);
+  const [zoom, setZoom] = useState(1);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const [box, setBox] = useState({ w: 0, h: 0 });
+  useEffect(() => {
+    const el = bodyRef.current;
+    if (!el) return;
+    const measure = () => setBox({ w: el.clientWidth, h: el.clientHeight });
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const fit = box.w > 0 ? box.w / LAYOUT_W : 1;
+  const scale = fit * zoom;
+  const layoutH = box.h > 0 ? box.h / scale : 600;
+  const framed = (() => {
+    if (!isValidElement(children)) return children;
+    const style: CSSProperties = {
+      position: "absolute",
+      left: 0,
+      top: 0,
+      width: LAYOUT_W,
+      height: layoutH,
+      border: 0,
+      transform: `scale(${scale})`,
+      transformOrigin: "0 0",
+    };
+    return cloneElement(children as ReactElement<{ style?: CSSProperties }>, { style });
+  })();
   const [note, setNote] = useState("");
   const options = downloadOptionsFor(code);
 
@@ -99,8 +135,20 @@ export function ArtifactPanel({ title, code, showCode, onToggleCode, onShare, on
         </button>
       </header>
       {note ? <p className="artifact-note" role="status">{note}</p> : null}
-      <div className="artifact-panel-body">
-        {showCode ? <pre className="artifact-code"><code>{code}</code></pre> : children}
+      {!showCode ? (
+        <div className="artifact-zoom" role="group" aria-label="ज़ूम">
+          <button type="button" className="artifact-zoom-btn" onClick={() => setZoom((z) => Math.max(ZOOM_MIN, z - ZOOM_STEP))} aria-label="छोटा करें" disabled={zoom <= ZOOM_MIN}>−</button>
+          <span className="artifact-zoom-level">{Math.round(zoom * 100)}%</span>
+          <button type="button" className="artifact-zoom-btn" onClick={() => setZoom((z) => Math.min(ZOOM_MAX, z + ZOOM_STEP))} aria-label="बड़ा करें" disabled={zoom >= ZOOM_MAX}>+</button>
+          <button type="button" className="artifact-zoom-fit" onClick={() => setZoom(1)} aria-label="स्क्रीन में फ़िट करें">फ़िट</button>
+        </div>
+      ) : null}
+      <div className="artifact-panel-body" ref={bodyRef}>
+        {showCode ? (
+          <pre className="artifact-code"><code>{code}</code></pre>
+        ) : (
+          <div className="artifact-stage" style={{ width: LAYOUT_W * scale, height: box.h }}>{framed}</div>
+        )}
       </div>
       {sheet ? (
         <div className="artifact-sheet-wrap" onClick={() => setSheet(false)}>
