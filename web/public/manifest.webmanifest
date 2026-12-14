@@ -1,7 +1,7 @@
 {
   "name": "Sthamly",
   "short_name": "Sthamly",
-  "description": "AI Help for Everyone. No Prompts Needed. Just Tap & Work. Hindi aur Hinglish mein.",
+  "description": "Sthamly for Everyone, No Prompts Needed. Hindi aur Hinglish mein.",
   "lang": "hi",
   "dir": "ltr",
   "start_url": "/chat",

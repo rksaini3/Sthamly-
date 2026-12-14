@@ -25,7 +25,7 @@ export interface PageDef {
 
 export const PAGES = {
   home: {
-    title: "Sthamly | AI Agent for Everyone — No Prompts Needed",
+    title: "Sthamly for Everyone, No Prompts Needed",
     description:
       "Sthamly is an everyday AI agent built to simplify work, study and creation. Hand off tasks in Hindi, Hinglish or English, without writing complex prompts.",
     indexable: true,
@@ -111,7 +111,7 @@ export const PAGES = {
 // English pages. Tool pages ka meta TOOL_META_EN mein hai.
 export const PAGES_EN = {
   home: {
-    title: "Sthamly | AI Agent for Everyone — No Prompts Needed",
+    title: "Sthamly for Everyone, No Prompts Needed",
     description:
       "Sthamly is an everyday AI agent built to simplify work, study and creation. Hand off tasks in Hindi, Hinglish or English, without writing complex prompts.",
     indexable: true,
