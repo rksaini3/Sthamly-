@@ -1,7 +1,6 @@
 // Sthamly AI web: chat ko project mein chunne ka chhota dropdown (top bar mein).
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import { listProjects, setConversationProject, type ProjectItem } from "../api/client";
+import { createProjectApi, listProjects, setConversationProject, type ProjectItem } from "../api/client";
 import "./ExportChatButton.css";
 
 interface ProjectPickerProps {
@@ -15,6 +14,7 @@ export function ProjectPicker({ conversationId, currentProjectId, getAccessToken
   const [value, setValue] = useState<string>(currentProjectId ?? "");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const [newName, setNewName] = useState("");
 
   useEffect(() => {
     setValue(currentProjectId ?? "");
@@ -34,11 +34,45 @@ export function ProjectPicker({ conversationId, currentProjectId, getAccessToken
     };
   }, [getAccessToken, conversationId]);
 
+  async function onCreate(): Promise<void> {
+    const name = newName.trim();
+    if (!name || busy) return;
+    setBusy(true);
+    setMsg(null);
+    try {
+      const token = await getAccessToken();
+      if (!token) throw new Error("पहले लॉग-इन करें।");
+      const { project } = await createProjectApi(token, name, "");
+      await setConversationProject(token, conversationId, project.id);
+      setProjects([project]);
+      setValue(project.id);
+      setNewName("");
+      setMsg("प्रोजेक्ट बनाकर जोड़ दिया।");
+    } catch (err) {
+      setMsg(err instanceof Error ? err.message : "प्रोजेक्ट नहीं बन पाया।");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   if (projects.length === 0) {
     return (
-      <Link className="project-picker-empty" to="/settings#projects-title" title="प्रोजेक्ट बनाएँ">
-        प्रोजेक्ट बनाएँ
-      </Link>
+      <div className="project-picker-new">
+        <input
+          className="project-picker-input"
+          value={newName}
+          onChange={(e) => setNewName(e.target.value)}
+          onKeyDown={(e) => { if (e.key === "Enter") void onCreate(); }}
+          placeholder="नए प्रोजेक्ट का नाम"
+          aria-label="नए प्रोजेक्ट का नाम"
+          maxLength={80}
+          disabled={busy}
+        />
+        <button type="button" className="project-picker-create" onClick={() => void onCreate()} disabled={busy || !newName.trim()}>
+          बनाएँ
+        </button>
+        {msg !== null && <span className="project-picker-msg" role="status">{msg}</span>}
+      </div>
     );
   }
 

@@ -24,3 +24,9 @@
 .chm-outline-item { width: 100%; text-align: left; border: 0; background: transparent; color: inherit; font: inherit; padding: 8px 0; cursor: pointer; }
 .chm-note, .chm-err { margin: 0; padding: 6px 16px; font-size: 0.9rem; }
 .chm-err { color: #d64545; }
+
+.project-picker-new { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 12px; min-width: 220px; }
+.project-picker-input { flex: 1 1 140px; min-width: 0; padding: 8px 10px; border: 1px solid rgba(127, 127, 127, 0.35); border-radius: 8px; background: transparent; color: inherit; font: inherit; }
+.project-picker-create { padding: 8px 12px; border: 0; border-radius: 8px; background: var(--accent, #2563eb); color: #fff; font: inherit; cursor: pointer; }
+.project-picker-create:disabled { opacity: 0.5; cursor: default; }
+.project-picker-msg { flex-basis: 100%; font-size: 13px; opacity: 0.8; }
