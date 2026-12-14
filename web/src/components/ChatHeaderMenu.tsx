@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { renameConversation } from "../api/client";
 import { chatToPrintHtml, printHtml, type ExportMessage } from "../lib/exportChat";
 import { readPins, togglePinned } from "../lib/pins";
+import { canPromptInstall, isInstalled, onInstallChange, promptInstall } from "../lib/install";
 import { ExportChatButton } from "./ExportChatButton";
 import { ProjectPicker } from "./ProjectPicker";
 import { ShareChatControl } from "./ShareChatControl";
@@ -28,26 +29,15 @@ interface ChatHeaderMenuProps {
 
 type View = "menu" | "rename" | "outline" | "project" | "home";
 
-interface InstallEvent {
-  prompt: () => Promise<unknown>;
-}
-
 export function ChatHeaderMenu(p: ChatHeaderMenuProps) {
   const [view, setView] = useState<View>("menu");
   const [pinned, setPinned] = useState(() => readPins().includes(p.conversationId));
   const [draft, setDraft] = useState(p.title);
   const [err, setErr] = useState("");
-  const [installEvt, setInstallEvt] = useState<InstallEvent | null>(null);
+  const [, setInstallTick] = useState(0);
   const [homeNote, setHomeNote] = useState("");
 
-  useEffect(() => {
-    const onPrompt = (e: Event) => {
-      e.preventDefault();
-      setInstallEvt(e as unknown as InstallEvent);
-    };
-    window.addEventListener("beforeinstallprompt", onPrompt);
-    return () => window.removeEventListener("beforeinstallprompt", onPrompt);
-  }, []);
+  useEffect(() => onInstallChange(() => setInstallTick((n) => n + 1)), []);
 
   const hasText = p.messages.length > 0;
 
@@ -74,10 +64,12 @@ export function ChatHeaderMenu(p: ChatHeaderMenuProps) {
   }
 
   async function addToHome(): Promise<void> {
-    if (installEvt) {
-      await installEvt.prompt();
-      setInstallEvt(null);
-      setHomeNote("");
+    if (isInstalled()) {
+      setHomeNote("ऐप पहले से होम स्क्रीन पर है।");
+      return;
+    }
+    if (canPromptInstall()) {
+      await promptInstall();
       return;
     }
     setView("home");
@@ -167,7 +159,7 @@ export function ChatHeaderMenu(p: ChatHeaderMenuProps) {
         </button>
       ) : null}
       <button type="button" role="menuitem" className="chm-item" onClick={() => void addToHome()}>
-        होम स्क्रीन पर जोड़ें
+        {isInstalled() ? "होम स्क्रीन पर है" : "होम स्क्रीन पर जोड़ें"}
       </button>
       {hasText ? (
         <div className="chm-slot" role="none">

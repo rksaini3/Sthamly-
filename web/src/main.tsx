@@ -4,6 +4,7 @@
 // Bhasha ka context (LangProvider) sabse upar hai, taaki har screen ek hi bhasha dekhe.
 // Production mein service worker register hota hai (PWA install ke liye). Dev mein nahi.
 
+import { startInstallCapture } from "./lib/install";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { AppErrorBoundary } from "./components/AppErrorBoundary";
@@ -79,6 +80,8 @@ if (canonicalNext === null) {
 
 // Service worker: sirf browser support ho to, aur sirf production mein.
 // Register fail ho to app pe koi asar nahi (install na ho, bas).
+startInstallCapture();
+
 if ("serviceWorker" in navigator && import.meta.env.PROD) {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("/sw.js").catch(() => {
