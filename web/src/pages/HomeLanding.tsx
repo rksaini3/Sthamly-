@@ -111,32 +111,8 @@ export function HomeLanding({ lang = "hi" }: { lang?: Lang }) {
               {t.email}
             </Link>
           </div>
-          <div className="home-trust">
-            <a href="/recognition/ideanest-6-certificate.jpg" target="_blank" rel="noopener" className="home-trust-badge">
-              <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
-                <circle cx="12" cy="9" r="6" fill="none" stroke="currentColor" strokeWidth="2" />
-                <path d="M8.5 14 7 22l5-2.5L17 22l-1.5-8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
-              </svg>
-              <span>
-                {lang === "en"
-                  ? "Pre-Incubated at AIC-NITF · IdeaNest 6.0 · View certificate"
-                  : "AIC-NITF में प्री-इनक्यूबेटेड · IdeaNest 6.0 · प्रमाणपत्र देखें"}
-              </span>
-            </a>
-          </div>
         </section>
 
-        <section className="home-section" aria-labelledby="home-agents-h">
-          <h2 id="home-agents-h" className="home-section-title">{t.agentsH2}</h2>
-          <div className="home-agent-grid">
-            {t.agents.map((a) => (
-              <div key={a.t} className="home-agent-card">
-                <h3>{a.t}</h3>
-                <p>{a.d}</p>
-              </div>
-            ))}
-          </div>
-        </section>
 
         <section className="home-section" aria-labelledby="home-plans-h">
           <h2 id="home-plans-h" className="home-section-title">{t.plansH2}</h2>
@@ -190,6 +166,19 @@ export function HomeLanding({ lang = "hi" }: { lang?: Lang }) {
       <PublicAppReviews lang={lang} />
 
       <footer className="home-foot">
+        <div className="home-trust">
+          <a href="/recognition/ideanest-6-certificate.jpg" target="_blank" rel="noopener" className="home-trust-badge">
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="9" r="6" fill="none" stroke="currentColor" strokeWidth="2" />
+              <path d="M8.5 14 7 22l5-2.5L17 22l-1.5-8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+            </svg>
+            <span>
+              {lang === "en"
+                ? "Pre-Incubated at AIC-NITF · IdeaNest 6.0 · View certificate"
+                : "AIC-NITF में प्री-इनक्यूबेटेड · IdeaNest 6.0 · प्रमाणपत्र देखें"}
+            </span>
+          </a>
+        </div>
         <div className="home-foot-top">
           <div className="home-foot-brand">
             <span className="home-foot-logo">Sthamly</span>
@@ -201,6 +190,12 @@ export function HomeLanding({ lang = "hi" }: { lang?: Lang }) {
               <Link to="/chat">{lang === "en" ? "Agents" : "एजेंट"}</Link>
               <Link to="/plans">{t.navPlans}</Link>
               <Link to={t.faqPath}>{t.navFaq}</Link>
+            </div>
+            <div>
+              <h4>{lang === "en" ? "Agents" : "एजेंट"}</h4>
+              {t.agents.map((ag) => (
+                <Link key={ag.t} to="/chat">{ag.t}</Link>
+              ))}
             </div>
             <div>
               <h4>{lang === "en" ? "Resources" : "संसाधन"}</h4>
