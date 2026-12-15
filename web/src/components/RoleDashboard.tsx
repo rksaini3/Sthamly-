@@ -16,12 +16,15 @@ import "./RoleDashboard.css";
 
 // Chat ke upar kaun se rol ka dashboard dikhe. Voice aur chhupe rol nahi.
 // Creator bhi wahi dashboard lega jo Business aur Student ko milta hai (tabs, shortcut, tools). Khabar feed nahi hai, to khabar nahi dikhti.
-export const DASHBOARD_ROLES: readonly HomeCategoryId[] = ["general", "seller", "financial", "study", "creator"];
+export const DASHBOARD_ROLES: readonly HomeCategoryId[] = ["developer", "research", "writer", "general", "seller", "financial", "study", "creator"];
 export function isDashboardRole(id: HomeCategoryId): boolean {
   return DASHBOARD_ROLES.includes(id);
 }
 
 const ROLE_TAGLINE: Partial<Record<HomeCategoryId, { hi: string; en: string }>> = {
+  developer: { hi: "कोड, एरर और SQL/Excel फ़ॉर्मूला, एक जगह", en: "Code, errors and SQL/Excel formulas, in one place" },
+  research: { hi: "सारांश, स्रोतों के साथ जवाब और तुलना तालिका", en: "Summaries, sourced answers and comparison tables" },
+  writer: { hi: "पोस्ट, ब्लॉग, ईमेल और लिखे हुए का सुधार", en: "Posts, blogs, emails and writing improvements" },
   general: { hi: "कुछ भी पूछें, नीचे लिखकर बात करें", en: "Ask anything, type below to chat" },
   seller: { hi: "अपने प्रोडक्ट की लिस्टिंग और फ़ोटो का काम यहाँ से", en: "Product listings and photo work, from here" },
   farmer: { hi: "मंडी भाव और मौसम, सीधे ऊपर", en: "Mandi prices and weather, right here" },
