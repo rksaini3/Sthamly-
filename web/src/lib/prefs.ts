@@ -15,7 +15,7 @@ export const PICKABLE_ROLES = ["seller", "financial", "general", "shop", "creato
 export type PickableRole = (typeof PICKABLE_ROLES)[number];
 // Launch ke liye abhi ye rol onboarding aur "+ रोल" mein nahi dikhte. Code mein hain; wapas kholne ke liye yahan se hatao.
 // Launch scope: बिज़नेस (seller), वित्त (financial), पढ़ाई (study), क्रिएटर (creator). Baaki chhupe hain.
-export const HIDDEN_ROLES: readonly PickableRole[] = ["shop", "farmer", "legal", "govt"];
+export const HIDDEN_ROLES: readonly PickableRole[] = ["shop", "farmer", "legal", "govt", "developer"];
 // Jo rol abhi user ko dikhte hain.
 export const LAUNCH_ROLES = PICKABLE_ROLES.filter((r) => !HIDDEN_ROLES.includes(r));
 export const MAX_PICKED_ROLES = 4;

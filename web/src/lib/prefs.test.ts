@@ -69,6 +69,6 @@ describe("parsePrefs", () => {
   });
 
   it("launch rol: seller (बिज़नेस), financial, general (सामान्य), creator (क्रिएटर), study (पढ़ाई)", () => {
-    expect([...LAUNCH_ROLES]).toEqual(["seller", "financial", "general", "creator", "study", "developer", "research", "writer"]);
+    expect([...LAUNCH_ROLES]).toEqual(["seller", "financial", "general", "creator", "study", "research", "writer"]);
   });
 });
