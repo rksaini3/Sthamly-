@@ -6,7 +6,6 @@
 import { assertBudget } from "./budget";
 import type { Config, Env } from "./env";
 import { ApiError } from "./errors";
-import { getBalance, spendCredits, CREDITS_CHAT } from "./credits";
 import { loadUserContext } from "./plan";
 import { routeChat } from "./providers/router";
 import { sendPushToUser } from "./push";
@@ -227,12 +226,6 @@ export async function runDueSchedules(env: Env, config: Config, db: SupabaseClie
     if (claimed.length === 0) continue;
 
     try {
-      const balance = await getBalance(db, task.user_id);
-      if (balance === null || balance.total < CREDITS_CHAT) {
-        await finish(db, task.id, "failed", null, "credits_exhausted");
-        continue;
-      }
-
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 60_000);
       let gen;
@@ -248,10 +241,6 @@ export async function runDueSchedules(env: Env, config: Config, db: SupabaseClie
       }
 
       const conversationId = await saveAsConversation(db, task.user_id, task.id, task.prompt, gen);
-      const spent = await spendCredits(db, task.user_id, CREDITS_CHAT, `schedule:${task.id}`);
-      if (!spent) {
-        console.error(JSON.stringify({ event: "schedule_credit_short", task_id: task.id }));
-      }
       await finish(db, task.id, "done", conversationId, null);
       await sendPushToUser(env, db, task.user_id, {
         title: "Sthamly",

@@ -24,7 +24,7 @@ import { loadConversationInstructions, withProjectInstructions } from "../projec
 import { createSseResponse } from "../sse";
 import { signedDownloadUrl } from "../storage";
 import { createSupabase, type SupabaseClient } from "../supabase";
-import { assertCredits, CREDITS_CHAT, CREDITS_LIVE_EXTRA, spendCredits } from "../credits";
+import { assertCredits, CREDITS_LIVE_EXTRA, spendCredits } from "../credits";
 import { tryGmailTurn } from "./gmail-turn";
 import { tryMcpTurn } from "./mcp-turn";
 
@@ -495,9 +495,9 @@ async function runChat(run: ChatRun): Promise<Response> {
   // Nayi conversation: provider call se pehle bana do, taaki reply ka sahi id mile.
   const conversationId = owner ? await owner.resolveConversation() : null;
 
-  // 4b. Credits: logged-in user ke paas kam se kam ek chat ke credits hon. Guest ka alag limit hai (guest.ts).
-  if (owner) {
-    await assertCredits(db, owner.userId, CREDITS_CHAT + (run.live.requested ? CREDITS_LIVE_EXTRA : 0));
+  // 4b. Chat subscription par chalti hai (daily token limit assertWithinDailyQuota se). Credit sirf live search ke extra par.
+  if (owner && run.live.requested) {
+    await assertCredits(db, owner.userId, CREDITS_LIVE_EXTRA);
   }
 
   // 5. Model chunav. Yahin provider ka pehla chunk tak wait hota hai.
@@ -571,10 +571,10 @@ async function runChat(run: ChatRun): Promise<Response> {
             }).catch(logFailure("save_turn_failed", traceId))
           : Promise.resolve();
 
-      // Credits sirf tab katte hain jab jawab mila ho (khaali ya provider error par nahi).
-      const creditAmount = CREDITS_CHAT + (run.live.requested && run.live.found ? CREDITS_LIVE_EXTRA : 0);
-      const creditWrite = saveable
-        ? spendCredits(db, owner.userId, creditAmount, `chat:${traceId}`)
+      // Chat ke liye credit nahi katta. Sirf live search ka extra credit tab katta hai jab live result mila ho.
+      const liveCredit = run.live.requested && run.live.found ? CREDITS_LIVE_EXTRA : 0;
+      const creditWrite = saveable && owner && liveCredit > 0
+        ? spendCredits(db, owner.userId, liveCredit, `chat_live:${traceId}`)
             .then((ok) => {
               if (!ok) {
                 console.error(JSON.stringify({ event: "credit_spend_short", request_id: traceId }));
