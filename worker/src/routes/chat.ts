@@ -24,7 +24,7 @@ import { loadConversationInstructions, withProjectInstructions } from "../projec
 import { createSseResponse } from "../sse";
 import { signedDownloadUrl } from "../storage";
 import { createSupabase, type SupabaseClient } from "../supabase";
-import { assertCredits, CREDITS_LIVE_EXTRA, spendCredits } from "../credits";
+import { assertChatAllowance, assertCredits, CREDITS_LIVE_EXTRA, spendCredits } from "../credits";
 import { tryGmailTurn } from "./gmail-turn";
 import { tryMcpTurn } from "./mcp-turn";
 
@@ -495,7 +495,8 @@ async function runChat(run: ChatRun): Promise<Response> {
   // Nayi conversation: provider call se pehle bana do, taaki reply ka sahi id mile.
   const conversationId = owner ? await owner.resolveConversation() : null;
 
-  // 4b. Chat subscription par chalti hai (daily token limit assertWithinDailyQuota se). Credit sirf live search ke extra par.
+  // 4b. Chat ki 5 ghante ki seema (plan ke hisaab se) + daily token seema (assertWithinDailyQuota). Credit sirf live search ke extra par.
+  if (owner) await assertChatAllowance(db, owner.userId);
   if (owner && run.live.requested) {
     await assertCredits(db, owner.userId, CREDITS_LIVE_EXTRA);
   }

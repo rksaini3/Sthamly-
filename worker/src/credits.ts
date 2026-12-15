@@ -79,14 +79,33 @@ export async function assertCredits(
   await assertFreeAllowance(db, userId);
 }
 
+// Chat ki 5 ghante ki seema (jawab ki ginti). Plan ke hisaab se: free 20, basic 40, pro 100, super 250.
+// Chat ab credit nahi katti; seema yahi lagti hai, aur daily token seema alag se (plan.ts) lagti hai.
+export const CHAT_ANSWERS_PER_WINDOW: Record<string, number> = {
+  free: FREE_ANSWERS_PER_WINDOW,
+  plus: 40,
+  pro: 100,
+  super: 250,
+};
+
+export async function assertChatAllowance(db: SupabaseClient, userId: string): Promise<void> {
+  const plan = await paidPlanOf(db, userId);
+  const limit = (plan !== null ? CHAT_ANSWERS_PER_WINDOW[plan] : undefined) ?? FREE_ANSWERS_PER_WINDOW;
+  await assertWindowAnswers(db, userId, limit);
+}
+
 // Free plan: 5 ghante mein itne jawab. Ginti usage_logs se, sirf feature 'chat' (tasveer/voice nahi).
 async function assertFreeAllowance(db: SupabaseClient, userId: string): Promise<void> {
+  await assertWindowAnswers(db, userId, FREE_ANSWERS_PER_WINDOW);
+}
+
+async function assertWindowAnswers(db: SupabaseClient, userId: string, limit: number): Promise<void> {
   const since = new Date(Date.now() - WINDOW_MS).toISOString();
   const rows = await db.select<{ created_at: string }>(
     "usage_logs",
-    `user_id=eq.${userId}&feature=eq.chat&created_at=gt.${encodeURIComponent(since)}&select=created_at&order=created_at.desc&limit=${FREE_ANSWERS_PER_WINDOW}`,
+    `user_id=eq.${userId}&feature=eq.chat&created_at=gt.${encodeURIComponent(since)}&select=created_at&order=created_at.desc&limit=${limit}`,
   );
-  if (rows.length < FREE_ANSWERS_PER_WINDOW) return;
+  if (rows.length < limit) return;
   const oldest = Date.parse(rows[rows.length - 1]?.created_at ?? "");
   const retryAt = (Number.isNaN(oldest) ? Date.now() : oldest) + WINDOW_MS;
   throw new ApiError(
