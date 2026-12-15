@@ -1,7 +1,7 @@
 // Sthamly AI web: home screen ka upar wala hissa.
 // Baayen: menu aur naam. Daayen: credits + Upgrade wala ek pill, QR (jald aayega), aur nayi baatcheet (sabse aakhir mein).
 // Credits ka number /api/billing/status se aata hai. Fail ho to chat nahi rukti, bas "—" dikhta hai.
-// Pill par click karne se plan page (/plans) khulta hai.
+// Pill par tap karne se chhota popup khulta hai: chat ki seema aur credits kis kaam ke liye hain. "Upgrade" par plan page (/plans).
 // Shabd bhasha ke hisaab se badalte hain (lib/uiText.ts).
 
 import type { ReactNode } from "react";
@@ -50,7 +50,13 @@ export function HomeTopBar({ onOpenMenu, onNewChat, onOpenScanner, exportSlot }:
     };
   }, [status, getAccessToken]);
 
-  const creditsText = billing ? billing.credits.total.toLocaleString("en-IN") : "—";
+  const [pillOpen, setPillOpen] = useState(false);
+  const creditsText = billing ? formatCompactCredits(billing.credits.total) : "—";
+  const win = billing?.chat_window;
+  const resetText = win?.reset_at
+    ? new Date(win.reset_at).toLocaleTimeString(lang === "en" ? "en-IN" : "hi-IN", { hour: "2-digit", minute: "2-digit" })
+    : null;
+  const left = win ? Math.max(0, win.limit - win.used) : null;
 
   return (
     <div className="htb">
@@ -70,18 +76,52 @@ export function HomeTopBar({ onOpenMenu, onNewChat, onOpenScanner, exportSlot }:
 
         <h1 className="htb-title">Sthamly</h1>
 
-        <Link
-          to="/plans"
-          className="htb-pill"
-          aria-label={`${t(lang, "creditsLeft")}: ${creditsText}. ${t(lang, "upgrade")}`}
-        >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z" />
-          </svg>
-          <span className="htb-pill-credits">{creditsText}</span>
-          <span className="htb-pill-divider" aria-hidden="true" />
-          <span className="htb-pill-upgrade">{t(lang, "upgrade")}</span>
-        </Link>
+        <div className="htb-pill-wrap">
+          <button
+            type="button"
+            className="htb-pill"
+            aria-expanded={pillOpen}
+            aria-label={`${t(lang, "creditsLeft")}: ${creditsText}`}
+            onClick={() => setPillOpen((o) => !o)}
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z" />
+            </svg>
+            <span className="htb-pill-credits">{creditsText}</span>
+            <span className="htb-pill-divider" aria-hidden="true" />
+            <span className="htb-pill-upgrade">{t(lang, "upgrade")}</span>
+          </button>
+          {pillOpen && (
+            <div className="htb-pop" role="dialog" aria-label={lang === "en" ? "Usage" : "उपयोग"}>
+              <p className="htb-pop-row">
+                <strong>{lang === "en" ? "Chat & agents" : "चैट और एजेंट"}</strong>
+                <span>
+                  {win
+                    ? lang === "en"
+                      ? `${left} of ${win.limit} answers left in this 5-hour window`
+                      : `इस 5 घंटे में ${win.limit} में से ${left} जवाब बचे हैं`
+                    : "—"}
+                </span>
+                {resetText && (
+                  <span className="htb-pop-sub">
+                    {lang === "en" ? `Resets around ${resetText}` : `लगभग ${resetText} पर रीसेट होगा`}
+                  </span>
+                )}
+              </p>
+              <p className="htb-pop-row">
+                <strong>{lang === "en" ? `Credits (${billing ? billing.credits.total.toLocaleString("en-IN") : "—"})` : `क्रेडिट (${billing ? billing.credits.total.toLocaleString("en-IN") : "—"})`}</strong>
+                <span>
+                  {lang === "en"
+                    ? "Only for image, tools, Gmail and live search"
+                    : "सिर्फ़ इमेज, टूल, Gmail और लाइव सर्च के लिए"}
+                </span>
+              </p>
+              <Link to="/plans" className="htb-pop-upgrade">
+                {lang === "en" ? "See plans" : "प्लान देखें"}
+              </Link>
+            </div>
+          )}
+        </div>
 
         {onOpenScanner && (
           <button
@@ -118,4 +158,12 @@ export function HomeTopBar({ onOpenMenu, onNewChat, onOpenScanner, exportSlot }:
       </div>
     </div>
   );
+}
+// Bade numbers chhote dikhane ke liye: 1999056 -> "20L", 45000 -> "45K".
+export function formatCompactCredits(n: number): string {
+  const trim = (x: number) => x.toFixed(1).replace(/\.0$/, "");
+  if (n >= 10_000_000) return `${trim(n / 10_000_000)}Cr`;
+  if (n >= 100_000) return `${trim(n / 100_000)}L`;
+  if (n >= 1_000) return `${trim(n / 1_000)}K`;
+  return String(n);
 }

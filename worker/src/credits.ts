@@ -99,6 +99,29 @@ async function assertFreeAllowance(db: SupabaseClient, userId: string): Promise<
   await assertWindowAnswers(db, userId, FREE_ANSWERS_PER_WINDOW);
 }
 
+// UI ke liye: is 5 ghante ki window mein kitne jawab ho chuke, seema kitni, aur kab khulega.
+export interface ChatWindowStatus {
+  used: number;
+  limit: number;
+  reset_at: string | null;
+}
+
+export async function chatWindowStatus(db: SupabaseClient, userId: string, plan: string): Promise<ChatWindowStatus> {
+  const limit = CHAT_ANSWERS_PER_WINDOW[plan] ?? FREE_ANSWERS_PER_WINDOW;
+  const since = new Date(Date.now() - WINDOW_MS).toISOString();
+  const rows = await db.select<{ created_at: string }>(
+    "usage_logs",
+    `user_id=eq.${userId}&feature=eq.chat&created_at=gt.${encodeURIComponent(since)}&select=created_at&order=created_at.asc&limit=${limit}`,
+  );
+  const oldest = rows[0];
+  const resetMs = oldest ? Date.parse(oldest.created_at) + WINDOW_MS : NaN;
+  return {
+    used: rows.length,
+    limit,
+    reset_at: rows.length > 0 && !Number.isNaN(resetMs) ? new Date(resetMs).toISOString() : null,
+  };
+}
+
 async function assertWindowAnswers(db: SupabaseClient, userId: string, limit: number): Promise<void> {
   const since = new Date(Date.now() - WINDOW_MS).toISOString();
   const rows = await db.select<{ created_at: string }>(
