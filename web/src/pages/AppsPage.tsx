@@ -90,18 +90,27 @@ export function AppsPage() {
     async (slug: string) => {
       setNotice(null);
       setBusySlug(slug);
+      // Popup blocker: window.open async await ke baad chalega to browser use block karta hai.
+      // Isliye click ke turant baad khaali tab khol lo, aur jawab aane par uska address badlo.
+      const pending = window.open("", "_blank");
+      if (pending) pending.opener = null;
       try {
         const token = await getAccessToken();
         if (!token) throw new Error("no-token");
         const res = await connectApp(token, slug);
         if (res.ok && res.connect_url) {
-          window.open(res.connect_url, "_blank", "noopener,noreferrer");
+          if (pending) pending.location.href = res.connect_url;
+          else window.location.href = res.connect_url;
         } else {
-          // Setup link ho to naye tab mein khol do, user wahan apna developer app bana sake.
-          if (res.setup_url) window.open(res.setup_url, "_blank", "noopener,noreferrer");
+          const target = res.setup_url ?? null;
+          if (pending) {
+            if (target) pending.location.href = target;
+            else pending.close();
+          }
           setNotice(res.message ?? "अभी यह ऐप नहीं जुड़ सकता।");
         }
       } catch (err) {
+        pending?.close();
         // Asli karan (code) dikhao, taaki problem pakdi ja sake.
         const code = err instanceof ApiClientError ? err.code : "unknown";
         setNotice(`कनेक्ट नहीं हो पाया। (कोड: ${code})`);
