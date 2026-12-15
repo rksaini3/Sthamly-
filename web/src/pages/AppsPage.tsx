@@ -144,7 +144,7 @@ export function AppsPage() {
   return (
     <main className="ap">
       <header className="ap-head">
-        <Link to="/plugins" className="ap-back">← प्लगइन्स</Link>
+        <Link to="/chat" className="ap-back">← चैट</Link>
         <h1>हमारे ऐप्स</h1>
       </header>
       <p className="ap-sub">आपके एजेंट के जरूरी ऐप्स ऊपर हैं। बाकी ऐप्स खोजें।</p>
