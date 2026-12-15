@@ -30,32 +30,32 @@ describe("parsePrefs", () => {
     expect(parsePrefs(JSON.stringify({ theme: "system" })).theme).toBe("system");
   });
 
-  it("chune hue rol sahi padhe jaate hain, galat aur dohraye hue hata diye jaate hain", () => {
-    const raw = JSON.stringify({ roles: ["seller", "nahi", "seller", "financial"] });
-    expect(parsePrefs(raw).roles).toEqual(["seller", "financial"]);
+  it("sirf general rol chalta hai, baaki chhupe rol hat jaate hain", () => {
+    const raw = JSON.stringify({ roles: ["general", "seller", "nahi", "general"] });
+    expect(parsePrefs(raw).roles).toEqual(["general"]);
   });
 
   it("akhri chuna hua rol yaad rehta hai, galat ho to null", () => {
-    expect(parsePrefs(JSON.stringify({ lastRole: "financial" })).lastRole).toBe("financial");
+    expect(parsePrefs(JSON.stringify({ lastRole: "general" })).lastRole).toBe("general");
     expect(parsePrefs(JSON.stringify({ lastRole: "voice" })).lastRole).toBeNull();
+    expect(parsePrefs(JSON.stringify({ lastRole: "seller" })).lastRole).toBeNull();
   });
 
   it("shuruaat mein akhri rol khule, warna pehla; list badle to akhri theek rahe", () => {
-    expect(startRole({ ...DEFAULT_PREFS, roles: ["seller", "financial"], lastRole: "financial" })).toBe("financial");
-    expect(startRole({ ...DEFAULT_PREFS, roles: ["seller", "financial"], lastRole: "general" })).toBe("seller");
-    expect(settleRoles(["financial"], "seller")).toEqual({ roles: ["financial"], lastRole: "financial" });
-    expect(settleRoles(["seller", "financial"], "financial")).toEqual({ roles: ["seller", "financial"], lastRole: "financial" });
-    expect(settleRoles([], null)).toEqual({ roles: DEFAULT_ROLES, lastRole: "seller" });
+    expect(startRole({ ...DEFAULT_PREFS, roles: ["general"], lastRole: "general" })).toBe("general");
+    expect(startRole({ ...DEFAULT_PREFS, roles: ["general"], lastRole: null })).toBe("general");
+    expect(settleRoles(["general"], "general")).toEqual({ roles: ["general"], lastRole: "general" });
+    expect(settleRoles([], null)).toEqual({ roles: DEFAULT_ROLES, lastRole: "general" });
   });
 
-  it("chhupe rol (govt, shop, farmer, legal) list se hat jaate hain", () => {
-    const p = parsePrefs(JSON.stringify({ roles: ["govt", "shop", "farmer"], lastRole: "govt" }));
+  it("chhupe rol (govt, shop, farmer, legal, financial, study, creator, seller) list se hat jaate hain", () => {
+    const p = parsePrefs(JSON.stringify({ roles: ["govt", "shop", "farmer", "seller", "financial"], lastRole: "govt" }));
     expect(p.roles).toEqual(DEFAULT_ROLES);
     expect(p.lastRole).toBeNull();
   });
 
   it("naye user ka default ek hi rol hai", () => {
-    expect(DEFAULT_ROLES).toEqual(["seller"]);
+    expect(DEFAULT_ROLES).toEqual(["general"]);
   });
 
   it("rol khaali ya galat ho to default rol", () => {
@@ -65,10 +65,10 @@ describe("parsePrefs", () => {
 
   it("chhupe rol (shop, farmer, legal, govt) nahi chalte, launch rol chalte hain", () => {
     const raw = JSON.stringify({ roles: ["general", "seller", "shop", "creator", "study", "legal", "financial", "govt"] });
-    expect(parsePrefs(raw).roles).toEqual(["general", "seller", "creator", "study"]);
+    expect(parsePrefs(raw).roles).toEqual(["general"]);
   });
 
-  it("launch rol: seller (बिज़नेस), financial, general (सामान्य), creator (क्रिएटर), study (पढ़ाई)", () => {
-    expect([...LAUNCH_ROLES]).toEqual(["seller", "financial", "general", "creator", "study", "research", "writer"]);
+  it("launch rol sirf general (सामान्य) hai", () => {
+    expect([...LAUNCH_ROLES]).toEqual(["general"]);
   });
 });
