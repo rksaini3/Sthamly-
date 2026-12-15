@@ -27,7 +27,7 @@ export const PAGES = {
   home: {
     title: "Sthamly — AI for everyone. No prompts needed.",
     description:
-      "No-prompt AI in Hindi, Hinglish and English for shopkeepers, sellers and students. Remove photo backgrounds, write listings and WhatsApp offer posters.",
+      "Sthamly: one AI for business, finance, study and creation. Hindi, Hinglish or English, no prompts needed. Photos, listings, posters, notes, news and more.",
     indexable: true,
     path: "/",
   },
@@ -113,7 +113,7 @@ export const PAGES_EN = {
   home: {
     title: "Sthamly — AI for everyone. No prompts needed.",
     description:
-      "No-prompt AI in Hindi, Hinglish and English for shopkeepers, sellers and students. Remove photo backgrounds, write listings and WhatsApp offer posters.",
+      "Sthamly: one AI for business, finance, study and creation. Hindi, Hinglish or English, no prompts needed. Photos, listings, posters, notes, news and more.",
     indexable: true,
     path: "/en",
     lang: "en",
