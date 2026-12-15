@@ -11,6 +11,7 @@ import "./AppsPage.css";
 import { AppLogo } from "../components/AppLogo";
 
 const ROLE_LABEL: Record<PickableRole, string> = {
+  writer: "राइटर",
   general: "सामान्य",
   seller: "बिज़नेस",
   shop: "दुकान",

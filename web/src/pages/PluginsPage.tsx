@@ -746,6 +746,7 @@ function ReminderTool() {
 }
 
 const ROLE_LABEL: Record<PickableRole, string> = {
+  writer: "राइटर",
   general: "सामान्य",
   seller: "बिज़नेस",
   shop: "दुकान",
