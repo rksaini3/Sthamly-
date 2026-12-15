@@ -2,7 +2,9 @@
 // Layout: hero, login card, kaam ke agent, plans (Team/Enterprise par "Contact sales"), FAQ, footer. Sthamly ka apna brand.
 
 import { PublicAppReviews } from "../components/PublicAppReviews";
+import { useState } from "react";
 import { Link } from "react-router-dom";
+import { TeamEnterprisePlans } from "./TeamEnterprisePlans";
 import type { Lang } from "../lib/seo";
 import "./HomeLanding.css";
 
@@ -99,6 +101,7 @@ const T = {
 
 export function HomeLanding({ lang = "hi" }: { lang?: Lang }) {
   const t = T[lang];
+  const [planTab, setPlanTab] = useState<"individual" | "team">("individual");
 
   return (
     <div className="home" lang={lang}>
@@ -140,6 +143,29 @@ export function HomeLanding({ lang = "hi" }: { lang?: Lang }) {
         <section className="home-section" aria-labelledby="home-plans-h">
           <h2 id="home-plans-h" className="home-section-title">{t.plansH2}</h2>
           <p className="home-section-lead">{t.plansLead}</p>
+          <div className="home-plan-tabs" role="tablist" aria-label={lang === "en" ? "Plan type" : "प्लान का प्रकार"}>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={planTab === "individual"}
+              className={planTab === "individual" ? "home-plan-tab home-plan-tab-on" : "home-plan-tab"}
+              onClick={() => setPlanTab("individual")}
+            >
+              {lang === "en" ? "Individual" : "व्यक्तिगत"}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={planTab === "team"}
+              className={planTab === "team" ? "home-plan-tab home-plan-tab-on" : "home-plan-tab"}
+              onClick={() => setPlanTab("team")}
+            >
+              {lang === "en" ? "Team and Enterprise" : "टीम और एंटरप्राइज़"}
+            </button>
+          </div>
+          {planTab === "team" ? (
+            <TeamEnterprisePlans />
+          ) : (
           <div className="home-plan-grid">
             <div className="home-plan-card">
               <h3>{t.free.t}</h3>
@@ -162,12 +188,8 @@ export function HomeLanding({ lang = "hi" }: { lang?: Lang }) {
                 <Link to="/plans" className="home-plan-btn">{p.cta}</Link>
               </div>
             ))}
-            <div className="home-plan-card">
-              <h3>{t.enterprise.t}</h3>
-              <p className="home-plan-desc">{t.enterprise.d}</p>
-              <Link to="/contact" className="home-plan-btn">{t.enterprise.cta}</Link>
-            </div>
           </div>
+          )}
         </section>
 
         <section className="home-section" aria-labelledby="home-faq-h">

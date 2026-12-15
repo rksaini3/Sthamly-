@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useLang } from "../lib/langContext";
+import "./PlansPage.css";
 
 type Cycle = "annual" | "monthly";
 
