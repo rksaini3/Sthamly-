@@ -190,27 +190,37 @@ export function HomeLanding({ lang = "hi" }: { lang?: Lang }) {
       <PublicAppReviews lang={lang} />
 
       <footer className="home-foot">
-        <div className="home-foot-grid">
-          <div>
-            <h4>{lang === "en" ? "Product" : "प्रोडक्ट"}</h4>
-            <Link to={t.faqPath}>{t.navFaq}</Link>
-            <Link to="/plans">{t.navPlans}</Link>
-            <Link to="/blog">{t.footer.blog}</Link>
+        <div className="home-foot-top">
+          <div className="home-foot-brand">
+            <span className="home-foot-logo">Sthamly</span>
+            <p className="home-foot-copy">© 2026 Sthamly</p>
           </div>
-          <div>
-            <h4>{lang === "en" ? "Company" : "कंपनी"}</h4>
-            <Link to="/contact">{t.footer.contact}</Link>
-            <a href={COMMUNITY_URL} target="_blank" rel="noopener">{t.footer.community}</a>
-          </div>
-          <div>
-            <h4>{lang === "en" ? "Legal" : "कानूनी"}</h4>
-            <Link to="/privacy">{t.footer.privacy}</Link>
-            <Link to="/terms">{t.footer.terms}</Link>
-            <Link to="/refund">{t.footer.refund}</Link>
+          <div className="home-foot-grid">
+            <div>
+              <h4>{lang === "en" ? "Product" : "प्रोडक्ट"}</h4>
+              <Link to="/chat">{lang === "en" ? "Agents" : "एजेंट"}</Link>
+              <Link to="/plans">{t.navPlans}</Link>
+              <Link to={t.faqPath}>{t.navFaq}</Link>
+            </div>
+            <div>
+              <h4>{lang === "en" ? "Resources" : "संसाधन"}</h4>
+              <Link to="/blog">{t.footer.blog}</Link>
+              <a href={COMMUNITY_URL} target="_blank" rel="noopener">{t.footer.community}</a>
+            </div>
+            <div>
+              <h4>{lang === "en" ? "Company" : "कंपनी"}</h4>
+              <Link to="/contact">{t.footer.contact}</Link>
+              <Link to="/contact">{lang === "en" ? "Sales" : "सेल्स"}</Link>
+            </div>
+            <div>
+              <h4>{lang === "en" ? "Terms and policies" : "शर्तें और नीतियाँ"}</h4>
+              <Link to="/privacy">{t.footer.privacy}</Link>
+              <Link to="/terms">{t.footer.terms}</Link>
+              <Link to="/refund">{t.footer.refund}</Link>
+            </div>
           </div>
         </div>
         <div className="home-foot-bottom">
-          <span>© 2026 Sthamly</span>
           <Link to={t.switchPath}>{t.switchTo}</Link>
         </div>
       </footer>
