@@ -11,6 +11,7 @@ import { FarmerLive } from "./FarmerLive";
 import { SmartPromptBar } from "./SmartPromptBar";
 import { RolePicker } from "./RolePicker";
 import "./RoleDashboard.css";
+import { CustomAgentModal } from "./CustomAgentModal";
 
 // Naya key: purani "band" wali pasand ab lagu nahi hoti, dashboard hamesha khula shuru hota hai.
 
@@ -62,6 +63,7 @@ interface RoleDashboardProps {
 export function RoleDashboard({ active, roles, onChangeCategory, onPickTool, onAskAboutNews, onSaveRoles, getToken, userId, onSendPrompt }: RoleDashboardProps) {
   const { lang } = useLang();
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [customOpen, setCustomOpen] = useState(false);
   const [newsLoading, setNewsLoading] = useState(false);
   const [news, setNews] = useState<NewsState>({ status: "empty" });
 
@@ -118,6 +120,9 @@ export function RoleDashboard({ active, roles, onChangeCategory, onPickTool, onA
         <button type="button" className="role-dash-tab role-dash-tab-add" onClick={() => setPickerOpen(true)}>
           {lang === "en" ? "+ Agent" : "+ एजेंट"}
         </button>
+        <button type="button" className="role-dash-tab role-dash-tab-add" onClick={() => setCustomOpen(true)}>
+          {lang === "en" ? "+ Custom agent" : "+ कस्टम एजेंट"}
+        </button>
       </div>
 
       {(
@@ -164,6 +169,9 @@ export function RoleDashboard({ active, roles, onChangeCategory, onPickTool, onA
         </div>
       )}
 
+      {customOpen && (
+        <CustomAgentModal getToken={getToken} onClose={() => setCustomOpen(false)} onSaved={() => setCustomOpen(false)} />
+      )}
       {pickerOpen && (
         <RolePicker
           selected={roles}
