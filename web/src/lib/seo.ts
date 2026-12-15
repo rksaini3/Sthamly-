@@ -27,7 +27,7 @@ export const PAGES = {
   home: {
     title: "Sthamly — AI for everyone. No prompts needed.",
     description:
-      "Sthamly is an everyday AI agent built to simplify work, study and creation. Hand off tasks in Hindi, Hinglish or English, without writing complex prompts.",
+      "No-prompt AI in Hindi, Hinglish and English for shopkeepers, sellers and students. Remove photo backgrounds, write listings and WhatsApp offer posters.",
     indexable: true,
     path: "/",
   },
@@ -113,7 +113,7 @@ export const PAGES_EN = {
   home: {
     title: "Sthamly — AI for everyone. No prompts needed.",
     description:
-      "Sthamly is an everyday AI agent built to simplify work, study and creation. Hand off tasks in Hindi, Hinglish or English, without writing complex prompts.",
+      "No-prompt AI in Hindi, Hinglish and English for shopkeepers, sellers and students. Remove photo backgrounds, write listings and WhatsApp offer posters.",
     indexable: true,
     path: "/en",
     lang: "en",
