@@ -15,6 +15,7 @@ export interface BillingStatus {
   subscription_status: "none" | "active" | "past_due" | "cancelled";
   current_period_end: string | null;
   credits: { plan: number; topup: number; total: number; used: number };
+  chat_window?: { used: number; limit: number; reset_at: string | null };
   quick_try_available: boolean;
 }
 
