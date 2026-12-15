@@ -1,85 +1,95 @@
 // Sthamly: "/" (Hindi) aur "/en" (English) ka homepage. Sirf wo log dekhte hain jo login nahi hain (signed-in user seedha /chat par jaata hai).
-// Design: Claude jaisa chat-first (bada composer), aur Anthropic jaisa saaf editorial layout. Font system ke hi hain (CSP mein Google Fonts band hai).
+// Layout: hero, login card, kaam ke agent, plans (Team/Enterprise par "Contact sales"), FAQ, footer. Sthamly ka apna brand.
 
 import { PublicAppReviews } from "../components/PublicAppReviews";
 import { Link } from "react-router-dom";
 import type { Lang } from "../lib/seo";
 import "./HomeLanding.css";
 
+const COMMUNITY_URL = "https://chat.whatsapp.com/CIU5GtV0Ygb4LFfah00GCr";
+
 const T = {
   hi: {
-    navTools: "टूल",
-    navFaq: "सवाल-जवाब",
-    navPlans: "प्लान",
     login: "लॉग-इन",
-    cta: "चैट शुरू करें",
-    pill: "हिंदी · हिंग्लिश · English",
-    h1: "सबके लिए AI एजेंट — बिना लंबा प्रॉम्प्ट लिखे काम करें",
-    tagline: "",
-    lead: "फ़ोटो भेजिए या सवाल पूछिए। Sthamly आपका काम और रोल अपने-आप समझ लेता है, इसलिए लंबा प्रॉम्प्ट लिखने की ज़रूरत नहीं।",
-    composerLabel: "चैट में सवाल लिखें",
-    composerPlaceholder: "जैसे: मेरे प्रोडक्ट के लिए कुर्ती का टाइटल लिखो…",
-    chips: [
-      { label: "प्रोडक्ट फ़ोटो का बैकग्राउंड", path: "/product-photo-white-background" },
-      { label: "प्रोडक्ट टाइटल", path: "/product-title-generator" },
-      { label: "पेमेंट रिमाइंडर", path: "/whatsapp-payment-reminder" },
+    navPlans: "प्लान",
+    navFaq: "सवाल-जवाब",
+    h1: "Sthamly — AI for everyone. No prompts needed.",
+    lead: "बिना लंबा प्रॉम्प्ट लिखे, हिंदी, हिंग्लिश या English में काम करवाएँ। व्यापार, वित्त, पढ़ाई और कंटेंट, सब एक जगह।",
+    cardTitle: "शुरू करें",
+    google: "Google से जारी रखें",
+    email: "ईमेल से जारी रखें",
+    or: "या",
+    agentsH2: "आपके काम के लिए एजेंट",
+    agents: [
+      { t: "बिज़नेस", d: "प्रोडक्ट टाइटल, WhatsApp ऑफ़र पोस्टर, पेमेंट रिमाइंडर" },
+      { t: "वित्त", d: "हिसाब-किताब, बजट, बिल और ख़र्च का सार" },
+      { t: "छात्र", d: "सवाल हल करना, नोट्स, सिलेबस की तैयारी" },
+      { t: "क्रिएटर", d: "रील के आइडिया, कैप्शन, थंबनेल के टेक्स्ट" },
+      { t: "सामान्य", d: "कोई भी सवाल, ख़त का ड्राफ़्ट, रोज़ की ख़बरें" },
     ],
-    howH2: "यह कैसे काम करता है",
-    steps: [
-      { t: "सवाल लिखें या फ़ोटो भेजें", d: "हिंदी, हिंग्लिश या English, जैसे बोलते हैं वैसे।" },
-      { t: "Sthamly काम और रोल चुनता है", d: "आपको टूल ढूँढने या लंबा प्रॉम्प्ट लिखने की ज़रूरत नहीं।" },
-      { t: "जवाब पढ़ें, कॉपी करें", d: "ज़रूरत हो तो बदलवाएँ। सही-गलत की ज़िम्मेदारी आपकी जाँच पर है।" },
+    plansH2: "प्लान",
+    plansLead: "रोज़ का ख़र्च कम, काम ज़्यादा। भुगतान और क्रेडिट की पूरी जानकारी प्लान पेज पर है।",
+    perMonth: "/ महीना",
+    free: { t: "फ़्री", p: "₹0", d: "शुरू करने के लिए", cta: "मुफ़्त शुरू करें" },
+    plans: [
+      { t: "बेसिक", p: "₹299", d: "रोज़ के छोटे काम", cta: "बेसिक चुनें" },
+      { t: "प्रो", p: "₹499", d: "सबसे लोकप्रिय, रोज़ का काम", cta: "प्रो चुनें", pop: true },
+      { t: "सुपर", p: "₹1,499", d: "ज़्यादा काम, ज़्यादा क्रेडिट", cta: "सुपर चुनें" },
     ],
-    toolsH2: "क्या-क्या कर सकता है",
-    toolsLead: "छोटे काम, जो रोज़ के दुकान में आते हैं।",
-    bandH2: "आज ही शुरू करें",
-    bandP: "कुछ सुविधाएँ बिना लॉग-इन के भी चलती हैं। खाता बाद में बना सकते हैं।",
-    bandPrimary: "चैट शुरू करें",
-    bandSecondary: "प्लान देखें",
-    faqLine: "भुगतान और क्रेडिट की जानकारी प्लान पर है। आम सवालों के जवाब अक्सर पूछे सवाल पर हैं।",
-    faqLink: "अक्सर पूछे सवाल",
+    enterprise: { t: "टीम और एंटरप्राइज़", d: "टीम या बड़े व्यापार के लिए। हमसे सीधे बात करें।", cta: "Sales से बात करें" },
+    faqH2: "अक्सर पूछे सवाल",
+    faq: [
+      { q: "बिना प्रॉम्प्ट के कैसे चलता है?", a: "बस सीधा सवाल या काम लिखें, जैसे आप दुकान पर बोलते हैं। Sthamly अपने-आप सही एजेंट और टूल चुन लेता है।" },
+      { q: "क्या ये हिंदी में चलता है?", a: "हाँ। हिंदी, हिंग्लिश और English तीनों में। ऊपर से भाषा बदलने पर पूरा पेज भी बदल जाता है।" },
+      { q: "क्या बिना लॉग-इन के इस्तेमाल कर सकते हैं?", a: "कुछ सुविधाएँ बिना लॉग-इन के चलती हैं। खाता बनाने पर चैट और क्रेडिट आपके साथ रहते हैं।" },
+      { q: "भुगतान कैसे होता है?", a: "प्लान पेज पर UPI या कार्ड से भुगतान होता है। क्रेडिट की जानकारी वहीं दी गई है।" },
+    ],
+    faqMore: "और सवाल",
+    footer: { privacy: "गोपनीयता", terms: "शर्तें", refund: "रिफ़ंड", contact: "संपर्क", blog: "ब्लॉग", community: "WhatsApp कम्युनिटी" },
     switchTo: "Read this page in English",
     switchPath: "/en",
     faqPath: "/faq",
-    homePath: "/",
-    copy: "© 2026 Sthamly",
   },
   en: {
-    navTools: "Tools",
-    navFaq: "FAQ",
-    navPlans: "Plans",
     login: "Log in",
-    cta: "Start chatting",
-    pill: "English · Hindi · Hinglish",
+    navPlans: "Plans",
+    navFaq: "FAQ",
     h1: "Sthamly — AI for everyone. No prompts needed.",
-    tagline: "Sthamly: Your Trusted Business Partner.",
-    lead: "Sthamly is an everyday AI agent built to simplify work, study and creation. Hand off tasks in Hindi, Hinglish or English, without writing complex prompts.",
-    composerLabel: "Type a question in the chat",
-    composerPlaceholder: "For example: write a product title for a cotton kurti…",
-    chips: [
-      { label: "Clean a product photo", path: "/en/tools/product-photo-white-background" },
-      { label: "Product title", path: "/en/tools/product-title-generator" },
-      { label: "Payment reminder", path: "/en/tools/whatsapp-payment-reminder" },
+    lead: "Get work done in Hindi, Hinglish or English without writing a long prompt. Business, finance, study and creation, all in one place.",
+    cardTitle: "Get started",
+    google: "Continue with Google",
+    email: "Continue with email",
+    or: "OR",
+    agentsH2: "Agents for your work",
+    agents: [
+      { t: "Business", d: "Product titles, WhatsApp offer posters, payment reminders" },
+      { t: "Finance", d: "Accounts, budgets, bills and expense summaries" },
+      { t: "Students", d: "Solve questions, notes, syllabus preparation" },
+      { t: "Creators", d: "Reel ideas, captions, thumbnail text" },
+      { t: "General", d: "Any question, letter drafts, daily news" },
     ],
-    howH2: "How it works",
-    steps: [
-      { t: "Type a question or send a photo", d: "In English, Hindi or Hinglish, the way you speak." },
-      { t: "Sthamly picks the task and role", d: "No need to find a tool or write a long prompt." },
-      { t: "Read, copy, and adjust", d: "Ask for changes if needed. Check the answer before you use it." },
+    plansH2: "Plans",
+    plansLead: "Low daily cost, more work done. Full pricing and credit details are on the Plans page.",
+    perMonth: "/ month",
+    free: { t: "Free", p: "₹0", d: "To get started", cta: "Start free" },
+    plans: [
+      { t: "Basic", p: "₹299", d: "Everyday small tasks", cta: "Choose Basic" },
+      { t: "Pro", p: "₹499", d: "Most popular, daily work", cta: "Choose Pro", pop: true },
+      { t: "Super", p: "₹1,499", d: "More work, more credits", cta: "Choose Super" },
     ],
-    toolsH2: "What it can do",
-    toolsLead: "Small jobs that come up in a shop every day.",
-    bandH2: "Start today",
-    bandP: "Some features work without logging in. You can create an account later.",
-    bandPrimary: "Start chatting",
-    bandSecondary: "See plans",
-    faqLine: "Pricing and credits are on the Plans page. Answers to common questions are in the FAQ.",
-    faqLink: "FAQ",
+    enterprise: { t: "Team & Enterprise", d: "For teams or large businesses. Talk to us directly.", cta: "Contact sales" },
+    faqH2: "Frequently asked questions",
+    faq: [
+      { q: "How does it work without prompts?", a: "Just type your question or task the way you would say it in your shop. Sthamly picks the right agent and tool for you." },
+      { q: "Does it work in Hindi?", a: "Yes, in Hindi, Hinglish and English. Switching the language changes the whole page too." },
+      { q: "Can I use it without logging in?", a: "Some features work without logging in. Once you create an account, your chats and credits stay with you." },
+      { q: "How do payments work?", a: "Payments on the Plans page are made by UPI or card. Credit details are shown there." },
+    ],
+    faqMore: "More questions",
+    footer: { privacy: "Privacy", terms: "Terms", refund: "Refund", contact: "Contact", blog: "Blog", community: "WhatsApp community" },
     switchTo: "हिंदी में पढ़ें",
     switchPath: "/",
     faqPath: "/en/faq",
-    homePath: "/en",
-    copy: "© 2026 Sthamly",
   },
 } as const;
 
@@ -88,48 +98,100 @@ export function HomeLanding({ lang = "hi" }: { lang?: Lang }) {
 
   return (
     <div className="home" lang={lang}>
-      <main className="home-min">
-        <h1 className="home-min-tag">{t.h1}</h1>
-        <div className="home-min-actions">
-          <Link to="/login" className="home-btn home-btn-dark">
-            {t.login}
-          </Link>
-          <Link to="/plans" className="home-btn home-btn-outline">
-            {t.navPlans}
-          </Link>
-        </div>
-      </main>
+      <main className="home-page">
+        <section className="home-hero">
+          <h1 className="home-hero-title">{t.h1}</h1>
+          <p className="home-hero-lead">{t.lead}</p>
+          <div className="home-login-card" aria-label={t.cardTitle}>
+            <Link to="/login" className="home-login-btn home-login-google">
+              {t.google}
+            </Link>
+            <p className="home-login-or">{t.or}</p>
+            <Link to="/login" className="home-login-btn home-login-email">
+              {t.email}
+            </Link>
+          </div>
+          <div className="home-trust">
+            <a href="/recognition/ideanest-6-certificate.jpg" target="_blank" rel="noopener" className="home-trust-badge">
+              <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="9" r="6" fill="none" stroke="currentColor" strokeWidth="2" />
+                <path d="M8.5 14 7 22l5-2.5L17 22l-1.5-8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+              </svg>
+              <span>
+                {lang === "en"
+                  ? "Pre-Incubated at AIC-NITF · IdeaNest 6.0 · View certificate"
+                  : "AIC-NITF में प्री-इनक्यूबेटेड · IdeaNest 6.0 · प्रमाणपत्र देखें"}
+              </span>
+            </a>
+          </div>
+        </section>
 
-      <div className="home-trust">
-        <a
-          href="/recognition/ideanest-6-certificate.jpg"
-          target="_blank"
-          rel="noopener"
-          className="home-trust-badge"
-        >
-          <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="12" cy="9" r="6" fill="none" stroke="currentColor" strokeWidth="2" />
-            <path d="M8.5 14 7 22l5-2.5L17 22l-1.5-8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
-          </svg>
-          <span>
-            {lang === "en"
-              ? "Pre-Incubated at AIC-NITF · IdeaNest 6.0 · View certificate"
-              : "AIC-NITF में प्री-इनक्यूबेटेड · IdeaNest 6.0 · प्रमाणपत्र देखें"}
-          </span>
-        </a>
-      </div>
+        <section className="home-section" aria-labelledby="home-agents-h">
+          <h2 id="home-agents-h" className="home-section-title">{t.agentsH2}</h2>
+          <div className="home-agent-grid">
+            {t.agents.map((a) => (
+              <div key={a.t} className="home-agent-card">
+                <h3>{a.t}</h3>
+                <p>{a.d}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="home-section" aria-labelledby="home-plans-h">
+          <h2 id="home-plans-h" className="home-section-title">{t.plansH2}</h2>
+          <p className="home-section-lead">{t.plansLead}</p>
+          <div className="home-plan-grid">
+            <div className="home-plan-card">
+              <h3>{t.free.t}</h3>
+              <p className="home-plan-price">{t.free.p}</p>
+              <p className="home-plan-desc">{t.free.d}</p>
+              <Link to="/login" className="home-plan-btn">{t.free.cta}</Link>
+            </div>
+            {t.plans.map((p) => (
+              <div key={p.t} className={"home-plan-card" + ("pop" in p && p.pop ? " home-plan-pop" : "")}>
+                <h3>{p.t}</h3>
+                <p className="home-plan-price">
+                  {p.p} <span>{t.perMonth}</span>
+                </p>
+                <p className="home-plan-desc">{p.d}</p>
+                <Link to="/plans" className="home-plan-btn">{p.cta}</Link>
+              </div>
+            ))}
+            <div className="home-plan-card">
+              <h3>{t.enterprise.t}</h3>
+              <p className="home-plan-desc">{t.enterprise.d}</p>
+              <Link to="/contact" className="home-plan-btn">{t.enterprise.cta}</Link>
+            </div>
+          </div>
+        </section>
+
+        <section className="home-section" aria-labelledby="home-faq-h">
+          <h2 id="home-faq-h" className="home-section-title">{t.faqH2}</h2>
+          <div className="home-faq">
+            {t.faq.map((f) => (
+              <details key={f.q} className="home-faq-item">
+                <summary>{f.q}</summary>
+                <p>{f.a}</p>
+              </details>
+            ))}
+          </div>
+          <p className="home-faq-more">
+            <Link to={t.faqPath}>{t.faqMore}</Link>
+          </p>
+        </section>
+      </main>
 
       <PublicAppReviews lang={lang} />
 
       <footer className="home-min-footer">
-        <Link to="/privacy">{lang === "en" ? "Privacy" : "गोपनीयता"}</Link>
-        <Link to="/terms">{lang === "en" ? "Terms" : "शर्तें"}</Link>
-        <Link to="/refund">{lang === "en" ? "Refund" : "रिफ़ंड"}</Link>
-        <Link to="/contact">{lang === "en" ? "Contact" : "संपर्क"}</Link>
-        <Link to="/blog">{lang === "en" ? "Blog" : "ब्लॉग"}</Link>
-        <a href="https://chat.whatsapp.com/CIU5GtV0Ygb4LFfah00GCr" target="_blank" rel="noopener">
-          {lang === "en" ? "WhatsApp community" : "WhatsApp कम्युनिटी"}
-        </a>
+        <Link to="/privacy">{t.footer.privacy}</Link>
+        <Link to="/terms">{t.footer.terms}</Link>
+        <Link to="/refund">{t.footer.refund}</Link>
+        <Link to="/contact">{t.footer.contact}</Link>
+        <Link to="/blog">{t.footer.blog}</Link>
+        <a href={COMMUNITY_URL} target="_blank" rel="noopener">{t.footer.community}</a>
+        <Link to={t.switchPath}>{t.switchTo}</Link>
       </footer>
     </div>
   );
