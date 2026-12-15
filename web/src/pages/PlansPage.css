@@ -355,3 +355,66 @@
 .pp-promo-form .pp-coupon { flex: 1 1 160px; min-width: 0; }
 .pp-invite { display: grid; gap: 8px; }
 .pp-invite-link { word-break: break-all; font-size: 13px; opacity: 0.8; }
+
+.pp-team {
+  margin-top: 28px;
+}
+
+.pp-team-grid {
+  display: grid;
+  gap: 16px;
+  margin-top: 14px;
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 760px) {
+  .pp-team-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.pp-team-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 18px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+}
+
+.pp-team-card h3 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.pp-team-tag,
+.pp-team-card .pp-note {
+  margin: 0;
+  opacity: 0.75;
+  font-size: 13px;
+}
+
+.pp-team-price {
+  margin: 4px 0 0;
+  font-size: 14px;
+}
+
+.pp-team-price strong {
+  font-size: 22px;
+}
+
+.pp-team-list {
+  margin: 8px 0 12px;
+  padding-left: 18px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.pp-team-card .pp-btn {
+  align-self: flex-start;
+  text-decoration: none;
+  margin-top: auto;
+}

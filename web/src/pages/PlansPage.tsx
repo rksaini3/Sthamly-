@@ -23,6 +23,7 @@ import { PolicyLinks } from "../components/PolicyLinks";
 import { useLang } from "../lib/langContext";
 import { BOOSTER_COPY, PLAN_COPY, plansText } from "../lib/plansText";
 import { FREE_PLAN, PAID_PLANS, TOPUP_PACKS, type BillingCycle, type PaidPlan, type TopupPack } from "../lib/plans";
+import { TeamEnterprisePlans } from "./TeamEnterprisePlans";
 import "./PlansPage.css";
 
 // Database ke plan naam -> tier. Basic ka database naam 'plus' hai.
@@ -536,6 +537,8 @@ export function PlansPage() {
         </ul>
         <p className="pp-note">{T("rulesNote")}</p>
       </section>
+
+      <TeamEnterprisePlans />
 
       {!signedIn && (
         <p className="pp-login">
