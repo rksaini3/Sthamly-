@@ -100,7 +100,13 @@ export function HomeLanding({ lang = "hi" }: { lang?: Lang }) {
     <div className="home" lang={lang}>
       <main className="home-page">
         <section className="home-hero">
-          <h1 className="home-hero-title">{t.h1}</h1>
+          <h1 className="home-hero-title">
+            {t.h1.split(". ").map((line) => (
+              <span key={line} className="home-hero-line">
+                {line.endsWith(".") ? line : line + "."}
+              </span>
+            ))}
+          </h1>
           <p className="home-hero-lead">{t.lead}</p>
           <div className="home-login-card" aria-label={t.cardTitle}>
             <Link to="/login" className="home-login-btn home-login-google">
