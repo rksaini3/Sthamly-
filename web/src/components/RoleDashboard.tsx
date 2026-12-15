@@ -9,7 +9,6 @@ import { HOME_CATEGORIES, HOME_TOOLS, type HomeCategoryId, type HomeTool } from 
 import type { PickableRole } from "../lib/prefs";
 import { FarmerLive } from "./FarmerLive";
 import { SmartPromptBar } from "./SmartPromptBar";
-import { RolePicker } from "./RolePicker";
 import "./RoleDashboard.css";
 import { CustomAgentModal } from "./CustomAgentModal";
 
@@ -17,7 +16,7 @@ import { CustomAgentModal } from "./CustomAgentModal";
 
 // Chat ke upar kaun se rol ka dashboard dikhe. Voice aur chhupe rol nahi.
 // Creator bhi wahi dashboard lega jo Business aur Student ko milta hai (tabs, shortcut, tools). Khabar feed nahi hai, to khabar nahi dikhti.
-export const DASHBOARD_ROLES: readonly HomeCategoryId[] = ["research", "writer", "general", "seller", "financial", "study", "creator"];
+export const DASHBOARD_ROLES: readonly HomeCategoryId[] = ["general"];
 export function isDashboardRole(id: HomeCategoryId): boolean {
   return DASHBOARD_ROLES.includes(id);
 }
@@ -60,9 +59,8 @@ interface RoleDashboardProps {
   onSendPrompt?: (text: string) => void;
 }
 
-export function RoleDashboard({ active, roles, onChangeCategory, onPickTool, onAskAboutNews, onSaveRoles, getToken, userId, onSendPrompt }: RoleDashboardProps) {
+export function RoleDashboard({ active, roles, onChangeCategory, onPickTool, onAskAboutNews, getToken, userId, onSendPrompt }: RoleDashboardProps) {
   const { lang } = useLang();
-  const [pickerOpen, setPickerOpen] = useState(false);
   const [customOpen, setCustomOpen] = useState(false);
   const [newsLoading, setNewsLoading] = useState(false);
   const [news, setNews] = useState<NewsState>({ status: "empty" });
@@ -117,9 +115,6 @@ export function RoleDashboard({ active, roles, onChangeCategory, onPickTool, onA
             </button>
           ))}
         </div>
-        <button type="button" className="role-dash-tab role-dash-tab-add" onClick={() => setPickerOpen(true)}>
-          {lang === "en" ? "+ Agent" : "+ एजेंट"}
-        </button>
         <button type="button" className="role-dash-tab role-dash-tab-add" onClick={() => setCustomOpen(true)}>
           {lang === "en" ? "+ Custom agent" : "+ कस्टम एजेंट"}
         </button>
@@ -171,16 +166,6 @@ export function RoleDashboard({ active, roles, onChangeCategory, onPickTool, onA
 
       {customOpen && (
         <CustomAgentModal getToken={getToken} onClose={() => setCustomOpen(false)} onSaved={() => setCustomOpen(false)} />
-      )}
-      {pickerOpen && (
-        <RolePicker
-          selected={roles}
-          onClose={() => setPickerOpen(false)}
-          onSave={(next) => {
-            onSaveRoles(next);
-            setPickerOpen(false);
-          }}
-        />
       )}
     </section>
   );
