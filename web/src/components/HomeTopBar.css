@@ -107,10 +107,11 @@
   width: min(300px, 86vw);
   padding: 12px 14px;
   border-radius: 12px;
-  background: var(--bg, #fff);
-  color: var(--fg, #111);
-  border: 1px solid rgba(127, 127, 127, 0.3);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  background: var(--bg);
+  color: var(--text);
+  opacity: 1;
+  border: 1px solid var(--border);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
   font-size: 13px;
   line-height: 1.5;
 }
