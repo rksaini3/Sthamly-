@@ -32,9 +32,9 @@ const T = {
     perMonth: "/ महीना",
     free: { t: "फ़्री", p: "₹0", d: "शुरू करने के लिए", cta: "मुफ़्त शुरू करें" },
     plans: [
-      { t: "बेसिक", p: "₹299", d: "रोज़ के छोटे काम", cta: "बेसिक चुनें" },
-      { t: "प्रो", p: "₹499", d: "सबसे लोकप्रिय, रोज़ का काम", cta: "प्रो चुनें", pop: true },
-      { t: "सुपर", p: "₹1,499", d: "ज़्यादा काम, ज़्यादा क्रेडिट", cta: "सुपर चुनें" },
+      { t: "बेसिक", p: "₹299", d: "रोज़ के छोटे काम", cta: "बेसिक चुनें", pts: ["रोज़ ₹10 से कम", "हर तस्वीर लगभग ₹10 से कम में"] },
+      { t: "प्रो", p: "₹499", d: "सबसे लोकप्रिय, रोज़ का काम", cta: "प्रो चुनें", pop: true, pts: ["रोज़ ₹17 से कम", "हर तस्वीर लगभग ₹5 से कम में"] },
+      { t: "सुपर", p: "₹1,499", d: "ज़्यादा काम, ज़्यादा क्रेडिट", cta: "सुपर चुनें", pts: ["रोज़ ₹50 से कम", "हर तस्वीर लगभग ₹4 से कम में"] },
     ],
     enterprise: { t: "टीम और एंटरप्राइज़", d: "टीम या बड़े व्यापार के लिए। हमसे सीधे बात करें।", cta: "Sales से बात करें" },
     faqH2: "अक्सर पूछे सवाल",
@@ -73,9 +73,9 @@ const T = {
     perMonth: "/ month",
     free: { t: "Free", p: "₹0", d: "To get started", cta: "Start free" },
     plans: [
-      { t: "Basic", p: "₹299", d: "Everyday small tasks", cta: "Choose Basic" },
-      { t: "Pro", p: "₹499", d: "Most popular, daily work", cta: "Choose Pro", pop: true },
-      { t: "Super", p: "₹1,499", d: "More work, more credits", cta: "Choose Super" },
+      { t: "Basic", p: "₹299", d: "Everyday small tasks", cta: "Choose Basic", pts: ["Under ₹10 a day", "Each image costs about ₹10 or less"] },
+      { t: "Pro", p: "₹499", d: "Most popular, daily work", cta: "Choose Pro", pop: true, pts: ["Under ₹17 a day", "Each image costs about ₹5 or less"] },
+      { t: "Super", p: "₹1,499", d: "More work, more credits", cta: "Choose Super", pts: ["Under ₹50 a day", "Each image costs about ₹4 or less"] },
     ],
     enterprise: { t: "Team & Enterprise", d: "For teams or large businesses. Talk to us directly.", cta: "Contact sales" },
     faqH2: "Frequently asked questions",
@@ -155,6 +155,11 @@ export function HomeLanding({ lang = "hi" }: { lang?: Lang }) {
                   {p.p} <span>{t.perMonth}</span>
                 </p>
                 <p className="home-plan-desc">{p.d}</p>
+                <ul className="home-plan-pts">
+                  {p.pts.map((x) => (
+                    <li key={x}>{x}</li>
+                  ))}
+                </ul>
                 <Link to="/plans" className="home-plan-btn">{p.cta}</Link>
               </div>
             ))}
@@ -184,14 +189,30 @@ export function HomeLanding({ lang = "hi" }: { lang?: Lang }) {
 
       <PublicAppReviews lang={lang} />
 
-      <footer className="home-min-footer">
-        <Link to="/privacy">{t.footer.privacy}</Link>
-        <Link to="/terms">{t.footer.terms}</Link>
-        <Link to="/refund">{t.footer.refund}</Link>
-        <Link to="/contact">{t.footer.contact}</Link>
-        <Link to="/blog">{t.footer.blog}</Link>
-        <a href={COMMUNITY_URL} target="_blank" rel="noopener">{t.footer.community}</a>
-        <Link to={t.switchPath}>{t.switchTo}</Link>
+      <footer className="home-foot">
+        <div className="home-foot-grid">
+          <div>
+            <h4>{lang === "en" ? "Product" : "प्रोडक्ट"}</h4>
+            <Link to={t.faqPath}>{t.navFaq}</Link>
+            <Link to="/plans">{t.navPlans}</Link>
+            <Link to="/blog">{t.footer.blog}</Link>
+          </div>
+          <div>
+            <h4>{lang === "en" ? "Company" : "कंपनी"}</h4>
+            <Link to="/contact">{t.footer.contact}</Link>
+            <a href={COMMUNITY_URL} target="_blank" rel="noopener">{t.footer.community}</a>
+          </div>
+          <div>
+            <h4>{lang === "en" ? "Legal" : "कानूनी"}</h4>
+            <Link to="/privacy">{t.footer.privacy}</Link>
+            <Link to="/terms">{t.footer.terms}</Link>
+            <Link to="/refund">{t.footer.refund}</Link>
+          </div>
+        </div>
+        <div className="home-foot-bottom">
+          <span>© 2026 Sthamly</span>
+          <Link to={t.switchPath}>{t.switchTo}</Link>
+        </div>
       </footer>
     </div>
   );
