@@ -5,7 +5,6 @@
 import { authenticate } from "../auth";
 import { loadConfig, type Env } from "../env";
 import { ApiError, toErrorResponse } from "../errors";
-import { assertCredits, CREDITS_CHAT, spendCredits } from "../credits";
 import { askWithGoogleSearch } from "../providers/gemini-search";
 import { ProviderError } from "../providers/types";
 import { createSupabase } from "../supabase";
@@ -106,8 +105,6 @@ export async function handleMarket(request: Request, env: Env): Promise<Response
       throw new ApiError("invalid_request", `सामान का नाम ${MAX_ITEM_CHARS} अक्षरों से छोटा रखें।`);
     }
 
-    await assertCredits(db, user.id, CREDITS_CHAT);
-
     const day = istToday();
     const cacheKey = marketCacheKey(item, day);
     const cached = await readMarketCache(env.STATE, cacheKey);
@@ -129,7 +126,6 @@ export async function handleMarket(request: Request, env: Env): Promise<Response
       searched_on: day,
     };
     await writeMarketCache(env.STATE, cacheKey, result);
-    await spendCredits(db, user.id, CREDITS_CHAT, `market:${traceId}`);
     return json({ ...result, cached: false });
   } catch (err) {
     if (err instanceof ProviderError) {
