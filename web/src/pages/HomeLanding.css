@@ -590,3 +590,26 @@
   .home-foot-top { grid-template-columns: 1fr; }
   .home-foot-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+.home-plan-tabs {
+  display: flex;
+  gap: 8px;
+  margin: 12px 0 16px;
+  flex-wrap: wrap;
+}
+
+.home-plan-tab {
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.home-plan-tab-on {
+  background: var(--accent);
+  color: var(--bg);
+  border-color: var(--accent);
+}
