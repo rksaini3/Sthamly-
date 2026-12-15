@@ -21,7 +21,6 @@ const T = {
     or: "या",
     agentsH2: "आपके काम के लिए एजेंट",
     agents: [
-      { t: "डेवलपर", d: "कोड, एरर और SQL/Excel फ़ॉर्मूला" },
       { t: "रिसर्चर", d: "सारांश, स्रोतों के साथ जवाब, तुलना तालिका" },
       { t: "राइटर", d: "पोस्ट, ब्लॉग, ईमेल और लिखे हुए का सुधार" },
       { t: "बिज़नेस", d: "प्रोडक्ट टाइटल, WhatsApp ऑफ़र पोस्टर, पेमेंट रिमाइंडर" },
@@ -65,7 +64,6 @@ const T = {
     or: "OR",
     agentsH2: "Agents for your work",
     agents: [
-      { t: "Developers", d: "Code, errors and SQL/Excel formulas" },
       { t: "Researchers", d: "Summaries, sourced answers, comparison tables" },
       { t: "Writers", d: "Posts, blogs, emails and writing improvements" },
       { t: "Business", d: "Product titles, WhatsApp offer posters, payment reminders" },
