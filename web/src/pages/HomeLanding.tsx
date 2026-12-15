@@ -21,6 +21,9 @@ const T = {
     or: "या",
     agentsH2: "आपके काम के लिए एजेंट",
     agents: [
+      { t: "डेवलपर", d: "कोड, एरर और SQL/Excel फ़ॉर्मूला" },
+      { t: "रिसर्चर", d: "सारांश, स्रोतों के साथ जवाब, तुलना तालिका" },
+      { t: "राइटर", d: "पोस्ट, ब्लॉग, ईमेल और लिखे हुए का सुधार" },
       { t: "बिज़नेस", d: "प्रोडक्ट टाइटल, WhatsApp ऑफ़र पोस्टर, पेमेंट रिमाइंडर" },
       { t: "वित्त", d: "हिसाब-किताब, बजट, बिल और ख़र्च का सार" },
       { t: "छात्र", d: "सवाल हल करना, नोट्स, सिलेबस की तैयारी" },
@@ -62,6 +65,9 @@ const T = {
     or: "OR",
     agentsH2: "Agents for your work",
     agents: [
+      { t: "Developers", d: "Code, errors and SQL/Excel formulas" },
+      { t: "Researchers", d: "Summaries, sourced answers, comparison tables" },
+      { t: "Writers", d: "Posts, blogs, emails and writing improvements" },
       { t: "Business", d: "Product titles, WhatsApp offer posters, payment reminders" },
       { t: "Finance", d: "Accounts, budgets, bills and expense summaries" },
       { t: "Students", d: "Solve questions, notes, syllabus preparation" },
@@ -202,12 +208,6 @@ export function HomeLanding({ lang = "hi" }: { lang?: Lang }) {
               {t.agents.map((ag) => (
                 <Link key={ag.t} to="/chat">{ag.t}</Link>
               ))}
-            </div>
-            <div>
-              <h4>{lang === "en" ? "Use cases" : "उपयोग"}</h4>
-              <Link to="/chat">{lang === "en" ? "Developers" : "डेवलपर"}</Link>
-              <Link to="/chat">{lang === "en" ? "Writers" : "लेखक"}</Link>
-              <Link to="/chat">{lang === "en" ? "Researchers" : "शोधकर्ता"}</Link>
             </div>
             <div>
               <h4>{lang === "en" ? "Resources" : "संसाधन"}</h4>

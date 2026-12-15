@@ -6,7 +6,7 @@ import type { SupportedLanguage } from "./languages";
 
 type Localized = Record<SupportedLanguage, string>;
 
-export type HomeCategoryId = "voice" | "seller" | "general" | "shop" | "creator" | "farmer" | "study" | "legal" | "govt" | "developer" | "research" | "financial";
+export type HomeCategoryId = "voice" | "seller" | "general" | "shop" | "creator" | "farmer" | "study" | "legal" | "govt" | "developer" | "research" | "writer" | "financial";
 
 export interface HomeCategory {
   id: HomeCategoryId;
@@ -41,6 +41,7 @@ export const HOME_CATEGORIES: HomeCategory[] = [
   { id: "govt", label: { hi: "सरकारी काम", en: "Government" } },
   { id: "developer", label: { hi: "डेवलपर", en: "Developer" } },
   { id: "research", label: { hi: "रिसर्चर", en: "Researcher" } },
+  { id: "writer", label: { hi: "राइटर", en: "Writer" } },
 ];
 
 export const HOME_TOOLS: Record<HomeCategoryId, HomeTool[]> = {
@@ -392,6 +393,36 @@ export const HOME_TOOLS: Record<HomeCategoryId, HomeTool[]> = {
       hint: { hi: "सही पोर्टल, सही विभाग और कदम", en: "The right portal, office and steps" },
       prompt: { hi: "मेरे सरकारी काम में देरी या दिक्कत है। शांत रहकर बताओ: किस विभाग या पोर्टल पर शिकायत करें (जैसे CPGRAMS या राज्य की शिकायत वेबसाइट), शिकायत का सरल ड्राफ़्ट लिखो, और पहले कौन से कदम उठाएँ। नियम: पोर्टल का नाम और लिंक आधिकारिक सरकारी स्रोत से जाँचने को कहो। मेरी समस्या: ", en: "I have a delay or problem with a government task. Calmly tell me: which department or portal to complain to (such as CPGRAMS or the state grievance website), write a simple draft complaint, and which steps come first. Rules: tell me to confirm the portal name and link from an official government source. My problem: " },
       icon: "doc",
+    },
+  ],
+  writer: [
+    {
+      id: "wr_post",
+      icon: "chat",
+      title: { hi: "पोस्ट या कैप्शन लिखें", en: "Write a post or caption" },
+      hint: { hi: "सोशल मीडिया के लिए छोटा और असरदार", en: "Short and strong for social media" },
+      prompt: { hi: "इस विषय पर एक छोटा, असरदार पोस्ट और तीन कैप्शन लिखो। भाषा सरल हो और अंत में एक कॉल-टू-एक्शन हो।", en: "Write a short, strong post and three captions on this topic. Keep the language simple and end with a call to action." },
+    },
+    {
+      id: "wr_blog",
+      icon: "doc",
+      title: { hi: "ब्लॉग या लेख का ढाँचा", en: "Blog or article outline" },
+      hint: { hi: "शीर्षक, हिस्से और पहला पैराग्राफ़", en: "Title, sections and first paragraph" },
+      prompt: { hi: "इस विषय पर ब्लॉग का शीर्षक, मुख्य हिस्से (H2) और पहला पैराग्राफ़ लिखो। SEO के लिए मुख्य कीवर्ड शामिल करो।", en: "Write a blog title, main sections (H2) and the first paragraph on this topic. Include the main keyword for SEO." },
+    },
+    {
+      id: "wr_email",
+      icon: "doc",
+      title: { hi: "ईमेल या संदेश का ड्राफ़्ट", en: "Email or message draft" },
+      hint: { hi: "विनम्र और साफ़ भाषा में", en: "Polite and clear language" },
+      prompt: { hi: "इस स्थिति के लिए एक विनम्र ईमेल का ड्राफ़्ट लिखो, जिसमें विषय-पंक्ति भी हो।", en: "Write a polite email draft for this situation, including a subject line." },
+    },
+    {
+      id: "wr_tone",
+      icon: "chat",
+      title: { hi: "लिखा हुआ सुधारें", en: "Improve my writing" },
+      hint: { hi: "भाषा, व्याकरण और लहजा बदलें", en: "Fix language, grammar and tone" },
+      prompt: { hi: "नीचे दिए लेख का व्याकरण सुधारो, हिंदी और अंग्रेज़ी को साफ़ करो, और लहजा विनम्र/प्रोफ़ेशनल बनाओ। बदलाव की सूची भी दो।", en: "Fix the grammar of the text below, make it clear, set the tone to polite and professional, and list the changes." },
     },
   ],
   developer: [
