@@ -126,6 +126,10 @@ export function HomeLanding({ lang = "hi" }: { lang?: Lang }) {
         <Link to="/terms">{lang === "en" ? "Terms" : "शर्तें"}</Link>
         <Link to="/refund">{lang === "en" ? "Refund" : "रिफ़ंड"}</Link>
         <Link to="/contact">{lang === "en" ? "Contact" : "संपर्क"}</Link>
+        <Link to="/blog">{lang === "en" ? "Blog" : "ब्लॉग"}</Link>
+        <a href="https://chat.whatsapp.com/CIU5GtV0Ygb4LFfah00GCr" target="_blank" rel="noopener">
+          {lang === "en" ? "WhatsApp community" : "WhatsApp कम्युनिटी"}
+        </a>
       </footer>
     </div>
   );
