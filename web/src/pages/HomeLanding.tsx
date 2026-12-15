@@ -204,6 +204,12 @@ export function HomeLanding({ lang = "hi" }: { lang?: Lang }) {
               ))}
             </div>
             <div>
+              <h4>{lang === "en" ? "Use cases" : "उपयोग"}</h4>
+              <Link to="/chat">{lang === "en" ? "Developers" : "डेवलपर"}</Link>
+              <Link to="/chat">{lang === "en" ? "Writers" : "लेखक"}</Link>
+              <Link to="/chat">{lang === "en" ? "Researchers" : "शोधकर्ता"}</Link>
+            </div>
+            <div>
               <h4>{lang === "en" ? "Resources" : "संसाधन"}</h4>
               <Link to="/blog">{t.footer.blog}</Link>
               <a href={COMMUNITY_URL} target="_blank" rel="noopener">{t.footer.community}</a>
