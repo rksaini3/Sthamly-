@@ -51,8 +51,9 @@ const ENTERPRISE_FEATURES_EN = [
   "Dedicated onboarding, team training and priority SLA support",
 ];
 
-export function TeamEnterprisePlans() {
-  const { lang } = useLang();
+export function TeamEnterprisePlans({ lang: langProp }: { lang?: "hi" | "en" } = {}) {
+  const { lang: ctxLang } = useLang();
+  const lang = langProp ?? ctxLang;
   const en = lang === "en";
   const [cycle, setCycle] = useState<Cycle>("annual");
   const annual = cycle === "annual";

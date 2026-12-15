@@ -164,7 +164,7 @@ export function HomeLanding({ lang = "hi" }: { lang?: Lang }) {
             </button>
           </div>
           {planTab === "team" ? (
-            <TeamEnterprisePlans />
+            <TeamEnterprisePlans lang={lang} />
           ) : (
           <div className="home-plan-grid">
             <div className="home-plan-card">
