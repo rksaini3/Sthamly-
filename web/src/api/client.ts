@@ -537,6 +537,26 @@ export function deleteProjectApi(token: string, id: string): Promise<{ ok: boole
   return requestJson(`/api/user/projects/${encodeURIComponent(id)}`, { token, method: "DELETE" });
 }
 
+export interface CustomAgentItem {
+  id: string;
+  name: string;
+  instructions: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export function listCustomAgents(token: string): Promise<{ agents: CustomAgentItem[]; plan: string }> {
+  return requestJson("/api/user/custom-agents", { token, method: "GET" });
+}
+
+export function createCustomAgentApi(token: string, name: string, instructions: string): Promise<{ agent: CustomAgentItem }> {
+  return requestJson("/api/user/custom-agents", { token, method: "POST", body: { name, instructions } });
+}
+
+export function deleteCustomAgentApi(token: string, id: string): Promise<{ ok: boolean }> {
+  return requestJson(`/api/user/custom-agents/${encodeURIComponent(id)}`, { token, method: "DELETE" });
+}
+
 export function setConversationProject(token: string, conversationId: string, projectId: string | null): Promise<{ ok: boolean }> {
   return requestJson(`/api/user/conversations/${encodeURIComponent(conversationId)}/project`, {
     token,

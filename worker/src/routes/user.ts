@@ -27,6 +27,15 @@ import {
   updateProject,
 } from "../projects";
 import { createSupabase, type SupabaseClient } from "../supabase";
+import {
+  cleanAgentInstructions,
+  cleanAgentName,
+  createCustomAgent,
+  deleteCustomAgent,
+  isCustomAgentId,
+  listCustomAgents,
+  updateCustomAgent,
+} from "../customAgents";
 import { CONSENT_VERSION, hasCurrentConsent, isValidConsentSubmission } from "../consent";
 
 const MAX_BODY_BYTES = 4 * 1024;
@@ -514,6 +523,43 @@ export async function handleUser(request: Request, env: Env): Promise<Response> 
     if (pathname === "/api/user/memories") {
       if (method === "GET") return await listMemoriesRoute(db, ctx);
       if (method === "POST") return await addMemoryRoute(request, db, ctx);
+      throw invalid();
+    }
+
+    if (pathname === "/api/user/custom-agents") {
+      if (method === "GET") {
+        return json({ agents: await listCustomAgents(db, ctx.userId), plan: ctx.plan.plan });
+      }
+      if (method === "POST") {
+        const body = await readJsonBody(request);
+        const agent = await createCustomAgent(
+          db,
+          ctx.userId,
+          ctx.plan.plan,
+          cleanAgentName(body.name),
+          body.instructions === undefined ? "" : cleanAgentInstructions(body.instructions),
+        );
+        return json({ agent });
+      }
+      throw invalid();
+    }
+
+    if (pathname.startsWith("/api/user/custom-agents/")) {
+      const id = pathname.slice("/api/user/custom-agents/".length);
+      if (!isCustomAgentId(id)) throw invalid("एजेंट की ID सही नहीं है।");
+      if (method === "PATCH") {
+        const body = await readJsonBody(request);
+        const patch: { name?: string; instructions?: string } = {};
+        if ("name" in body) patch.name = cleanAgentName(body.name);
+        if ("instructions" in body) patch.instructions = cleanAgentInstructions(body.instructions);
+        if (Object.keys(patch).length === 0) throw invalid();
+        return json({ agent: await updateCustomAgent(db, ctx.userId, id, patch) });
+      }
+      if (method === "DELETE") {
+        const removed = await deleteCustomAgent(db, ctx.userId, id);
+        if (removed === 0) throw invalid("यह एजेंट नहीं मिला।");
+        return json({ ok: true });
+      }
       throw invalid();
     }
 
