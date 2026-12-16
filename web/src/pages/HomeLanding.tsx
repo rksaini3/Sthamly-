@@ -115,19 +115,6 @@ export function HomeLanding({ lang = "hi" }: { lang?: Lang }) {
               {t.email}
             </Link>
           </div>
-        <div className="home-trust">
-          <a href="/recognition/ideanest-6-certificate.jpg" target="_blank" rel="noopener" className="home-trust-badge">
-            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="12" cy="9" r="6" fill="none" stroke="currentColor" strokeWidth="2" />
-              <path d="M8.5 14 7 22l5-2.5L17 22l-1.5-8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
-            </svg>
-            <span>
-              {lang === "en"
-                ? "Pre-Incubated at AIC-NITF · IdeaNest 6.0 · View certificate"
-                : "AIC-NITF में प्री-इनक्यूबेटेड · IdeaNest 6.0 · प्रमाणपत्र देखें"}
-            </span>
-          </a>
-        </div>
         </section>
 
 

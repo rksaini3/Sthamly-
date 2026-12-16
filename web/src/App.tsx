@@ -148,7 +148,7 @@ function AppRoutes() {
       <Route path="/tools/:slug" element={<ToolPage />} />
 
       {/* English public pages (/en...). Hindi-English ke jode seo.ts ke PAGE_PAIRS mein hain (hreflang). */}
-      <Route path="/en" element={<HomeLanding lang="en" />} />
+      <Route path="/en" element={<Navigate to="/" replace />} />
       <Route path="/en/faq" element={<FaqPage lang="en" />} />
       <Route path="/en/work" element={<SitelinkPage content={WORK_EN} />} />
       <Route path="/extension-auth" element={<ExtensionAuthPage />} />
