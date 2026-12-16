@@ -81,3 +81,53 @@ export function describeAction(args: Record<string, unknown>): ActionSummary {
   }
   return { title, lines: [...new Set(lines)].slice(0, 8) };
 }
+
+// Model kabhi-kabhi khaali list ko string "[]" bhej deta hai, jisse Google Calendar ka call fail hota hai.
+// Confirm se pehle arguments saaf karte hain: string ki jagah asli list, khaali list hata do.
+function cleanList(value: unknown): unknown {
+  let list: unknown = value;
+  if (typeof value === "string") {
+    try {
+      list = JSON.parse(value);
+    } catch {
+      return undefined;
+    }
+  }
+  if (!Array.isArray(list)) return undefined;
+  const items = list.filter((x) => (typeof x === "string" ? x.trim().length > 0 : x !== null && typeof x === "object"));
+  return items.length > 0 ? items : undefined;
+}
+
+function cleanToolArgs(inner: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...inner };
+  for (const key of Object.keys(out)) {
+    if (out[key] === "" || out[key] === null) delete out[key];
+  }
+  if ("attendees" in out) {
+    const cleaned = cleanList(out.attendees);
+    if (cleaned === undefined) delete out.attendees;
+    else out.attendees = cleaned;
+  }
+  return out;
+}
+
+// Confirm card aur execute, dono ke liye ek hi saaf arguments.
+export function normalizeWriteArgs(args: Record<string, unknown>): Record<string, unknown> {
+  const raw = args.tools;
+  let list: unknown = raw;
+  if (typeof raw === "string") {
+    try {
+      list = JSON.parse(raw);
+    } catch {
+      return args;
+    }
+  }
+  if (!Array.isArray(list)) return args;
+  const fixed = list.map((item) => {
+    if (!item || typeof item !== "object") return item;
+    const rec = item as Record<string, unknown>;
+    const inner = rec.arguments && typeof rec.arguments === "object" ? (rec.arguments as Record<string, unknown>) : {};
+    return { ...rec, arguments: cleanToolArgs(inner) };
+  });
+  return { ...args, tools: typeof raw === "string" ? JSON.stringify(fixed) : fixed };
+}

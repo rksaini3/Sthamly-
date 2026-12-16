@@ -17,7 +17,7 @@ import {
   storeAppAction,
 } from "../composio/toolLoop";
 import { listActiveToolkits } from "../composio/connections";
-import { describeAction } from "../composio/describeAction";
+import { describeAction, normalizeWriteArgs } from "../composio/describeAction";
 
 const MAX_STEPS = 4;
 const SEARCH = "COMPOSIO_SEARCH_TOOLS";
@@ -153,13 +153,14 @@ export async function tryMcpTurn(
     }
 
     if (name === EXECUTE && executeHasWrite(args)) {
-      // Likhne wala kaam: pehle card, "करें" ke baad hi chalega.
-      const actionId = await storeAppAction(env.STATE, { userId, tool: EXECUTE, arguments: args });
+      // Likhne wala kaam: pehle card, "करें" ke baad hi chalega. Arguments pehle saaf karte hain.
+      const cleanArgs = normalizeWriteArgs(args);
+      const actionId = await storeAppAction(env.STATE, { userId, tool: EXECUTE, arguments: cleanArgs });
       return createSseResponse(async (send) => {
-        const summary = describeAction(args);
+        const summary = describeAction(cleanArgs);
         await send({
           event: "confirm_required",
-          data: { action_id: actionId, tool: EXECUTE, connector: "composio", arguments: args, summary: [summary.title, ...summary.lines] },
+          data: { action_id: actionId, tool: EXECUTE, connector: "composio", arguments: cleanArgs, summary: [summary.title, ...summary.lines] },
         });
         await send({ event: "delta", data: { text: "चलाने से पहले विवरण जाँचें और पुष्टि करें।" } });
         await send({ event: "done", data: doneMeta(traceId) });
