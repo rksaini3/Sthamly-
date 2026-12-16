@@ -11,6 +11,7 @@ import { FarmerLive } from "./FarmerLive";
 import { SmartPromptBar } from "./SmartPromptBar";
 import "./RoleDashboard.css";
 import { CustomAgentModal } from "./CustomAgentModal";
+import { listCustomAgents, type CustomAgentItem } from "../api/client";
 
 // Naya key: purani "band" wali pasand ab lagu nahi hoti, dashboard hamesha khula shuru hota hai.
 
@@ -62,6 +63,26 @@ interface RoleDashboardProps {
 export function RoleDashboard({ active, roles, onChangeCategory, onPickTool, onAskAboutNews, getToken, userId, onSendPrompt }: RoleDashboardProps) {
   const { lang } = useLang();
   const [customOpen, setCustomOpen] = useState(false);
+  const [customAgents, setCustomAgents] = useState<CustomAgentItem[]>([]);
+  const [activeCustom, setActiveCustom] = useState<string | null>(null);
+  const [editingAgent, setEditingAgent] = useState<CustomAgentItem | null>(null);
+  const selectedAgent = customAgents.find((a) => a.id === activeCustom) ?? null;
+
+  // Apne bane agent load karo, aur har badlav ke baad taaza list lo.
+  async function reloadAgents() {
+    try {
+      const token = await getToken();
+      if (!token) return;
+      const res = await listCustomAgents(token);
+      setCustomAgents(res.agents);
+    } catch {
+      // Load na ho to tabs nahi dikhte; chat chalti rehti hai.
+    }
+  }
+  useEffect(() => {
+    void reloadAgents();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId]);
   const [newsLoading, setNewsLoading] = useState(false);
   const [news, setNews] = useState<NewsState>({ status: "empty" });
 
@@ -109,18 +130,51 @@ export function RoleDashboard({ active, roles, onChangeCategory, onPickTool, onA
               role="tab"
               aria-selected={cat.id === active}
               className={cat.id === active ? "role-dash-tab role-dash-tab-active" : "role-dash-tab"}
-              onClick={() => onChangeCategory(cat.id)}
+              onClick={() => {
+                setActiveCustom(null);
+                onChangeCategory(cat.id);
+              }}
             >
               {cat.label.hi}
             </button>
           ))}
         </div>
+        {customAgents.map((a) => (
+          <button
+            key={a.id}
+            type="button"
+            role="tab"
+            aria-selected={a.id === activeCustom}
+            className={a.id === activeCustom ? "role-dash-tab role-dash-tab-active" : "role-dash-tab"}
+            onClick={() => setActiveCustom(a.id)}
+          >
+            {a.name}
+          </button>
+        ))}
         <button type="button" className="role-dash-tab role-dash-tab-add" onClick={() => setCustomOpen(true)}>
           {lang === "en" ? "+ Custom agent" : "+ कस्टम एजेंट"}
         </button>
       </div>
 
-      {(
+      {selectedAgent && (
+        <div className="role-dash-body role-dash-agent">
+          <div className="role-dash-agent-head">
+            <span className="role-dash-name">{selectedAgent.name}</span>
+            <button type="button" className="role-dash-action" onClick={() => setEditingAgent(selectedAgent)}>
+              {lang === "en" ? "Edit" : "बदलें"}
+            </button>
+          </div>
+          <div className="role-dash-agent-starters">
+            {selectedAgent.starters.map((text, i) => (
+              <button key={i} type="button" className="role-dash-action" onClick={() => onAskAboutNews(text)}>
+                {text}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {!selectedAgent && (
         <div className="role-dash-body">
           {active === "farmer" && (
             <details className="role-dash-farmer">
@@ -164,8 +218,35 @@ export function RoleDashboard({ active, roles, onChangeCategory, onPickTool, onA
         </div>
       )}
 
+      {editingAgent && (
+        <CustomAgentModal
+          lang={lang}
+          agent={editingAgent}
+          getToken={getToken}
+          onClose={() => {
+            setEditingAgent(null);
+            void reloadAgents();
+          }}
+          onSaved={() => {
+            setEditingAgent(null);
+            void reloadAgents();
+          }}
+        />
+      )}
       {customOpen && (
-        <CustomAgentModal lang={lang} getToken={getToken} onClose={() => setCustomOpen(false)} onSaved={() => setCustomOpen(false)} />
+        <CustomAgentModal
+          lang={lang}
+          getToken={getToken}
+          onClose={() => {
+            setCustomOpen(false);
+            void reloadAgents();
+          }}
+          onSaved={(saved) => {
+            setCustomOpen(false);
+            setActiveCustom(saved.id);
+            void reloadAgents();
+          }}
+        />
       )}
     </section>
   );

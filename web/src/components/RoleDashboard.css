@@ -111,3 +111,23 @@
 .role-dash-tag,
 .role-dash-news-head,
 .role-dash-news-note { color: inherit; opacity: 0.75; }
+
+.role-dash-agent-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.role-dash-agent-starters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.role-dash-agent-starters .role-dash-action {
+  max-width: 100%;
+  text-align: left;
+  white-space: normal;
+}
