@@ -24,6 +24,8 @@ const FIELD_LABELS: Record<string, string> = {
   location: "जगह",
   attendees: "लोग",
   name: "नाम",
+  text: "विवरण",
+  calendar_id: "कैलेंडर",
 };
 
 // Body, description jaise lambe text ko yahan nahi dikhate (wo card mein alag se dikhta hai).
@@ -65,7 +67,15 @@ function formatValue(value: unknown): string | null {
 }
 
 export function describeAction(args: Record<string, unknown>): ActionSummary {
-  const items = toolItems(args);
+  return describeItems(toolItems(args));
+}
+
+// Seedha tool (jaise GOOGLECALENDAR_QUICK_ADD) ke liye: uske arguments hi ek item hain.
+export function describeToolAction(slug: string, args: Record<string, unknown>): ActionSummary {
+  return describeItems([{ slug, arguments: args }]);
+}
+
+function describeItems(items: { slug: string; arguments: Record<string, unknown> }[]): ActionSummary {
   if (items.length === 0) return { title: "इस काम की पुष्टि करें", lines: [] };
 
   const first = items[0]!;

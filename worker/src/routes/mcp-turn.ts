@@ -17,7 +17,7 @@ import {
   storeAppAction,
 } from "../composio/toolLoop";
 import { listActiveToolkits } from "../composio/connections";
-import { describeAction, normalizeWriteArgs } from "../composio/describeAction";
+import { describeAction, describeToolAction, normalizeWriteArgs } from "../composio/describeAction";
 
 const MAX_STEPS = 4;
 const SEARCH = "COMPOSIO_SEARCH_TOOLS";
@@ -161,6 +161,20 @@ export async function tryMcpTurn(
         await send({
           event: "confirm_required",
           data: { action_id: actionId, tool: EXECUTE, connector: "composio", arguments: cleanArgs, summary: [summary.title, ...summary.lines] },
+        });
+        await send({ event: "delta", data: { text: "चलाने से पहले विवरण जाँचें और पुष्टि करें।" } });
+        await send({ event: "done", data: doneMeta(traceId) });
+      }, traceId);
+    }
+
+    // Seedha likhne wala tool (EXECUTE ke bahar): bhi pehle pushti, bina pushti ke kuch nahi chalega.
+    if (!name.startsWith("COMPOSIO_") && isWriteTool(name)) {
+      const actionId = await storeAppAction(env.STATE, { userId, tool: name, arguments: args });
+      const summary = describeToolAction(name, args);
+      return createSseResponse(async (send) => {
+        await send({
+          event: "confirm_required",
+          data: { action_id: actionId, tool: name, connector: "composio", arguments: args, summary: [summary.title, ...summary.lines] },
         });
         await send({ event: "delta", data: { text: "चलाने से पहले विवरण जाँचें और पुष्टि करें।" } });
         await send({ event: "done", data: doneMeta(traceId) });
