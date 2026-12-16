@@ -5,6 +5,8 @@ import { createCustomAgentApi, updateCustomAgentApi, type AgentTools, type Custo
 type Lang = "hi" | "en";
 type Props = {
   lang: Lang;
+  // Diye jaane par seedha edit mode khulta hai (bana hua agent).
+  agent?: CustomAgentItem;
   getToken: () => Promise<string | null>;
   onClose: () => void;
   onSaved: (agent: CustomAgentItem) => void;
@@ -20,16 +22,22 @@ const TOOL_LABELS: Record<keyof AgentTools, { hi: string; en: string }> = {
 };
 
 // Step 1: sirf naam. Step 2: server ka bhara setup (instructions, tools, bhasha, starter prompts), sab badla ja sakta hai.
-export function CustomAgentModal({ lang, getToken, onClose, onSaved }: Props) {
+export function CustomAgentModal({ lang, agent: initialAgent, getToken, onClose, onSaved }: Props) {
   const en = lang === "en";
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [agent, setAgent] = useState<CustomAgentItem | null>(null);
-  const [instructions, setInstructions] = useState("");
-  const [tools, setTools] = useState<AgentTools>({ web_search: false, citations: false, style_check: false, code_format: false });
-  const [language, setLanguage] = useState<"hi" | "hinglish" | "en">("hi");
-  const [starters, setStarters] = useState<string[]>(["", "", ""]);
+  const [agent, setAgent] = useState<CustomAgentItem | null>(initialAgent ?? null);
+  const [instructions, setInstructions] = useState(initialAgent?.instructions ?? "");
+  const [tools, setTools] = useState<AgentTools>(
+    initialAgent?.tools ?? { web_search: false, citations: false, style_check: false, code_format: false },
+  );
+  const [language, setLanguage] = useState<"hi" | "hinglish" | "en">(initialAgent?.language ?? "hi");
+  const [starters, setStarters] = useState<string[]>([
+    initialAgent?.starters[0] ?? "",
+    initialAgent?.starters[1] ?? "",
+    initialAgent?.starters[2] ?? "",
+  ]);
 
   async function run(fn: (token: string) => Promise<void>) {
     if (busy) return;
