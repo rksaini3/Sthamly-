@@ -4,6 +4,7 @@
 
 import type { SupabaseClient } from "./supabase";
 import { ApiError } from "./errors";
+import type { AgentLanguage, AgentTools } from "./customAgentDraft";
 
 export const CUSTOM_AGENT_NAME_MAX = 60;
 export const CUSTOM_AGENT_INSTRUCTIONS_MAX = 2000;
@@ -13,6 +14,9 @@ export interface CustomAgentRow {
   id: string;
   name: string;
   instructions: string;
+  tools: AgentTools;
+  language: AgentLanguage;
+  starters: string[];
   created_at: string;
   updated_at: string;
 }
@@ -46,7 +50,7 @@ export function cleanAgentInstructions(value: unknown): string {
   return text;
 }
 
-const COLUMNS = "id,name,instructions,created_at,updated_at";
+const COLUMNS = "id,name,instructions,tools,language,starters,created_at,updated_at";
 
 export async function listCustomAgents(db: SupabaseClient, userId: string): Promise<CustomAgentRow[]> {
   return db.select<CustomAgentRow>(
@@ -61,6 +65,7 @@ export async function createCustomAgent(
   plan: string,
   name: string,
   instructions: string,
+  setup: { tools: AgentTools; language: AgentLanguage; starters: string[] },
 ): Promise<CustomAgentRow> {
   const limit = customAgentLimit(plan);
   if (limit !== null) {
@@ -78,6 +83,9 @@ export async function createCustomAgent(
     user_id: userId,
     name,
     instructions,
+    tools: setup.tools,
+    language: setup.language,
+    starters: setup.starters,
   });
   const row = rows[0];
   if (!row) throw new ApiError("internal");
@@ -88,7 +96,13 @@ export async function updateCustomAgent(
   db: SupabaseClient,
   userId: string,
   id: string,
-  patch: { name?: string; instructions?: string },
+  patch: {
+    name?: string;
+    instructions?: string;
+    tools?: AgentTools;
+    language?: AgentLanguage;
+    starters?: string[];
+  },
 ): Promise<CustomAgentRow> {
   const rows = await db.update<CustomAgentRow>(
     "custom_agents",

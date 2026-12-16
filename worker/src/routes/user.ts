@@ -28,6 +28,14 @@ import {
 } from "../projects";
 import { createSupabase, type SupabaseClient } from "../supabase";
 import {
+  cleanLanguage,
+  cleanStarters,
+  cleanTools,
+  draftCustomAgent,
+  type AgentLanguage,
+  type AgentTools,
+} from "../customAgentDraft";
+import {
   cleanAgentInstructions,
   cleanAgentName,
   createCustomAgent,
@@ -532,12 +540,18 @@ export async function handleUser(request: Request, env: Env): Promise<Response> 
       }
       if (method === "POST") {
         const body = await readJsonBody(request);
+        const draft = await draftCustomAgent(env, cleanAgentName(body.name));
         const agent = await createCustomAgent(
           db,
           ctx.userId,
           ctx.plan.plan,
           cleanAgentName(body.name),
-          body.instructions === undefined ? "" : cleanAgentInstructions(body.instructions),
+          body.instructions === undefined ? draft.instructions : cleanAgentInstructions(body.instructions),
+          {
+            tools: body.tools === undefined ? draft.tools : cleanTools(body.tools),
+            language: body.language === undefined ? draft.language : cleanLanguage(body.language),
+            starters: body.starters === undefined ? draft.starters : cleanStarters(body.starters),
+          },
         );
         return json({ agent });
       }
@@ -549,9 +563,18 @@ export async function handleUser(request: Request, env: Env): Promise<Response> 
       if (!isCustomAgentId(id)) throw invalid("एजेंट की ID सही नहीं है।");
       if (method === "PATCH") {
         const body = await readJsonBody(request);
-        const patch: { name?: string; instructions?: string } = {};
+        const patch: {
+          name?: string;
+          instructions?: string;
+          tools?: AgentTools;
+          language?: AgentLanguage;
+          starters?: string[];
+        } = {};
         if ("name" in body) patch.name = cleanAgentName(body.name);
         if ("instructions" in body) patch.instructions = cleanAgentInstructions(body.instructions);
+        if ("tools" in body) patch.tools = cleanTools(body.tools);
+        if ("language" in body) patch.language = cleanLanguage(body.language);
+        if ("starters" in body) patch.starters = cleanStarters(body.starters);
         if (Object.keys(patch).length === 0) throw invalid();
         return json({ agent: await updateCustomAgent(db, ctx.userId, id, patch) });
       }
