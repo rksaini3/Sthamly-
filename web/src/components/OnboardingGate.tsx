@@ -1,6 +1,7 @@
 // Sthamly AI web: /chat se pehle check karta hai ki login user ka onboarding (role aur bhasha) ho chuka hai.
 // Guest ke liye kuch nahi badalta. Server ki pasand is browser mein lagti hai, phir chat khulta hai.
 
+import { BootScreen } from "./BootScreen";
 import { useEffect, useState, type ReactNode } from "react";
 import { Navigate } from "react-router-dom";
 import { getProfile } from "../api/client";
@@ -66,7 +67,7 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
   }, [getSessionTokens, setChoice]);
 
   if (state === "checking") {
-    return <div className="boot">लोड हो रहा है…</div>;
+    return <BootScreen />;
   }
   if (state === "onboard") {
     return <Navigate to="/onboarding" replace />;

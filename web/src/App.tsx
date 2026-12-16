@@ -3,7 +3,7 @@
 // Login zaroori: /usage, /settings. Ye login gate sirf UI ke liye hai (asli security Worker aur RLS mein hai).
 // Guest flow: chat aur create pehle khule rehte hain. Limit ya login card screen par hi dikhta hai, redirect nahi.
 
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { AuthProvider, useAuth } from "./auth/AuthProvider";
 import { ChatPage } from "./pages/ChatPage";
@@ -40,7 +40,7 @@ import { useFeatureState, type FeatureName } from "./lib/features";
 import { PageMeta } from "./components/PageMeta";
 import { OnboardingGate } from "./components/OnboardingGate";
 import { OnboardingPage } from "./pages/OnboardingPage";
-import { PhoneVerifyGate } from "./components/PhoneVerifyGate";
+import { BootScreen } from "./components/BootScreen";
 import { ConsentGate } from "./components/ConsentGate";
 import "./components/ConsentGate.css";
 
@@ -49,44 +49,10 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
   const { status } = useAuth();
 
   if (status === "loading") {
-    return <div className="boot">लोड हो रहा है…</div>;
+    return <BootScreen />;
   }
   if (status === "signed_out") {
     return <Navigate to="/login" replace />;
-  }
-  return <>{children}</>;
-}
-
-// Phone verification sirf login ke baad ki pehli chat par, ek baar. Har feature par nahi.
-// "बाद में करें" dabane par us browser mein dobara nahi dikhta (localStorage; fail ho to bhi page chalta hai).
-const PHONE_LATER_KEY = "sthamly.phoneLater";
-function phoneLaterDone(userId: string): boolean {
-  try {
-    return window.localStorage.getItem(`${PHONE_LATER_KEY}.${userId}`) === "1";
-  } catch {
-    return false;
-  }
-}
-function markPhoneLater(userId: string): void {
-  try {
-    window.localStorage.setItem(`${PHONE_LATER_KEY}.${userId}`, "1");
-  } catch {
-    // storage band ho to agle load par phir poochha jaayega
-  }
-}
-
-function PhoneGate({ children }: { children: React.ReactNode }) {
-  const { user } = useAuth();
-  const [, bump] = useState(0);
-  if (user && !user.phoneVerified && !phoneLaterDone(user.id)) {
-    return (
-      <PhoneVerifyGate
-        onLater={() => {
-          markPhoneLater(user.id);
-          bump((n) => n + 1);
-        }}
-      />
-    );
   }
   return <>{children}</>;
 }
@@ -96,7 +62,7 @@ function RedirectIfSignedIn({ children }: { children: React.ReactNode }) {
   const { status } = useAuth();
 
   if (status === "loading") {
-    return <div className="boot">लोड हो रहा है…</div>;
+    return <BootScreen />;
   }
   if (status === "signed_in") {
     return <Navigate to="/chat" replace />;
@@ -109,7 +75,7 @@ function HomeGate() {
   const { status } = useAuth();
 
   if (status === "loading") {
-    return <div className="boot">लोड हो रहा है…</div>;
+    return <BootScreen />;
   }
   if (status === "signed_in") {
     return <Navigate to="/chat" replace />;
@@ -122,7 +88,7 @@ function FeatureGate({ name, children }: { name: FeatureName; children: React.Re
   const state = useFeatureState(name);
 
   if (state === "loading") {
-    return <div className="boot">लोड हो रहा है…</div>;
+    return <BootScreen />;
   }
   if (state === "off") {
     return <Navigate to="/chat" replace />;
@@ -146,7 +112,7 @@ function AppRoutes() {
     <>
     <PageMeta />
     <RecoveryGate />
-    <Suspense fallback={<div className="boot">लोड हो रहा है…</div>}>
+    <Suspense fallback={<BootScreen />}>
     <ConsentGate>
     <Routes>
       <Route
@@ -159,8 +125,8 @@ function AppRoutes() {
       />
 
       {/* Chat sabke liye khula hai: guest bhi. Login card ChatPage ke andar dikhta hai. */}
-      <Route path="/chat" element={<OnboardingGate><PhoneGate><ChatPage /></PhoneGate></OnboardingGate>} />
-      <Route path="/chat/:conversationId" element={<OnboardingGate><PhoneGate><ChatPage /></PhoneGate></OnboardingGate>} />
+      <Route path="/chat" element={<OnboardingGate><ChatPage /></OnboardingGate>} />
+      <Route path="/chat/:conversationId" element={<OnboardingGate><ChatPage /></OnboardingGate>} />
       <Route path="/custom-tool/:id" element={<RequireAuth><CustomToolPage /></RequireAuth>} />
       <Route path="/onboarding" element={<RequireAuth><OnboardingPage /></RequireAuth>} />
 
