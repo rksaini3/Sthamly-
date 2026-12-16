@@ -540,20 +540,32 @@ export async function handleUser(request: Request, env: Env): Promise<Response> 
       }
       if (method === "POST") {
         const body = await readJsonBody(request);
-        const draft = await draftCustomAgent(env, cleanAgentName(body.name));
-        const agent = await createCustomAgent(
-          db,
-          ctx.userId,
-          ctx.plan.plan,
-          cleanAgentName(body.name),
-          body.instructions === undefined ? draft.instructions : cleanAgentInstructions(body.instructions),
-          {
-            tools: body.tools === undefined ? draft.tools : cleanTools(body.tools),
-            language: body.language === undefined ? draft.language : cleanLanguage(body.language),
-            starters: body.starters === undefined ? draft.starters : cleanStarters(body.starters),
-          },
-        );
-        return json({ agent });
+        const name = cleanAgentName(body.name);
+        try {
+          const draft = await draftCustomAgent(env, name);
+          const agent = await createCustomAgent(
+            db,
+            ctx.userId,
+            ctx.plan.plan,
+            name,
+            body.instructions === undefined ? draft.instructions : cleanAgentInstructions(body.instructions),
+            {
+              tools: body.tools === undefined ? draft.tools : cleanTools(body.tools),
+              language: body.language === undefined ? draft.language : cleanLanguage(body.language),
+              starters: body.starters === undefined ? draft.starters : cleanStarters(body.starters),
+            },
+          );
+          return json({ agent });
+        } catch (err) {
+          // Asli karan Cloudflare Worker logs mein dikhe (client ko sirf generic message jata hai).
+          console.error("custom_agent_create_failed", {
+            name_length: Array.from(name).length,
+            message: err instanceof Error ? err.message : String(err),
+            status: (err as { status?: number })?.status ?? null,
+            stack: err instanceof Error ? (err.stack ?? "").split("\n").slice(0, 4).join(" | ") : null,
+          });
+          throw err;
+        }
       }
       throw invalid();
     }
