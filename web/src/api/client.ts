@@ -266,6 +266,8 @@ export interface ConfirmRequest {
   arguments: Record<string, unknown>;
   // Pehli line kaam ka naam, baaki lines padhne layak vivaran (raw JSON nahi).
   summary?: string[];
+  // Card ki bhasha: user ke message ki script se (Hindi ya English).
+  lang?: "hi" | "en";
 }
 
 export interface StreamChatHandlers {
@@ -420,6 +422,7 @@ export async function streamChat(
           connector: obj.connector,
           arguments: obj.arguments,
           summary: Array.isArray(obj.summary) ? obj.summary.filter((x): x is string => typeof x === "string") : undefined,
+          lang: obj.lang === "en" ? "en" : obj.lang === "hi" ? "hi" : undefined,
         });
       }
       return;

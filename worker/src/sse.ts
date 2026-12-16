@@ -17,7 +17,7 @@ export type SseEvent =
     }
   | {
       event: "confirm_required";
-      data: { action_id: string; tool: string; connector: string; arguments: Record<string, unknown>; summary?: string[] };
+      data: { action_id: string; tool: string; connector: string; arguments: Record<string, unknown>; summary?: string[]; lang?: "hi" | "en" };
     }
   | {
       event: "done";

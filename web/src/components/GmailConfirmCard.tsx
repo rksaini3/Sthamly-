@@ -12,7 +12,39 @@ interface Props {
   onChange: (next: { confirmState: ConfirmState; confirmNote?: string }) => void;
 }
 
+const TEXT = {
+  hi: {
+    draftTitle: "ईमेल ड्राफ्ट",
+    sessionEnded: "सेशन खत्म हो गया। फिर से login करें।",
+    failed: "कुछ गड़बड़ हुई। फिर कोशिश करें।",
+    details: "तकनीकी विवरण",
+    to: "को",
+    subject: "विषय",
+    cancel: "रद्द करें",
+    sending: "हो रहा है…",
+    confirm: "पुष्टि करें",
+    send: "भेजें",
+    sent: "ईमेल भेज दिया गया।",
+    cancelled: "ईमेल रद्द कर दिया गया।",
+  },
+  en: {
+    draftTitle: "Email draft",
+    sessionEnded: "Session ended. Please log in again.",
+    failed: "Something went wrong. Please try again.",
+    details: "Technical details",
+    to: "To",
+    subject: "Subject",
+    cancel: "Cancel",
+    sending: "Sending…",
+    confirm: "Confirm",
+    send: "Send",
+    sent: "Email sent.",
+    cancelled: "Email cancelled.",
+  },
+} as const;
+
 export function GmailConfirmCard({ req, state, note, getToken, onChange }: Props) {
+  const T = TEXT[req.lang ?? "hi"];
   const a = req.arguments;
   const to = typeof a.to === "string" ? a.to : null;
   const subject = typeof a.subject === "string" ? a.subject : null;
@@ -21,12 +53,12 @@ export function GmailConfirmCard({ req, state, note, getToken, onChange }: Props
   const generic = to === null && subject === null && body === null;
   const done = state === "sent" || state === "cancelled";
   const summary = req.summary ?? [];
-  const title = generic ? (summary[0] ?? req.tool.replace(/_/g, " ").toLowerCase()) : "ईमेल ड्राफ्ट";
+  const title = generic ? (summary[0] ?? req.tool.replace(/_/g, " ").toLowerCase()) : T.draftTitle;
 
   async function run(kind: "confirm" | "cancel") {
     const token = await getToken();
     if (!token) {
-      onChange({ confirmState: "failed", confirmNote: "सेशन खत्म हो गया। फिर से login करें।" });
+      onChange({ confirmState: "failed", confirmNote: T.sessionEnded });
       return;
     }
     onChange({ confirmState: "sending" });
@@ -39,7 +71,7 @@ export function GmailConfirmCard({ req, state, note, getToken, onChange }: Props
         confirmNote: res.message,
       });
     } catch {
-      onChange({ confirmState: "failed", confirmNote: "कुछ गड़बड़ हुई। फिर कोशिश करें।" });
+      onChange({ confirmState: "failed", confirmNote: T.failed });
     }
   }
 
@@ -64,16 +96,16 @@ export function GmailConfirmCard({ req, state, note, getToken, onChange }: Props
             </dl>
           ) : null}
           <details className="gmail-card-details">
-            <summary>तकनीकी विवरण</summary>
+            <summary>{T.details}</summary>
             <pre className="gmail-card-body">{JSON.stringify(a, null, 2)}</pre>
           </details>
         </>
       ) : (
         <>
           <dl className="gmail-card-fields">
-            <dt>को</dt>
+            <dt>{T.to}</dt>
             <dd>{to}</dd>
-            <dt>विषय</dt>
+            <dt>{T.subject}</dt>
             <dd>{subject}</dd>
           </dl>
           <pre className="gmail-card-body">{body}</pre>
@@ -82,15 +114,15 @@ export function GmailConfirmCard({ req, state, note, getToken, onChange }: Props
       {state === "pending" || state === "sending" || state === "failed" ? (
         <div className="gmail-card-actions">
           <button type="button" className="gmail-card-btn ghost" disabled={state === "sending"} onClick={() => run("cancel")}>
-            रद्द करें
+            {T.cancel}
           </button>
           <button type="button" className="gmail-card-btn" disabled={state === "sending"} onClick={() => run("confirm")}>
-            {state === "sending" ? "हो रहा है…" : generic ? "पुष्टि करें" : "भेजें"}
+            {state === "sending" ? T.sending : generic ? T.confirm : T.send}
           </button>
         </div>
       ) : null}
       {note ? <p className="gmail-card-note" role="status">{note}</p> : null}
-      {done && !note ? <p className="gmail-card-note">{state === "sent" ? "ईमेल भेज दिया गया।" : "ईमेल रद्द कर दिया गया।"}</p> : null}
+      {done && !note ? <p className="gmail-card-note">{state === "sent" ? T.sent : T.cancelled}</p> : null}
     </section>
   );
 }
