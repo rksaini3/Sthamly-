@@ -121,3 +121,22 @@
   color: var(--text);
   font: inherit;
 }
+
+.custom-agent-danger {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 4px 0 14px;
+  font-size: 13px;
+}
+
+.custom-agent-delete {
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1px solid #e5484d;
+  background: transparent;
+  color: #e5484d;
+  font: inherit;
+  cursor: pointer;
+}

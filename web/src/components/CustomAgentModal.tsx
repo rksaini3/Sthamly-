@@ -1,6 +1,6 @@
 import { useState } from "react";
 import "./CustomAgentModal.css";
-import { createCustomAgentApi, updateCustomAgentApi, type AgentTools, type CustomAgentItem } from "../api/client";
+import { createCustomAgentApi, deleteCustomAgentApi, updateCustomAgentApi, type AgentTools, type CustomAgentItem } from "../api/client";
 
 type Lang = "hi" | "en";
 type Props = {
@@ -10,6 +10,7 @@ type Props = {
   getToken: () => Promise<string | null>;
   onClose: () => void;
   onSaved: (agent: CustomAgentItem) => void;
+  onDeleted?: (id: string) => void;
 };
 
 const NAME_MAX = 60;
@@ -22,9 +23,10 @@ const TOOL_LABELS: Record<keyof AgentTools, { hi: string; en: string }> = {
 };
 
 // Step 1: sirf naam. Step 2: server ka bhara setup (instructions, tools, bhasha, starter prompts), sab badla ja sakta hai.
-export function CustomAgentModal({ lang, agent: initialAgent, getToken, onClose, onSaved }: Props) {
+export function CustomAgentModal({ lang, agent: initialAgent, getToken, onClose, onSaved, onDeleted }: Props) {
   const en = lang === "en";
-  const [name, setName] = useState("");
+  const [name, setName] = useState(initialAgent?.name ?? "");
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [agent, setAgent] = useState<CustomAgentItem | null>(initialAgent ?? null);
@@ -75,6 +77,7 @@ export function CustomAgentModal({ lang, agent: initialAgent, getToken, onClose,
     run(async (token) => {
       if (!agent) return;
       const { agent: saved } = await updateCustomAgentApi(token, agent.id, {
+        name: name.trim(),
         instructions,
         tools,
         language,
@@ -87,25 +90,25 @@ export function CustomAgentModal({ lang, agent: initialAgent, getToken, onClose,
   return (
     <div className="custom-agent-backdrop" role="dialog" aria-modal="true" aria-labelledby="custom-agent-title">
       <div className="custom-agent-sheet">
-        <h2 id="custom-agent-title">{en ? "Create custom agent" : "कस्टम एजेंट बनाएँ"}</h2>
+        <h2 id="custom-agent-title">
+          {agent ? (en ? "Edit agent" : "एजेंट बदलें") : en ? "Create custom agent" : "कस्टम एजेंट बनाएँ"}
+        </h2>
 
+        <label className="custom-agent-field">
+          <span>{en ? "Agent name" : "एजेंट का नाम"}</span>
+          <input
+            value={name}
+            maxLength={NAME_MAX}
+            onChange={(e) => setName(e.target.value)}
+            placeholder={en ? "e.g. Shop listing helper" : "जैसे: दुकान लिस्टिंग सहायक"}
+          />
+        </label>
         {!agent && (
-          <>
-            <label className="custom-agent-field">
-              <span>{en ? "Agent name" : "एजेंट का नाम"}</span>
-              <input
-                value={name}
-                maxLength={NAME_MAX}
-                onChange={(e) => setName(e.target.value)}
-                placeholder={en ? "e.g. Shop listing helper" : "जैसे: दुकान लिस्टिंग सहायक"}
-              />
-            </label>
-            <p className="custom-agent-hint">
-              {en
-                ? "Just write a name. Instructions, tools and starter prompts will be filled automatically, and you can edit them next."
-                : "सिर्फ़ नाम लिखें। निर्देश, टूल और starter prompts अपने-आप भर जाएँगे, फिर आप उन्हें बदल सकते हैं।"}
-            </p>
-          </>
+          <p className="custom-agent-hint">
+            {en
+              ? "Just write a name. Instructions, tools and starter prompts will be filled automatically, and you can edit them next."
+              : "सिर्फ़ नाम लिखें। निर्देश, टूल और starter prompts अपने-आप भर जाएँगे, फिर आप उन्हें बदल सकते हैं।"}
+          </p>
         )}
 
         {agent && (
@@ -162,6 +165,34 @@ export function CustomAgentModal({ lang, agent: initialAgent, getToken, onClose,
         )}
 
         {error && <p className="custom-agent-error" role="alert">{error}</p>}
+
+        {agent && onDeleted && (
+          <div className="custom-agent-danger">
+            {confirmDelete ? (
+              <>
+                <span>{en ? "Delete this agent permanently?" : "यह एजेंट हमेशा के लिए हटाएँ?"}</span>
+                <button
+                  type="button"
+                  className="custom-agent-delete"
+                  disabled={busy}
+                  onClick={() =>
+                    run(async (token) => {
+                      await deleteCustomAgentApi(token, agent.id);
+                      onDeleted(agent.id);
+                      onClose();
+                    })
+                  }
+                >
+                  {en ? "Yes, delete" : "हाँ, हटाएँ"}
+                </button>
+              </>
+            ) : (
+              <button type="button" className="custom-agent-delete" onClick={() => setConfirmDelete(true)} disabled={busy}>
+                {en ? "Delete agent" : "एजेंट हटाएँ"}
+              </button>
+            )}
+          </div>
+        )}
 
         <div className="custom-agent-actions">
           <button type="button" className="custom-agent-cancel" onClick={onClose} disabled={busy}>

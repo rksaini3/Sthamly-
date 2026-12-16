@@ -160,8 +160,13 @@ export function RoleDashboard({ active, roles, onChangeCategory, onPickTool, onA
         <div className="role-dash-body role-dash-agent">
           <div className="role-dash-agent-head">
             <span className="role-dash-name">{selectedAgent.name}</span>
-            <button type="button" className="role-dash-action" onClick={() => setEditingAgent(selectedAgent)}>
-              {lang === "en" ? "Edit" : "बदलें"}
+            <button
+              type="button"
+              className="role-dash-agent-more"
+              aria-label={lang === "en" ? "Agent options" : "एजेंट के विकल्प"}
+              onClick={() => setEditingAgent(selectedAgent)}
+            >
+              ⋯
             </button>
           </div>
           <div className="role-dash-agent-starters">
@@ -229,6 +234,10 @@ export function RoleDashboard({ active, roles, onChangeCategory, onPickTool, onA
           }}
           onSaved={() => {
             setEditingAgent(null);
+            void reloadAgents();
+          }}
+          onDeleted={(id) => {
+            setActiveCustom((cur) => (cur === id ? null : cur));
             void reloadAgents();
           }}
         />
