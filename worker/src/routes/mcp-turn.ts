@@ -17,6 +17,7 @@ import {
   storeAppAction,
 } from "../composio/toolLoop";
 import { listActiveToolkits } from "../composio/connections";
+import { describeAction } from "../composio/describeAction";
 
 const MAX_STEPS = 4;
 const SEARCH = "COMPOSIO_SEARCH_TOOLS";
@@ -155,7 +156,11 @@ export async function tryMcpTurn(
       // Likhne wala kaam: pehle card, "करें" ke baad hi chalega.
       const actionId = await storeAppAction(env.STATE, { userId, tool: EXECUTE, arguments: args });
       return createSseResponse(async (send) => {
-        await send({ event: "confirm_required", data: { action_id: actionId, tool: EXECUTE, connector: "composio", arguments: args } });
+        const summary = describeAction(args);
+        await send({
+          event: "confirm_required",
+          data: { action_id: actionId, tool: EXECUTE, connector: "composio", arguments: args, summary: [summary.title, ...summary.lines] },
+        });
         await send({ event: "delta", data: { text: "चलाने से पहले विवरण जाँचें और पुष्टि करें।" } });
         await send({ event: "done", data: doneMeta(traceId) });
       }, traceId);

@@ -20,7 +20,8 @@ export function GmailConfirmCard({ req, state, note, getToken, onChange }: Props
   // Email wala layout nahi hai to app ke saare arguments dikhte hain.
   const generic = to === null && subject === null && body === null;
   const done = state === "sent" || state === "cancelled";
-  const title = generic ? req.tool.replace(/_/g, " ").toLowerCase() : "ईमेल ड्राफ्ट";
+  const summary = req.summary ?? [];
+  const title = generic ? (summary[0] ?? req.tool.replace(/_/g, " ").toLowerCase()) : "ईमेल ड्राफ्ट";
 
   async function run(kind: "confirm" | "cancel") {
     const token = await getToken();
@@ -47,7 +48,25 @@ export function GmailConfirmCard({ req, state, note, getToken, onChange }: Props
       {generic ? (
         <>
           <p className="gmail-card-title">{title}</p>
-          <pre className="gmail-card-body">{JSON.stringify(a, null, 2)}</pre>
+          {summary.length > 1 ? (
+            <dl className="gmail-card-fields">
+              {summary.slice(1).map((line, i) => {
+                const idx = line.indexOf(": ");
+                return idx > 0 ? (
+                  <span key={i} style={{ display: "contents" }}>
+                    <dt>{line.slice(0, idx)}</dt>
+                    <dd>{line.slice(idx + 2)}</dd>
+                  </span>
+                ) : (
+                  <dd key={i} style={{ gridColumn: "1 / -1" }}>{line}</dd>
+                );
+              })}
+            </dl>
+          ) : null}
+          <details className="gmail-card-details">
+            <summary>तकनीकी विवरण</summary>
+            <pre className="gmail-card-body">{JSON.stringify(a, null, 2)}</pre>
+          </details>
         </>
       ) : (
         <>
@@ -66,7 +85,7 @@ export function GmailConfirmCard({ req, state, note, getToken, onChange }: Props
             रद्द करें
           </button>
           <button type="button" className="gmail-card-btn" disabled={state === "sending"} onClick={() => run("confirm")}>
-            {state === "sending" ? "भेजा जा रहा है…" : "भेजें"}
+            {state === "sending" ? "हो रहा है…" : generic ? "पुष्टि करें" : "भेजें"}
           </button>
         </div>
       ) : null}
