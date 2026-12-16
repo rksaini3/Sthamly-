@@ -175,7 +175,7 @@ export function RoleDashboard({ active, roles, onChangeCategory, onPickTool, onA
           </button>
         ))}
         <button type="button" className="role-dash-tab role-dash-tab-add" onClick={() => setCustomOpen(true)}>
-          {lang === "en" ? "+ Custom agent" : "+ कस्टम एजेंट"}
+          {lang === "en" ? "+ My agent" : "+ मेरा एजेंट"}
         </button>
       </div>
 
