@@ -537,10 +537,20 @@ export function deleteProjectApi(token: string, id: string): Promise<{ ok: boole
   return requestJson(`/api/user/projects/${encodeURIComponent(id)}`, { token, method: "DELETE" });
 }
 
+export interface AgentTools {
+  web_search: boolean;
+  citations: boolean;
+  style_check: boolean;
+  code_format: boolean;
+}
+
 export interface CustomAgentItem {
   id: string;
   name: string;
   instructions: string;
+  tools: AgentTools;
+  language: "hi" | "hinglish" | "en";
+  starters: string[];
   created_at: string;
   updated_at: string;
 }
@@ -549,8 +559,17 @@ export function listCustomAgents(token: string): Promise<{ agents: CustomAgentIt
   return requestJson("/api/user/custom-agents", { token, method: "GET" });
 }
 
-export function createCustomAgentApi(token: string, name: string, instructions: string): Promise<{ agent: CustomAgentItem }> {
-  return requestJson("/api/user/custom-agents", { token, method: "POST", body: { name, instructions } });
+// Sirf naam bhejein: instructions, tools, bhasha aur starter prompts server apne-aap bharta hai.
+export function createCustomAgentApi(token: string, name: string): Promise<{ agent: CustomAgentItem }> {
+  return requestJson("/api/user/custom-agents", { token, method: "POST", body: { name } });
+}
+
+export function updateCustomAgentApi(
+  token: string,
+  id: string,
+  patch: Partial<Pick<CustomAgentItem, "instructions" | "tools" | "language" | "starters" | "name">>,
+): Promise<{ agent: CustomAgentItem }> {
+  return requestJson(`/api/user/custom-agents/${encodeURIComponent(id)}`, { token, method: "PATCH", body: patch });
 }
 
 export function deleteCustomAgentApi(token: string, id: string): Promise<{ ok: boolean }> {

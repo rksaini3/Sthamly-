@@ -1,27 +1,37 @@
 import { useState } from "react";
 import "./CustomAgentModal.css";
-import { createCustomAgentApi, type CustomAgentItem } from "../api/client";
-import { useLang } from "../lib/langContext";
+import { createCustomAgentApi, updateCustomAgentApi, type AgentTools, type CustomAgentItem } from "../api/client";
 
-const NAME_MAX = 60;
-const INSTRUCTIONS_MAX = 2000;
-
-interface CustomAgentModalProps {
+type Lang = "hi" | "en";
+type Props = {
+  lang: Lang;
   getToken: () => Promise<string | null>;
   onClose: () => void;
   onSaved: (agent: CustomAgentItem) => void;
-}
+};
 
-// कस्टम एजेंट बनाने का फ़ॉर्म: नाम + निर्देश. प्लान की सीमा सर्वर पर लागू होती है, यहाँ उसका संदेश दिखता है.
-export function CustomAgentModal({ getToken, onClose, onSaved }: CustomAgentModalProps) {
-  const { lang } = useLang();
+const NAME_MAX = 60;
+const INSTRUCTIONS_MAX = 2000;
+const TOOL_LABELS: Record<keyof AgentTools, { hi: string; en: string }> = {
+  web_search: { hi: "वेब सर्च", en: "Web search" },
+  citations: { hi: "स्रोत (साइटेशन)", en: "Citations" },
+  style_check: { hi: "स्टाइल और टोन जाँच", en: "Style and tone check" },
+  code_format: { hi: "कोड फ़ॉर्मेटिंग", en: "Code formatting" },
+};
+
+// Step 1: sirf naam. Step 2: server ka bhara setup (instructions, tools, bhasha, starter prompts), sab badla ja sakta hai.
+export function CustomAgentModal({ lang, getToken, onClose, onSaved }: Props) {
+  const en = lang === "en";
   const [name, setName] = useState("");
-  const [instructions, setInstructions] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const en = lang === "en";
+  const [agent, setAgent] = useState<CustomAgentItem | null>(null);
+  const [instructions, setInstructions] = useState("");
+  const [tools, setTools] = useState<AgentTools>({ web_search: false, citations: false, style_check: false, code_format: false });
+  const [language, setLanguage] = useState<"hi" | "hinglish" | "en">("hi");
+  const [starters, setStarters] = useState<string[]>(["", "", ""]);
 
-  async function save() {
+  async function run(fn: (token: string) => Promise<void>) {
     if (busy) return;
     setBusy(true);
     setError(null);
@@ -31,9 +41,7 @@ export function CustomAgentModal({ getToken, onClose, onSaved }: CustomAgentModa
         setError(en ? "Please log in first." : "पहले लॉगिन करें।");
         return;
       }
-      const { agent } = await createCustomAgentApi(token, name, instructions);
-      onSaved(agent);
-      onClose();
+      await fn(token);
     } catch (err) {
       setError(err instanceof Error && err.message ? err.message : en ? "Could not save the agent." : "एजेंट सेव नहीं हो पाया।");
     } finally {
@@ -41,40 +49,125 @@ export function CustomAgentModal({ getToken, onClose, onSaved }: CustomAgentModa
     }
   }
 
+  function fillFrom(a: CustomAgentItem) {
+    setAgent(a);
+    setInstructions(a.instructions);
+    setTools(a.tools);
+    setLanguage(a.language);
+    setStarters([a.starters[0] ?? "", a.starters[1] ?? "", a.starters[2] ?? ""]);
+  }
+
+  const create = () =>
+    run(async (token) => {
+      const { agent: created } = await createCustomAgentApi(token, name);
+      fillFrom(created);
+    });
+
+  const save = () =>
+    run(async (token) => {
+      if (!agent) return;
+      const { agent: saved } = await updateCustomAgentApi(token, agent.id, {
+        instructions,
+        tools,
+        language,
+        starters: starters.map((s) => s.trim()).filter((s) => s.length > 0),
+      });
+      onSaved(saved);
+      onClose();
+    });
+
   return (
     <div className="custom-agent-backdrop" role="dialog" aria-modal="true" aria-labelledby="custom-agent-title">
       <div className="custom-agent-sheet">
         <h2 id="custom-agent-title">{en ? "Create custom agent" : "कस्टम एजेंट बनाएँ"}</h2>
-        <label className="custom-agent-field">
-          <span>{en ? "Agent name" : "एजेंट का नाम"}</span>
-          <input
-            value={name}
-            maxLength={NAME_MAX}
-            onChange={(e) => setName(e.target.value)}
-            placeholder={en ? "e.g. Shop listing helper" : "जैसे: दुकान लिस्टिंग सहायक"}
-          />
-        </label>
-        <label className="custom-agent-field">
-          <span>{en ? "Instructions" : "निर्देश"}</span>
-          <textarea
-            value={instructions}
-            maxLength={INSTRUCTIONS_MAX}
-            rows={6}
-            onChange={(e) => setInstructions(e.target.value)}
-            placeholder={en ? "How should this agent behave and answer?" : "यह एजेंट किस तरह काम करे और जवाब कैसे दे?"}
-          />
-          <small>
-            {instructions.length}/{INSTRUCTIONS_MAX}
-          </small>
-        </label>
+
+        {!agent && (
+          <>
+            <label className="custom-agent-field">
+              <span>{en ? "Agent name" : "एजेंट का नाम"}</span>
+              <input
+                value={name}
+                maxLength={NAME_MAX}
+                onChange={(e) => setName(e.target.value)}
+                placeholder={en ? "e.g. Shop listing helper" : "जैसे: दुकान लिस्टिंग सहायक"}
+              />
+            </label>
+            <p className="custom-agent-hint">
+              {en
+                ? "Just write a name. Instructions, tools and starter prompts will be filled automatically, and you can edit them next."
+                : "सिर्फ़ नाम लिखें। निर्देश, टूल और starter prompts अपने-आप भर जाएँगे, फिर आप उन्हें बदल सकते हैं।"}
+            </p>
+          </>
+        )}
+
+        {agent && (
+          <>
+            <label className="custom-agent-field">
+              <span>{en ? "Instructions (editable)" : "निर्देश (आप बदल सकते हैं)"}</span>
+              <textarea
+                value={instructions}
+                maxLength={INSTRUCTIONS_MAX}
+                rows={8}
+                onChange={(e) => setInstructions(e.target.value)}
+              />
+              <small>
+                {instructions.length}/{INSTRUCTIONS_MAX}
+              </small>
+            </label>
+
+            <fieldset className="custom-agent-field custom-agent-tools">
+              <legend>{en ? "Tools" : "टूल"}</legend>
+              {(Object.keys(TOOL_LABELS) as (keyof AgentTools)[]).map((key) => (
+                <label key={key} className="custom-agent-check">
+                  <input
+                    type="checkbox"
+                    checked={tools[key]}
+                    onChange={(e) => setTools({ ...tools, [key]: e.target.checked })}
+                  />
+                  <span>{en ? TOOL_LABELS[key].en : TOOL_LABELS[key].hi}</span>
+                </label>
+              ))}
+            </fieldset>
+
+            <label className="custom-agent-field">
+              <span>{en ? "Language" : "भाषा"}</span>
+              <select value={language} onChange={(e) => setLanguage(e.target.value as "hi" | "hinglish" | "en")}>
+                <option value="hi">{en ? "Hindi" : "हिंदी"}</option>
+                <option value="hinglish">Hinglish</option>
+                <option value="en">English</option>
+              </select>
+            </label>
+
+            <fieldset className="custom-agent-field">
+              <legend>{en ? "Starter prompts (shown in chat)" : "Starter prompts (चैट में दिखेंगे)"}</legend>
+              {starters.map((s, i) => (
+                <input
+                  key={i}
+                  value={s}
+                  maxLength={120}
+                  onChange={(e) => setStarters(starters.map((x, j) => (j === i ? e.target.value : x)))}
+                  placeholder={en ? `Prompt ${i + 1}` : `Prompt ${i + 1}`}
+                />
+              ))}
+            </fieldset>
+          </>
+        )}
+
         {error && <p className="custom-agent-error" role="alert">{error}</p>}
+
         <div className="custom-agent-actions">
           <button type="button" className="custom-agent-cancel" onClick={onClose} disabled={busy}>
             {en ? "Cancel" : "रद्द करें"}
           </button>
-          <button type="button" className="custom-agent-save" onClick={save} disabled={busy || name.trim().length === 0}>
-            {busy ? (en ? "Saving…" : "सेव हो रहा है…") : en ? "Save agent" : "एजेंट सेव करें"}
-          </button>
+          {!agent ? (
+            <button type="button" className="custom-agent-save" onClick={create} disabled={busy || name.trim().length === 0}>
+              {busy ? (en ? "Creating…" : "बन रहा है…") : en ? "Create" : "बनाएँ"}
+            </button>
+          ) : (
+            <button type="button" className="custom-agent-save" onClick={save} disabled={busy}>
+              {busy ? (en ? "Saving…" : "सेव हो रहा है…") : en ? "Save agent" : "एजेंट सेव करें"}
+            </button>
+          )}
         </div>
       </div>
     </div>

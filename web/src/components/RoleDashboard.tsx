@@ -165,7 +165,7 @@ export function RoleDashboard({ active, roles, onChangeCategory, onPickTool, onA
       )}
 
       {customOpen && (
-        <CustomAgentModal getToken={getToken} onClose={() => setCustomOpen(false)} onSaved={() => setCustomOpen(false)} />
+        <CustomAgentModal lang={lang} getToken={getToken} onClose={() => setCustomOpen(false)} onSaved={() => setCustomOpen(false)} />
       )}
     </section>
   );

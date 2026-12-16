@@ -6,7 +6,7 @@
   align-items: center;
   justify-content: center;
   padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
-  background: rgba(0, 0, 0, 0.45);
+  background: rgba(0, 0, 0, 0.55);
 }
 
 .custom-agent-sheet {
@@ -15,8 +15,9 @@
   overflow: auto;
   padding: 20px;
   border-radius: 16px;
-  background: var(--bg, #fff);
-  color: var(--fg, #111);
+  background: var(--bg);
+  color: var(--text);
+  opacity: 1;
   box-sizing: border-box;
 }
 
@@ -38,11 +39,11 @@
   width: 100%;
   box-sizing: border-box;
   padding: 10px 12px;
-  border: 1px solid rgba(127, 127, 127, 0.4);
+  border: 1px solid var(--border);
   border-radius: 10px;
   font: inherit;
-  background: transparent;
-  color: inherit;
+  background: var(--bg);
+  color: var(--text);
 }
 
 .custom-agent-field small {
@@ -84,4 +85,39 @@
 .custom-agent-cancel:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+.custom-agent-hint {
+  margin: 0 0 14px;
+  font-size: 13px;
+  opacity: 0.75;
+}
+
+.custom-agent-tools {
+  border: 0;
+  padding: 0;
+  margin: 0 0 14px;
+}
+
+.custom-agent-tools legend,
+.custom-agent-field fieldset legend {
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+
+.custom-agent-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 14px;
+}
+
+.custom-agent-field select {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
 }
