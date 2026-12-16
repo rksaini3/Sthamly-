@@ -264,6 +264,8 @@ export interface ConfirmRequest {
   tool: string;
   connector: string;
   arguments: Record<string, unknown>;
+  // Pehli line kaam ka naam, baaki lines padhne layak vivaran (raw JSON nahi).
+  summary?: string[];
 }
 
 export interface StreamChatHandlers {
@@ -417,6 +419,7 @@ export async function streamChat(
           tool: obj.tool,
           connector: obj.connector,
           arguments: obj.arguments,
+          summary: Array.isArray(obj.summary) ? obj.summary.filter((x): x is string => typeof x === "string") : undefined,
         });
       }
       return;
