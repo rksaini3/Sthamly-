@@ -17,7 +17,7 @@ import {
   storeAppAction,
 } from "../composio/toolLoop";
 import { listActiveToolkits } from "../composio/connections";
-import { describeAction, describeToolAction, normalizeWriteArgs } from "../composio/describeAction";
+import { describeAction, describeToolAction, detectLang, normalizeWriteArgs, type Lang } from "../composio/describeAction";
 
 const MAX_STEPS = 4;
 const SEARCH = "COMPOSIO_SEARCH_TOOLS";
@@ -47,11 +47,24 @@ function textReply(traceId: string, text: string): Response {
 }
 
 // System prompt mein user ke jude hue apps ki list, taaki model unhe "unavailable" na samjhe.
-export function buildSystem(toolkits: string[], now: Date = new Date()): string {
+export function buildSystem(toolkits: string[], now: Date = new Date(), lang: Lang = "hi"): string {
   const list = toolkits.length > 0 ? toolkits.join(", ") : "कोई नहीं";
   return `${SYSTEM}\nUser ke जुड़े हुए ऐप: ${list}। अगर ऐप इस सूची में है तो उसे जुड़ा मानो और उसी से काम करो।`
-    + `\nआज की तारीख (IST): ${todayIst(now)}। "आज", "कल", "परसों" इसी तारीख से गिनो और पूरी तारीख (YYYY-MM-DD) tool को दो।`;
+    + `\nआज की तारीख (IST): ${todayIst(now)}। "आज", "कल", "परसों" इसी तारीख से गिनो और पूरी तारीख (YYYY-MM-DD) tool को दो।`
+    + `\n${contentLangRule(lang)}`;
 }
+
+// Calendar event ka naam, email ka subject/body user ki bhasha mein hi likho.
+export function contentLangRule(lang: Lang): string {
+  return lang === "en"
+    ? "The user writes in English. Write calendar event titles, email subjects and bodies in English, with clear dates and times (for example 'Dentist appointment, 20 December, 10:00 AM')."
+    : "User hindi mein likhta hai. Calendar event ka naam, email ka subject aur body hindi (Devanagari) mein likho, saaf tareekh aur samay ke saath (jaise 'डेंटिस्ट अपॉइंटमेंट, 20 दिसंबर, सुबह 10 बजे'). Angrezi mein mat likho.";
+}
+
+const CONFIRM_TEXT: Record<Lang, string> = {
+  hi: "चलाने से पहले विवरण जाँचें और पुष्टि करें।",
+  en: "Please check the details and confirm before it runs.",
+};
 
 // Aaj ki tareekh IST mein (YYYY-MM-DD), taaki "कल" sahi din par jaaye.
 export function todayIst(now: Date = new Date()): string {
@@ -108,8 +121,9 @@ export async function tryMcpTurn(
     .map((t) => ({ type: "function", function: { name: t.name, description: t.description || t.name, parameters: t.inputSchema } }));
   if (!byName.has(SEARCH)) return null;
 
+  const lang = detectLang(message);
   const messages: Array<{ role: "system" | "user" | "assistant"; content: string }> = [
-    { role: "system", content: buildSystem(toolkits) },
+    { role: "system", content: buildSystem(toolkits, new Date(), lang) },
     { role: "user", content: message },
   ];
 
@@ -157,12 +171,12 @@ export async function tryMcpTurn(
       const cleanArgs = normalizeWriteArgs(args);
       const actionId = await storeAppAction(env.STATE, { userId, tool: EXECUTE, arguments: cleanArgs });
       return createSseResponse(async (send) => {
-        const summary = describeAction(cleanArgs);
+        const summary = describeAction(cleanArgs, lang);
         await send({
           event: "confirm_required",
-          data: { action_id: actionId, tool: EXECUTE, connector: "composio", arguments: cleanArgs, summary: [summary.title, ...summary.lines] },
+          data: { action_id: actionId, tool: EXECUTE, connector: "composio", arguments: cleanArgs, summary: [summary.title, ...summary.lines], lang },
         });
-        await send({ event: "delta", data: { text: "चलाने से पहले विवरण जाँचें और पुष्टि करें।" } });
+        await send({ event: "delta", data: { text: CONFIRM_TEXT[lang] } });
         await send({ event: "done", data: doneMeta(traceId) });
       }, traceId);
     }
@@ -170,13 +184,13 @@ export async function tryMcpTurn(
     // Seedha likhne wala tool (EXECUTE ke bahar): bhi pehle pushti, bina pushti ke kuch nahi chalega.
     if (!name.startsWith("COMPOSIO_") && isWriteTool(name)) {
       const actionId = await storeAppAction(env.STATE, { userId, tool: name, arguments: args });
-      const summary = describeToolAction(name, args);
+      const summary = describeToolAction(name, args, lang);
       return createSseResponse(async (send) => {
         await send({
           event: "confirm_required",
-          data: { action_id: actionId, tool: name, connector: "composio", arguments: args, summary: [summary.title, ...summary.lines] },
+          data: { action_id: actionId, tool: name, connector: "composio", arguments: args, summary: [summary.title, ...summary.lines], lang },
         });
-        await send({ event: "delta", data: { text: "चलाने से पहले विवरण जाँचें और पुष्टि करें।" } });
+        await send({ event: "delta", data: { text: CONFIRM_TEXT[lang] } });
         await send({ event: "done", data: doneMeta(traceId) });
       }, traceId);
     }

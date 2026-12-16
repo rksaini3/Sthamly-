@@ -1,7 +1,43 @@
 // Likhne wale kaam (calendar event, email, etc.) ka chhota, padhne layak saar user ko confirm card mein dikhane ke liye.
 // Raw JSON user ko nahi dikhta. Jo field pehchana nahi, use chhod dete hain.
 
+export type Lang = "hi" | "en";
+
+// User ke message ki script se bhasha: Devanagari ho to Hindi, warna English.
+export function detectLang(message: string): Lang {
+  return /[\u0900-\u097F]/.test(message) ? "hi" : "en";
+}
+
+const TOOL_LABELS_EN: Record<string, string> = {
+  GOOGLECALENDAR_CREATE_EVENT: "Create a Google Calendar event",
+  GOOGLECALENDAR_QUICK_ADD: "Add a Google Calendar event",
+  GOOGLECALENDAR_UPDATE_EVENT: "Update a Google Calendar event",
+  GOOGLECALENDAR_DELETE_EVENT: "Delete a Google Calendar event",
+  GMAIL_SEND_EMAIL: "Send email",
+  GMAIL_CREATE_EMAIL_DRAFT: "Create email draft",
+  GOOGLEDRIVE_CREATE_FILE: "Create a Google Drive file",
+  GOOGLEDOCS_CREATE_DOCUMENT: "Create a Google Doc",
+  GOOGLESHEETS_BATCH_UPDATE: "Update a Google Sheet",
+};
+
+const FIELD_LABELS_EN: Record<string, string> = {
+  summary: "Title",
+  title: "Title",
+  start_date: "Start",
+  start_datetime: "Start",
+  end_date: "End",
+  end_datetime: "End",
+  to: "To",
+  subject: "Subject",
+  location: "Location",
+  attendees: "People",
+  name: "Name",
+  text: "Details",
+  calendar_id: "Calendar",
+};
+
 const TOOL_LABELS: Record<string, string> = {
+  GOOGLECALENDAR_QUICK_ADD: "Google Calendar में नया इवेंट जोड़ें",
   GOOGLECALENDAR_CREATE_EVENT: "Google Calendar में नया इवेंट बनाएँ",
   GOOGLECALENDAR_UPDATE_EVENT: "Google Calendar का इवेंट बदलें",
   GOOGLECALENDAR_DELETE_EVENT: "Google Calendar से इवेंट हटाएँ",
@@ -66,24 +102,26 @@ function formatValue(value: unknown): string | null {
   return null;
 }
 
-export function describeAction(args: Record<string, unknown>): ActionSummary {
-  return describeItems(toolItems(args));
+export function describeAction(args: Record<string, unknown>, lang: Lang = "hi"): ActionSummary {
+  return describeItems(toolItems(args), lang);
 }
 
 // Seedha tool (jaise GOOGLECALENDAR_QUICK_ADD) ke liye: uske arguments hi ek item hain.
-export function describeToolAction(slug: string, args: Record<string, unknown>): ActionSummary {
-  return describeItems([{ slug, arguments: args }]);
+export function describeToolAction(slug: string, args: Record<string, unknown>, lang: Lang = "hi"): ActionSummary {
+  return describeItems([{ slug, arguments: args }], lang);
 }
 
-function describeItems(items: { slug: string; arguments: Record<string, unknown> }[]): ActionSummary {
-  if (items.length === 0) return { title: "इस काम की पुष्टि करें", lines: [] };
+function describeItems(items: { slug: string; arguments: Record<string, unknown> }[], lang: Lang): ActionSummary {
+  const labels = lang === "en" ? TOOL_LABELS_EN : TOOL_LABELS;
+  const fields = lang === "en" ? FIELD_LABELS_EN : FIELD_LABELS;
+  if (items.length === 0) return { title: lang === "en" ? "Confirm this action" : "इस काम की पुष्टि करें", lines: [] };
 
   const first = items[0]!;
-  const title = TOOL_LABELS[first.slug] ?? first.slug.replace(/_/g, " ").toLowerCase();
+  const title = labels[first.slug] ?? first.slug.replace(/_/g, " ").toLowerCase();
   const lines: string[] = [];
   for (const item of items) {
-    if (items.length > 1) lines.push(TOOL_LABELS[item.slug] ?? item.slug.replace(/_/g, " ").toLowerCase());
-    for (const [key, label] of Object.entries(FIELD_LABELS)) {
+    if (items.length > 1) lines.push(labels[item.slug] ?? item.slug.replace(/_/g, " ").toLowerCase());
+    for (const [key, label] of Object.entries(fields)) {
       if (SKIP_FIELDS.has(key)) continue;
       const value = formatValue(item.arguments[key]);
       if (value) lines.push(`${label}: ${value}`);
