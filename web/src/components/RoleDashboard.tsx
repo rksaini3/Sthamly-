@@ -18,6 +18,12 @@ import { listCustomAgents, type CustomAgentItem } from "../api/client";
 // Chat ke upar kaun se rol ka dashboard dikhe. Voice aur chhupe rol nahi.
 // Creator bhi wahi dashboard lega jo Business aur Student ko milta hai (tabs, shortcut, tools). Khabar feed nahi hai, to khabar nahi dikhti.
 export const DASHBOARD_ROLES: readonly HomeCategoryId[] = ["general"];
+function agentTagline(agent: CustomAgentItem, lang: "hi" | "en"): string {
+  const first = agent.instructions.split(/[\n.।]/)[0]?.trim() ?? "";
+  if (first.length === 0) return lang === "en" ? "Your custom agent" : "आपका कस्टम एजेंट";
+  return first.length > 90 ? `${first.slice(0, 90)}…` : first;
+}
+
 export function isDashboardRole(id: HomeCategoryId): boolean {
   return DASHBOARD_ROLES.includes(id);
 }
@@ -114,10 +120,27 @@ export function RoleDashboard({ active, roles, onChangeCategory, onPickTool, onA
   return (
     <section className="role-dash" aria-label={`${category?.label[lang] ?? ""} ${lang === "en" ? "dashboard" : "डैशबोर्ड"}`} data-role-dash={active}>
       <div className="role-dash-head">
-        <div className="role-dash-title">
-          <span className="role-dash-name">{category ? (lang === "en" ? `${category.label.en} agent` : `${category.label.hi} एजेंट`) : ""}</span>
-          <span className="role-dash-tag">{ROLE_TAGLINE[active]?.[lang] ?? ""}</span>
-        </div>
+        {selectedAgent ? (
+          <>
+            <div className="role-dash-title">
+              <span className="role-dash-name">{`${selectedAgent.name} ${lang === "en" ? "agent" : "एजेंट"}`}</span>
+              <span className="role-dash-tag">{agentTagline(selectedAgent, lang)}</span>
+            </div>
+            <button
+              type="button"
+              className="role-dash-agent-more"
+              aria-label={lang === "en" ? "Agent options" : "एजेंट के विकल्प"}
+              onClick={() => setEditingAgent(selectedAgent)}
+            >
+              ⋯
+            </button>
+          </>
+        ) : (
+          <div className="role-dash-title">
+            <span className="role-dash-name">{category ? (lang === "en" ? `${category.label.en} agent` : `${category.label.hi} एजेंट`) : ""}</span>
+            <span className="role-dash-tag">{ROLE_TAGLINE[active]?.[lang] ?? ""}</span>
+          </div>
+        )}
       </div>
 
       <div className="role-dash-tabs">
@@ -128,8 +151,8 @@ export function RoleDashboard({ active, roles, onChangeCategory, onPickTool, onA
               key={cat.id}
               type="button"
               role="tab"
-              aria-selected={cat.id === active}
-              className={cat.id === active ? "role-dash-tab role-dash-tab-active" : "role-dash-tab"}
+              aria-selected={cat.id === active && !selectedAgent}
+              className={cat.id === active && !selectedAgent ? "role-dash-tab role-dash-tab-active" : "role-dash-tab"}
               onClick={() => {
                 setActiveCustom(null);
                 onChangeCategory(cat.id);
@@ -156,41 +179,28 @@ export function RoleDashboard({ active, roles, onChangeCategory, onPickTool, onA
         </button>
       </div>
 
-      {selectedAgent && (
-        <div className="role-dash-body role-dash-agent">
-          <div className="role-dash-agent-head">
-            <span className="role-dash-name">{selectedAgent.name}</span>
-            <button
-              type="button"
-              className="role-dash-agent-more"
-              aria-label={lang === "en" ? "Agent options" : "एजेंट के विकल्प"}
-              onClick={() => setEditingAgent(selectedAgent)}
-            >
-              ⋯
-            </button>
-          </div>
-          <div className="role-dash-agent-starters">
-            {selectedAgent.starters.map((text, i) => (
-              <button key={i} type="button" className="role-dash-action" onClick={() => onAskAboutNews(text)}>
-                {text}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {!selectedAgent && (
+      {(
         <div className="role-dash-body">
-          {active === "farmer" && (
+          {!selectedAgent && active === "farmer" && (
             <details className="role-dash-farmer">
               <summary>{lang === "en" ? "See mandi prices and weather" : "मंडी भाव और मौसम देखें"}</summary>
               <FarmerLive getToken={getToken} />
             </details>
           )}
 
-          {userId && onSendPrompt && <SmartPromptBar key={active} userId={userId} category={active} onSend={onSendPrompt} />}
+          {!selectedAgent && userId && onSendPrompt && <SmartPromptBar key={active} userId={userId} category={active} onSend={onSendPrompt} />}
 
-          {tools.length > 0 && (
+          {selectedAgent && selectedAgent.starters.some((t) => t.trim()) && (
+            <div className="role-dash-actions">
+              {selectedAgent.starters.filter((t) => t.trim()).map((text, i) => (
+                <button key={i} type="button" className="role-dash-action" onClick={() => onAskAboutNews(text)}>
+                  <span className="role-dash-action-title">{text}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {!selectedAgent && tools.length > 0 && (
             <div className="role-dash-actions">
               {tools.map((tool) => (
                 <button key={tool.id} type="button" className="role-dash-action" onClick={() => onPickTool(tool)}>
