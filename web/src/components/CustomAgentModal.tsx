@@ -91,7 +91,7 @@ export function CustomAgentModal({ lang, agent: initialAgent, getToken, onClose,
     <div className="custom-agent-backdrop" role="dialog" aria-modal="true" aria-labelledby="custom-agent-title">
       <div className="custom-agent-sheet">
         <h2 id="custom-agent-title">
-          {agent ? (en ? "Edit agent" : "एजेंट बदलें") : en ? "Create custom agent" : "कस्टम एजेंट बनाएँ"}
+          {agent ? (en ? "Edit agent" : "एजेंट बदलें") : en ? "Create my agent" : "मेरा एजेंट बनाएँ"}
         </h2>
 
         <label className="custom-agent-field">
