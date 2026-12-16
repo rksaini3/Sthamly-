@@ -65,24 +65,23 @@ export function ConsentGate({ children }: { children: React.ReactNode }) {
       <div className="consent-overlay" role="dialog" aria-modal="true" aria-labelledby="consent-title">
         <div className="consent-sheet">
           <h2 id="consent-title" className="consent-title">
-            {tx("आपकी जानकारी और सहमति", "Your data and consent")}
+            {tx("जारी रखने से पहले", "Before you continue")}
           </h2>
           <p className="consent-body">
             {tx(
-              "Sthamly आपकी चैट, प्रोफ़ाइल (नाम, भाषा, भूमिका) और उपयोग की जानकारी सिर्फ़ आपको सही जवाब और सेवा देने के लिए इस्तेमाल करता है। आप कभी भी अपना डेटा डाउनलोड या डिलीट कर सकते हैं।",
-              "Sthamly uses your chats, profile (name, language, role) and usage details only to give you accurate answers and the service. You can download or delete your data at any time.",
+              "हम आपकी चैट और प्रोफ़ाइल सिर्फ़ जवाब देने और सेवा चलाने के लिए इस्तेमाल करते हैं। डेटा आप कभी भी डाउनलोड या हटा सकते हैं।",
+              "We use your chats and profile only to answer you and run the service. You can download or delete your data anytime.",
             )}
           </p>
-          <p className="consent-body">
-            <Link to="/privacy">{tx("पूरी गोपनीयता नीति पढ़ें", "Read the full privacy policy")}</Link>
-          </p>
           {error ? <p className="consent-error" role="alert">{error}</p> : null}
-          <div className="consent-actions">
-            <button type="button" className="consent-primary" onClick={() => void accept()} disabled={busy}>
-              {busy ? tx("सेव हो रहा है…", "Saving…") : tx("सहमत हूँ और जारी रखें", "I agree and continue")}
-            </button>
-            <button type="button" className="consent-secondary" onClick={() => void signOut()} disabled={busy}>
-              {tx("साइन आउट करें", "Sign out")}
+          <button type="button" className="consent-primary" onClick={() => void accept()} disabled={busy}>
+            {busy ? tx("सेव हो रहा है…", "Saving…") : tx("सहमत हूँ", "I agree")}
+          </button>
+          <div className="consent-links">
+            <Link to="/privacy">{tx("गोपनीयता नीति", "Privacy policy")}</Link>
+            <span aria-hidden="true">·</span>
+            <button type="button" className="consent-link" onClick={() => void signOut()} disabled={busy}>
+              {tx("साइन आउट", "Sign out")}
             </button>
           </div>
         </div>
