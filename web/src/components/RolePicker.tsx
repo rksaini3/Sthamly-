@@ -29,12 +29,17 @@ const COUNT = { hi: "चुने गए", en: "selected" } as const;
 const CLOSE = { hi: "बंद करें", en: "Close" } as const;
 const SAVE = { hi: "सेव करें", en: "Save" } as const;
 
+// Sheet mein chunne ja sakne wale rol. Sirf ek ho to chunne ka popup ki zaroorat nahi.
+export function pickableRoles() {
+  return HOME_CATEGORIES.filter((cat) => cat.id !== "voice" && !HIDDEN_ROLES.includes(cat.id as PickableRole));
+}
+
 export function RolePicker({ selected, single = false, onSave, onClose }: RolePickerProps) {
   const { lang } = useLang();
   const [picked, setPicked] = useState<PickableRole[]>(selected);
 
   // "voice" ka tab alag flag se chalta hai, isliye yahan sirf rol.
-  const roles = HOME_CATEGORIES.filter((cat) => cat.id !== "voice" && !HIDDEN_ROLES.includes(cat.id as PickableRole));
+  const roles = pickableRoles();
 
   function toggle(id: PickableRole): void {
     if (single) {

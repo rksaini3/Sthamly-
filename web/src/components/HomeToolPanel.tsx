@@ -11,7 +11,7 @@ import { useLang } from "../lib/langContext";
 import { t } from "../lib/uiText";
 import { HOME_CATEGORIES, HOME_TOOLS, type HomeCategory, type HomeCategoryId, type HomeIconName, type HomeTool } from "../lib/homeTools";
 import type { PickableRole } from "../lib/prefs";
-import { RolePicker } from "./RolePicker";
+import { RolePicker, pickableRoles } from "./RolePicker";
 import "./HomeWorkspace.css";
 import "./HomeToolPanel.css";
 import { TOOLS_ENABLED } from "../lib/plugins";
@@ -118,6 +118,11 @@ export function HomeToolPanel({
     if (onboardKey === null) return;
     try {
       if (localStorage.getItem(onboardKey) === null) {
+        // Sirf ek hi rol (jaise "सामान्य") ho to chunne ka popup nahi, seedha app khulta hai.
+        if (pickableRoles().length <= 1) {
+          localStorage.setItem(onboardKey, "1");
+          return;
+        }
         setPickerSingle(true);
         setPickerOpen(true);
       }
