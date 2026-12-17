@@ -166,9 +166,9 @@ export function pdfIntentPlan(
   const source = lastAnswer ? Array.from(lastAnswer.content.trim()).slice(0, PDF_CONTENT_MAX_CHARS).join("") : "";
   const ask = Array.from(message.trim()).slice(0, 300).join("");
   const prompt = [
-    "ISE CHHAPNE LAYAK A4 DOCUMENT (PDF) BANAO: safed background, kaala text, bade saaf headings, @page A4 margin, koi menu/button/animation nahi.",
+    "[निर्देश, दस्तावेज़ में न लिखें]: ये छपने लायक A4 दस्तावेज़ है। सफ़ेद पृष्ठभूमि, काला पाठ, साफ़ शीर्षक जो सामग्री से बनें (जैसे 'प्रयागराज भगदड़: मुख्य बातें'), @page A4 margin। कोई मेनू, बटन या एनिमेशन नहीं। इन निर्देशों के शब्द दस्तावेज़ में कहीं न आएँ।",
     `User ne kaha: ${ask}`,
-    source ? `Is jawab ko document mein badlo (matlab na badlo, poora rakho):\n${source}` : "Pichhla jawab nahi mila: user ke kahe ke hisaab se document banao.",
+    source ? `सामग्री (कुछ न छोड़ें, मतलब न बदलें):\n${source}` : "Pichhla jawab nahi mila: user ke kahe ke hisaab se document banao.",
   ].join("\n");
   return { route: "create", role: "general", steps: [{ kind: "website", prompt }] };
 }
