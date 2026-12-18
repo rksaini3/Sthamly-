@@ -22,6 +22,7 @@ const AdminVerificationPage = lazy(() => import("./pages/AdminVerificationPage")
 const AdminAppReviewsPage = lazy(() => import("./pages/AdminAppReviewsPage").then((m) => ({ default: m.AdminAppReviewsPage })));
 const AppsPage = lazy(() => import("./pages/AppsPage").then((m) => ({ default: m.AppsPage })));
 const PlansPage = lazy(() => import("./pages/PlansPage").then((m) => ({ default: m.PlansPage })));
+const TeamPage = lazy(() => import("./pages/TeamPage").then((m) => ({ default: m.TeamPage })));
 const UsagePage = lazy(() => import("./pages/UsagePage").then((m) => ({ default: m.UsagePage })));
 const ProjectsPage = lazy(() => import("./pages/ProjectsPage").then((m) => ({ default: m.ProjectsPage })));
 const SettingsPage = lazy(() => import("./pages/SettingsPage").then((m) => ({ default: m.SettingsPage })));
@@ -135,6 +136,7 @@ function AppRoutes() {
 
       {/* Plan aur top-up: sabke liye khula. Kharidne ke liye login PlansPage mein poochha jaata hai. */}
       <Route path="/plans" element={<PlansPage />} />
+      <Route path="/team" element={<RequireAuth><TeamPage /></RequireAuth>} />
 
       {/* सार्वजनिक नीति पेज: Razorpay की जाँच और ग्राहक के लिए। बिना लॉग-इन के खुलते हैं। */}
       <Route path="/terms" element={<PolicyPage kind="terms" />} />

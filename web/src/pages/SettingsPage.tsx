@@ -424,6 +424,12 @@ export function SettingsPage() {
 
           <ApiKeysCard />
 
+          <section className="card" aria-labelledby="team-link-title">
+            <h2 id="team-link-title">Team</h2>
+            <p>संगठन बनाएँ, सदस्य जोड़ें और भूमिका तय करें।</p>
+            <Link to="/team" className="btn-ghost">Team खोलें</Link>
+          </section>
+
           <section className="card" aria-labelledby="data-title">
             <h2 id="data-title">{tx("आपका डेटा", "Your data")}</h2>
 
