@@ -68,6 +68,7 @@ route "create" के लिए हर काम का kind इनमें स
 - "slides": स्लाइड्स का deck
 - "website": एक पेज की वेबसाइट (HTML)
 - "document": लिखित दस्तावेज़ (नोट्स, पत्र, योजना)
+- "card": WhatsApp स्टेटस, ख़बर कार्ड या सुप्रभात/शुभकामना का सादा हिंदी टेक्स्ट वाला पोस्टर (PNG, सिर्फ़ शब्द और रंग)
 
 और नियम:
 - route "create" में 1 से 4 काम। सरल अनुरोध के लिए एक ही काम काफ़ी है।
@@ -140,13 +141,19 @@ const KIND_RULES: ReadonlyArray<{ kind: CreateKind; re: RegExp }> = [
 // Bina "बनाओ" wale sandesh bhi website (chalne wala artifact) banate hain, chat ka JSON nahi.
 const DESIGN_WORDS =
   /स्टेटस|status|कार्ड|card|निमंत्रण|invitation|जन्मदिन|birthday|शादी|wedding|ग्रीटिंग|greeting|पोस्टर|poster/i;
+// Sirf text wale card (status, khabar card, suprabhat). HTML/website wale shabd (vebsite, gift, animation) inhe nahi.
+const TEXT_CARD_WORDS = /स्टेटस|status|ख़बर\s*कार्ड|खबर\s*कार्ड|news\s*card|सुप्रभात|शुभकामना|जन्मदिन\s*बधाई/i;
+const WEBSITE_WORDS = /वेबसाइट|website|लैंडिंग|landing|गिफ्ट|gift|एनिमेशन|animation|इंटरैक्टिव|interactive|html/i;
 const DESIGN_FIELDS = /नाम\s*[:：]|भाषा\s*[:：]|थीम\s*[:：]|theme\s*:|name\s*:/i;
 
 export function designIntentPlan(message: string): Plan | null {
   if (!DESIGN_WORDS.test(message)) return null;
   if (!CREATE_VERB.test(message) && !DESIGN_FIELDS.test(message)) return null;
   const prompt = Array.from(message.trim()).slice(0, MAX_STEP_PROMPT_CHARS).join("");
-  return { route: "create", role: "general", steps: [{ kind: "website", prompt }] };
+  // Naam/bhasha wale personal design website hi rahenge; card sirf seedhe text wale ke liye.
+  const kind =
+    TEXT_CARD_WORDS.test(message) && !WEBSITE_WORDS.test(message) && !DESIGN_FIELDS.test(message) ? "card" : "website";
+  return { route: "create", role: "general", steps: [{ kind, prompt }] };
 }
 
 // "PDF बना दो": chat ke pichhle jawab ka chhapne layak A4 page banta hai (artifact card, download menu mein PDF).

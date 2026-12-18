@@ -14,6 +14,8 @@ export const CREDITS_LIVE_EXTRA = 1;
 // Tasveer: ₹3.5 ki lagat (Gemini, ~$0.039). 30 credit par har plan par kamai lagat se upar rehti hai:
 // Basic ₹8.97, Pro ₹4.98, Super ₹3.75 (credit ki kimat plan ke hisaab se). Booster ₹9.90. 10 par ghata tha.
 export const CREDITS_IMAGE = 30;
+// Card (HTML -> PNG, Browser Rendering): image ka 1/10. Sasta hai, isliye zyada cards bane aur share ho.
+export const CREDITS_CARD = 3;
 // Pehle trial credits (40) ek hi baar milte the. Ab 0: free plan credits ke bina chalta hai (5 ghante ki seema se).
 export const TRIAL_CREDITS = 0;
 

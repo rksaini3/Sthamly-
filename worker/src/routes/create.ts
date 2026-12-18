@@ -15,6 +15,8 @@ import { assertSecretsPresent, loadConfig, type Config, type Env } from "../env"
 import { ApiError, toErrorResponse } from "../errors";
 import { loadUserContext, type UserContext } from "../plan";
 import { generateImage } from "../providers/image";
+import { renderCard, type CardInput, type CardKind } from "../render/cardRender";
+import { assertCredits, CREDITS_CARD, spendCredits } from "../credits";
 import { enhanceImagePrompt } from "../providers/image-prompt";
 import { generateText } from "../providers/create-text";
 import { ProviderError } from "../providers/types";
@@ -60,6 +62,8 @@ export const COST_INR = {
   slides: 2,
   website: 2,
   document: 0.5,
+  // Card: Browser Rendering ka kharcha (estimate). Vendor price se verify karein.
+  card: 0.5,
 } as const;
 
 const USD_TO_INR_NOTE = "estimate";
@@ -213,6 +217,30 @@ export async function markFailed(db: SupabaseClient, fileId: string): Promise<vo
 
 // Har kind ka banane wala. Sab same Produced shape lautate hain.
 
+// Card ka prompt: pehla vaakya shirshak, baaki sandesh. "ख़बर"/"news" hai to ख़बर कार्ड, warna status poster.
+export function cardInputFromPrompt(prompt: string): CardInput {
+  const text = prompt.replace(/\s+/g, " ").trim();
+  const kind: CardKind = /ख़बर|खबर|समाचार|\bnews\b/i.test(text) ? "news" : "status";
+  const firstStop = text.search(/[।.!?]/);
+  const cut = firstStop > 0 ? text.slice(0, firstStop) : text;
+  const headline = Array.from(cut).slice(0, 180).join("");
+  const rest = firstStop > 0 ? text.slice(firstStop + 1).trim() : "";
+  const message = Array.from(rest).slice(0, 400).join("");
+  return { kind, headline, message, source: "", date: "" };
+}
+
+async function produceCard(env: Env, prompt: string): Promise<Produced> {
+  const png = await renderCard(env, cardInputFromPrompt(prompt));
+  return {
+    bytes: png.slice().buffer,
+    mimeType: "image/png",
+    model: "cf-browser-rendering",
+    inputTokens: 0,
+    outputTokens: 0,
+    costInr: COST_INR.card,
+  };
+}
+
 async function produceImage(
   env: Env,
   config: Config,
@@ -350,6 +378,7 @@ export async function produce(
   if (kind === "image") return produceImage(env, config, prompt, signal);
   if (kind === "slides") return produceSlides(env, config, prompt, signal);
   if (kind === "website") return produceWebsite(env, prompt, signal);
+  if (kind === "card") return produceCard(env, prompt);
   return produceDocument(env, prompt, signal);
 }
 
@@ -407,6 +436,7 @@ async function createFile(
 
   // Limit: image ki alag, baaki ki alag.
   const limits = await planLimits(db, ctx.plan.plan);
+  // Card ki ginti creations wali seema mein hai, aur kharcha credits se (CREDITS_CARD).
   const isImage = body.kind === "image";
   const used = isImage
     ? await countToday(db, "user_images_today", ctx.userId)
@@ -427,6 +457,9 @@ async function createFile(
   });
 
   // Pending row: ab ye slot pakad chuka hai.
+  // Credits: card non-free plan par CREDITS_CARD lega (sirf safal hone par, neeche).
+  if (body.kind === "card" && ctx.plan.plan !== "free") await assertCredits(db, ctx.userId, CREDITS_CARD);
+
   const row = await insertPending(db, ctx.userId, body.kind, title, requestId);
 
   try {
@@ -440,6 +473,12 @@ async function createFile(
     });
 
     await markReady(db, row.id, stored.path, stored.mimeType, stored.sizeBytes);
+
+    if (body.kind === "card" && ctx.plan.plan !== "free") {
+      await spendCredits(db, ctx.userId, CREDITS_CARD, `card:${requestId}`).then((ok) => {
+        if (!ok) console.error(JSON.stringify({ event: "credit_spend_short", request_id: traceId }));
+      });
+    }
 
     execCtx.waitUntil(
       recordUsage(db, {

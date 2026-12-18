@@ -6,18 +6,13 @@
 import { authenticate } from "../auth";
 import { loadConfig, type Env } from "../env";
 import { ApiError, toErrorResponse } from "../errors";
-import { renderHtmlToPng } from "../render/browserPng";
-import { fontFaceCss, newsCardHtml, statusPosterHtml } from "../render/htmlCards";
-import fontBold from "../assets/fonts/NotoSansDevanagari_700Bold.ttf";
-import fontRegular from "../assets/fonts/NotoSansDevanagari_400Regular.ttf";
+import { renderCard, type CardKind } from "../render/cardRender";
 
 const DAILY_CARD_LIMIT = 30;
 const MAX_BODY_BYTES = 4 * 1024;
 const MAX_HEADLINE_CHARS = 180;
 const MAX_MESSAGE_CHARS = 400;
 const MAX_SHORT_CHARS = 60;
-
-type CardKind = "news" | "status";
 
 interface CardRequest {
   kind: CardKind;
@@ -57,7 +52,7 @@ export async function readCardBody(request: Request): Promise<CardRequest> {
   if (!isRecord(parsed)) throw invalid();
 
   if (parsed.kind !== "news" && parsed.kind !== "status") throw invalid("यह कार्ड का प्रकार सही नहीं है।");
-  const kind: CardKind = parsed.kind;
+  const kind = parsed.kind;
 
   if (kind === "news") {
     const headline = clip(parsed.headline, MAX_HEADLINE_CHARS);
@@ -88,12 +83,6 @@ async function consumeDailyCard(env: Env, userId: string): Promise<void> {
   await env.STATE.put(key, String(used + 1), { expirationTtl: 2 * 24 * 60 * 60 });
 }
 
-let fontCssCache: string | null = null;
-function fonts(): string {
-  if (fontCssCache === null) fontCssCache = fontFaceCss(new Uint8Array(fontRegular), new Uint8Array(fontBold));
-  return fontCssCache;
-}
-
 export async function handleCards(request: Request, env: Env, _ctx: ExecutionContext): Promise<Response> {
   try {
     loadConfig(env);
@@ -103,20 +92,13 @@ export async function handleCards(request: Request, env: Env, _ctx: ExecutionCon
     const body = await readCardBody(request);
     await consumeDailyCard(env, user.id);
 
-    const png =
-      body.kind === "news"
-        ? await renderHtmlToPng(
-            env,
-            newsCardHtml({ headline: body.headline, source: body.source, date: body.date, fonts: fonts() }),
-            1080,
-            1080,
-          )
-        : await renderHtmlToPng(
-            env,
-            statusPosterHtml({ title: body.headline, message: body.message, fonts: fonts() }),
-            1080,
-            1920,
-          );
+    const png = await renderCard(env, {
+      kind: body.kind,
+      headline: body.headline,
+      message: body.message,
+      source: body.source,
+      date: body.date,
+    });
 
     return new Response(png, {
       status: 200,

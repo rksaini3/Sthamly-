@@ -645,12 +645,13 @@ const KIND_LABEL: Record<CreateKind, string> = {
   slides: "स्लाइड्स",
   website: "वेबसाइट",
   document: "दस्तावेज़",
+  card: "कार्ड",
 };
 
 // Markdown mein title ke [ ] aur new line hatate hain, taaki link ya image toote nahi.
 function fileMarkdown(kind: CreateKind, title: string, url: string, id: string): string {
   const safeTitle = title.replace(/[[\]\n\r]/g, " ").trim() || KIND_LABEL[kind];
-  if (kind === "image") return `![${safeTitle}](${url})`;
+  if (kind === "image" || kind === "card") return `![${safeTitle}](${url})`;
   // Website: chat mein live preview aur share ke liye stable link (signed link 1 ghante mein expire hota hai).
   if (kind === "website") return `[${safeTitle}](/api/app/${id})`;
   return `[${KIND_LABEL[kind]} डाउनलोड करें: ${safeTitle}](${url})`;
