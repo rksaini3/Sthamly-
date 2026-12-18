@@ -80,13 +80,18 @@ export function friendlyFromApi(err: unknown): FriendlyError {
           autoRetry: true,
         };
       case "rate_limited":
+        // Server ka apna sandesh (jaise 5 ghante ki seema aur dobara kab) sabse sahi hai. Woh na ho to generic.
+        // Ye seema samay se khulti hai, isliye apne-aap retry nahi: user ka text input mein safe rahta hai.
         return {
           ...BASE,
-          kind: "busy",
-          title: "थोड़ी देर में",
-          message: "बहुत जल्दी-जल्दी भेजा गया। कुछ सेकंड रुककर फिर कोशिश करें।",
-          canRetry: true,
-          autoRetry: true,
+          kind: "limit",
+          title: "थोड़ी देर बाद",
+          message:
+            err.message && err.message.length > 0
+              ? err.message
+              : "अभी सीमा पूरी हो गई है। थोड़ी देर बाद फिर कोशिश करें।",
+          canRetry: false,
+          autoRetry: false,
         };
       case "budget_exceeded":
         return {
