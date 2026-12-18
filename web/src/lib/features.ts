@@ -17,6 +17,8 @@ let shared: { userId: string; at: number; map: Record<string, boolean> } | null 
 async function fetchFeatures(token: string): Promise<Record<string, boolean>> {
   const res = await fetch(`${API_BASE}/api/features`, {
     headers: { Authorization: `Bearer ${token}` },
+    // Atke hue jawab par route bina time-out ke na ruke.
+    signal: AbortSignal.timeout(5000),
   });
   if (!res.ok) throw new Error("features_unavailable");
   const body = (await res.json()) as { features?: Record<string, boolean> };
