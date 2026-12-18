@@ -149,3 +149,15 @@ export function setOrgMemberCap(token: string, userId: string, capInr: number | 
 export function getOrgUsage(token: string): Promise<{ usage: MemberUsage[] }> {
   return request<{ usage: MemberUsage[] }>(token, "GET", "/usage");
 }
+
+export interface AuditEntry {
+  action: string;
+  actor_user_id: string | null;
+  target_user_id: string | null;
+  detail: Record<string, unknown>;
+  created_at: string;
+}
+
+export function getOrgAudit(token: string): Promise<{ entries: AuditEntry[] }> {
+  return request<{ entries: AuditEntry[] }>(token, "GET", "/audit");
+}

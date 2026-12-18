@@ -11,12 +11,14 @@ import {
   createOrgInvite,
   deleteOrgInvite,
   getOrg,
+  getOrgAudit,
   getOrgUsage,
   listOrgInvites,
   setOrgMemberCap,
   lookupOrgMemberByEmail,
   removeOrgMember,
   transferOrgOwner,
+  type AuditEntry,
   type MemberUsage,
   type OrgInvite,
   type OrgMember,
@@ -51,6 +53,18 @@ function assignableRoles(myRole: OrgRole): OrgRole[] {
   if (myRole === "admin") return ["manager", "member"];
   return [];
 }
+
+const AUDIT_LABEL: Record<string, string> = {
+  member_added: "सदस्य जुड़ा",
+  member_role_changed: "भूमिका बदली",
+  member_removed: "सदस्य हटाया",
+  member_left: "सदस्य ने संगठन छोड़ा",
+  owner_transferred: "मालिकाना हक़ बदला",
+  cap_changed: "₹ सीमा बदली",
+  invite_created: "Invite link बना",
+  invite_deleted: "Invite रद्द हुआ",
+  invite_accepted: "Invite से सदस्य जुड़ा",
+};
 
 // Ek sadasya ki seema ki row: input + save. Seema khatam ho to "रुका हुआ" dikhta hai.
 function CapRow({
@@ -115,6 +129,7 @@ export function TeamPage() {
   const [inviteSeat, setInviteSeat] = useState<SeatType>("standard");
   const [inviteLink, setInviteLink] = useState<string | null>(null);
   const [usage, setUsage] = useState<MemberUsage[]>([]);
+  const [audit, setAudit] = useState<AuditEntry[]>([]);
 
   async function run(action: (token: string) => Promise<OrgState>): Promise<void> {
     setBusy(true);
@@ -143,6 +158,7 @@ export function TeamPage() {
         const token = await getAccessToken();
         if (token) setInvites((await listOrgInvites(token)).invites);
         if (token) setUsage((await getOrgUsage(token)).usage);
+        if (token) setAudit((await getOrgAudit(token)).entries);
       } catch {
         // list na aaye to khali dikhega; error upar ke banner mein nahi.
       }
@@ -359,6 +375,21 @@ export function TeamPage() {
               ))}
             </tbody>
           </table>
+        </section>
+      ) : null}
+
+      {canInvite && audit.length > 0 ? (
+        <section className="team-card">
+          <h2>गतिविधि (audit log)</h2>
+          <ul className="team-members">
+            {audit.map((a, i) => (
+              <li key={i} className="team-member">
+                <span>{AUDIT_LABEL[a.action] ?? a.action}</span>
+                <span className="team-muted">{a.actor_user_id ? a.actor_user_id.slice(0, 8) : "—"}</span>
+                <span className="team-muted">{new Date(a.created_at).toLocaleString("hi-IN")}</span>
+              </li>
+            ))}
+          </ul>
         </section>
       ) : null}
 
