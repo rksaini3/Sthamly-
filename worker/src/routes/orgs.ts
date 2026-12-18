@@ -9,6 +9,7 @@ import { authenticate, type AuthUser } from "../auth";
 import { createSupabase, type SupabaseClient } from "../supabase";
 import { ApiError } from "../errors";
 import { sha256Hex } from "../optimizer/keys";
+import { orgMonthlyUsage } from "../org-usage";
 import {
   addMember,
   canManage,
@@ -181,6 +182,15 @@ export async function handleOrgs(request: Request, env: Env): Promise<Response> 
     const me = await myMembership(db, user.id);
     if (!me) throw new ApiError("internal");
     return json(200, await orgView(db, me, user.id));
+  }
+
+  // Admin dashboard: sadasya ka is mahine ka usage (sirf owner/admin).
+  if (request.method === "GET" && url.pathname === "/api/org/usage") {
+    const actor = await myMembership(db, user.id);
+    if (!actor || (actor.role !== "owner" && actor.role !== "admin")) throw new ApiError("invalid_request", "इजाज़त नहीं है।");
+    const members = await db.select<{ user_id: string }>("org_members", `org_id=eq.${actor.org_id}&select=user_id`);
+    const rows = await orgMonthlyUsage(db, members.map((m) => m.user_id), new Date());
+    return json(200, { usage: rows });
   }
 
   // Owner transfer: sirf maalik kisi sadasya ko maalik bana sakta hai; khud admin ban jaata hai.

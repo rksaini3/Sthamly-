@@ -11,10 +11,12 @@ import {
   createOrgInvite,
   deleteOrgInvite,
   getOrg,
+  getOrgUsage,
   listOrgInvites,
   lookupOrgMemberByEmail,
   removeOrgMember,
   transferOrgOwner,
+  type MemberUsage,
   type OrgInvite,
   type OrgMember,
   type OrgRole,
@@ -64,6 +66,7 @@ export function TeamPage() {
   const [inviteRole, setInviteRole] = useState<OrgRole>("member");
   const [inviteSeat, setInviteSeat] = useState<SeatType>("standard");
   const [inviteLink, setInviteLink] = useState<string | null>(null);
+  const [usage, setUsage] = useState<MemberUsage[]>([]);
 
   async function run(action: (token: string) => Promise<OrgState>): Promise<void> {
     setBusy(true);
@@ -91,6 +94,7 @@ export function TeamPage() {
       try {
         const token = await getAccessToken();
         if (token) setInvites((await listOrgInvites(token)).invites);
+        if (token) setUsage((await getOrgUsage(token)).usage);
       } catch {
         // list na aaye to khali dikhega; error upar ke banner mein nahi.
       }
@@ -279,6 +283,35 @@ export function TeamPage() {
           })}
         </ul>
       </section>
+
+      {canInvite && usage.length > 0 ? (
+        <section className="team-card">
+          <h2>इस महीने का usage</h2>
+          <p className="team-muted">हर सदस्य का कुल काम, credits, AI अनुरोध और अनुमानित ₹ खर्च।</p>
+          <table className="team-usage">
+            <thead>
+              <tr>
+                <th>सदस्य</th>
+                <th>Credits</th>
+                <th>AI अनुरोध</th>
+                <th>अनुमानित ₹</th>
+                <th>API calls</th>
+              </tr>
+            </thead>
+            <tbody>
+              {usage.map((u) => (
+                <tr key={u.user_id}>
+                  <td title={u.user_id}>{u.user_id.slice(0, 8)}…</td>
+                  <td>{u.credits_spent}</td>
+                  <td>{u.ai_requests}</td>
+                  <td>₹{u.est_cost_inr.toFixed(2)}</td>
+                  <td>{u.api_calls}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      ) : null}
 
       {canInvite ? (
         <section className="team-card">
