@@ -15,3 +15,6 @@
 @media (max-width: 480px) { .team-member { grid-template-columns: 1fr auto; } }
 .team-row { display: flex; gap: 8px; align-items: center; }
 .team-row input { flex: 1; min-width: 0; }
+.team-usage { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.team-usage th, .team-usage td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--border, #eee); }
+.team-usage { display: block; overflow-x: auto; }

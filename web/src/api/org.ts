@@ -131,3 +131,15 @@ export function deleteOrgInvite(token: string, id: string): Promise<OrgState> {
 export function acceptOrgInvite(token: string, inviteToken: string): Promise<OrgState> {
   return request<OrgState>(token, "POST", "/invites/accept", { token: inviteToken });
 }
+
+export interface MemberUsage {
+  user_id: string;
+  credits_spent: number;
+  ai_requests: number;
+  est_cost_inr: number;
+  api_calls: number;
+}
+
+export function getOrgUsage(token: string): Promise<{ usage: MemberUsage[] }> {
+  return request<{ usage: MemberUsage[] }>(token, "GET", "/usage");
+}
