@@ -1,3 +1,5 @@
+import { runNewsIngest } from "./news/ingest";
+import { RSS_FEED_URLS } from "./routes/news";
 // Sthamly AI Worker: entry point (Blueprint 3.0 section 3, 6, 9, 11; Blueprint 4.0 creation)
 // Routes:
 //   GET    /health                       uptime monitor (bina secret ke, sirf ok ya degraded)
@@ -394,6 +396,14 @@ export default {
 
   async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
     ctx.waitUntil(runBudgetCheck(env));
+    // Khabar RAG: har 30 min (cron har 15 min par chalta hai, isliye sirf 0 aur 30 wale minute par).
+    if (new Date().getUTCMinutes() % 30 < 15) {
+      ctx.waitUntil(
+        runNewsIngest(env, createSupabase(env), RSS_FEED_URLS).catch((err: unknown) => {
+          console.error(JSON.stringify({ event: "news_ingest_failed", name: err instanceof Error ? err.name : "unknown" }));
+        }),
+      );
+    }
     // Expert ne 2 ghante mein jawab nahi diya: paisa wapas.
     ctx.waitUntil(
       refundExpiredTickets(env).catch((err: unknown) => {
