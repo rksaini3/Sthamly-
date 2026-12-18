@@ -20,5 +20,8 @@
     "vite": "^7.1.0",
     "vitest": "^5.1.0",
     "wrangler": "^4.45.0"
+  },
+  "dependencies": {
+    "@cloudflare/puppeteer": "3.0.0"
   }
 }
