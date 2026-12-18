@@ -10,6 +10,11 @@ compatibility_date = "2026-01-01"
 compatibility_flags = ["nodejs_compat"]
 workers_dev = true
 
+# API ke liye alag hostname: api.sthamly.com (sirf /v1/* ke liye use hoga). Worker wahi hai.
+[[routes]]
+pattern = "api.sthamly.com/*"
+custom_domain = true
+
 [observability]
 enabled = true
 
