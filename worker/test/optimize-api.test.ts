@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseKnapsackBody, parseRouteBody, parseScheduleBody } from "../src/routes/optimize-api";
+import { minuteAllowed, PER_MINUTE_LIMIT, parseKnapsackBody, parseRouteBody, parseScheduleBody } from "../src/routes/optimize-api";
 import { randomKey, sha256Hex } from "../src/optimizer/keys";
 
 describe("optimize API validation", () => {
@@ -32,5 +32,32 @@ describe("API key", () => {
     expect(k).toMatch(/^sk_sthamly_[0-9a-f]{48}$/);
     expect(await sha256Hex(k)).toBe(await sha256Hex(k));
     expect(randomKey()).not.toBe(k);
+  });
+});
+
+describe("per-minute limit", () => {
+  function fakeState() {
+    const m = new Map<string, string>();
+    return {
+      get: async (k: string) => m.get(k) ?? null,
+      put: async (k: string, v: string) => void m.set(k, v),
+    };
+  }
+
+  it("ek minute mein limit tak allow, phir band; agle minute reset", async () => {
+    const st = fakeState();
+    const t0 = 1_700_000_000_000;
+    for (let i = 0; i < PER_MINUTE_LIMIT; i++) {
+      expect(await minuteAllowed(st, "k1", t0)).toBe(true);
+    }
+    expect(await minuteAllowed(st, "k1", t0)).toBe(false);
+    expect(await minuteAllowed(st, "k1", t0 + 60_000)).toBe(true);
+  });
+
+  it("alag key ki ginti alag hai", async () => {
+    const st = fakeState();
+    const t0 = 1_700_000_000_000;
+    for (let i = 0; i < PER_MINUTE_LIMIT; i++) await minuteAllowed(st, "k1", t0);
+    expect(await minuteAllowed(st, "k2", t0)).toBe(true);
   });
 });
