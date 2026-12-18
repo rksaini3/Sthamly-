@@ -5,6 +5,7 @@
 import { useEffect, useState } from "react";
 import { useLang } from "../lib/langContext";
 import { fetchNews, type NewsState } from "../api/news";
+import { newsTopicFor } from "../lib/newsTopic";
 import { HOME_CATEGORIES, HOME_TOOLS, type HomeCategoryId, type HomeTool } from "../lib/homeTools";
 import type { PickableRole } from "../lib/prefs";
 import { FarmerLive } from "./FarmerLive";
@@ -92,14 +93,17 @@ export function RoleDashboard({ active, roles, onChangeCategory, onPickTool, onA
   const [newsLoading, setNewsLoading] = useState(false);
   const [news, setNews] = useState<NewsState>({ status: "empty" });
 
+  // Custom agent ho to uske naam aur nirdesh se khabar ka vishay; warna active category se.
+  const newsTopic: HomeCategoryId = selectedAgent ? (newsTopicFor(`${selectedAgent.name} ${selectedAgent.instructions}`) as HomeCategoryId) : active;
+
   useEffect(() => {
-    if (!isDashboardRole(active) || !NEWS_TITLE[active]) return;
+    if (!isDashboardRole(newsTopic) || !NEWS_TITLE[newsTopic]) return;
     const ctrl = new AbortController();
     setNews({ status: "empty" });
     setNewsLoading(true);
     // Khabron ka fetch pehli screen (chat, greeting) ke baad. Ye network ki lambi chain mein LCP ko nahi rokta.
     const timer = window.setTimeout(() => {
-      void fetchNews(active, ctrl.signal).then((state) => {
+      void fetchNews(newsTopic, ctrl.signal).then((state) => {
         if (ctrl.signal.aborted) return;
         setNewsLoading(false);
         setNews(state.status === "ok" ? { status: "ok", items: state.items.slice(0, NEWS_SHOWN) } : state);
@@ -109,7 +113,7 @@ export function RoleDashboard({ active, roles, onChangeCategory, onPickTool, onA
       window.clearTimeout(timer);
       ctrl.abort();
     };
-  }, [active]);
+  }, [newsTopic]);
 
   if (!isDashboardRole(active)) return null;
 
@@ -212,9 +216,9 @@ export function RoleDashboard({ active, roles, onChangeCategory, onPickTool, onA
           )}
 
           {/* Khabar tabhi dikhe jab asli khabren aayen: loading, khaali ya error par section chhupa rahe. */}
-          {NEWS_TITLE[active] && !newsLoading && news.status === "ok" && news.items.length > 0 && (
-          <div className="role-dash-news" aria-label={NEWS_TITLE[active]?.[lang]}>
-            <span className="role-dash-news-head">{NEWS_TITLE[active]?.[lang]}</span>
+          {NEWS_TITLE[newsTopic] && !newsLoading && news.status === "ok" && news.items.length > 0 && (
+          <div className="role-dash-news" aria-label={NEWS_TITLE[newsTopic]?.[lang]}>
+            <span className="role-dash-news-head">{NEWS_TITLE[newsTopic]?.[lang]}</span>
             {news.items.map((item) => (
                 <button
                   key={item.link}
