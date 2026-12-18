@@ -53,6 +53,15 @@ class_name = "DailyLimiter"
 tag = "v1"
 new_sqlite_classes = ["DailyLimiter"]
 
+# Card/poster renderer (Browser Rendering): Hindi font TTF ko bina fetch ke bundle mein lene ke liye.
+[[rules]]
+type = "Data"
+globs = ["**/*.ttf"]
+
+# Cloudflare Browser Rendering: hindi cards/posters ka HTML -> PNG (Chrome). Sirf card renderer use karta hai.
+[browser]
+binding = "BROWSER"
+
 [triggers]
 crons = ["*/15 * * * *"]
 # Non-production branches (PR) ke liye `wrangler preview`. Ye alag preview Worker banata hai.
