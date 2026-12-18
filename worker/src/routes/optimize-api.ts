@@ -10,6 +10,7 @@ import { API_CALL_PAISE, debitApiCall, walletBalancePaise } from "../api-wallet"
 import { optimizeRoute, type Metric, type Stop } from "../optimizer/routeOptimizer";
 import { solveKnapsack, MAX_BUDGET, MAX_KNAP_ITEMS, type KnapItem } from "../optimizer/knapsack";
 import { solveSchedule, MAX_JOBS, MAX_MACHINES, type Job } from "../optimizer/jobShop";
+import { enforceMemberCap } from "../spend-cap";
 
 export const DAILY_LIMIT = 200; // free tier: ek key par roz 200 call
 export const PER_MINUTE_LIMIT = 30; // ek key par ek minute mein 30 call (burst se bachne ke liye)
@@ -151,6 +152,8 @@ export async function handleOptimizeApi(request: Request, env: Env): Promise<Res
   const db = createSupabase(env);
   const now = new Date();
   const day = now.toISOString().slice(0, 10);
+  // Sangathan ke sadasya ki ₹ seema khatam ho to API bhi ruk jaati hai.
+  await enforceMemberCap(db, key.userId, now);
   const sub = await loadSubscription(db, key.userId);
   const cap = monthlyApiCapFor(sub.plan);
   let chargeWallet = false;

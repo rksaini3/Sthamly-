@@ -10,6 +10,7 @@ import { createSupabase, type SupabaseClient } from "../supabase";
 import { ApiError } from "../errors";
 import { sha256Hex } from "../optimizer/keys";
 import { orgMonthlyUsage } from "../org-usage";
+import { parseCap } from "../spend-cap";
 import {
   addMember,
   canManage,
@@ -188,8 +189,12 @@ export async function handleOrgs(request: Request, env: Env): Promise<Response> 
   if (request.method === "GET" && url.pathname === "/api/org/usage") {
     const actor = await myMembership(db, user.id);
     if (!actor || (actor.role !== "owner" && actor.role !== "admin")) throw new ApiError("invalid_request", "इजाज़त नहीं है।");
-    const members = await db.select<{ user_id: string }>("org_members", `org_id=eq.${actor.org_id}&select=user_id`);
-    const rows = await orgMonthlyUsage(db, members.map((m) => m.user_id), new Date());
+    const members = await db.select<{ user_id: string; monthly_cap_inr: number | null }>(
+      "org_members",
+      `org_id=eq.${actor.org_id}&select=user_id,monthly_cap_inr`,
+    );
+    const caps = Object.fromEntries(members.map((m) => [m.user_id, m.monthly_cap_inr === null ? null : Number(m.monthly_cap_inr)]));
+    const rows = await orgMonthlyUsage(db, members.map((m) => m.user_id), new Date(), caps);
     return json(200, { usage: rows });
   }
 
@@ -278,6 +283,23 @@ export async function handleOrgs(request: Request, env: Env): Promise<Response> 
     });
     const me = await myMembership(db, user.id);
     if (!me) throw new ApiError("internal");
+    return json(200, await orgView(db, me, user.id));
+  }
+
+  // Sadasya ki mahine ki ₹ seema: owner/admin, bhoomika ke niyam ke saath (canManage).
+  const capMatch = url.pathname.match(/^\/api\/org\/members\/([^/]+)\/cap$/);
+  if (request.method === "POST" && capMatch) {
+    const targetId = requireUuid(capMatch[1]);
+    const body = await readJson(request);
+    const cap = parseCap(body.monthly_cap_inr ?? null);
+    const actor = await myMembership(db, user.id);
+    if (!actor || (actor.role !== "owner" && actor.role !== "admin")) throw new ApiError("invalid_request", "इजाज़त नहीं है।");
+    const target = await loadMembership(db, actor.org_id, targetId);
+    if (!target) throw new ApiError("invalid_request", "Sadasya nahi mila।");
+    if (!canManage(actor.role, target.role)) throw new ApiError("invalid_request", "इस सदस्य की सीमा आप नहीं बदल सकते।");
+    await db.update("org_members", `org_id=eq.${actor.org_id}&user_id=eq.${targetId}`, { monthly_cap_inr: cap });
+    const me = await myMembership(db, user.id);
+    if (!me) return json(200, { org: null });
     return json(200, await orgView(db, me, user.id));
   }
 

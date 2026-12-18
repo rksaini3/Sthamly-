@@ -5,6 +5,7 @@
 import { planRank } from "./tiers";
 import type { AuthUser } from "./auth";
 import { ApiError } from "./errors";
+import { enforceMemberCap } from "./spend-cap";
 import type { SupabaseClient } from "./supabase";
 
 export interface PlanLimits {
@@ -127,6 +128,8 @@ async function loadTokensToday(db: SupabaseClient, userId: string): Promise<numb
 
 // Ek hi call mein poora user context. Har chat request isse shuru hoti hai.
 export async function loadUserContext(db: SupabaseClient, user: AuthUser): Promise<UserContext> {
+  // Sangathan ke sadasya ki mahine ki ₹ seema khatam ho to AI ruk jaata hai.
+  await enforceMemberCap(db, user.id);
   const profile = await ensureProfile(db, user);
   const subscription = await loadSubscription(db, user.id);
   const [limits, tokensUsedToday] = await Promise.all([

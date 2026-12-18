@@ -138,6 +138,12 @@ export interface MemberUsage {
   ai_requests: number;
   est_cost_inr: number;
   api_calls: number;
+  monthly_cap_inr: number | null;
+  spend_inr: number;
+}
+
+export function setOrgMemberCap(token: string, userId: string, capInr: number | null): Promise<OrgState> {
+  return request<OrgState>(token, "POST", `/members/${userId}/cap`, { monthly_cap_inr: capInr });
 }
 
 export function getOrgUsage(token: string): Promise<{ usage: MemberUsage[] }> {
