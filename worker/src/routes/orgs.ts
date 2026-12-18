@@ -8,19 +8,36 @@ import type { Env } from "../env";
 import { authenticate, type AuthUser } from "../auth";
 import { createSupabase, type SupabaseClient } from "../supabase";
 import { ApiError } from "../errors";
+import { sha256Hex } from "../optimizer/keys";
 import {
   addMember,
   canManage,
   changeRole,
+  assertCanAssign,
+  hasSeatRoom,
   isOrgRole,
   loadMembership,
   type OrgMemberRow,
+  type OrgRole,
   type SeatType,
 } from "../orgs";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const SEAT_TYPES: readonly SeatType[] = ["standard", "pro"];
+const INVITE_DAYS = 7;
+const INVITE_ROLES: readonly OrgRole[] = ["admin", "manager", "member"];
+
+function targetIsSelf(targetId: string, userId: string): boolean {
+  return targetId === userId;
+}
+
+// Invite ka token: 24 bytes ka random hex. Database mein sirf uska hash jaata hai.
+function newInviteToken(): string {
+  const bytes = new Uint8Array(24);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
 
 interface OrgRow {
   id: string;
@@ -55,7 +72,7 @@ async function loadOrg(db: SupabaseClient, orgId: string): Promise<OrgRow> {
 }
 
 // Sangathan ka sadasya/bhoomika/seat ka khaka (sirf sangathan ke sadasya ko dikhta hai).
-async function orgView(db: SupabaseClient, me: OrgMemberRow) {
+async function orgView(db: SupabaseClient, me: OrgMemberRow, userId: string) {
   const org = await loadOrg(db, me.org_id);
   const members = await db.select<OrgMemberRow & { created_at: string }>(
     "org_members",
@@ -64,6 +81,7 @@ async function orgView(db: SupabaseClient, me: OrgMemberRow) {
   return {
     org: { id: org.id, name: org.name, plan: org.plan, seat_quota: org.seat_quota, created_at: org.created_at },
     my_role: me.role,
+    my_user_id: userId,
     members: members.map((m) => ({ user_id: m.user_id, role: m.role, seat_type: m.seat_type, created_at: m.created_at })),
     seats_used: members.length,
   };
@@ -90,11 +108,12 @@ export async function handleOrgs(request: Request, env: Env): Promise<Response> 
   const db = createSupabase(env);
   const url = new URL(request.url);
   const memberMatch = url.pathname.match(/^\/api\/org\/members\/([^/]+)$/);
+  const invitesMatch = url.pathname.match(/^\/api\/org\/invites\/([^/]+)$/);
 
   if (request.method === "GET" && url.pathname === "/api/org") {
     const me = await myMembership(db, user.id);
     if (!me) return json(200, { org: null });
-    return json(200, await orgView(db, me));
+    return json(200, await orgView(db, me, user.id));
   }
 
   if (request.method === "POST" && url.pathname === "/api/org") {
@@ -120,7 +139,7 @@ export async function handleOrgs(request: Request, env: Env): Promise<Response> 
     }
     const me = await myMembership(db, user.id);
     if (!me) throw new ApiError("internal");
-    return json(200, await orgView(db, me));
+    return json(200, await orgView(db, me, user.id));
   }
 
   if (request.method === "GET" && url.pathname === "/api/org/lookup") {
@@ -161,7 +180,95 @@ export async function handleOrgs(request: Request, env: Env): Promise<Response> 
     await addMember(db, actor, actor.org_id, org.seat_quota, targetId, role, seatType);
     const me = await myMembership(db, user.id);
     if (!me) throw new ApiError("internal");
-    return json(200, await orgView(db, me));
+    return json(200, await orgView(db, me, user.id));
+  }
+
+  // Owner transfer: sirf maalik kisi sadasya ko maalik bana sakta hai; khud admin ban jaata hai.
+  if (request.method === "POST" && url.pathname === "/api/org/owner") {
+    const body = await readJson(request);
+    const actor = await myMembership(db, user.id);
+    if (!actor || actor.role !== "owner") throw new ApiError("invalid_request", "सिर्फ़ मालिक मालिकाना हक़ बदल सकता है।");
+    const targetId = requireUuid(body.user_id);
+    if (targetIsSelf(targetId, user.id)) throw new ApiError("invalid_request", "आप पहले से मालिक हैं।");
+    const target = await loadMembership(db, actor.org_id, targetId);
+    if (!target) throw new ApiError("invalid_request", "यह सदस्य संगठन में नहीं है।");
+    await db.update("org_members", `org_id=eq.${actor.org_id}&user_id=eq.${targetId}`, { role: "owner" });
+    await db.update("org_members", `org_id=eq.${actor.org_id}&user_id=eq.${user.id}`, { role: "admin" });
+    await db.update("organizations", `id=eq.${actor.org_id}`, { owner_user_id: targetId });
+    const me = await myMembership(db, user.id);
+    if (!me) throw new ApiError("internal");
+    return json(200, await orgView(db, me, user.id));
+  }
+
+  // Invite link: owner/admin banate hain. Accept wale ko sangathan mein judna hai (seat ki jagah ho to).
+  if (url.pathname === "/api/org/invites" && request.method === "GET") {
+    const actor = await myMembership(db, user.id);
+    if (!actor || (actor.role !== "owner" && actor.role !== "admin")) throw new ApiError("invalid_request", "इजाज़त नहीं है।");
+    const now = new Date().toISOString();
+    const rows = await db.select<{ id: string; role: string; seat_type: string; expires_at: string; created_at: string }>(
+      "org_invites",
+      `org_id=eq.${actor.org_id}&accepted_at=is.null&expires_at=gt.${encodeURIComponent(now)}&select=id,role,seat_type,expires_at,created_at&order=created_at.desc`,
+    );
+    return json(200, { invites: rows });
+  }
+
+  if (request.method === "POST" && url.pathname === "/api/org/invites") {
+    const body = await readJson(request);
+    const actor = await myMembership(db, user.id);
+    if (!actor || (actor.role !== "owner" && actor.role !== "admin")) throw new ApiError("invalid_request", "इजाज़त नहीं है।");
+    const role = isOrgRole(body.role) ? body.role : null;
+    if (!role || !INVITE_ROLES.includes(role)) throw new ApiError("invalid_request", "भूमिका galat hai।");
+    assertCanAssign(actor.role, role);
+    const seatType = (SEAT_TYPES as readonly string[]).includes(body.seat_type as string) ? (body.seat_type as SeatType) : "standard";
+    const token = newInviteToken();
+    const expires = new Date(Date.now() + INVITE_DAYS * 24 * 60 * 60 * 1000).toISOString();
+    await db.insert("org_invites", {
+      org_id: actor.org_id,
+      token_hash: await sha256Hex(token),
+      role,
+      seat_type: seatType,
+      created_by: user.id,
+      expires_at: expires,
+    });
+    // Token sirf ek baar: is jawab mein. Link frontend ke /join page par jaata hai.
+    return json(200, { token, expires_at: expires, role, seat_type: seatType });
+  }
+
+  if (request.method === "DELETE" && invitesMatch) {
+    const id = requireUuid(invitesMatch[1]);
+    const actor = await myMembership(db, user.id);
+    if (!actor || (actor.role !== "owner" && actor.role !== "admin")) throw new ApiError("invalid_request", "इजाज़त नहीं है।");
+    await db.delete("org_invites", `id=eq.${id}&org_id=eq.${actor.org_id}`);
+    const me = await myMembership(db, user.id);
+    if (!me) return json(200, { org: null });
+    return json(200, await orgView(db, me, user.id));
+  }
+
+  if (request.method === "POST" && url.pathname === "/api/org/invites/accept") {
+    const body = await readJson(request);
+    const token = typeof body.token === "string" ? body.token.trim() : "";
+    if (token.length < 16) throw new ApiError("invalid_request", "Link galat hai।");
+    if (await myMembership(db, user.id)) throw new ApiError("invalid_request", "आप पहले से एक संगठन में हैं।");
+    const rows = await db.select<{ id: string; org_id: string; role: OrgRole; seat_type: SeatType; expires_at: string; accepted_at: string | null }>(
+      "org_invites",
+      `token_hash=eq.${await sha256Hex(token)}&select=id,org_id,role,seat_type,expires_at,accepted_at`,
+    );
+    const invite = rows[0];
+    if (!invite || invite.accepted_at !== null || new Date(invite.expires_at).getTime() <= Date.now()) {
+      throw new ApiError("invalid_request", "यह link खत्म हो चुका है या पहले से इस्तेमाल हो चुका है।");
+    }
+    const org = await loadOrg(db, invite.org_id);
+    const used = await db.select<{ user_id: string }>("org_members", `org_id=eq.${org.id}&select=user_id`);
+    if (!hasSeatRoom(used.length, org.seat_quota)) throw new ApiError("invalid_request", "सीट की सीमा पूरी हो गई है।");
+    await db.insert("org_members", { org_id: org.id, user_id: user.id, role: invite.role, seat_type: invite.seat_type });
+    // Single-use: sirf wahi update jisme accepted_at abhi bhi null ho.
+    await db.update("org_invites", `id=eq.${invite.id}&accepted_at=is.null`, {
+      accepted_at: new Date().toISOString(),
+      accepted_by: user.id,
+    });
+    const me = await myMembership(db, user.id);
+    if (!me) throw new ApiError("internal");
+    return json(200, await orgView(db, me, user.id));
   }
 
   if ((request.method === "PATCH" || request.method === "DELETE") && memberMatch) {
@@ -179,7 +286,9 @@ export async function handleOrgs(request: Request, env: Env): Promise<Response> 
       await changeRole(db, actor, actor.org_id, targetId, target.role, newRole);
     } else {
       const leavingSelf = targetId === user.id;
-      if (target.role === "owner") throw new ApiError("invalid_request", "Owner ko sangathan se nahi hataya ja sakta।");
+      if (target.role === "owner") {
+        throw new ApiError("invalid_request", targetIsSelf(targetId, user.id) ? "पहले किसी और को मालिक बनाएँ, तभी आप संगठन छोड़ सकते हैं।" : "Owner ko sangathan se nahi hataya ja sakta।");
+      }
       if (!leavingSelf && !canManage(actor.role, target.role)) {
         throw new ApiError("invalid_request", "इस सदस्य को आप नहीं हटा सकते।");
       }
@@ -187,7 +296,7 @@ export async function handleOrgs(request: Request, env: Env): Promise<Response> 
     }
     const me = await myMembership(db, user.id);
     if (!me) return json(200, { org: null });
-    return json(200, await orgView(db, me));
+    return json(200, await orgView(db, me, user.id));
   }
 
   return json(405, { error: { code: "method_not_allowed", message: "Ye method allowed nahi hai।" } });

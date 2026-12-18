@@ -23,6 +23,7 @@ export interface OrgMember {
 export interface OrgState {
   org: OrgInfo | null;
   my_role?: OrgRole;
+  my_user_id?: string;
   members?: OrgMember[];
   seats_used?: number;
 }
@@ -94,4 +95,39 @@ export function changeOrgMemberRole(token: string, userId: string, role: OrgRole
 
 export function removeOrgMember(token: string, userId: string): Promise<OrgState> {
   return request<OrgState>(token, "DELETE", `/members/${userId}`);
+}
+
+export function transferOrgOwner(token: string, userId: string): Promise<OrgState> {
+  return request<OrgState>(token, "POST", "/owner", { user_id: userId });
+}
+
+export interface OrgInvite {
+  id: string;
+  role: OrgRole;
+  seat_type: SeatType;
+  expires_at: string;
+  created_at: string;
+}
+
+export interface CreatedInvite {
+  token: string;
+  expires_at: string;
+  role: OrgRole;
+  seat_type: SeatType;
+}
+
+export function listOrgInvites(token: string): Promise<{ invites: OrgInvite[] }> {
+  return request<{ invites: OrgInvite[] }>(token, "GET", "/invites");
+}
+
+export function createOrgInvite(token: string, role: OrgRole, seatType: SeatType): Promise<CreatedInvite> {
+  return request<CreatedInvite>(token, "POST", "/invites", { role, seat_type: seatType });
+}
+
+export function deleteOrgInvite(token: string, id: string): Promise<OrgState> {
+  return request<OrgState>(token, "DELETE", `/invites/${id}`);
+}
+
+export function acceptOrgInvite(token: string, inviteToken: string): Promise<OrgState> {
+  return request<OrgState>(token, "POST", "/invites/accept", { token: inviteToken });
 }

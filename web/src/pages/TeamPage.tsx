@@ -3,7 +3,24 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { OrgError, addOrgMember, lookupOrgMemberByEmail, changeOrgMemberRole, createOrg, getOrg, removeOrgMember, type OrgMember, type OrgRole, type OrgState, type SeatType } from "../api/org";
+import {
+  OrgError,
+  addOrgMember,
+  changeOrgMemberRole,
+  createOrg,
+  createOrgInvite,
+  deleteOrgInvite,
+  getOrg,
+  listOrgInvites,
+  lookupOrgMemberByEmail,
+  removeOrgMember,
+  transferOrgOwner,
+  type OrgInvite,
+  type OrgMember,
+  type OrgRole,
+  type OrgState,
+  type SeatType,
+} from "../api/org";
 import { useAuth } from "../auth/AuthProvider";
 import "./TeamPage.css";
 
@@ -43,6 +60,10 @@ export function TeamPage() {
   const [foundName, setFoundName] = useState<string | null>(null);
   const [memberRole, setMemberRole] = useState<OrgRole>("member");
   const [memberSeat, setMemberSeat] = useState<SeatType>("standard");
+  const [invites, setInvites] = useState<OrgInvite[]>([]);
+  const [inviteRole, setInviteRole] = useState<OrgRole>("member");
+  const [inviteSeat, setInviteSeat] = useState<SeatType>("standard");
+  const [inviteLink, setInviteLink] = useState<string | null>(null);
 
   async function run(action: (token: string) => Promise<OrgState>): Promise<void> {
     setBusy(true);
@@ -62,6 +83,51 @@ export function TeamPage() {
     void run((token) => getOrg(token));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const canInvite = state?.my_role === "owner" || state?.my_role === "admin";
+  useEffect(() => {
+    if (!canInvite) return;
+    void (async () => {
+      try {
+        const token = await getAccessToken();
+        if (token) setInvites((await listOrgInvites(token)).invites);
+      } catch {
+        // list na aaye to khali dikhega; error upar ke banner mein nahi.
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canInvite, state?.org?.id]);
+
+  async function onCreateInvite(): Promise<void> {
+    setBusy(true);
+    setError(null);
+    try {
+      const token = await getAccessToken();
+      if (!token) throw new OrgError(401, "पहले लॉग-इन करें।");
+      const created = await createOrgInvite(token, inviteRole, inviteSeat);
+      setInviteLink(`${window.location.origin}/join?token=${created.token}`);
+      setInvites((await listOrgInvites(token)).invites);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "कुछ गड़बड़ हो गई।");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function onDeleteInvite(id: string): Promise<void> {
+    setBusy(true);
+    setError(null);
+    try {
+      const token = await getAccessToken();
+      if (!token) throw new OrgError(401, "पहले लॉग-इन करें।");
+      await deleteOrgInvite(token, id);
+      setInvites((await listOrgInvites(token)).invites);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "कुछ गड़बड़ हो गई।");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   if (!state) {
     return (
@@ -170,6 +236,18 @@ export function TeamPage() {
                 ) : (
                   <span className="team-muted">{ROLE_LABEL[m.role]}</span>
                 )}
+                {state.my_role === "owner" && m.role !== "owner" ? (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => {
+                      if (!window.confirm("इस सदस्य को मालिक बनाएँ? आप एडमिन बन जाएँगे।")) return;
+                      void run((token) => transferOrgOwner(token, m.user_id));
+                    }}
+                  >
+                    मालिक बनाएँ
+                  </button>
+                ) : null}
                 {editable ? (
                   <button
                     type="button"
@@ -183,11 +261,60 @@ export function TeamPage() {
                     हटाएँ
                   </button>
                 ) : null}
+                {state.my_user_id === m.user_id && myRole !== "owner" ? (
+                  <button
+                    type="button"
+                    className="team-remove"
+                    disabled={busy}
+                    onClick={() => {
+                      if (!window.confirm("क्या आप संगठन छोड़ना चाहते हैं?")) return;
+                      void run((token) => removeOrgMember(token, m.user_id));
+                    }}
+                  >
+                    संगठन छोड़ें
+                  </button>
+                ) : null}
               </li>
             );
           })}
         </ul>
       </section>
+
+      {canInvite ? (
+        <section className="team-card">
+          <h2>Invite link</h2>
+          <p className="team-muted">इस link से कोई भी सदस्य बन सकता है। Link 7 दिन में खत्म होता है और एक ही बार चलता है।</p>
+          <div className="team-row">
+            <select aria-label="भूमिका" value={inviteRole} onChange={(e) => setInviteRole(e.target.value as OrgRole)} disabled={busy || quotaZero}>
+              {assignableRoles(myRole).map((r) => (
+                <option key={r} value={r}>{ROLE_LABEL[r]}</option>
+              ))}
+            </select>
+            <select aria-label="सीट" value={inviteSeat} onChange={(e) => setInviteSeat(e.target.value as SeatType)} disabled={busy || quotaZero}>
+              <option value="standard">Standard</option>
+              <option value="pro">Pro</option>
+            </select>
+            <button type="button" disabled={busy || quotaZero} onClick={() => void onCreateInvite()}>Link बनाएँ</button>
+          </div>
+          {inviteLink ? (
+            <p className="team-muted">
+              यह link कॉपी करें (सिर्फ़ एक बार दिखेगा): <code className="team-link">{inviteLink}</code>
+              <button type="button" onClick={() => void navigator.clipboard?.writeText(inviteLink).catch(() => undefined)}>कॉपी</button>
+            </p>
+          ) : null}
+          {invites.length > 0 ? (
+            <ul className="team-members">
+              {invites.map((inv) => (
+                <li key={inv.id} className="team-member">
+                  <span className="team-muted">{ROLE_LABEL[inv.role]} · {SEAT_LABEL[inv.seat_type]}</span>
+                  <span className="team-muted">{new Date(inv.expires_at).toLocaleDateString("hi-IN")} तक</span>
+                  <button type="button" className="team-remove" disabled={busy} onClick={() => void onDeleteInvite(inv.id)}>रद्द करें</button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </section>
+      ) : null}
 
       {assignableRoles(myRole).length > 0 ? (
         <form className="team-card" onSubmit={onAdd}>
