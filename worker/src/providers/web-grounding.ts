@@ -35,7 +35,7 @@ export type SearchDepth = "basic" | "advanced";
 
 // Ye sawal taaza jaankari maangta hai ya nahi. Galat positive ka nuksaan sirf thoda extra time hai.
 const LIVE_PATTERN =
-  /ट्रेन|train|रेल|टिकट|ticket|pnr|होटल|hotel|किराया|किराए|fare|flight|फ्लाइट|फ़्लाइट|मौसम|weather|ख़बर|खबर|\bnews\b|\bscore\b|स्कोर|भाव|कीमत|कितने का|\bprice\b|\brate\b|आज का|आज की|आज के|aaj ka|aaj ki|kal subah|कल सुबह|\blive\b|लाइव|\blatest\b|ताज़ा|ताजा|सोना|सोने|चांदी|चाँदी|gold|silver|मंडी|मंडी भाव|योजना|योजन|yojana|yojna|yojnaa|scheme|सरकारी|सरकार|sarkari|sarkar|government|govt|पात्रता|eligibility|आवेदन|apply|अपडेट|update|नई |नया|नयी|नियम|\b20[2-3]\d\b|अभी|abhi|ab ka|ताज़ा|2026/i;
+  /ट्रेन|train|रेल|टिकट|ticket|pnr|होटल|hotel|किराया|किराए|fare|flight|फ्लाइट|फ़्लाइट|मौसम|weather|ख़बर|खबर|\bnews\b|\bscore\b|स्कोर|भाव|कीमत|कितने का|\bprice\b|\brate\b|आज का|आज की|आज के|aaj ka|aaj ki|kal subah|कल सुबह|\blive\b|लाइव|\blatest\b|ताज़ा|ताजा|सोना|सोने|चांदी|चाँदी|gold|silver|मंडी|मंडी भाव|योजना|योजन|yojana|yojna|yojnaa|yona|yonaa|kamal|कमल|\bcm\b|सीएम|मुख्यमंत्री|scheme|सरकारी|सरकार|sarkari|sarkar|government|govt|पात्रता|eligibility|आवेदन|apply|अपडेट|update|नई |नया|नयी|नियम|\b20[2-3]\d\b|अभी|abhi|ab ka|ताज़ा|2026/i;
 
 export function needsLiveInfo(message: string): boolean {
   return LIVE_PATTERN.test(message);
@@ -89,6 +89,18 @@ export function parseTavilyAnswer(body: unknown): LiveAnswer | null {
   return { text: text.slice(0, MAX_TEXT_CHARS), sources, results: found };
 }
 
+// Kuch yojanaon ka rajya message mein nahi hota (jaise "kamal yojana"). Tab search ko sahi rajya dete hain,
+// taaki MP ya kisi aur rajya ki yojana na aaye. Naya rajya jodne ke liye yahin ek line.
+const SCHEME_STATE_HINTS: Array<{ match: RegExp; hint: string }> = [
+  { match: /कमल|kamal/i, hint: "उत्तर प्रदेश" },
+];
+
+export function searchQueryFor(message: string, day: string): string {
+  const hints = SCHEME_STATE_HINTS.filter((h) => h.match.test(message)).map((h) => h.hint);
+  const place = hints.length > 0 ? `${hints.join(", ")}, India` : "India";
+  return `${message} (aaj ${day}, ${place})`;
+}
+
 // Tavily se taaza jaankari. Key na ho, network fail ho ya jawab khaali ho, to null.
 export async function fetchLiveAnswer(
   env: Env,
@@ -112,7 +124,7 @@ export async function fetchLiveAnswer(
       },
       body: JSON.stringify({
         // Aaj ki tareekh query mein: purane nataije kam aayein.
-        query: `${message} (aaj ${todayIst()}, India)`,
+        query: searchQueryFor(message, todayIst()),
         search_depth: depth,
         include_answer: true,
         max_results: depth === "advanced" ? MAX_RESULTS + 1 : MAX_RESULTS,
