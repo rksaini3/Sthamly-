@@ -1,7 +1,6 @@
 // Sthamly AI web: /chat se pehle check karta hai ki login user ka onboarding (role aur bhasha) ho chuka hai.
 // Guest ke liye kuch nahi badalta. Server ki pasand is browser mein lagti hai, phir chat khulta hai.
 
-import { BootScreen } from "./BootScreen";
 import { useEffect, useState, type ReactNode } from "react";
 import { Navigate } from "react-router-dom";
 import { getProfile } from "../api/client";
@@ -14,6 +13,8 @@ type GateState = "checking" | "ok" | "onboard";
 
 // Ek hi token ke liye ek baar check kafi hai. Token badlega to dobara check hoga.
 let verified: { token: string; state: "ok" } | null = null;
+
+const PROFILE_WAIT_MS = 4000;
 
 export function OnboardingGate({ children }: { children: ReactNode }) {
   const { getSessionTokens } = useAuth();
@@ -42,8 +43,12 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
         return;
       }
 
+      // Profile ka jawab 4 second mein na aaye to app nahi rukta: chat khulta hai, check baad mein phir.
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), PROFILE_WAIT_MS);
       try {
-        const { profile } = await getProfile(tokens.access_token);
+        const { profile } = await getProfile(tokens.access_token, controller.signal);
+        clearTimeout(timer);
         if (cancelled) return;
         if (needsOnboarding(profile)) {
           setState("onboard");
@@ -55,6 +60,7 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
         verified = { token: tokens.access_token, state: "ok" };
         setState("ok");
       } catch {
+        clearTimeout(timer);
         // Network ya server ki dikkat par chat ko rokte nahi: onboarding baad mein phir check hoga.
         if (!cancelled) setState("ok");
       }
@@ -66,8 +72,9 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
     };
   }, [getSessionTokens, setChoice]);
 
+  // Checking ke dauran bhi app khulta hai (turant). Onboarding sirf zaroorat hone par upar aata hai.
   if (state === "checking") {
-    return <BootScreen />;
+    return <>{children}</>;
   }
   if (state === "onboard") {
     return <Navigate to="/onboarding" replace />;
