@@ -41,6 +41,9 @@ export interface Env {
   WHATSAPP_OTP_TEMPLATE?: string;     // approved authentication template ka naam
   WHATSAPP_OTP_LANG?: string;         // template ki language code, jaise "en" ya "hi"
   WHATSAPP_OTP_COPY_BUTTON?: string;   // "true" (default) agar template mein copy code button hai, warna "false"
+  // WhatsApp chat channel: webhook ki signature (Meta App ka secret) aur handshake ka verify token.
+  WHATSAPP_APP_SECRET?: string;       // wrangler secret; webhook ki X-Hub-Signature-256 isi se check hoti hai
+  WHATSAPP_VERIFY_TOKEN?: string;     // wrangler secret; Meta dashboard mein wahi value daalni hai
 
   // ---- Razorpay billing (optional: missing ho to billing band, chat chalti rahti hai) ----
   RAZORPAY_KEY_ID?: string;           // Razorpay API key id (rzp_...)
