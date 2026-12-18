@@ -10,6 +10,7 @@ import { LANGUAGE_OPTIONS } from "../lib/languages";
 import { isLangChoice } from "../lib/lang";
 import { useLang } from "../lib/langContext";
 import { useAuth } from "../auth/AuthProvider";
+import { API_BASE } from "../lib/apiBase";
 import { ApiKeysCard } from "../components/ApiKeysCard";
 import { MemorySettings } from "../components/MemorySettings";
 import { ProjectsSettings } from "../components/ProjectsSettings";
@@ -34,7 +35,11 @@ const THEME_OPTIONS: Array<{ value: ThemeChoice; label: string; hint: string; la
 
 function errorText(err: unknown, uiLang: "hi" | "en" = "hi"): string {
   if (err instanceof ApiClientError) return err.message;
-  return uiLang === "en" ? "Something went wrong. Please try again." : "कुछ गड़बड़ हो गई। दोबारा कोशिश करें।";
+  // Asli error ka prakaar (jaise TypeError) dikhta hai, taaki kaaran pakadna aasan ho.
+  const kind = err instanceof Error ? err.name : "unknown";
+  return uiLang === "en"
+    ? `Something went wrong (${kind}). Please try again.`
+    : `कुछ गड़बड़ हो गई (${kind})। दोबारा कोशिश करें।`;
 }
 
 // Export file browser mein download karta hai. Blob URL turant free hota hai.
@@ -169,13 +174,10 @@ export function SettingsPage() {
       if (!token) {
         throw new ApiClientError("unauthenticated", tx("पहले लॉग-इन करें।", "Please log in first."), false, null);
       }
-      const res = await fetch(
-        `${(import.meta.env.VITE_API_BASE ?? "").replace(/\/+$/, "")}/api/user/export`,
-        {
-          method: "GET",
-          headers: { Authorization: `Bearer ${token}` },
-        },
-      );
+      const res = await fetch(`${API_BASE}/api/user/export`, {
+        method: "GET",
+        headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+      });
       if (!res.ok) {
         let code: ApiClientError["code"] = "internal";
         let message = tx("डेटा निर्यात नहीं हो सका। दोबारा कोशिश करें।", "Could not export data. Please try again.");
@@ -215,8 +217,7 @@ export function SettingsPage() {
       if (!token) {
         throw new ApiClientError("unauthenticated", tx("पहले लॉग-इन करें।", "Please log in first."), false, null);
       }
-      const base = (import.meta.env.VITE_API_BASE ?? "").replace(/\/+$/, "");
-      const res = await fetch(`${base}/api/user/data`, {
+      const res = await fetch(`${API_BASE}/api/user/data`, {
         method: "DELETE",
         headers: {
           Authorization: `Bearer ${token}`,
