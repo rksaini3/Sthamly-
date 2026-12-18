@@ -7,6 +7,7 @@ import { createSupabase } from "../supabase";
 import { sha256Hex, randomKey } from "../optimizer/keys";
 import { loadSubscription } from "../plan";
 import { monthlyApiCapFor, monthlyCallsForUser } from "../api-usage";
+import { walletBalancePaise } from "../api-wallet";
 
 const MAX_KEYS_PER_USER = 5;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -34,7 +35,8 @@ export async function handleApiKeys(request: Request, env: Env): Promise<Respons
     const sub = await loadSubscription(db, user.id);
     const cap = monthlyApiCapFor(sub.plan);
     const used = await monthlyCallsForUser(db, user.id, new Date());
-    return json(200, { keys: rows, monthly: { plan: sub.plan, used, cap } });
+    const walletPaise = await walletBalancePaise(db, user.id);
+    return json(200, { keys: rows, monthly: { plan: sub.plan, used, cap }, wallet_paise: walletPaise });
   }
 
   if (request.method === "POST" && url.pathname === "/api/keys") {

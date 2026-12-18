@@ -8,7 +8,7 @@ import { requestJson } from "./client";
 const RAZORPAY_SCRIPT_URL = "https://checkout.razorpay.com/v1/checkout.js";
 
 export type PaidTierId = "basic" | "pro" | "super";
-export type TopupPackId = "booster";
+export type TopupPackId = "booster" | "apiwallet";
 
 export interface BillingStatus {
   plan: string;
@@ -48,6 +48,7 @@ export const TIER_LABEL: Record<PaidTierId, string> = {
 
 export const PACK_LABEL: Record<TopupPackId, string> = {
   booster: "बूस्टर पैक",
+  apiwallet: "API वॉलेट (₹100)",
 };
 
 export function fetchBillingStatus(token: string): Promise<BillingStatus> {

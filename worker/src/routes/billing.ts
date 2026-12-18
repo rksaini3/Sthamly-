@@ -17,6 +17,7 @@ import { createSupabase, type SupabaseClient } from "../supabase";
 import { isPaidTier, PAID_TIERS, TIER_TO_DB_PLAN, type PaidTier } from "../tiers";
 import { chatWindowStatus, getBalance, getSpentTotal, grantPlanCredits, grantTopupCredits, monthlyCreditsFor } from "../credits";
 import { isTopupId, TOPUP_PACKS, type TopupId } from "../topups";
+import { creditApiWallet } from "../api-wallet";
 import { checkCouponUsable, discountedPaise, findCoupon, normalizeCode, type Coupon } from "../coupons";
 import { yearlyMonthRef } from "../yearly-credits";
 import { handlePromo, handleReferralClaim, handleReferralCode, trialIsLive } from "../promo-referrals";
@@ -446,7 +447,12 @@ async function handleOrderPaid(parsed: RazorpayWebhookPayload, env: Env): Promis
   }
 
   const db = createSupabase(env);
-  await grantTopupCredits(db, userId, pack.credits, `topup:${payment.id}`);
+  if (pack.id === "apiwallet") {
+    // API wallet: paisa wallet mein; ref payment id, isliye dobara webhook par dobara nahi jorta.
+    await creditApiWallet(db, userId, pack.apiPaise ?? 0, `apiwallet:${payment.id}`);
+  } else {
+    await grantTopupCredits(db, userId, pack.credits, `topup:${payment.id}`);
+  }
 
   // Kupon tabhi gina jaata hai jab credits sach mein jud gaye.
   if (typeof notes.coupon === "string" && notes.coupon.length > 0) {
