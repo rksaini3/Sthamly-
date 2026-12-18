@@ -211,6 +211,14 @@ export function dateNote(language: UserContext["language"], now: Date): string {
     : `आज की तारीख ${day} है (भारत का समय)। आज का साल, तारीख या "ताज़ा" से जुड़ा हर सवाल इसी से जवाब दें। कोई दूसरा साल मत मानें।`;
 }
 
+// Sarkari yojana, niyam, khabar ya "2026 ka update" jaise sawal: model ki training purani hoti hai.
+// Web nateeja na ho to "aisi koi yojana nahi" ya "mujhe nahi pata" nahi, balki saaf kahna ki taaza jaankari nahi mili.
+const CURRENT_INFO_NOTE =
+  "Current info rule: सरकारी योजना, नियम, पात्रता, तारीख, खबर या 'नए/अपडेटेड' जानकारी के सवाल पर: "
+  + "अगर इस संदेश में वेब खोज के नतीजे नहीं दिए गए हैं, तो यह मत कहो कि योजना या चीज़ मौजूद नहीं है या तुम्हें नहीं पता। "
+  + "जो जानते हो वह बताओ, साफ़ लिखो कि वह किस साल की जानकारी है, और कहो कि ताज़ा विवरण के लिए आधिकारिक वेबसाइट या विभाग से पुष्टि करें। "
+  + "अगर वेब नतीजे दिए गए हैं, तो उन्हीं से जवाब बनाओ और सूत्र दो।";
+
 function buildMessages(
   language: UserContext["language"],
   mode: ChatMode,
@@ -218,7 +226,7 @@ function buildMessages(
   message: string,
 ): ChatMessage[] {
   const hint = MODE_HINTS[mode];
-  const base = `${SYSTEM_PROMPTS[language]}\n\n${CAPABILITY_NOTE}\n\n${CREATE_NOW_NOTE}${ASK_LESS_NOTE}${FORM_NOTE}\n\n${ACTION_NOTE}\n\n${NO_FAKE_ACTION_NOTE}`;
+  const base = `${SYSTEM_PROMPTS[language]}\n\n${CAPABILITY_NOTE}\n\n${CREATE_NOW_NOTE}${ASK_LESS_NOTE}${FORM_NOTE}\n\n${ACTION_NOTE}\n\n${NO_FAKE_ACTION_NOTE}\n\n${CURRENT_INFO_NOTE}`;
   const withMode = hint === null ? base : `${base}\n\n${hint}`;
   const system = `${withMode}\n\n${dateNote(language, new Date())}\n\n${LANGUAGE_RULES[language]}`;
   return [

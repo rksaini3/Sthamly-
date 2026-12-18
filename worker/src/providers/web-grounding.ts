@@ -35,7 +35,7 @@ export type SearchDepth = "basic" | "advanced";
 
 // Ye sawal taaza jaankari maangta hai ya nahi. Galat positive ka nuksaan sirf thoda extra time hai.
 const LIVE_PATTERN =
-  /ट्रेन|train|रेल|टिकट|ticket|pnr|होटल|hotel|किराया|किराए|fare|flight|फ्लाइट|फ़्लाइट|मौसम|weather|ख़बर|खबर|\bnews\b|\bscore\b|स्कोर|भाव|कीमत|कितने का|\bprice\b|\brate\b|आज का|आज की|आज के|aaj ka|aaj ki|kal subah|कल सुबह|\blive\b|लाइव|\blatest\b|ताज़ा|ताजा|सोना|सोने|चांदी|चाँदी|gold|silver|मंडी|मंडी भाव/i;
+  /ट्रेन|train|रेल|टिकट|ticket|pnr|होटल|hotel|किराया|किराए|fare|flight|फ्लाइट|फ़्लाइट|मौसम|weather|ख़बर|खबर|\bnews\b|\bscore\b|स्कोर|भाव|कीमत|कितने का|\bprice\b|\brate\b|आज का|आज की|आज के|aaj ka|aaj ki|kal subah|कल सुबह|\blive\b|लाइव|\blatest\b|ताज़ा|ताजा|सोना|सोने|चांदी|चाँदी|gold|silver|मंडी|मंडी भाव|योजना|योजन|yojana|yojna|yojnaa|scheme|सरकारी|सरकार|sarkari|sarkar|government|govt|पात्रता|eligibility|आवेदन|apply|अपडेट|update|नई |नया|नयी|नियम|\b20[2-3]\d\b|अभी|abhi|ab ka|ताज़ा|2026/i;
 
 export function needsLiveInfo(message: string): boolean {
   return LIVE_PATTERN.test(message);
@@ -96,7 +96,11 @@ export async function fetchLiveAnswer(
   signal: AbortSignal,
   depth: SearchDepth = "basic",
 ): Promise<LiveAnswer | null> {
-  if (!env.TAVILY_API_KEY) return null;
+  // Key na ho to chup-chaap null nahi: log mein dikhe ki search kyun nahi chali.
+  if (!env.TAVILY_API_KEY) {
+    console.error(JSON.stringify({ event: "live_search_skipped", provider: "tavily", reason: "no_key" }));
+    return null;
+  }
 
   let res: Response;
   try {
@@ -115,8 +119,10 @@ export async function fetchLiveAnswer(
       }),
       signal: AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_MS)]),
     });
-  } catch {
-    console.error(JSON.stringify({ event: "live_search_failed", provider: "tavily", reason: "network" }));
+  } catch (err) {
+    // Timeout (15 sec) aur network galti alag dikhein, taaki log se pata chale.
+    const reason = err instanceof Error && err.name === "TimeoutError" ? "timeout" : "network";
+    console.error(JSON.stringify({ event: "live_search_failed", provider: "tavily", reason }));
     return null;
   }
 
