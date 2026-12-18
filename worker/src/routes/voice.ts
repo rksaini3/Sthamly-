@@ -293,7 +293,7 @@ type TranscribeInput = Parameters<typeof transcribe>[1];
 
 // Models ko order mein try karta hai. Provider error (429, 5xx, network) par agla model.
 // Input ki galti (400/413/415), audio ki galti ya cancel par fallback nahi.
-async function transcribeWithFallback(
+export async function transcribeWithFallback(
   env: Env,
   input: Omit<TranscribeInput, "model">,
 ): Promise<{ text: string; durationSeconds: number; model: string }> {

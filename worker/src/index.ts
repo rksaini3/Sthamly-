@@ -64,6 +64,7 @@ import { handleApiKeys } from "./routes/api-keys";
 import { handleOrgs } from "./routes/orgs";
 import { blockedOnApiHost } from "./api-host";
 import { handleContactSales } from "./routes/sales";
+import { handleWhatsappWebhook, handleWhatsappAccount } from "./routes/whatsapp";
 import { handleOptimizeApi } from "./routes/optimize-api";
 import { handleDeviceApi } from "./routes/device-api";
 import { handleForecastRuns } from "./routes/forecast-runs";
@@ -113,6 +114,7 @@ type Route =
   | "apiKeys"
   | "orgs"
   | "contactSales"
+  | "whatsapp"
   | "optimizeApi"
   | "deviceApi"
   | "forecastRuns"
@@ -242,6 +244,7 @@ function routeFor(pathname: string): Route | null {
   if (pathname === "/api/keys" || pathname.startsWith("/api/keys/")) return "apiKeys";
   if (pathname === "/api/org" || pathname.startsWith("/api/org/")) return "orgs";
   if (pathname === "/api/contact-sales") return "contactSales";
+  if (pathname.startsWith("/api/whatsapp/")) return "whatsapp";
   if (pathname.startsWith("/v1/optimize/")) return "optimizeApi";
   if (pathname === "/v1/device/readings") return "deviceApi";
   if (pathname === "/api/forecast/runs" || pathname.startsWith("/api/forecast/runs/")) return "forecastRuns";
@@ -379,6 +382,12 @@ export default {
           break;
         case "contactSales":
           response = await handleContactSales(request, env);
+          break;
+        case "whatsapp":
+          response =
+            new URL(request.url).pathname === "/api/whatsapp/webhook"
+              ? await handleWhatsappWebhook(request, env, ctx)
+              : await handleWhatsappAccount(request, env);
           break;
         case "optimizeApi":
           response = await handleOptimizeApi(request, env);

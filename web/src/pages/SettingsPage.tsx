@@ -12,6 +12,7 @@ import { useLang } from "../lib/langContext";
 import { useAuth } from "../auth/AuthProvider";
 import { API_BASE } from "../lib/apiBase";
 import { ApiKeysCard } from "../components/ApiKeysCard";
+import { WhatsAppCard } from "../components/WhatsAppCard";
 import { MemorySettings } from "../components/MemorySettings";
 import { ProjectsSettings } from "../components/ProjectsSettings";
 import { AppReviewCard } from "../components/AppReviewCard";
@@ -424,6 +425,7 @@ export function SettingsPage() {
           </section>
 
           <ApiKeysCard />
+          <WhatsAppCard />
 
           <section className="card" aria-labelledby="team-link-title">
             <h2 id="team-link-title">Team</h2>
