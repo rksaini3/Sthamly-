@@ -26,6 +26,11 @@ const BT_BAZAAR = "https://bazaar.businesstoday.in/rssfeeds?id=home";
 const MERI_KHETI = "https://www.merikheti.com/feed";
 const CAREER_BHASKAR = "https://www.careerbhaskar.com/feed/";
 
+// Cron (khabar RAG) bhi isi list se feed bharta hai.
+export const RSS_FEED_URLS: string[] = [
+  AMAR_UJALA, NEWS18_NATION, TV9_HINDI, AAJ_TAK, NBT, BHASKAR_NATIONAL, VR_FIN, BT_BAZAAR, MERI_KHETI, CAREER_BHASKAR,
+];
+
 const FARM_RE = /किसान|खेत|फ़सल|फसल|मंडी|मौसम|बारिश|बीज|खाद|कृषि|अनाज|पशु|दूध|सिंचाई|आलू|प्याज|गेहूँ|गेहूं|चावल/;
 const STUDY_RE = /पढ़ाई|शिक्षा|स्कूल|कॉलेज|छात्र|विश्वविद्यालय|परीक्षा|नीट|जेईई|स्कॉलरशिप|यूनिवर्सिटी|बोर्ड/;
 const LEGAL_RE = /कानून|अदालत|सुप्रीम कोर्ट|हाईकोर्ट|न्यायालय|फ़ैसला|फैसला|विधेयक|बिल|संसद|जमानत|सज़ा|सजा|गिरफ़्तार|गिरफ्तार|वारंट|पुलिस/;

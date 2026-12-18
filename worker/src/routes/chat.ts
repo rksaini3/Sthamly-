@@ -1,3 +1,4 @@
+import { retrieveNews, withNewsContext } from "../news/retrieve";
 // Sthamly AI Worker: POST /api/ai/chat (Blueprint 3.0, section 6 aur 7, guest mode)
 // Do tarah ke caller:
 //  - Logged-in user (Authorization token): history DB mein, usage ek baar, quota aur budget.
@@ -58,7 +59,7 @@ export const CHAT_MODES = ["general", "shop", "study", "legal", "creator", "farm
 export type ChatMode = (typeof CHAT_MODES)[number];
 
 // Ye batata hai ki app kya-kya bana sakta hai, taaki model khud ko sirf text AI na kahe.
-import { fetchLiveAnswer, needsLiveInfo, withLiveContext, type LiveSource } from "../providers/web-grounding";
+import { fetchLiveAnswer, needsLiveInfo, todayIst, withLiveContext, type LiveSource } from "../providers/web-grounding";
 
 // Tool ke liye jaankari chahiye to chat ke andar hi form. Web uske fields ko form ki tarah dikhata hai.
 const FORM_NOTE =
@@ -874,6 +875,11 @@ async function handleUserChat(
       liveFound = true;
       liveSources = live.sources;
     }
+  }
+  // Khabar RAG: taaza/yojana wale sawal par apni khabar-soochi se milti-julti khabren bhi.
+  if (liveRequested) {
+    const hits = await optionalStep("news", traceId, () => retrieveNews(env, db, body.message), []);
+    messages = withNewsContext(messages, hits, todayIst());
   }
   const inputEstimate = estimateInput(messages);
 
