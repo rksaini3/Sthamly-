@@ -4,18 +4,22 @@
 
 import type { SupabaseClient } from "./supabase";
 import { ApiError } from "./errors";
-import { monthStartDay, monthlyCallsForUser } from "./api-usage";
+import { monthStartDay } from "./api-usage";
 
 export const API_CALL_INR = 0.2;
 
+// Is mahine ka kharcha: running total (member_spend). AI ka ₹ trigger se aata hai, API call ka ₹ addApiSpend se.
 export async function memberSpendInr(db: SupabaseClient, userId: string, now: Date): Promise<number> {
-  const logs = await db.select<{ estimated_cost_inr: number | null }>(
-    "usage_logs",
-    `user_id=eq.${userId}&created_at=gte.${monthStartDay(now)}&select=estimated_cost_inr`,
+  const rows = await db.select<{ spend_inr: number }>(
+    "member_spend",
+    `user_id=eq.${userId}&month=eq.${monthStartDay(now)}&select=spend_inr`,
   );
-  const ai = logs.reduce((sum, r) => sum + (Number(r.estimated_cost_inr) || 0), 0);
-  const calls = await monthlyCallsForUser(db, userId, now);
-  return Math.round((ai + calls * API_CALL_INR) * 100) / 100;
+  return Math.round(Number(rows[0]?.spend_inr ?? 0) * 100) / 100;
+}
+
+// Har API call ka ₹0.20 sadasya ke khate mein (sirf sangathan ke sadasya ke liye DB karta hai).
+export async function addApiSpend(db: SupabaseClient, userId: string): Promise<void> {
+  await db.rpc<null>("member_spend_add", { p_user: userId, p_inr: API_CALL_INR });
 }
 
 // Sadasya ki seema khatam ho chuki ho to ApiError. Non-member ya seema na ho to kuch nahi.

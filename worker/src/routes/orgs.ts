@@ -11,6 +11,7 @@ import { ApiError } from "../errors";
 import { sha256Hex } from "../optimizer/keys";
 import { orgMonthlyUsage } from "../org-usage";
 import { parseCap } from "../spend-cap";
+import { listAudit, recordAudit } from "../org-audit";
 import {
   addMember,
   canManage,
@@ -180,9 +181,17 @@ export async function handleOrgs(request: Request, env: Env): Promise<Response> 
       throw new ApiError("invalid_request", "Ye user kisi aur sangathan ka sadasya hai।");
     }
     await addMember(db, actor, actor.org_id, org.seat_quota, targetId, role, seatType);
+    await recordAudit(db, actor.org_id, user.id, "member_added", targetId, { role, seat_type: seatType });
     const me = await myMembership(db, user.id);
     if (!me) throw new ApiError("internal");
     return json(200, await orgView(db, me, user.id));
+  }
+
+  // Audit log: sangathan mein kya badla (owner/admin).
+  if (request.method === "GET" && url.pathname === "/api/org/audit") {
+    const actor = await myMembership(db, user.id);
+    if (!actor || (actor.role !== "owner" && actor.role !== "admin")) throw new ApiError("invalid_request", "इजाज़त नहीं है।");
+    return json(200, { entries: await listAudit(db, actor.org_id) });
   }
 
   // Admin dashboard: sadasya ka is mahine ka usage (sirf owner/admin).
@@ -210,6 +219,7 @@ export async function handleOrgs(request: Request, env: Env): Promise<Response> 
     await db.update("org_members", `org_id=eq.${actor.org_id}&user_id=eq.${targetId}`, { role: "owner" });
     await db.update("org_members", `org_id=eq.${actor.org_id}&user_id=eq.${user.id}`, { role: "admin" });
     await db.update("organizations", `id=eq.${actor.org_id}`, { owner_user_id: targetId });
+    await recordAudit(db, actor.org_id, user.id, "owner_transferred", targetId);
     const me = await myMembership(db, user.id);
     if (!me) throw new ApiError("internal");
     return json(200, await orgView(db, me, user.id));
@@ -245,6 +255,7 @@ export async function handleOrgs(request: Request, env: Env): Promise<Response> 
       created_by: user.id,
       expires_at: expires,
     });
+    await recordAudit(db, actor.org_id, user.id, "invite_created", null, { role, seat_type: seatType });
     // Token sirf ek baar: is jawab mein. Link frontend ke /join page par jaata hai.
     return json(200, { token, expires_at: expires, role, seat_type: seatType });
   }
@@ -254,6 +265,7 @@ export async function handleOrgs(request: Request, env: Env): Promise<Response> 
     const actor = await myMembership(db, user.id);
     if (!actor || (actor.role !== "owner" && actor.role !== "admin")) throw new ApiError("invalid_request", "इजाज़त नहीं है।");
     await db.delete("org_invites", `id=eq.${id}&org_id=eq.${actor.org_id}`);
+    await recordAudit(db, actor.org_id, user.id, "invite_deleted", null, { invite_id: id });
     const me = await myMembership(db, user.id);
     if (!me) return json(200, { org: null });
     return json(200, await orgView(db, me, user.id));
@@ -276,6 +288,7 @@ export async function handleOrgs(request: Request, env: Env): Promise<Response> 
     const used = await db.select<{ user_id: string }>("org_members", `org_id=eq.${org.id}&select=user_id`);
     if (!hasSeatRoom(used.length, org.seat_quota)) throw new ApiError("invalid_request", "सीट की सीमा पूरी हो गई है।");
     await db.insert("org_members", { org_id: org.id, user_id: user.id, role: invite.role, seat_type: invite.seat_type });
+    await recordAudit(db, org.id, user.id, "invite_accepted", user.id, { role: invite.role, seat_type: invite.seat_type });
     // Single-use: sirf wahi update jisme accepted_at abhi bhi null ho.
     await db.update("org_invites", `id=eq.${invite.id}&accepted_at=is.null`, {
       accepted_at: new Date().toISOString(),
@@ -298,6 +311,7 @@ export async function handleOrgs(request: Request, env: Env): Promise<Response> 
     if (!target) throw new ApiError("invalid_request", "Sadasya nahi mila।");
     if (!canManage(actor.role, target.role)) throw new ApiError("invalid_request", "इस सदस्य की सीमा आप नहीं बदल सकते।");
     await db.update("org_members", `org_id=eq.${actor.org_id}&user_id=eq.${targetId}`, { monthly_cap_inr: cap });
+    await recordAudit(db, actor.org_id, user.id, "cap_changed", targetId, { monthly_cap_inr: cap });
     const me = await myMembership(db, user.id);
     if (!me) return json(200, { org: null });
     return json(200, await orgView(db, me, user.id));
@@ -316,6 +330,7 @@ export async function handleOrgs(request: Request, env: Env): Promise<Response> 
       if (!newRole) throw new ApiError("invalid_request", "Bhoomika galat hai।");
       if (target.role === "owner") throw new ApiError("invalid_request", "Owner ki bhoomika nahi badalti।");
       await changeRole(db, actor, actor.org_id, targetId, target.role, newRole);
+      await recordAudit(db, actor.org_id, user.id, "member_role_changed", targetId, { from: target.role, to: newRole });
     } else {
       const leavingSelf = targetId === user.id;
       if (target.role === "owner") {
@@ -325,6 +340,7 @@ export async function handleOrgs(request: Request, env: Env): Promise<Response> 
         throw new ApiError("invalid_request", "इस सदस्य को आप नहीं हटा सकते।");
       }
       await db.delete("org_members", `org_id=eq.${actor.org_id}&user_id=eq.${targetId}`);
+      await recordAudit(db, actor.org_id, user.id, leavingSelf ? "member_left" : "member_removed", targetId, { role: target.role });
     }
     const me = await myMembership(db, user.id);
     if (!me) return json(200, { org: null });

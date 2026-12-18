@@ -10,7 +10,7 @@ import { API_CALL_PAISE, debitApiCall, walletBalancePaise } from "../api-wallet"
 import { optimizeRoute, type Metric, type Stop } from "../optimizer/routeOptimizer";
 import { solveKnapsack, MAX_BUDGET, MAX_KNAP_ITEMS, type KnapItem } from "../optimizer/knapsack";
 import { solveSchedule, MAX_JOBS, MAX_MACHINES, type Job } from "../optimizer/jobShop";
-import { enforceMemberCap } from "../spend-cap";
+import { addApiSpend, enforceMemberCap } from "../spend-cap";
 
 export const DAILY_LIMIT = 200; // free tier: ek key par roz 200 call
 export const PER_MINUTE_LIMIT = 30; // ek key par ek minute mein 30 call (burst se bachne ke liye)
@@ -177,6 +177,8 @@ export async function handleOptimizeApi(request: Request, env: Env): Promise<Res
   }
 
   const res = await runOp(request, op);
+  // Sadasya ka API kharcha: sirf sahi jawab par.
+  if (res.status === 200) await addApiSpend(db, key.userId);
   // Wallet ka paisa tabhi katta hai jab call sahi nikli (200). Galat body ya server error par nahi.
   if (chargeWallet && res.status === 200) {
     await debitApiCall(db, key.userId);
