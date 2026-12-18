@@ -1,0 +1,93 @@
+// Sthamly AI web: Team/Enterprise sangathan ka client. Sab calls Worker /api/org par jaati hain.
+
+import { API_BASE } from "../lib/apiBase";
+
+export type OrgRole = "owner" | "admin" | "manager" | "member";
+export type SeatType = "standard" | "pro";
+
+export interface OrgInfo {
+  id: string;
+  name: string;
+  plan: string;
+  seat_quota: number;
+  created_at: string;
+}
+
+export interface OrgMember {
+  user_id: string;
+  role: OrgRole;
+  seat_type: SeatType;
+  created_at: string;
+}
+
+export interface OrgState {
+  org: OrgInfo | null;
+  my_role?: OrgRole;
+  members?: OrgMember[];
+  seats_used?: number;
+}
+
+export class OrgError extends Error {
+  readonly status: number;
+
+  constructor(status: number, message: string) {
+    super(message);
+    this.name = "OrgError";
+    this.status = status;
+  }
+}
+
+const FALLBACK_MESSAGE = "कुछ गड़बड़ हो गई। कृपया दोबारा कोशिश करें।";
+
+async function request<T>(token: string, method: "GET" | "POST" | "PATCH" | "DELETE", path: string, body?: unknown): Promise<T> {
+  const headers: Record<string, string> = {
+    Authorization: `Bearer ${token}`,
+    Accept: "application/json",
+  };
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}/api/org${path}`, {
+      method,
+      headers,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+  } catch {
+    throw new OrgError(0, "नेटवर्क की दिक्कत है। थोड़ी देर बाद कोशिश करें।");
+  }
+
+  if (!res.ok) {
+    let message = FALLBACK_MESSAGE;
+    try {
+      const data: unknown = await res.json();
+      const err = typeof data === "object" && data !== null ? (data as { error?: unknown }).error : undefined;
+      const msg = typeof err === "object" && err !== null ? (err as { message?: unknown }).message : undefined;
+      if (typeof msg === "string" && msg.length > 0) message = msg;
+    } catch {
+      // JSON nahi: fallback message
+    }
+    throw new OrgError(res.status, message);
+  }
+  return (await res.json()) as T;
+}
+
+export function getOrg(token: string): Promise<OrgState> {
+  return request<OrgState>(token, "GET", "");
+}
+
+export function createOrg(token: string, name: string): Promise<OrgState> {
+  return request<OrgState>(token, "POST", "", { name });
+}
+
+export function addOrgMember(token: string, userId: string, role: OrgRole, seatType: SeatType): Promise<OrgState> {
+  return request<OrgState>(token, "POST", "/members", { user_id: userId, role, seat_type: seatType });
+}
+
+export function changeOrgMemberRole(token: string, userId: string, role: OrgRole): Promise<OrgState> {
+  return request<OrgState>(token, "PATCH", `/members/${userId}`, { role });
+}
+
+export function removeOrgMember(token: string, userId: string): Promise<OrgState> {
+  return request<OrgState>(token, "DELETE", `/members/${userId}`);
+}

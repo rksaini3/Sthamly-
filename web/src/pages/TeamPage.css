@@ -1,0 +1,15 @@
+.team-page { max-width: 720px; margin: 0 auto; padding: 24px 16px; display: grid; gap: 16px; }
+.team-page h1 { margin: 0; font-size: 1.6rem; }
+.team-page h2 { margin: 0 0 8px; font-size: 1.1rem; }
+.team-card { display: grid; gap: 8px; padding: 16px; border: 1px solid var(--border, #ddd); border-radius: 12px; background: var(--surface, #fff); }
+.team-card label { font-size: 0.9rem; }
+.team-card input, .team-card select { padding: 8px; border-radius: 8px; border: 1px solid var(--border, #ccc); font: inherit; }
+.team-card button, .team-remove { justify-self: start; padding: 8px 14px; border-radius: 8px; border: 0; background: var(--accent, #2b6cb0); color: #fff; cursor: pointer; font: inherit; }
+.team-card button:disabled, .team-remove:disabled { opacity: 0.55; cursor: default; }
+.team-muted { color: var(--muted, #666); font-size: 0.9rem; margin: 0; }
+.team-note { background: #fff8e1; border-radius: 8px; padding: 10px 12px; margin: 0; font-size: 0.9rem; }
+.team-error { color: #b42318; margin: 0; }
+.team-members { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.team-member { display: grid; grid-template-columns: 1fr auto auto auto; gap: 8px; align-items: center; }
+.team-member-id { font-family: ui-monospace, monospace; }
+@media (max-width: 480px) { .team-member { grid-template-columns: 1fr auto; } }
