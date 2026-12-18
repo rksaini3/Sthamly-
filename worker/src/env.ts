@@ -13,6 +13,7 @@ export interface Env {
 
   // ---- KV (wrangler.toml) ----
   STATE: KVNamespace;                 // circuit breaker, budget counters
+  BROWSER: Fetcher;                   // Cloudflare Browser Rendering (card PNG, routes/cards.ts)
   // Durable Object: rozana ki sakht ginti (guest ki 3 mufat call, lead ki 2/din). daily-limiter.ts dekhein.
   DAILY_LIMITER: DurableObjectNamespace;
 
