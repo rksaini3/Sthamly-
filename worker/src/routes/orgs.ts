@@ -1,6 +1,7 @@
 // Sthamly AI Worker: Team/Enterprise sangathan ke routes.
 // GET /api/org: meri sangathan, meri bhoomika aur sadasya. POST /api/org {name}: sangathan banaye (owner).
 // POST /api/org/members {user_id, role, seat_type}: sadasya jodna (owner/admin).
+// GET /api/org/lookup?email=: email se sadasya ka user id (sirf owner/admin; exact email).
 // PATCH /api/org/members/:userId {role}: bhoomika badalna. DELETE /api/org/members/:userId: sadasya hatana ya khud chhodna.
 // Niyam orgs.ts mein hain; yahan sirf HTTP aur database ka kaam hai.
 import type { Env } from "../env";
@@ -18,6 +19,7 @@ import {
 } from "../orgs";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const SEAT_TYPES: readonly SeatType[] = ["standard", "pro"];
 
 interface OrgRow {
@@ -119,6 +121,24 @@ export async function handleOrgs(request: Request, env: Env): Promise<Response> 
     const me = await myMembership(db, user.id);
     if (!me) throw new ApiError("internal");
     return json(200, await orgView(db, me));
+  }
+
+  if (request.method === "GET" && url.pathname === "/api/org/lookup") {
+    const actor = await myMembership(db, user.id);
+    if (!actor || (actor.role !== "owner" && actor.role !== "admin")) {
+      throw new ApiError("invalid_request", "सदस्य खोजने की इजाज़त सिर्फ़ मालिक या एडमिन को है।");
+    }
+    const email = (url.searchParams.get("email") ?? "").trim();
+    if (email.length < 3 || email.length > 254 || !EMAIL_RE.test(email)) {
+      throw new ApiError("invalid_request", "सही ईमेल लिखें।");
+    }
+    const foundId = await db.rpc<string | null>("find_user_id_by_email", { p_email: email });
+    if (!foundId) throw new ApiError("invalid_request", "इस ईमेल से कोई यूज़र नहीं मिला।");
+    const profile = await db.select<{ display_name: string | null }>(
+      "profiles",
+      `user_id=eq.${foundId}&select=display_name`,
+    );
+    return json(200, { user_id: foundId, display_name: profile[0]?.display_name ?? null });
   }
 
   if (request.method === "POST" && url.pathname === "/api/org/members") {
