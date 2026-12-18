@@ -12,7 +12,7 @@ workers_dev = true
 
 # API ke liye alag hostname: api.sthamly.com (sirf /v1/* ke liye use hoga). Worker wahi hai.
 [[routes]]
-pattern = "api.sthamly.com/*"
+pattern = "api.sthamly.com"
 custom_domain = true
 
 [observability]
