@@ -93,6 +93,13 @@ export const HOME_TOOLS: Record<HomeCategoryId, HomeTool[]> = {
       icon: "image",
     },
     {
+      id: "gen_status_card",
+      title: { hi: "स्टेटस कार्ड बनाएँ", en: "Make a status card" },
+      hint: { hi: "सुप्रभात, ख़बर या शुभकामना का सुंदर कार्ड", en: "A nice card for greetings or news" },
+      prompt: { hi: "इस विषय पर एक सुंदर हिंदी स्टेटस कार्ड बनाओ: ", en: "Make a nice Hindi status card on this topic: " },
+      icon: "image",
+    },
+    {
       id: "gen_translate",
       title: { hi: "अनुवाद", en: "Translate" },
       hint: { hi: "किसी भी भाषा में बदलें", en: "Convert to any language" },

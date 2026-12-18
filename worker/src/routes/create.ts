@@ -16,6 +16,7 @@ import { ApiError, toErrorResponse } from "../errors";
 import { loadUserContext, type UserContext } from "../plan";
 import { generateImage } from "../providers/image";
 import { renderCard, type CardInput, type CardKind } from "../render/cardRender";
+import { assertCredits, CREDITS_CARD, spendCredits } from "../credits";
 import { enhanceImagePrompt } from "../providers/image-prompt";
 import { generateText } from "../providers/create-text";
 import { ProviderError } from "../providers/types";
@@ -149,7 +150,7 @@ function readIdempotencyKey(request: Request): string | null {
 
 // Budget feature: image ko 'vision' (mehnga) maante hain, baaki text-based ko 'document'.
 export function budgetFeatureFor(kind: CreateKind): CostFeature {
-  return kind === "image" || kind === "card" ? "vision" : "document";
+  return kind === "image" ? "vision" : "document";
 }
 
 export async function planLimits(
@@ -435,8 +436,8 @@ async function createFile(
 
   // Limit: image ki alag, baaki ki alag.
   const limits = await planLimits(db, ctx.plan.plan);
-  // Card bhi image ki daily seema mein ginti hai (Browser Rendering ka kharcha).
-  const isImage = body.kind === "image" || body.kind === "card";
+  // Card ki ginti creations wali seema mein hai, aur kharcha credits se (CREDITS_CARD).
+  const isImage = body.kind === "image";
   const used = isImage
     ? await countToday(db, "user_images_today", ctx.userId)
     : await countToday(db, "user_creations_today", ctx.userId);
@@ -456,6 +457,9 @@ async function createFile(
   });
 
   // Pending row: ab ye slot pakad chuka hai.
+  // Credits: card non-free plan par CREDITS_CARD lega (sirf safal hone par, neeche).
+  if (body.kind === "card" && ctx.plan.plan !== "free") await assertCredits(db, ctx.userId, CREDITS_CARD);
+
   const row = await insertPending(db, ctx.userId, body.kind, title, requestId);
 
   try {
@@ -469,6 +473,12 @@ async function createFile(
     });
 
     await markReady(db, row.id, stored.path, stored.mimeType, stored.sizeBytes);
+
+    if (body.kind === "card" && ctx.plan.plan !== "free") {
+      await spendCredits(db, ctx.userId, CREDITS_CARD, `card:${requestId}`).then((ok) => {
+        if (!ok) console.error(JSON.stringify({ event: "credit_spend_short", request_id: traceId }));
+      });
+    }
 
     execCtx.waitUntil(
       recordUsage(db, {

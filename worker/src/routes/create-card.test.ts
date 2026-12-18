@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CREATE_KINDS, isCreateKind } from "../creators";
 import { cardInputFromPrompt } from "./create";
+import { designIntentPlan } from "../orchestrator/planner";
 
 describe("card kind in create", () => {
   it("is a valid create kind", () => {
@@ -28,5 +29,14 @@ describe("cardInputFromPrompt", () => {
     const out = cardInputFromPrompt("क".repeat(1000));
     expect(Array.from(out.headline)).toHaveLength(180);
     expect(out.message).toBe("");
+  });
+});
+
+describe("planner: text cards vs websites", () => {
+  it("plain hindi status goes to card", () => {
+    expect(designIntentPlan("इस विषय पर एक सुंदर हिंदी स्टेटस कार्ड बनाओ: सुप्रभात")?.steps[0]?.kind).toBe("card");
+  });
+  it("website words keep website", () => {
+    expect(designIntentPlan("स्टेटस कार्ड बनाओ, गिफ्ट जैसा एनिमेशन वाला")?.steps[0]?.kind).toBe("website");
   });
 });
