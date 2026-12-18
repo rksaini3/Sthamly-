@@ -3,7 +3,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { OrgError, addOrgMember, changeOrgMemberRole, createOrg, getOrg, removeOrgMember, type OrgMember, type OrgRole, type OrgState, type SeatType } from "../api/org";
+import { OrgError, addOrgMember, lookupOrgMemberByEmail, changeOrgMemberRole, createOrg, getOrg, removeOrgMember, type OrgMember, type OrgRole, type OrgState, type SeatType } from "../api/org";
 import { useAuth } from "../auth/AuthProvider";
 import "./TeamPage.css";
 
@@ -39,6 +39,8 @@ export function TeamPage() {
   const [busy, setBusy] = useState(false);
   const [orgName, setOrgName] = useState("");
   const [memberId, setMemberId] = useState("");
+  const [memberEmail, setMemberEmail] = useState("");
+  const [foundName, setFoundName] = useState<string | null>(null);
   const [memberRole, setMemberRole] = useState<OrgRole>("member");
   const [memberSeat, setMemberSeat] = useState<SeatType>("standard");
 
@@ -100,6 +102,25 @@ export function TeamPage() {
   const members: OrgMember[] = state.members ?? [];
   const seatsUsed = state.seats_used ?? members.length;
   const quotaZero = org.seat_quota === 0;
+
+  async function onFindByEmail(): Promise<void> {
+    const email = memberEmail.trim();
+    if (!email) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const token = await getAccessToken();
+      if (!token) throw new OrgError(401, "पहले लॉग-इन करें।");
+      const found = await lookupOrgMemberByEmail(token, email);
+      setMemberId(found.user_id);
+      setFoundName(found.display_name);
+    } catch (err) {
+      setFoundName(null);
+      setError(err instanceof Error ? err.message : "कुछ गड़बड़ हो गई।");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   function onAdd(e: FormEvent<HTMLFormElement>): void {
     e.preventDefault();
@@ -171,6 +192,12 @@ export function TeamPage() {
       {assignableRoles(myRole).length > 0 ? (
         <form className="team-card" onSubmit={onAdd}>
           <h2>सदस्य जोड़ें</h2>
+          <label htmlFor="member-email">ईमेल से खोजें</label>
+          <div className="team-row">
+            <input id="member-email" type="email" value={memberEmail} onChange={(e) => setMemberEmail(e.target.value)} disabled={busy || quotaZero} placeholder="naam@example.com" />
+            <button type="button" disabled={busy || quotaZero || !memberEmail.trim()} onClick={() => void onFindByEmail()}>ढूँढें</button>
+          </div>
+          {foundName !== null || memberId ? <p className="team-muted">मिला: {foundName ?? "नाम नहीं"} ({memberId.slice(0, 8)}…)</p> : null}
           <label htmlFor="member-id">यूज़र ID (UUID)</label>
           <input id="member-id" value={memberId} onChange={(e) => setMemberId(e.target.value)} disabled={busy || quotaZero} placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" />
           <label htmlFor="member-role">भूमिका</label>

@@ -13,3 +13,5 @@
 .team-member { display: grid; grid-template-columns: 1fr auto auto auto; gap: 8px; align-items: center; }
 .team-member-id { font-family: ui-monospace, monospace; }
 @media (max-width: 480px) { .team-member { grid-template-columns: 1fr auto; } }
+.team-row { display: flex; gap: 8px; align-items: center; }
+.team-row input { flex: 1; min-width: 0; }

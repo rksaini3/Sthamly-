@@ -80,6 +80,10 @@ export function createOrg(token: string, name: string): Promise<OrgState> {
   return request<OrgState>(token, "POST", "", { name });
 }
 
+export function lookupOrgMemberByEmail(token: string, email: string): Promise<{ user_id: string; display_name: string | null }> {
+  return request<{ user_id: string; display_name: string | null }>(token, "GET", `/lookup?email=${encodeURIComponent(email)}`);
+}
+
 export function addOrgMember(token: string, userId: string, role: OrgRole, seatType: SeatType): Promise<OrgState> {
   return request<OrgState>(token, "POST", "/members", { user_id: userId, role, seat_type: seatType });
 }
