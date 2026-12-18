@@ -81,7 +81,7 @@ export async function assertCredits(
   await assertFreeAllowance(db, userId);
 }
 
-// Chat ki 5 ghante ki seema (jawab ki ginti). Plan ke hisaab se: free 20, basic 40, pro 100, super 250.
+// Chat ki 5 ghante ki seema (jawab ki ginti). Plan ke hisaab se: free 30, basic 40, pro 100, super 250.
 // Chat ab credit nahi katti; seema yahi lagti hai, aur daily token seema alag se (plan.ts) lagti hai.
 export const CHAT_ANSWERS_PER_WINDOW: Record<string, number> = {
   free: FREE_ANSWERS_PER_WINDOW,
