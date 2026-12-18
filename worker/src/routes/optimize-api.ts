@@ -9,6 +9,27 @@ import { solveKnapsack, MAX_BUDGET, MAX_KNAP_ITEMS, type KnapItem } from "../opt
 import { solveSchedule, MAX_JOBS, MAX_MACHINES, type Job } from "../optimizer/jobShop";
 
 export const DAILY_LIMIT = 200; // free tier: ek key par roz 200 call
+export const PER_MINUTE_LIMIT = 30; // ek key par ek minute mein 30 call (burst se bachne ke liye)
+
+// Ek minute ki ginti KV (STATE) mein. KV par read-then-write hai, isliye ye mota (coarse) limit hai, sateek nahi.
+// Daily limit ka atomic RPC wahi rahega; ye pehle chalta hai taaki minute wali rejected call daily quota na kharche.
+export interface MinuteStore {
+  get(key: string): Promise<string | null>;
+  put(key: string, value: string, options?: { expirationTtl?: number }): Promise<void>;
+}
+
+export async function minuteAllowed(
+  state: MinuteStore,
+  keyId: string,
+  nowMs: number,
+): Promise<boolean> {
+  const minute = Math.floor(nowMs / 60000);
+  const k = `apirl:${keyId}:${minute}`;
+  const used = Number((await state.get(k)) ?? "0");
+  if (used >= PER_MINUTE_LIMIT) return false;
+  await state.put(k, String(used + 1), { expirationTtl: 120 });
+  return true;
+}
 const MAX_BODY_BYTES = 64 * 1024;
 const MAX_ROUTE_STOPS = 30;
 
@@ -105,7 +126,10 @@ export async function authKey(request: Request, env: Env): Promise<{ keyId: stri
     `key_hash=eq.${hash}&revoked_at=is.null&select=id,user_id`,
   );
   const row = rows[0];
-  return row ? { keyId: row.id, userId: row.user_id } : null;
+  if (!row) return null;
+  // last_used_at ab sach mein bharta hai (api-keys list mein dikhta hai). Fail ho to call nahi roki jaati.
+  await db.update("api_keys", `id=eq.${row.id}`, { last_used_at: new Date().toISOString() }).catch(() => undefined);
+  return { keyId: row.id, userId: row.user_id };
 }
 
 export async function handleOptimizeApi(request: Request, env: Env): Promise<Response> {
@@ -116,6 +140,10 @@ export async function handleOptimizeApi(request: Request, env: Env): Promise<Res
 
   const key = await authKey(request, env);
   if (!key) return fail(401, "unauthenticated", "API key galat hai ya band ho chuki hai. Authorization: Bearer <key> bhejein.");
+
+  if (!(await minuteAllowed(env.STATE, key.keyId, Date.now()))) {
+    return fail(429, "rate_limited", `Ek minute mein ${PER_MINUTE_LIMIT} se zyada calls nahi. Thodi der baad koshish karein.`);
+  }
 
   const db = createSupabase(env);
   const day = new Date().toISOString().slice(0, 10);
