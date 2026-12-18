@@ -96,7 +96,11 @@ export async function fetchLiveAnswer(
   signal: AbortSignal,
   depth: SearchDepth = "basic",
 ): Promise<LiveAnswer | null> {
-  if (!env.TAVILY_API_KEY) return null;
+  // Key na ho to chup-chaap null nahi: log mein dikhe ki search kyun nahi chali.
+  if (!env.TAVILY_API_KEY) {
+    console.error(JSON.stringify({ event: "live_search_skipped", provider: "tavily", reason: "no_key" }));
+    return null;
+  }
 
   let res: Response;
   try {
@@ -115,8 +119,10 @@ export async function fetchLiveAnswer(
       }),
       signal: AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_MS)]),
     });
-  } catch {
-    console.error(JSON.stringify({ event: "live_search_failed", provider: "tavily", reason: "network" }));
+  } catch (err) {
+    // Timeout (15 sec) aur network galti alag dikhein, taaki log se pata chale.
+    const reason = err instanceof Error && err.name === "TimeoutError" ? "timeout" : "network";
+    console.error(JSON.stringify({ event: "live_search_failed", provider: "tavily", reason }));
     return null;
   }
 
