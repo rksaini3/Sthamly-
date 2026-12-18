@@ -19,7 +19,7 @@ export const MAX_DOCUMENT_CHARS = 20_000;
 export const TEXT_MAX_OUTPUT_TOKENS = 8192;
 export const WEBSITE_MAX_OUTPUT_TOKENS = 16384;
 
-export const CREATE_KINDS = ["image", "slides", "website", "document"] as const;
+export const CREATE_KINDS = ["image", "slides", "website", "document", "card"] as const;
 export type CreateKind = (typeof CREATE_KINDS)[number];
 
 export function isCreateKind(value: unknown): value is CreateKind {
