@@ -8,6 +8,7 @@
 // Har failure par row 'failed' hoti hai, aur failed row limit mein nahi ginti (slot wapas aata hai).
 // Slides ke andar ki images per deck max MAX_SLIDE_IMAGES, aur unka kharcha usage mein jud jaata hai.
 
+import { markdownToHtml } from "../markdownHtml";
 import { authenticate } from "../auth";
 import { assertBudget, type CostFeature } from "../budget";
 import { assertSecretsPresent, loadConfig, type Config, type Env } from "../env";
@@ -308,6 +309,11 @@ async function produceWebsite(
   };
 }
 
+function titleFromMarkdown(md: string): string {
+  const first = md.split("\n").find((l) => /^#\s+/.test(l.trim()));
+  return (first ? first.replace(/^#\s+/, "") : "दस्तावेज़").trim().slice(0, 120) || "दस्तावेज़";
+}
+
 async function produceDocument(
   env: Env,
   prompt: string,
@@ -322,9 +328,11 @@ async function produceDocument(
     signal,
   });
   const md = sanitizeDocument(text.text);
+  // Markdown ko chhapne layak HTML mein badalte hain, taaki link kholne par kachcha markdown na dikhe.
+  const html = markdownToHtml(md, titleFromMarkdown(md));
   return {
-    bytes: textBytes(md),
-    mimeType: "text/markdown",
+    bytes: textBytes(html),
+    mimeType: "text/html",
     model: CREATE_TEXT_MODEL,
     inputTokens: text.inputTokens,
     outputTokens: text.outputTokens,
