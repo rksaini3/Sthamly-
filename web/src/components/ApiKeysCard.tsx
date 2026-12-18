@@ -4,6 +4,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { ApiKeyError, createApiKey, listApiKeys, revokeApiKey, type ApiKeyRow, type ApiMonthlyUsage } from "../api/keys";
+import { buyTopup } from "../api/billing";
 import { useAuth } from "../auth/AuthProvider";
 import "./ApiKeys.css";
 
@@ -19,6 +20,7 @@ export function ApiKeysCard() {
   const { getAccessToken } = useAuth();
   const [keys, setKeys] = useState<ApiKeyRow[] | null>(null);
   const [monthly, setMonthly] = useState<ApiMonthlyUsage | null>(null);
+  const [walletPaise, setWalletPaise] = useState<number | null>(null);
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -32,6 +34,7 @@ export function ApiKeysCard() {
       const data = await listApiKeys(token);
       setKeys(data.keys);
       setMonthly(data.monthly);
+      setWalletPaise(data.wallet_paise);
     } catch (err) {
       setError(err instanceof Error ? err.message : "कुछ गड़बड़ हो गई।");
     }
@@ -153,6 +156,28 @@ export function ApiKeysCard() {
           {monthly.cap !== null
             ? `इस महीने: ${monthly.used} / ${monthly.cap} calls`
             : `इस महीने: ${monthly.used} calls (आपके प्लान में रोज़ की सीमा लागू है)`}
+        </p>
+      )}
+      {walletPaise !== null && (
+        <p className="muted small">
+          API वॉलेट: ₹{(walletPaise / 100).toFixed(2)} (हर call ₹0.20)
+          <button
+            type="button"
+            className="btn-ghost"
+            onClick={async () => {
+              try {
+                const token = await getAccessToken();
+                if (!token) throw new ApiKeyError(401, "पहले लॉग-इन करें।");
+                await buyTopup(token, "apiwallet");
+                setError(null);
+              } catch (err) {
+                setError(err instanceof Error ? err.message : "कुछ गड़बड़ हो गई।");
+              }
+            }}
+          >
+            ₹100 वॉलेट में डालें
+          </button>
+          <span className="muted small"> भुगतान के बाद बैलेंस कुछ पल में दिखेगा।</span>
         </p>
       )}
       {keys !== null && keys.length === 0 && <p className="muted small">अभी कोई key नहीं है।</p>}

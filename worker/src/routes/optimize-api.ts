@@ -6,6 +6,7 @@ import { createSupabase } from "../supabase";
 import { sha256Hex } from "../optimizer/keys";
 import { loadSubscription } from "../plan";
 import { monthlyApiCapFor, monthlyCallsForUser } from "../api-usage";
+import { debitApiCall } from "../api-wallet";
 import { optimizeRoute, type Metric, type Stop } from "../optimizer/routeOptimizer";
 import { solveKnapsack, MAX_BUDGET, MAX_KNAP_ITEMS, type KnapItem } from "../optimizer/knapsack";
 import { solveSchedule, MAX_JOBS, MAX_MACHINES, type Job } from "../optimizer/jobShop";
@@ -149,15 +150,25 @@ export async function handleOptimizeApi(request: Request, env: Env): Promise<Res
 
   const db = createSupabase(env);
   const now = new Date();
+  const day = now.toISOString().slice(0, 10);
   const sub = await loadSubscription(db, key.userId);
   const cap = monthlyApiCapFor(sub.plan);
-  if (cap !== null && (await monthlyCallsForUser(db, key.userId, now)) >= cap) {
-    return fail(429, "rate_limited", `Is mahine ki ${cap} API calls khatam. Agle mahine phir shuru hongi.`);
-  }
-  const day = now.toISOString().slice(0, 10);
-  const allowed = await db.rpc<boolean>("consume_api_call", { p_key: key.keyId, p_day: day, p_limit: DAILY_LIMIT });
-  if (!allowed) {
-    return fail(429, "rate_limited", `Aaj ki ${DAILY_LIMIT} calls khatam. Kal phir koshish karein.`);
+  if (cap !== null) {
+    // Mahine ki limit wale plan par seema mahine ki hai, roz ki nahi. Cap ke baad har call wallet se katti hai.
+    const used = await monthlyCallsForUser(db, key.userId, now);
+    if (used >= cap) {
+      const charged = await debitApiCall(db, key.userId);
+      if (!charged) {
+        return fail(429, "rate_limited", `Is mahine ki ${cap} calls khatam, aur API wallet mein balance kam hai. Wallet mein paisa daalein.`);
+      }
+    }
+    // Ginti sirf record ke liye (upar wali limit se nahi rukti).
+    await db.rpc<boolean>("consume_api_call", { p_key: key.keyId, p_day: day, p_limit: 2147483647 });
+  } else {
+    const allowed = await db.rpc<boolean>("consume_api_call", { p_key: key.keyId, p_day: day, p_limit: DAILY_LIMIT });
+    if (!allowed) {
+      return fail(429, "rate_limited", `Aaj ki ${DAILY_LIMIT} calls khatam. Kal phir koshish karein.`);
+    }
   }
 
   const raw = await request.text();
