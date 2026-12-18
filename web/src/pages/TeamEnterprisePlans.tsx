@@ -116,7 +116,7 @@ export function TeamEnterprisePlans({ lang: langProp }: { lang?: "hi" | "en" } =
               <li key={f}>{f}</li>
             ))}
           </ul>
-          <Link to="/contact?plan=enterprise" className="pp-btn">
+          <Link to="/contact-sales" className="pp-btn">
             {en ? "Contact sales" : "सेल्स से बात करें"}
           </Link>
         </article>

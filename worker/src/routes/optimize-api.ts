@@ -6,7 +6,7 @@ import { createSupabase } from "../supabase";
 import { sha256Hex } from "../optimizer/keys";
 import { loadSubscription } from "../plan";
 import { monthlyApiCapFor, monthlyCallsForUser } from "../api-usage";
-import { debitApiCall } from "../api-wallet";
+import { API_CALL_PAISE, debitApiCall, walletBalancePaise } from "../api-wallet";
 import { optimizeRoute, type Metric, type Stop } from "../optimizer/routeOptimizer";
 import { solveKnapsack, MAX_BUDGET, MAX_KNAP_ITEMS, type KnapItem } from "../optimizer/knapsack";
 import { solveSchedule, MAX_JOBS, MAX_MACHINES, type Job } from "../optimizer/jobShop";
@@ -153,14 +153,16 @@ export async function handleOptimizeApi(request: Request, env: Env): Promise<Res
   const day = now.toISOString().slice(0, 10);
   const sub = await loadSubscription(db, key.userId);
   const cap = monthlyApiCapFor(sub.plan);
+  let chargeWallet = false;
   if (cap !== null) {
     // Mahine ki limit wale plan par seema mahine ki hai, roz ki nahi. Cap ke baad har call wallet se katti hai.
     const used = await monthlyCallsForUser(db, key.userId, now);
     if (used >= cap) {
-      const charged = await debitApiCall(db, key.userId);
-      if (!charged) {
+      // Paisa sirf sahi jawab (200) par katega; yahan sirf itna dekhte hain ki balance hai ya nahi.
+      if ((await walletBalancePaise(db, key.userId)) < API_CALL_PAISE) {
         return fail(429, "rate_limited", `Is mahine ki ${cap} calls khatam, aur API wallet mein balance kam hai. Wallet mein paisa daalein.`);
       }
+      chargeWallet = true;
     }
     // Ginti sirf record ke liye (upar wali limit se nahi rukti).
     await db.rpc<boolean>("consume_api_call", { p_key: key.keyId, p_day: day, p_limit: 2147483647 });
@@ -171,6 +173,15 @@ export async function handleOptimizeApi(request: Request, env: Env): Promise<Res
     }
   }
 
+  const res = await runOp(request, op);
+  // Wallet ka paisa tabhi katta hai jab call sahi nikli (200). Galat body ya server error par nahi.
+  if (chargeWallet && res.status === 200) {
+    await debitApiCall(db, key.userId);
+  }
+  return res;
+}
+
+async function runOp(request: Request, op: string): Promise<Response> {
   const raw = await request.text();
   if (raw.length > MAX_BODY_BYTES) return fail(413, "too_large", "Request bahut badi hai.");
   let body: unknown;
