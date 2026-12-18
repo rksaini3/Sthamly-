@@ -12,6 +12,13 @@ describe("friendlyFromApi", () => {
     expect(info.message).not.toMatch(/provider_unavailable|503|groq|gemini/i);
   });
 
+  it("rate_limited: server ka sandesh dikhta hai, apne-aap retry nahi", () => {
+    const info = friendlyFromApi(new ApiClientError("rate_limited", "5 घंटे की सीमा पूरी।", false, null));
+    expect(info.message).toBe("5 घंटे की सीमा पूरी।");
+    expect(info.autoRetry).toBe(false);
+    expect(info.canRetry).toBe(false);
+  });
+
   it("daily limit: 'कल सुबह' aur baaki features chalne ka bharosa", () => {
     const info = friendlyFromApi(new ApiClientError("budget_exceeded", "x", false, null));
     expect(info.kind).toBe("limit");
