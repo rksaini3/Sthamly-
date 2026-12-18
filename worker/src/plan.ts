@@ -76,7 +76,7 @@ async function ensureProfile(db: SupabaseClient, user: AuthUser): Promise<Profil
 // Team ka alag plan row abhi nahi hai; Standard seat ko 'pro' ki limits milti hain (default, product tay hone par badlein).
 export const TEAM_MEMBER_PLAN = "pro";
 
-async function loadSubscription(db: SupabaseClient, userId: string): Promise<SubscriptionRow> {
+export async function loadSubscription(db: SupabaseClient, userId: string): Promise<SubscriptionRow> {
   const membership = await db.select<{ org_id: string }>("org_members", `user_id=eq.${userId}&select=org_id`);
   if (membership.length > 0) {
     return { plan: TEAM_MEMBER_PLAN, status: "active", current_period_end: null };

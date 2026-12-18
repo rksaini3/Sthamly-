@@ -63,9 +63,14 @@ async function request<T>(token: string, method: "GET" | "POST" | "DELETE", path
   return (await res.json()) as T;
 }
 
-export async function listApiKeys(token: string): Promise<ApiKeyRow[]> {
-  const data = await request<{ keys: ApiKeyRow[] }>(token, "GET", "");
-  return data.keys;
+export interface ApiMonthlyUsage {
+  plan: string;
+  used: number;
+  cap: number | null; // null: is plan par mahine ki limit nahi, sirf roz ki
+}
+
+export async function listApiKeys(token: string): Promise<{ keys: ApiKeyRow[]; monthly: ApiMonthlyUsage }> {
+  return request<{ keys: ApiKeyRow[]; monthly: ApiMonthlyUsage }>(token, "GET", "");
 }
 
 export async function createApiKey(token: string, name: string): Promise<CreatedApiKey> {
