@@ -5,6 +5,8 @@ import type { Env } from "../env";
 import { authenticate, type AuthUser } from "../auth";
 import { createSupabase } from "../supabase";
 import { sha256Hex, randomKey } from "../optimizer/keys";
+import { loadSubscription } from "../plan";
+import { monthlyApiCapFor, monthlyCallsForUser } from "../api-usage";
 
 const MAX_KEYS_PER_USER = 5;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -29,7 +31,10 @@ export async function handleApiKeys(request: Request, env: Env): Promise<Respons
       "api_keys",
       `user_id=eq.${user.id}&revoked_at=is.null&select=id,name,key_prefix,created_at,last_used_at&order=created_at.desc`,
     );
-    return json(200, { keys: rows });
+    const sub = await loadSubscription(db, user.id);
+    const cap = monthlyApiCapFor(sub.plan);
+    const used = await monthlyCallsForUser(db, user.id, new Date());
+    return json(200, { keys: rows, monthly: { plan: sub.plan, used, cap } });
   }
 
   if (request.method === "POST" && url.pathname === "/api/keys") {
