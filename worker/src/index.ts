@@ -62,6 +62,7 @@ import { handleFarmer } from "./routes/farmer";
 import { handleNews } from "./routes/news";
 import { handleApiKeys } from "./routes/api-keys";
 import { handleOrgs } from "./routes/orgs";
+import { blockedOnApiHost } from "./api-host";
 import { handleOptimizeApi } from "./routes/optimize-api";
 import { handleDeviceApi } from "./routes/device-api";
 import { handleForecastRuns } from "./routes/forecast-runs";
@@ -259,6 +260,14 @@ export default {
     // Health config load se pehle, taaki config galat hone par bhi uptime monitor ko jawab mile.
     if (url.pathname === "/health" && request.method === "GET") {
       return health(env);
+    }
+
+    // api.sthamly.com par sirf /v1 aur /health: baaki sab ke liye 404 (pehle hi, config se bhi pehle).
+    if (blockedOnApiHost(url)) {
+      return new Response(JSON.stringify({ error: { code: "not_found", message: "Endpoint nahi mila." } }), {
+        status: 404,
+        headers: { "content-type": "application/json; charset=utf-8" },
+      });
     }
 
     const traceId = crypto.randomUUID();
