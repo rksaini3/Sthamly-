@@ -72,7 +72,15 @@ async function ensureProfile(db: SupabaseClient, user: AuthUser): Promise<Profil
 }
 
 // Plan ka naam subscriptions se. Row na ho to free plan.
+// Sangathan (Team) ka sadasya: personal plan ruk jaata hai, sangathan ki seat ka plan lagta hai.
+// Team ka alag plan row abhi nahi hai; Standard seat ko 'pro' ki limits milti hain (default, product tay hone par badlein).
+export const TEAM_MEMBER_PLAN = "pro";
+
 async function loadSubscription(db: SupabaseClient, userId: string): Promise<SubscriptionRow> {
+  const membership = await db.select<{ org_id: string }>("org_members", `user_id=eq.${userId}&select=org_id`);
+  if (membership.length > 0) {
+    return { plan: TEAM_MEMBER_PLAN, status: "active", current_period_end: null };
+  }
   const rows = await db.select<SubscriptionRow>(
     "subscriptions",
     `user_id=eq.${userId}&select=plan,status,current_period_end`,
