@@ -24,7 +24,7 @@ alter table sthamly_v3.news_items enable row level security;
 
 grant select, insert, update, delete on sthamly_v3.news_items to service_role;
 
--- Sabse milti-julti khabren. Pichle 72 ghante ki khabron ko thoda upar rakhta hai (recency boost).
+-- Sabse milti-julti khabren. Sirf pichle 7 din (max_age_hours) ki khabren; umr ke hisaab se jurmana, nayi upar.
 create or replace function sthamly_v3.match_news_items(
   query_embedding extensions.vector(1024),
   match_count int default 5,
