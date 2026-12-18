@@ -13,6 +13,7 @@ import {
   getOrg,
   getOrgUsage,
   listOrgInvites,
+  setOrgMemberCap,
   lookupOrgMemberByEmail,
   removeOrgMember,
   transferOrgOwner,
@@ -49,6 +50,53 @@ function assignableRoles(myRole: OrgRole): OrgRole[] {
   if (myRole === "owner") return ["admin", "manager", "member"];
   if (myRole === "admin") return ["manager", "member"];
   return [];
+}
+
+// Ek sadasya ki seema ki row: input + save. Seema khatam ho to "रुका हुआ" dikhta hai.
+function CapRow({
+  usage,
+  disabled,
+  onSave,
+  onError,
+}: {
+  usage: MemberUsage;
+  disabled: boolean;
+  onSave: (cap: number | null) => void;
+  onError: (msg: string | null) => void;
+}) {
+  const [value, setValue] = useState(usage.monthly_cap_inr === null ? "" : String(usage.monthly_cap_inr));
+  const capped = usage.monthly_cap_inr !== null && usage.spend_inr >= usage.monthly_cap_inr;
+  function save(): void {
+    const trimmed = value.trim();
+    if (trimmed === "") return onSave(null);
+    const n = Number(trimmed);
+    if (!Number.isFinite(n) || n < 0) {
+      onError("सीमा ₹0 या उससे ज़्यादा हो।");
+      return;
+    }
+    onSave(n);
+  }
+  return (
+    <tr>
+      <td title={usage.user_id}>{usage.user_id.slice(0, 8)}…{capped ? " (रुका हुआ)" : ""}</td>
+      <td>{usage.credits_spent}</td>
+      <td>{usage.ai_requests}</td>
+      <td>{usage.api_calls}</td>
+      <td>₹{usage.spend_inr.toFixed(2)}</td>
+      <td>
+        <input
+          aria-label="मासिक सीमा ₹"
+          inputMode="decimal"
+          value={value}
+          placeholder="कोई नहीं"
+          onChange={(e) => setValue(e.target.value)}
+          disabled={disabled}
+          style={{ width: "6rem" }}
+        />
+        <button type="button" disabled={disabled} onClick={save}>सेव</button>
+      </td>
+    </tr>
+  );
 }
 
 export function TeamPage() {
@@ -287,26 +335,27 @@ export function TeamPage() {
       {canInvite && usage.length > 0 ? (
         <section className="team-card">
           <h2>इस महीने का usage</h2>
-          <p className="team-muted">हर सदस्य का कुल काम, credits, AI अनुरोध और अनुमानित ₹ खर्च।</p>
+          <p className="team-muted">हर सदस्य का कुल काम, credits, AI अनुरोध, कुल ₹ खर्च (AI और API) और ₹ सीमा।</p>
           <table className="team-usage">
             <thead>
               <tr>
                 <th>सदस्य</th>
                 <th>Credits</th>
                 <th>AI अनुरोध</th>
-                <th>अनुमानित ₹</th>
                 <th>API calls</th>
+                <th>खर्च ₹</th>
+                <th>सीमा ₹</th>
               </tr>
             </thead>
             <tbody>
               {usage.map((u) => (
-                <tr key={u.user_id}>
-                  <td title={u.user_id}>{u.user_id.slice(0, 8)}…</td>
-                  <td>{u.credits_spent}</td>
-                  <td>{u.ai_requests}</td>
-                  <td>₹{u.est_cost_inr.toFixed(2)}</td>
-                  <td>{u.api_calls}</td>
-                </tr>
+                <CapRow
+                  key={u.user_id}
+                  usage={u}
+                  disabled={busy || u.user_id === state.my_user_id}
+                  onSave={(cap) => void run((token) => setOrgMemberCap(token, u.user_id, cap))}
+                  onError={setError}
+                />
               ))}
             </tbody>
           </table>
