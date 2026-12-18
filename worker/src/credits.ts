@@ -124,7 +124,12 @@ export async function chatWindowStatus(db: SupabaseClient, userId: string, plan:
   };
 }
 
+// Chat ki 5 ghante wali jawab-seema band hai (sab plans ke liye). Roz ka token कोटा और roz ka budget ab bhi lagte hain.
+// Wapas lana ho to ye false karein.
+export const CHAT_WINDOW_UNLIMITED = true;
+
 async function assertWindowAnswers(db: SupabaseClient, userId: string, limit: number): Promise<void> {
+  if (CHAT_WINDOW_UNLIMITED) return;
   const since = new Date(Date.now() - WINDOW_MS).toISOString();
   const rows = await db.select<{ created_at: string }>(
     "usage_logs",
