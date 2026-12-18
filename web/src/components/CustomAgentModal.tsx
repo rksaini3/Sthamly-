@@ -29,7 +29,9 @@ export function CustomAgentModal({ lang, agent: initialAgent, getToken, onClose,
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [agent, setAgent] = useState<CustomAgentItem | null>(initialAgent ?? null);
+  // Edit wala hissa default mein band rehta hai. Sirf khola jaane par dikhta hai.
+  const [editOpen, setEditOpen] = useState(false);
+  const agent = initialAgent ?? null;
   const [instructions, setInstructions] = useState(initialAgent?.instructions ?? "");
   const [tools, setTools] = useState<AgentTools>(
     initialAgent?.tools ?? { web_search: false, citations: false, style_check: false, code_format: false },
@@ -59,18 +61,11 @@ export function CustomAgentModal({ lang, agent: initialAgent, getToken, onClose,
     }
   }
 
-  function fillFrom(a: CustomAgentItem) {
-    setAgent(a);
-    setInstructions(a.instructions);
-    setTools(a.tools);
-    setLanguage(a.language);
-    setStarters([a.starters[0] ?? "", a.starters[1] ?? "", a.starters[2] ?? ""]);
-  }
-
+  // Ek click: naam bhejte hi server poora setup (instructions, tools, starter prompts) bharta hai aur agent ready hota hai.
   const create = () =>
     run(async (token) => {
-      const { agent: created } = await createCustomAgentApi(token, name);
-      fillFrom(created);
+      const { agent: created } = await createCustomAgentApi(token, name.trim());
+      onSaved(created);
     });
 
   const save = () =>
@@ -106,12 +101,29 @@ export function CustomAgentModal({ lang, agent: initialAgent, getToken, onClose,
         {!agent && (
           <p className="custom-agent-hint">
             {en
-              ? "Just write a name. Instructions, tools and starter prompts will be filled automatically, and you can edit them next."
-              : "सिर्फ़ नाम लिखें। निर्देश, टूल और starter prompts अपने-आप भर जाएँगे, फिर आप उन्हें बदल सकते हैं।"}
+              ? "Just write a name and tap Create. Instructions, tools and starter prompts will be filled automatically."
+              : "सिर्फ़ नाम लिखें और \"बनाएँ\" दबाएँ। निर्देश, टूल और starter prompts अपने-आप भर जाएँगे।"}
           </p>
         )}
 
         {agent && (
+          <button
+            type="button"
+            className="custom-agent-toggle"
+            aria-expanded={editOpen}
+            onClick={() => setEditOpen((v) => !v)}
+          >
+            {editOpen
+              ? en
+                ? "Close edit options"
+                : "एडिट बंद करें"
+              : en
+                ? "Open edit options"
+                : "एडिट खोलें"}
+          </button>
+        )}
+
+        {agent && editOpen && (
           <>
             <label className="custom-agent-field">
               <span>{en ? "Instructions (editable)" : "निर्देश (आप बदल सकते हैं)"}</span>
@@ -200,10 +212,10 @@ export function CustomAgentModal({ lang, agent: initialAgent, getToken, onClose,
           </button>
           {!agent ? (
             <button type="button" className="custom-agent-save" onClick={create} disabled={busy || name.trim().length === 0}>
-              {busy ? (en ? "Creating…" : "बन रहा है…") : en ? "Create" : "बनाएँ"}
+              {busy ? (en ? "Creating…" : "बन रहा है…") : en ? "Create agent" : "एजेंट बनाएँ"}
             </button>
           ) : (
-            <button type="button" className="custom-agent-save" onClick={save} disabled={busy}>
+            <button type="button" className="custom-agent-save" onClick={save} disabled={busy || name.trim().length === 0}>
               {busy ? (en ? "Saving…" : "सेव हो रहा है…") : en ? "Save agent" : "एजेंट सेव करें"}
             </button>
           )}
