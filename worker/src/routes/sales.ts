@@ -3,6 +3,7 @@
 import type { Env } from "../env";
 import { createSupabase } from "../supabase";
 import { ApiError } from "../errors";
+import { sendSalesAlert } from "../sales-alert";
 
 const PER_HOUR = 5;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -31,13 +32,16 @@ export async function handleContactSales(request: Request, env: Env): Promise<Re
   await env.STATE.put(k, String(used + 1), { expirationTtl: 7200 });
 
   const db = createSupabase(env);
-  await db.insert("sales_leads", {
+  const lead = {
     name,
     email,
     company: clip(body.company, 160),
     team_size: clip(body.team_size, 40),
     message: clip(body.message, 2000),
-  });
+  };
+  await db.insert("sales_leads", lead);
+  // Alert fail ho to bhi lead save hai; form ka jawab OK hi rahega.
+  await sendSalesAlert(env, lead);
   return new Response(JSON.stringify({ ok: true }), { status: 200, headers: { "content-type": "application/json; charset=utf-8" } });
 }
 
