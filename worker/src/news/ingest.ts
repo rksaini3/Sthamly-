@@ -12,6 +12,7 @@ const RETAIN_DAYS = 30;
 
 export interface NewsRow {
   url_hash: string;
+  title_hash: string;
   title: string;
   url: string;
   source: string | null;
@@ -24,15 +25,32 @@ export async function sha256Hex(text: string): Promise<string> {
   return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-// Naya URL hi chuno: jo DB mein pehle se hain (hash se) unhe chhodo. Pure function, test ke liye.
-export function pickNew(items: NewsItem[], hashes: string[], existing: Set<string>): { item: NewsItem; hash: string }[] {
-  const out: { item: NewsItem; hash: string }[] = [];
-  const seen = new Set<string>();
+// Headline ko ek jaisa karo (case, space, punctuation), taaki same ख़बर ke alag-alag spelling bhi ek hi hon.
+export function normalizeTitle(title: string): string {
+  return title.toLowerCase().replace(/[\p{P}\p{S}\s]+/gu, " ").trim();
+}
+
+// Naya item hi chuno: URL pehle se DB mein ho, ya same headline pehle aa chuki ho, to chhodo.
+// Embedding sirf inhi par lagta hai, isliye kharcha bachta hai. Pure function, test ke liye.
+export function pickNew(
+  items: NewsItem[],
+  urlHashes: string[],
+  titleHashes: string[],
+  existingUrl: Set<string>,
+  existingTitle: Set<string>,
+): { item: NewsItem; hash: string; titleHash: string }[] {
+  const out: { item: NewsItem; hash: string; titleHash: string }[] = [];
+  const seenUrl = new Set<string>();
+  const seenTitle = new Set<string>();
   items.forEach((item, i) => {
-    const hash = hashes[i];
-    if (hash === undefined || existing.has(hash) || seen.has(hash)) return;
-    seen.add(hash);
-    out.push({ item, hash });
+    const hash = urlHashes[i];
+    const titleHash = titleHashes[i];
+    if (hash === undefined || titleHash === undefined) return;
+    if (existingUrl.has(hash) || seenUrl.has(hash)) return;
+    if (existingTitle.has(titleHash) || seenTitle.has(titleHash)) return;
+    seenUrl.add(hash);
+    seenTitle.add(titleHash);
+    out.push({ item, hash, titleHash });
   });
   return out;
 }
@@ -74,13 +92,20 @@ export async function runNewsIngest(env: Env, db: SupabaseClient, feedUrls: stri
   const items = lists.flat().filter((i) => i.link.startsWith("https://") || i.link.startsWith("http://"));
   if (items.length === 0) return { added: 0 };
 
-  const hashes = await Promise.all(items.map((i) => sha256Hex(i.link)));
-  const existingRows = await db.select<{ url_hash: string }>(
-    "news_items",
-    `select=url_hash&url_hash=in.(${hashes.map((h) => `"${h}"`).join(",")})`,
+  const urlHashes = await Promise.all(items.map((i) => sha256Hex(i.link)));
+  const titleHashes = await Promise.all(items.map((i) => sha256Hex(normalizeTitle(i.title))));
+  const inList = (xs: string[]) => xs.map((h) => `"${h}"`).join(",");
+  const [byUrl, byTitle] = await Promise.all([
+    db.select<{ url_hash: string }>("news_items", `select=url_hash&url_hash=in.(${inList(urlHashes)})`),
+    db.select<{ title_hash: string }>("news_items", `select=title_hash&title_hash=in.(${inList(titleHashes)})`),
+  ]);
+  const fresh = pickNew(
+    items,
+    urlHashes,
+    titleHashes,
+    new Set(byUrl.map((r) => r.url_hash)),
+    new Set(byTitle.map((r) => r.title_hash)),
   );
-  const existing = new Set(existingRows.map((r) => r.url_hash));
-  const fresh = pickNew(items, hashes, existing);
   if (fresh.length === 0) {
     await pruneOld(db);
     return { added: 0 };
@@ -91,6 +116,7 @@ export async function runNewsIngest(env: Env, db: SupabaseClient, feedUrls: stri
 
   const rows: NewsRow[] = fresh.map((f, i) => ({
     url_hash: f.hash,
+    title_hash: f.titleHash,
     title: f.item.title.slice(0, 300),
     url: f.item.link,
     source: f.item.source,

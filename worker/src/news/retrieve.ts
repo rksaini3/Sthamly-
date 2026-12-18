@@ -23,7 +23,7 @@ export async function retrieveNews(env: Env, db: SupabaseClient, message: string
     const hits = await db.rpc<NewsHit[]>("match_news_items", {
       query_embedding: query,
       match_count: TOP_K,
-      max_age_hours: 720,
+      max_age_hours: 168  // 7 din: is se purani khabar jawab mein nahi aati,
     });
     return Array.isArray(hits) ? hits.filter((h) => typeof h.title === "string" && typeof h.url === "string") : [];
   } catch {

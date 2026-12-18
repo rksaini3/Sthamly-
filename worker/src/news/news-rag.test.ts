@@ -1,17 +1,32 @@
 import { describe, expect, it } from "vitest";
 import type { Env } from "../env";
-import { embedTexts, EMBED_DIM, pickNew, sha256Hex } from "./ingest";
+import { embedTexts, EMBED_DIM, normalizeTitle, pickNew, sha256Hex } from "./ingest";
 import { withNewsContext, type NewsHit } from "./retrieve";
 
 const item = (title: string, link: string) => ({ title, link, source: "Test", published_at: null });
 
 describe("news ingest: dedupe", () => {
-  it("skips links already in DB and repeats within the same batch", async () => {
+  it("skips URLs already in DB and repeats within the same batch", async () => {
     const items = [item("A", "https://x.test/a"), item("B", "https://x.test/b"), item("A again", "https://x.test/a")];
-    const hashes = await Promise.all(items.map((i) => sha256Hex(i.link)));
-    const existing = new Set([hashes[1]!]);
-    const picked = pickNew(items, hashes, existing);
+    const urlH = await Promise.all(items.map((i) => sha256Hex(i.link)));
+    const titleH = await Promise.all(items.map((i) => sha256Hex(normalizeTitle(i.title))));
+    const picked = pickNew(items, urlH, titleH, new Set([urlH[1]!]), new Set());
     expect(picked.map((p) => p.item.title)).toEqual(["A"]);
+  });
+
+  it("skips the same headline from another site (different URL)", async () => {
+    const items = [item("कमल योजना: नई तारीख़!", "https://a.test/1"), item("कमल योजना  नई तारीख़", "https://b.test/9")];
+    const urlH = await Promise.all(items.map((i) => sha256Hex(i.link)));
+    const titleH = await Promise.all(items.map((i) => sha256Hex(normalizeTitle(i.title))));
+    expect(titleH[0]).toBe(titleH[1]);
+    expect(pickNew(items, urlH, titleH, new Set(), new Set())).toHaveLength(1);
+  });
+
+  it("skips headlines already stored", async () => {
+    const items = [item("Old news", "https://x.test/new")];
+    const urlH = [await sha256Hex(items[0]!.link)];
+    const titleH = [await sha256Hex(normalizeTitle("Old news"))];
+    expect(pickNew(items, urlH, titleH, new Set(), new Set(titleH))).toHaveLength(0);
   });
 
   it("sha256 is stable and 64 hex chars", async () => {
