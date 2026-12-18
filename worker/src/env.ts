@@ -13,6 +13,10 @@ export interface Env {
 
   // ---- KV (wrangler.toml) ----
   STATE: KVNamespace;                 // circuit breaker, budget counters
+  // Sales lead alert (optional). Secret ya var: dashboard se. Na ho to alert skip, lead phir bhi save hoti hai.
+  RESEND_API_KEY?: string;
+  SALES_ALERT_EMAIL?: string;
+  SALES_ALERT_FROM?: string;
   BROWSER: Fetcher;                   // Cloudflare Browser Rendering (card PNG, routes/cards.ts)
   // Durable Object: rozana ki sakht ginti (guest ki 3 mufat call, lead ki 2/din). daily-limiter.ts dekhein.
   DAILY_LIMITER: DurableObjectNamespace;
