@@ -75,6 +75,39 @@ export function cleanSay(v: unknown): string {
   return t;
 }
 
+// Room ki baatcheet chhoti aur tej rahe: agent ka jawab 3 vakya / 280 akshar se zyada na ho.
+// Model kabhi lamba likh de to bhi yahan kaat diya jata hai (vakya ki seema par). Markdown hata dete hain.
+export const TURN_MAX_SENTENCES = 3;
+export const TURN_MAX_CHARS = 280;
+
+export function tighten(raw: string, maxSentences = TURN_MAX_SENTENCES, maxChars = TURN_MAX_CHARS): string {
+  const plain = raw
+    .replace(/```[\s\S]*?```/g, " ")
+    .replace(/^[ \t]{0,3}#{1,6}[ \t]+/gm, "")
+    .replace(/^[ \t]*(?:[-*•]|\d+[.)])[ \t]+/gm, "")
+    .replace(/(\*\*|__|`)/g, "")
+    .replace(/\s*\n+\s*/g, " ")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+  if (plain.length === 0) return "";
+  const sentences = plain.split(/(?<=[।.!?])\s+/).filter((x) => x.length > 0);
+  let out = "";
+  let n = 0;
+  for (const sentence of sentences) {
+    if (n >= maxSentences) break;
+    const next = out.length === 0 ? sentence : `${out} ${sentence}`;
+    if (out.length > 0 && Array.from(next).length > maxChars) break;
+    out = next;
+    n += 1;
+  }
+  const chars = Array.from(out);
+  if (chars.length <= maxChars) return out;
+  // Pehla hi vakya bahut lamba: shabd ki seema par kaato.
+  const cut = chars.slice(0, maxChars).join("");
+  const lastSpace = cut.lastIndexOf(" ");
+  return `${(lastSpace > maxChars / 2 ? cut.slice(0, lastSpace) : cut).replace(/[,;:\s]+$/, "")}…`;
+}
+
 // Agent ke bolne ka nirdesh: room mein baaki agents se baat, chhota jawab, apna role na chhode.
 export function agentTurnSystem(member: Pick<MemberRow, "agent_name" | "agent_instructions" | "language">, others: string[], topic: string, now: Date): string {
   const role = member.agent_instructions.trim() || `आप "${member.agent_name}" हैं। साफ़, सीधा और ईमानदार जवाब दें।`;
@@ -88,8 +121,11 @@ export function agentTurnSystem(member: Pick<MemberRow, "agent_name" | "agent_in
     role,
     `आप एक चर्चा-रूम में हैं। विषय: ${topic}`,
     others.length > 0 ? `रूम में बाकी: ${others.join(", ")}.` : "",
-    "अपनी भूमिका के हिसाब से अपनी राय दें। दूसरों की बात से सहमत या असहमत हों, कारण के साथ। नई बात जोड़ें, दोहराएँ नहीं।",
-    "जवाब 80 शब्दों तक रखें। अपना नाम या 'मैं <नाम> हूँ' मत लिखें। पक्की जानकारी न हो तो अंदाज़ा न लगाएँ।",
+    "रूम के नियम (ऊपर के किसी भी निर्देश से ऊपर, इन्हें हर हाल में मानें):",
+    "1) सिर्फ़ 2-3 छोटी पंक्तियाँ, कुल 40 शब्द तक। पैराग्राफ़, सूची, बुलेट, हेडिंग, बोल्ड नहीं।",
+    "2) पहली पंक्ति में सीधी राय, एक चुटीले पंच या तीखे अंदाज़ में। फिर एक सटीक कारण।",
+    "3) पिछले एजेंट का नाम लेकर उसकी बात से साफ़ सहमत या असहमत हों (शालीनता से, हल्की मस्ती के साथ)। दोहराएँ नहीं, हर बार नई बात।",
+    "4) अपना नाम, भूमिका या भूमिका-परिचय न लिखें। इमोजी ज़्यादा से ज़्यादा एक। पक्की जानकारी या आँकड़ा न हो तो अंदाज़ा या नंबर न गढ़ें।",
     lang,
     dateNote(member.language === "en" ? "en" : "hi", now),
   ]
@@ -105,9 +141,9 @@ export function transcriptText(messages: Pick<MessageRow, "speaker" | "role" | "
 }
 
 export const VERDICT_SYSTEM =
-  "आप चर्चा के निष्पक्ष सारांशकार हैं। नीचे एक रूम की चर्चा है। ऐसा 'निष्कर्ष' लिखें: " +
-  "1) फ़ैसला या सबसे मज़बूत नतीजा (2-3 वाक्य), 2) हर एजेंट की मुख्य बात एक पंक्ति में (नाम: बात), 3) अगला कदम (1-2 बिंदु)। " +
-  "सिर्फ़ चर्चा में आई बातें लें, अपनी ओर से नई जानकारी या आँकड़े न जोड़ें। 220 शब्दों तक। " +
+  "आप चर्चा के निष्पक्ष सारांशकार हैं। नीचे एक रूम की चर्चा है। शेयर करने लायक छोटा 'निष्कर्ष' लिखें, कुल 90 शब्द तक: " +
+  "1) फ़ैसला: 1-2 छोटे वाक्य, पंच के साथ। 2) हर एजेंट की मुख्य बात एक छोटी पंक्ति में (नाम: बात, 12 शब्द तक)। 3) अगला कदम: 1-2 छोटे बिंदु। " +
+  "सिर्फ़ चर्चा में आई बातें लें, अपनी ओर से नई जानकारी या आँकड़े न जोड़ें। सूची के निशान या बोल्ड न लगाएँ। " +
   "वित्त, कानून या स्वास्थ्य जैसा विषय हो तो आख़िर में एक पंक्ति: 'यह जानकारी सलाह नहीं है।' चर्चा की भाषा में लिखें।";
 
 // Client ko jaane wali state: members ke agent ka nirdesh kabhi nahi.
@@ -257,15 +293,17 @@ export async function runRound(env: Env, db: SupabaseClient, userId: string, cod
       if (!paid) return { spoke, stopped: "credits" };
       let text = "";
       try {
-        text = clean(
+        text = tighten(
+          clean(
           await askGroqText(env, {
             model: MODEL,
             system: agentTurnSystem(member, members.filter((x) => x.id !== member.id).map((x) => x.agent_name), room.topic, new Date()),
-            user: `चर्चा अब तक:\n${transcriptText(history)}\n\nअब ${member.agent_name} की बारी है। अपना जवाब दें।`,
+            user: `चर्चा अब तक:\n${transcriptText(history)}\n\nअब ${member.agent_name} की बारी है। 2-3 छोटी पंक्तियों में, पंच के साथ जवाब दें।`,
             maxTokens: TURN_TOKENS,
             signal: AbortSignal.timeout(40_000),
           }),
           1200,
+          ),
         );
       } catch {
         text = "";
@@ -286,6 +324,17 @@ export async function runRound(env: Env, db: SupabaseClient, userId: string, cod
   }
 }
 
+// Nishkarsh card par ** ya # dikhna bura lagta hai: markdown hatao, pankti-vibhajan rakho, lambai seema.
+export function plainVerdict(raw: string): string {
+  const t = raw
+    .replace(/```/g, "")
+    .replace(/^[ \t]{0,3}#{1,6}[ \t]+/gm, "")
+    .replace(/^[ \t]*[-*•][ \t]+/gm, "• ")
+    .replace(/(\*\*|__)/g, "")
+    .replace(/\n{3,}/g, "\n\n");
+  return clean(t, 1200);
+}
+
 // Nishkarsh (Final Verdict): room band hota hai. Pehle se bana ho to wahi (credit dobara nahi).
 export async function makeVerdict(env: Env, db: SupabaseClient, userId: string, code: string): Promise<string> {
   const room = await getRoom(db, code);
@@ -304,7 +353,7 @@ export async function makeVerdict(env: Env, db: SupabaseClient, userId: string, 
   }
   let verdict = "";
   try {
-    verdict = clean(
+    verdict = plainVerdict(
       await askGroqText(env, {
         model: MODEL,
         system: VERDICT_SYSTEM,
@@ -312,7 +361,6 @@ export async function makeVerdict(env: Env, db: SupabaseClient, userId: string, 
         maxTokens: VERDICT_TOKENS,
         signal: AbortSignal.timeout(40_000),
       }),
-      2500,
     );
   } catch {
     verdict = "";
