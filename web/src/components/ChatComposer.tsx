@@ -1,9 +1,10 @@
 // Sthamly AI web: chat ka neeche wala likhne ka dabba (composer). State ChatPage mein hi hai;
 // yahan sirf dikhana aur chhote events hain. Behaviour ChatPage jaisa hi rehta hai.
 
-import { Suspense, lazy, useLayoutEffect, type FormEvent, type KeyboardEvent, type RefObject } from "react";
+import { Suspense, lazy, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent, type RefObject } from "react";
 import { ComposerChip, ComposerPlus, type ComposerPlusHandle } from "./ComposerPlus";
 import { LiveSpeechButton, liveSpeechSupported } from "../voice/LiveSpeechButton";
+import { LevelBars } from "../voice/LevelBars";
 import type { Attachment } from "../lib/attachment";
 import { MAX_INPUT_CHARS } from "../lib/chatUtils";
 
@@ -62,6 +63,11 @@ export function ChatComposer(props: ChatComposerProps) {
     getAccessToken,
   } = props;
 
+  // Bolte waqt textbox ki jagah poori chaudai par awaaz ki lines dikhti hain.
+  const [voiceOn, setVoiceOn] = useState(false);
+  const voiceLevelRef = useRef<() => number>(() => 0);
+  const readVoiceLevel = useRef(() => voiceLevelRef.current()).current;
+
   // Textarea apne-aap nahi badhta. Har badlaav par height ko reset karke content ke barabar karte hain।
   // CSS ki max-height (200px) ke baad textarea scroll karta hai।
   useLayoutEffect(() => {
@@ -91,6 +97,7 @@ export function ChatComposer(props: ChatComposerProps) {
             onChange={(e) => onInput(e.target.value)}
             onKeyDown={onKeyDown}
             placeholder={placeholder}
+            style={voiceOn ? { display: "none" } : undefined}
             maxLength={MAX_INPUT_CHARS}
             disabled={guestBlocked}
             aria-label="संदेश"
@@ -102,6 +109,8 @@ export function ChatComposer(props: ChatComposerProps) {
             data-lpignore="true"
           />
 
+          {voiceOn && <LevelBars dense getLevel={readVoiceLevel} />}
+
           {isMember && (
             <span className="composer-mic">
               {liveSpeechSupported() ? (
@@ -111,6 +120,8 @@ export function ChatComposer(props: ChatComposerProps) {
                   onAutoSend={onVoiceAutoSend}
                   onError={onMicError}
                   disabled={!ready || sending}
+                  onListeningChange={setVoiceOn}
+                  levelRef={voiceLevelRef}
                 />
               ) : (
                 <Suspense fallback={null}>

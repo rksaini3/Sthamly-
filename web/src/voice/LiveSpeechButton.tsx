@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { MicIcon, ROUND_BUTTON_STYLE } from "./PushToTalkButton";
-import { LevelBars } from "./LevelBars";
 import { createLevelMeter, type LevelMeter } from "./levelMeter";
 
 // Live bolne ka button (ChatGPT / Claude ki tarah). Browser ka apna speech engine chalta hai (Chrome, Edge, Android).
@@ -72,6 +71,10 @@ function messageForError(error: string): string | null {
 }
 
 export interface LiveSpeechButtonProps {
+  // Sunna shuru/band hone par; composer ye dikhata hai ki textbox ki jagah lines aayein.
+  onListeningChange?: (listening: boolean) => void;
+  // Composer ko awaaz ka level dene ke liye: current mein level padhne ka function rakha jaata hai.
+  levelRef?: { current: () => number };
   // Composer ka abhi ka text. Mic shuru hote waqt yahi aage jodte hain.
   value: string;
   onChange: (text: string) => void;
@@ -81,7 +84,15 @@ export interface LiveSpeechButtonProps {
   disabled?: boolean;
 }
 
-export function LiveSpeechButton({ value, onChange, onAutoSend, onError, disabled }: LiveSpeechButtonProps) {
+export function LiveSpeechButton({
+  value,
+  onChange,
+  onAutoSend,
+  onError,
+  disabled,
+  onListeningChange,
+  levelRef,
+}: LiveSpeechButtonProps) {
   const [listening, setListening] = useState(false);
   const recRef = useRef<SpeechRecognitionLike | null>(null);
   // Mic shuru hone se pehle ka text.
@@ -91,12 +102,18 @@ export function LiveSpeechButton({ value, onChange, onAutoSend, onError, disable
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const stopByUserRef = useRef(false);
   const sendOnEndRef = useRef(false);
-  const cbRef = useRef({ onChange, onAutoSend, onError });
-  cbRef.current = { onChange, onAutoSend, onError };
+  const cbRef = useRef({ onChange, onAutoSend, onError, onListeningChange });
+  cbRef.current = { onChange, onAutoSend, onError, onListeningChange };
   // Level bars ke liye: mic ka stream sirf awaaz ka level padhne ke liye khulta hai. Speech engine ko isse fark nahi padta.
   const meterRef = useRef<LevelMeter | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const levelSource = useRef(() => meterRef.current?.level() ?? 0).current;
+  useEffect(() => {
+    if (levelRef) levelRef.current = levelSource;
+  }, [levelRef, levelSource]);
+  useEffect(() => {
+    cbRef.current.onListeningChange?.(listening);
+  }, [listening]);
 
   function closeMeter(): void {
     meterRef.current?.close();
@@ -255,9 +272,8 @@ export function LiveSpeechButton({ value, onChange, onAutoSend, onError, disable
       >
         <MicIcon />
       </button>
-      {listening && <LevelBars getLevel={levelSource} />}
       {listening && (
-        <span className="muted small" aria-live="polite">
+        <span aria-live="polite" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>
           सुन रहा हूँ…
         </span>
       )}
