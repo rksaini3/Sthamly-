@@ -73,10 +73,7 @@ export function ChatComposer(props: ChatComposerProps) {
   // Textarea apne-aap nahi badhta. Har badlaav par height ko reset karke content ke barabar karte hain।
   // CSS ki max-height (200px) ke baad textarea scroll karta hai।
   useLayoutEffect(() => {
-    const el = textareaRef.current;
-    if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${el.scrollHeight}px`;
+    fitTextarea(textareaRef.current);
   }, [input, textareaRef]);
 
   return (
@@ -109,6 +106,11 @@ export function ChatComposer(props: ChatComposerProps) {
             value={input}
             onChange={(e) => onInput(e.target.value)}
             onKeyDown={onKeyDown}
+            // Blur par focus wali बड़ी ऊँचाई hatti hai: naye sire se naap, taaki chhota ho jaaye.
+            onBlur={(e) => {
+              const el = e.currentTarget;
+              requestAnimationFrame(() => fitTextarea(el));
+            }}
             placeholder={placeholder}
             maxLength={MAX_INPUT_CHARS}
             disabled={guestBlocked}
@@ -181,4 +183,11 @@ export function ChatComposer(props: ChatComposerProps) {
       </div>
     </form>
   );
+}
+
+// Textarea ki ऊँचाई content ke hisaab se: pehle auto, phir scrollHeight. CSS min-height focus ke saath badalti hai.
+function fitTextarea(el: HTMLTextAreaElement | null): void {
+  if (!el) return;
+  el.style.height = "auto";
+  el.style.height = `${el.scrollHeight}px`;
 }
