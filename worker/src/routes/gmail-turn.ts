@@ -122,7 +122,7 @@ export async function tryGmailTurn(
       const out = await askModelWithTools(
         env,
         [
-          { role: "system", content: "नीचे Gmail के ईमेल की जानकारी JSON में है। user की भाषा में छोटा और साफ़ सार दो। कोई tool मत चुनो।" },
+          { role: "system", content: "नीचे Gmail के ईमेल JSON में हैं। हर ईमेल की एक पंक्ति दो: भेजने वाला, विषय, तारीख़ और एक छोटी बात। सबसे नया पहले। सभी ईमेल शामिल करो, सिर्फ़ एक नहीं। user की भाषा में लिखो। कोई tool मत चुनो।" },
           { role: "user", content: JSON.stringify(run.data).slice(0, 8000) },
         ],
         [],
