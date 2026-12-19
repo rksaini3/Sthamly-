@@ -20,14 +20,18 @@ import { listActiveToolkits } from "../composio/connections";
 import { classifyAppIntent } from "../composio/appIntent";
 import { describeAction, describeToolAction, detectLang, normalizeWriteArgs, type Lang } from "../composio/describeAction";
 
-const MAX_STEPS = 4;
+const MAX_STEPS = 12;
+const RESULT_CHARS = 12000;
 const SEARCH = "COMPOSIO_SEARCH_TOOLS";
 const EXECUTE = "COMPOSIO_MULTI_EXECUTE_TOOL";
 const CONNECT = "COMPOSIO_MANAGE_CONNECTIONS";
+const SCHEMAS = "COMPOSIO_GET_TOOL_SCHEMAS";
 const SYSTEM =
   "तुम Sthamly के सहायक हो। user के app से जुड़े काम के लिए: पहले COMPOSIO_SEARCH_TOOLS से सही tool खोजो, " +
-  "फिर COMPOSIO_MULTI_EXECUTE_TOOL से उसे चलाओ। अगर app जुड़ा नहीं है तो COMPOSIO_MANAGE_CONNECTIONS से connect link दो। " +
-  "सामान्य सवाल पर कोई tool मत चुनो।";
+  "अगर किसी tool का पूरा schema न मिले तो COMPOSIO_GET_TOOL_SCHEMAS से लो, फिर COMPOSIO_MULTI_EXECUTE_TOOL से उसे चलाओ। अगर app जुड़ा नहीं है तो COMPOSIO_MANAGE_CONNECTIONS से connect link दो। " +
+  "सामान्य सवाल पर कोई tool मत चुनो। " +
+  "अगर user गिनती या पूरी सूची माँगे (जैसे 'कितने email आए', 'मेरे events दिखाओ'), तो tool को सही filter दो, नतीजे पेज-दर-पेज लो जब तक सब न मिलें (या 100 तक), " +
+  "फिर सही संख्या और साफ़ सूची दो। सिर्फ़ एक आइटम पर जवाब मत रोको। जब काम पूरा हो जाए तो tool मत चुनो, सीधे user की भाषा में जवाब दो।";
 
 function doneMeta(traceId: string) {
   return {
@@ -132,7 +136,7 @@ export async function tryMcpTurn(
   const tools: McpTool[] = await listMcpTools(session);
   const byName = new Map(tools.map((t) => [t.name, t]));
   const defs = tools
-    .filter((t) => t.name === SEARCH || t.name === EXECUTE || t.name === CONNECT)
+    .filter((t) => t.name === SEARCH || t.name === SCHEMAS || t.name === EXECUTE || t.name === CONNECT)
     .map((t) => ({ type: "function", function: { name: t.name, description: t.description || t.name, parameters: t.inputSchema } }));
   if (!byName.has(SEARCH)) return null;
 
@@ -146,11 +150,14 @@ export async function tryMcpTurn(
   try {
     const found = await callMcpTool(session, SEARCH, { queries: [{ use_case: message.slice(0, 500) }] });
     if (!found.ok) return appFailure(traceId, "search_not_ok");
-    messages.push({ role: "user", content: `ऐप टूल खोज का नतीजा: ${JSON.stringify(found.data).slice(0, 6000)}` });
+    messages.push({ role: "user", content: `ऐप टूल खोज का नतीजा: ${JSON.stringify(found.data).slice(0, RESULT_CHARS)}` });
   } catch {
     return appFailure(traceId, "search_error");
   }
 
+  let paidForExecute = false;
+  let executedOk = false;
+  let lastData: unknown = null;
   for (let step = 0; step < MAX_STEPS; step++) {
     let decision;
     try {
@@ -167,7 +174,9 @@ export async function tryMcpTurn(
         if (mentionedToolkits(message, mentionable).length === 0) return null;
         return appFailure(traceId, "model_no_tool");
       }
-      return textReply(traceId, decision.content ?? "काम पूरा नहीं हो सका। फिर से लिखें।");
+      if (decision.content) return textReply(traceId, decision.content);
+      if (executedOk) return textReply(traceId, await summarize(env, message, lastData));
+      return textReply(traceId, "काम पूरा नहीं हो सका। फिर से लिखें।");
     }
     const args = decision.toolArgs as Record<string, unknown>;
 
@@ -217,23 +226,27 @@ export async function tryMcpTurn(
       }, traceId);
     }
 
-    // Read kaam ya search: EXECUTE ke liye credits.
-    if (name === EXECUTE) {
+    // Read kaam ya search: EXECUTE ke credits sirf ek baar (paging par dobara nahi).
+    if (name === EXECUTE && !paidForExecute) {
       const paid = await spendCredits(db, userId, APP_CREDITS, `mcp_read:${traceId}`);
       if (!paid) return textReply(traceId, "इस काम के लिए क्रेडिट कम हैं।");
+      paidForExecute = true;
     }
     const res = await callMcpTool(session, name, args);
-    if (!res.ok && name === EXECUTE) {
+    if (!res.ok && name === EXECUTE && !executedOk) {
       await grantTopupCredits(db, userId, APP_CREDITS, `mcp_refund:${traceId}`);
       return textReply(traceId, "App से जानकारी नहीं मिल पाई। क्रेडिट वापस जोड़ दिए गए हैं।");
     }
-    if (name === EXECUTE) {
-      return textReply(traceId, await summarize(env, message, res.data));
+    if (name === EXECUTE && res.ok) {
+      executedOk = true;
+      lastData = res.data;
     }
-    // Search ka nateeja model ko wapas, taaki wo agla step (execute) chune.
+    // Nateeja model ko wapas: wo agla tool (paging, schema, doosra app) chun sakta hai ya jawab de sakta hai.
     messages.push({ role: "assistant", content: `tool ${name} args: ${JSON.stringify(args).slice(0, 1500)}` });
-    messages.push({ role: "user", content: `नतीजा: ${JSON.stringify(res.data).slice(0, 6000)}` });
+    messages.push({ role: "user", content: `नतीजा${res.ok ? "" : " (गलती)"}: ${JSON.stringify(res.data ?? res.error).slice(0, RESULT_CHARS)}` });
   }
+  // Kadam khatam: jo data mila usse jawab do.
+  if (executedOk) return textReply(traceId, await summarize(env, message, lastData));
   return textReply(traceId, "काम पूरा नहीं हो सका। थोड़ा और विस्तार से लिखें।");
 }
 
