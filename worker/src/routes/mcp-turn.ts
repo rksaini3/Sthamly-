@@ -107,7 +107,8 @@ export async function tryMcpTurn(
   if (allowedApps !== null) toolkits = toolkits.filter((t) => allowedApps.includes(t));
   // App ki list na mile to alias (कैलेंडर, ईमेल...) se pehchan karte hain, taaki kaam na ruke.
   // Agent ke saath: chune hue apps hi pehchane jaayein, chahe abhi judey ho ya nahi (connect link ke liye).
-  const mentionable = allowedApps !== null ? allowedApps : toolkits.length > 0 ? toolkits : Object.keys(TOOLKIT_ALIASES);
+  // Jude hue apps + sabhi jaane-pehchane app naam: taaki judaa na hua app (jaise Gmail) bhi pehchana jaaye.
+  const mentionable = allowedApps !== null ? allowedApps : [...new Set([...toolkits, ...Object.keys(TOOLKIT_ALIASES)])];
   const matchNames = mentionable;
   // Instant apps (jo connect nahi hote) ke liye bhi kaam chale, isliye sirf shabd check karte hain.
   if (!looksLikeAppTask(message, matchNames)) return null;

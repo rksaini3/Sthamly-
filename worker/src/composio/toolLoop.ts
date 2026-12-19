@@ -86,7 +86,7 @@ export const TOOLKIT_ALIASES: Record<string, string[]> = {
 };
 
 const ACTION_HINT =
-  /(भेज|बना|ढूंढ|ढूँढ|खोज|दिखा|पढ़|लिख|जोड़|हटा|बदल|बुक|dikhao|dikha|dikhaao|dhundo|dhoondo|khojo|bhejo|bhej|banao|banado|padho|likho|jodo|hatao|badlo|book|send|create|make|find|search|show|list|read|add|update|delete|remove|fetch|check|reply|share|सेट|set|याद दिला|reminder|remind|इवेंट|event|शेड्यूल|schedule)/i;
+  /(jod\s*(lo|do|de|ein|o|na)|connect|कनेक्ट|भेज|बना|ढूंढ|ढूँढ|खोज|दिखा|पढ़|लिख|जोड़|हटा|बदल|बुक|dikhao|dikha|dikhaao|dhundo|dhoondo|khojo|bhejo|bhej|banao|banado|padho|likho|jodo|hatao|badlo|book|send|create|make|find|search|show|list|read|add|update|delete|remove|fetch|check|reply|share|सेट|set|याद दिला|reminder|remind|इवेंट|event|शेड्यूल|schedule)/i;
 
 // Message kisi connected app ko naam ya alias se maanta hai?
 export function mentionedToolkits(message: string, toolkits: string[]): string[] {
