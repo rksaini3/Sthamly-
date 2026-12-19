@@ -4,7 +4,7 @@
 
 import type { SupabaseClient } from "./supabase";
 import { ApiError } from "./errors";
-import type { AgentLanguage, AgentTools } from "./customAgentDraft";
+import { freshenYears, type AgentLanguage, type AgentTools } from "./customAgentDraft";
 import { featuredFor, type Role } from "./composio/featured";
 
 export const CUSTOM_AGENT_NAME_MAX = 60;
@@ -103,10 +103,12 @@ export function cleanAgentInstructions(value: unknown): string {
 const COLUMNS = "id,name,instructions,tools,language,starters,apps,created_at,updated_at";
 
 export async function listCustomAgents(db: SupabaseClient, userId: string): Promise<CustomAgentRow[]> {
-  return db.select<CustomAgentRow>(
+  const rows = await db.select<CustomAgentRow>(
     "custom_agents",
     `user_id=eq.${userId}&select=${COLUMNS}&order=created_at.asc`,
   );
+  // Pehle se bane agents ke starters mein purana saal ho to aaj ka saal dikhao (DB nahi badalta).
+  return rows.map((r) => ({ ...r, starters: Array.isArray(r.starters) ? r.starters.map((x) => freshenYears(x)) : r.starters }));
 }
 
 export async function createCustomAgent(

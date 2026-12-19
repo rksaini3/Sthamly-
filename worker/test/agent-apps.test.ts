@@ -89,3 +89,15 @@ describe("defaultAppsFor", () => {
     expect(defaultAppsFor("Random Bot", "kuch bhi")).toEqual([]);
   });
 });
+
+import { freshenYears } from "../src/customAgentDraft";
+
+describe("freshenYears", () => {
+  const now = new Date("2026-12-19T09:00:00Z");
+  it("purana saal aaj ke saal se badalta hai", () => {
+    expect(freshenYears("2024 के पहले क्वार्टर का नतीजा", now)).toBe("2026 के पहले क्वार्टर का नतीजा");
+  });
+  it("aaj ya aage ka saal aur doosri sankhya nahi chhedta", () => {
+    expect(freshenYears("2026 aur 2027 ka plan, 20240 rupaye", now)).toBe("2026 aur 2027 ka plan, 20240 rupaye");
+  });
+});
