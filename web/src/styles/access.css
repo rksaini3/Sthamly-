@@ -120,6 +120,17 @@ html[data-role="partner"] {
   margin: 6px 0 0;
 }
 
+/* Khaali awaaz: khatre ka lal nahi, Claude jaisa shaant surface. */
+.error-panel.error-mic_unclear {
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.error-panel.error-mic_unclear .error-title {
+  color: var(--text);
+}
+
 .error-actions {
   display: flex;
   flex-wrap: wrap;
