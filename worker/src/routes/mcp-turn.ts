@@ -20,14 +20,16 @@ import { listActiveToolkits } from "../composio/connections";
 import { classifyAppIntent } from "../composio/appIntent";
 import { describeAction, describeToolAction, detectLang, normalizeWriteArgs, type Lang } from "../composio/describeAction";
 
-const MAX_STEPS = 4;
+const MAX_STEPS = 8;
 const SEARCH = "COMPOSIO_SEARCH_TOOLS";
 const EXECUTE = "COMPOSIO_MULTI_EXECUTE_TOOL";
 const CONNECT = "COMPOSIO_MANAGE_CONNECTIONS";
 const SYSTEM =
   "तुम Sthamly के सहायक हो। user के app से जुड़े काम के लिए: पहले COMPOSIO_SEARCH_TOOLS से सही tool खोजो, " +
   "फिर COMPOSIO_MULTI_EXECUTE_TOOL से उसे चलाओ। अगर app जुड़ा नहीं है तो COMPOSIO_MANAGE_CONNECTIONS से connect link दो। " +
-  "सामान्य सवाल पर कोई tool मत चुनो।";
+  "सामान्य सवाल पर कोई tool मत चुनो। " +
+  "अगर user गिनती या पूरी सूची माँगे (जैसे 'कितने email आए', 'मेरे events दिखाओ'), तो tool को सही filter दो, नतीजे पेज-दर-पेज लो जब तक सब न मिलें (या 100 तक), " +
+  "फिर सही संख्या और साफ़ सूची दो। सिर्फ़ एक आइटम पर जवाब मत रोको। अगर सीमा से कम दिखे तो साफ़ लिखो।";
 
 function doneMeta(traceId: string) {
   return {
