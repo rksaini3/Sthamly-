@@ -212,6 +212,16 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Aaram mein input chhota (ek pankti), focus hote hi thoda bada (teen pankti tak).
+   Transition nahi: mobile par jhatka lagta hai, isliye ukhadna-sikudna seedha hota hai. */
+.composer-input {
+  min-height: 40px;
+}
+
+.composer-box:focus-within .composer-input {
+  min-height: 88px;
+}
+
 /* Loading dots: accent rang, dheemi chaal (jhatka nahi). */
 .gen-dots i {
   background: var(--accent);
