@@ -587,6 +587,22 @@ export function deleteCustomAgentApi(token: string, id: string): Promise<{ ok: b
   return requestJson(`/api/user/custom-agents/${encodeURIComponent(id)}`, { token, method: "DELETE" });
 }
 
+// Agent ka share link: server snapshot banata hai (apps nahi jaate). Link /agent/<token> hota hai.
+export function shareCustomAgentApi(token: string, id: string): Promise<{ token: string; url: string }> {
+  return requestJson(`/api/user/custom-agents/${encodeURIComponent(id)}/share`, { token, method: "POST" });
+}
+
+export function previewSharedAgentApi(
+  token: string,
+  shareToken: string,
+): Promise<{ name: string; starters: string[]; language: "hi" | "hinglish" | "en" }> {
+  return requestJson(`/api/user/agent-share/${encodeURIComponent(shareToken)}`, { token, method: "GET" });
+}
+
+export function acceptSharedAgentApi(token: string, shareToken: string): Promise<{ agent: CustomAgentItem }> {
+  return requestJson(`/api/user/agent-share/${encodeURIComponent(shareToken)}/accept`, { token, method: "POST" });
+}
+
 export function setConversationProject(token: string, conversationId: string, projectId: string | null): Promise<{ ok: boolean }> {
   return requestJson(`/api/user/conversations/${encodeURIComponent(conversationId)}/project`, {
     token,

@@ -1,0 +1,74 @@
+// Sthamly AI web: dost ka bheja agent link (/agent/<token>). Login ke baad naam aur starters dikhte hain;
+// "जोड़ें" par apne account mein copy banti hai. Dost ke apps ya data nahi aate.
+import { useEffect, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import { acceptSharedAgentApi, previewSharedAgentApi } from "../api/client";
+import { useAuth } from "../auth/AuthProvider";
+import "./TeamPage.css";
+
+type Preview = { name: string; starters: string[] };
+
+export function AgentSharePage() {
+  const { getAccessToken } = useAuth();
+  const { token = "" } = useParams();
+  const navigate = useNavigate();
+  const [preview, setPreview] = useState<Preview | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const access = await getAccessToken();
+        if (!access) throw new Error("पहले लॉग-इन करें।");
+        const res = await previewSharedAgentApi(access, token);
+        if (!cancelled) setPreview({ name: res.name, starters: res.starters });
+      } catch (err) {
+        if (!cancelled) setError(err instanceof Error && err.message ? err.message : "यह लिंक नहीं खुल पाया।");
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token]);
+
+  async function add() {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const access = await getAccessToken();
+      if (!access) throw new Error("पहले लॉग-इन करें।");
+      await acceptSharedAgentApi(access, token);
+      navigate("/chat", { replace: true });
+    } catch (err) {
+      setError(err instanceof Error && err.message ? err.message : "एजेंट जोड़ा नहीं जा सका।");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <main className="team-page">
+      <h1>दोस्त का एजेंट</h1>
+      {error && <p className="team-error" role="alert">{error}</p>}
+      {!error && !preview && <p>खुल रहा है…</p>}
+      {preview && (
+        <>
+          <h2>{preview.name}</h2>
+          <ul>
+            {preview.starters.map((s) => (
+              <li key={s}>{s}</li>
+            ))}
+          </ul>
+          <p>इसे जोड़ने पर आपके खाते में इसकी अपनी कॉपी बनेगी। आपके ऐप्स और डेटा इससे अलग रहेंगे।</p>
+          <button type="button" onClick={() => void add()} disabled={busy}>
+            {busy ? "जोड़ा जा रहा है…" : "मेरे एजेंट्स में जोड़ें"}
+          </button>
+        </>
+      )}
+    </main>
+  );
+}
