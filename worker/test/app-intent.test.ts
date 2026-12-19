@@ -18,3 +18,20 @@ describe("appIntentSystem", () => {
     expect(appIntentSystem(["googlecalendar", "gmail"])).toContain("googlecalendar, gmail");
   });
 });
+
+import { executeHasWrite } from "../src/routes/mcp-turn";
+
+describe("executeHasWrite (padhna confirm card nahi maangta)", () => {
+  it("tool_slug, slug ya tool key, teeno se read pehchaana jaata hai", () => {
+    expect(executeHasWrite({ tools: [{ tool_slug: "GMAIL_FETCH_EMAILS", arguments: {} }] })).toBe(false);
+    expect(executeHasWrite({ tools: [{ slug: "GMAIL_FETCH_EMAILS", arguments: {} }] })).toBe(false);
+    expect(executeHasWrite({ tools: [{ tool: "GMAIL_LIST_THREADS" }] })).toBe(false);
+  });
+  it("likhne wala tool ab bhi confirm maangta hai", () => {
+    expect(executeHasWrite({ tools: [{ tool_slug: "GMAIL_SEND_EMAIL", arguments: {} }] })).toBe(true);
+    expect(executeHasWrite({ tools: [{ slug: "GOOGLECALENDAR_CREATE_EVENT" }] })).toBe(true);
+  });
+  it("slug na mile to surakshit side: confirm", () => {
+    expect(executeHasWrite({ foo: "bar" })).toBe(true);
+  });
+});
