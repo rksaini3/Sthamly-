@@ -72,6 +72,8 @@ export interface PushToTalkRecorder {
   cancel: () => void;
   // Recording chal rahi hai ya nahi.
   readonly recording: boolean;
+  // Abhi ki awaaz ka level, 0 se 1 tak. Mic ya analyser na ho to 0. Sirf dikhane ke liye.
+  level: () => number;
 }
 
 // Ek recorder banata hai. Har turn ke liye naya banana chahiye.
@@ -86,7 +88,48 @@ export function createPushToTalkRecorder(): PushToTalkRecorder {
   let stopReject: ((err: unknown) => void) | null = null;
   let autoStopped = false;
 
+  let audioCtx: AudioContext | null = null;
+  let analyser: AnalyserNode | null = null;
+  let levelBuf: Uint8Array<ArrayBuffer> | null = null;
+
+  // Awaaz ka level dikhane ke liye analyser. Koi bhi error ho to chupchaap chhod dete hain: recording par asar nahi.
+  function startAnalyser(source: MediaStream): void {
+    try {
+      const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!Ctor) return;
+      audioCtx = new Ctor();
+      const node = audioCtx.createAnalyser();
+      node.fftSize = 512;
+      audioCtx.createMediaStreamSource(source).connect(node);
+      analyser = node;
+      levelBuf = new Uint8Array(node.fftSize);
+    } catch {
+      stopAnalyser();
+    }
+  }
+
+  function stopAnalyser(): void {
+    analyser = null;
+    levelBuf = null;
+    const ctx = audioCtx;
+    audioCtx = null;
+    if (ctx) void ctx.close().catch(() => undefined);
+  }
+
+  function currentLevel(): number {
+    if (analyser === null || levelBuf === null) return 0;
+    analyser.getByteTimeDomainData(levelBuf);
+    let sum = 0;
+    for (const v of levelBuf) {
+      const d = (v - 128) / 128;
+      sum += d * d;
+    }
+    // RMS ko thoda badha dete hain taaki normal bolne par bhi bars dikhein.
+    return Math.min(1, Math.sqrt(sum / levelBuf.length) * 3);
+  }
+
   function releaseStream(): void {
+    stopAnalyser();
     stream?.getTracks().forEach((track) => track.stop());
     stream = null;
   }
@@ -118,6 +161,8 @@ export function createPushToTalkRecorder(): PushToTalkRecorder {
       }
       throw new RecorderError("recording_failed");
     }
+
+    startAnalyser(stream);
 
     const mimeType = pickMimeType();
     try {
@@ -227,5 +272,6 @@ export function createPushToTalkRecorder(): PushToTalkRecorder {
     get recording() {
       return recorder !== null && recorder.state === "recording";
     },
+    level: currentLevel,
   };
 }
