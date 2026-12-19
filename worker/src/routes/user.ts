@@ -15,6 +15,7 @@ import { ApiError, toErrorResponse } from "../errors";
 import { loadUserContext, type UserContext } from "../plan";
 import { addMemory, deleteMemory, loadMemories, MEMORY_MAX_ITEMS, normalizeMemory, MEMORY_MAX_CHARS, type MemoryRow } from "../memory";
 import { createShare, getActiveShare, isUuid, revokeShare } from "../share";
+import { acceptAgentShare, createAgentShare, previewAgentShare } from "../agentShare";
 import {
   assignConversationProject,
   cleanInstructions,
@@ -572,6 +573,29 @@ export async function handleUser(request: Request, env: Env): Promise<Response> 
         }
       }
       throw invalid();
+    }
+
+    // Dost ka bheja agent link: dekhna (GET) aur apne account mein copy lena (POST .../accept).
+    if (pathname.startsWith("/api/user/agent-share/")) {
+      const rest = pathname.slice("/api/user/agent-share/".length);
+      if (rest.endsWith("/accept")) {
+        if (method !== "POST") throw invalid();
+        const agent = await acceptAgentShare(db, ctx.userId, ctx.plan.plan, rest.slice(0, -"/accept".length));
+        return json({ agent });
+      }
+      if (method !== "GET") throw invalid();
+      return json(await previewAgentShare(db, rest));
+    }
+
+    // Apne agent ka share link: POST /api/user/custom-agents/<id>/share
+    if (pathname.startsWith("/api/user/custom-agents/") && pathname.endsWith("/share")) {
+      const id = pathname.slice("/api/user/custom-agents/".length, -"/share".length);
+      if (!isCustomAgentId(id)) throw invalid("एजेंट की ID सही नहीं है।");
+      if (method !== "POST") throw invalid();
+      const agent = (await listCustomAgents(db, ctx.userId)).find((a) => a.id === id);
+      if (!agent) throw invalid("यह एजेंट नहीं मिला।");
+      const token = await createAgentShare(db, ctx.userId, agent);
+      return json({ token, url: `/agent/${token}` });
     }
 
     if (pathname.startsWith("/api/user/custom-agents/")) {

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import "./CustomAgentModal.css";
-import { createCustomAgentApi, deleteCustomAgentApi, updateCustomAgentApi, type AgentTools, type CustomAgentItem } from "../api/client";
+import { createCustomAgentApi, deleteCustomAgentApi, shareCustomAgentApi, updateCustomAgentApi, type AgentTools, type CustomAgentItem } from "../api/client";
 import { listConnectedApps } from "../api/apps";
 
 type Lang = "hi" | "en";
@@ -28,6 +28,8 @@ export function CustomAgentModal({ lang, agent: initialAgent, getToken, onClose,
   const en = lang === "en";
   const [name, setName] = useState(initialAgent?.name ?? "");
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [shareUrl, setShareUrl] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Edit wala hissa default mein band rehta hai. Sirf khola jaane par dikhta hai.
@@ -63,6 +65,23 @@ export function CustomAgentModal({ lang, agent: initialAgent, getToken, onClose,
     initialAgent?.starters[1] ?? "",
     initialAgent?.starters[2] ?? "",
   ]);
+
+  // Saved agent ka link banata hai (snapshot: naam, nirdesh, bhasha, tools, starters; apps nahi).
+  async function share() {
+    if (!agent) return;
+    await run(async (token) => {
+      const res = await shareCustomAgentApi(token, agent.id);
+      const url = `${window.location.origin}${res.url}`;
+      setShareUrl(url);
+      setCopied(false);
+      try {
+        await navigator.clipboard.writeText(url);
+        setCopied(true);
+      } catch {
+        // copy na ho to link neeche dikhta hi hai
+      }
+    });
+  }
 
   async function run(fn: (token: string) => Promise<void>) {
     if (busy) return;
@@ -223,6 +242,35 @@ export function CustomAgentModal({ lang, agent: initialAgent, getToken, onClose,
         )}
 
         {error && <p className="custom-agent-error" role="alert">{error}</p>}
+
+        {agent && (
+          <div className="custom-agent-sharebox">
+            <button type="button" className="custom-agent-share" onClick={() => void share()} disabled={busy}>
+              {en ? "Share agent link" : "एजेंट लिंक शेयर करें"}
+            </button>
+            {shareUrl && (
+              <>
+                <p className="custom-agent-hint">
+                  {copied
+                    ? en ? "Link copied. " : "लिंक कॉपी हो गया। "
+                    : ""}
+                  {en
+                    ? "Your friend gets a copy of this saved agent (name, instructions, starters). Your apps and data are not shared."
+                    : "दोस्त को इस सेव किए एजेंट की कॉपी मिलेगी (नाम, निर्देश, स्टार्टर)। आपके ऐप्स और डेटा नहीं जाते।"}
+                </p>
+                <input className="custom-agent-shareurl" readOnly value={shareUrl} onFocus={(e) => e.currentTarget.select()} />
+                <a
+                  className="custom-agent-whatsapp"
+                  href={`https://wa.me/?text=${encodeURIComponent(`${agent.name} ${en ? "agent on Sthamly" : "एजेंट, Sthamly पर"}: ${shareUrl}`)}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {en ? "Send on WhatsApp" : "WhatsApp पर भेजें"}
+                </a>
+              </>
+            )}
+          </div>
+        )}
 
         {agent && onDeleted && (
           <div className="custom-agent-danger">
