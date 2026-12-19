@@ -542,8 +542,9 @@ button:disabled {
 }
 
 .chat-error {
-  color: var(--danger);
-  background: var(--danger-bg);
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
   margin: 0 16px 8px;
   padding: 10px 12px;
   border-radius: 10px;

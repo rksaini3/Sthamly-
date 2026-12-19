@@ -4,7 +4,7 @@
 import { Suspense, lazy, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent, type RefObject } from "react";
 import { ComposerChip, ComposerPlus, type ComposerPlusHandle } from "./ComposerPlus";
 import { LiveSpeechButton, liveSpeechSupported } from "../voice/LiveSpeechButton";
-import { LevelBars } from "../voice/LevelBars";
+import { LevelWave } from "../voice/LevelWave";
 import type { Attachment } from "../lib/attachment";
 import { MAX_INPUT_CHARS } from "../lib/chatUtils";
 
@@ -93,7 +93,7 @@ export function ChatComposer(props: ChatComposerProps) {
     >
       <div className="composer-box">
         {attachment !== null && <ComposerChip attachment={attachment} onClear={onClearAttachment} />}
-        {voiceOn && <LevelBars dense getLevel={readVoiceLevel} />}
+        {voiceOn && <LevelWave getLevel={readVoiceLevel} />}
         <div className="composer-row">
           <ComposerPlus
             ref={composerPlusRef}

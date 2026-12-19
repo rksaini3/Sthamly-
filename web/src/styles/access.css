@@ -120,6 +120,17 @@ html[data-role="partner"] {
   margin: 6px 0 0;
 }
 
+/* Koi bhi error ho: lal nahi, app jaisa shaant surface. */
+.error-panel {
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.error-panel .error-title {
+  color: var(--text);
+}
+
 .error-actions {
   display: flex;
   flex-wrap: wrap;
