@@ -163,7 +163,14 @@ export async function tryMcpTurn(
     if (name === CONNECT) {
       const res = await callMcpTool(session, name, args);
       const link = findUrl(res.data);
-      return textReply(traceId, link ? `ऐप जोड़ने के लिए यह लिंक खोलें: ${link}` : "ऐप जोड़ने की जानकारी नहीं मिल पाई। फिर से कोशिश करें।");
+      // Saaf batao ki kaunsa app, kis kaam ke liye, aur ki yeh sirf ek baar judega.
+      const appName = mentionedToolkits(message, toolkits.length > 0 ? toolkits : Object.keys(TOOLKIT_ALIASES))[0] ?? "ऐप";
+      return textReply(
+        traceId,
+        link
+          ? `${appName} को इस काम के लिए जोड़ना होगा। यह लिंक खोलें: ${link}\nयह सिर्फ़ एक बार जुड़ेगा। जुड़ने के बाद अगली बार लिंक नहीं माँगा जाएगा।`
+          : "ऐप जोड़ने की जानकारी नहीं मिल पाई। फिर से कोशिश करें।",
+      );
     }
 
     if (name === EXECUTE && executeHasWrite(args)) {
