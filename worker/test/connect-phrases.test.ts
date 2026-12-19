@@ -12,3 +12,9 @@ describe("connect wale Hinglish vaakya", () => {
     expect(looksLikeAppTask("aaj mausam kaisa hai", ["notion"])).toBe(false);
   });
 });
+
+describe("typo wale schedule/jod phrases", () => {
+  it("'shedule ker do' aur 'jod lo' app-kaam pehchante hain", () => {
+    expect(looksLikeAppTask("Google calender jod lo 5 tareekh ko paper hai shedule ker do", ["googlecalendar"])).toBe(true);
+  });
+});
