@@ -246,6 +246,8 @@ export interface StreamChatInput {
   mode?: "general" | "shop" | "study" | "legal" | "creator" | "farmer" | "govt";
   // Bhasha: auto ya chuni hui. Server is hisaab se jawab deta hai.
   language?: "hi" | "en";
+  // Custom agent ki ID: uske nirdesh aur uske chune apps hi is sandesh par lagen.
+  agentId?: string | null;
 }
 
 export interface LiveSource {
@@ -353,6 +355,7 @@ export async function streamChat(
   if (input.language) payload.language = input.language;
   // Form ka jawab: server planner skip kare.
   if (input.skipPlan) payload.skip_plan = true;
+  if (input.agentId) payload.agent_id = input.agentId;
 
   // Login hai to token, nahi to guest ID. Dono ek saath nahi jaate.
   const identity: Record<string, string> =
@@ -557,6 +560,8 @@ export interface CustomAgentItem {
   tools: AgentTools;
   language: "hi" | "hinglish" | "en";
   starters: string[];
+  // Connected apps (toolkit slugs) jo is agent ko chalane hain. Khaali = koi app nahi.
+  apps: string[];
   created_at: string;
   updated_at: string;
 }
@@ -573,7 +578,7 @@ export function createCustomAgentApi(token: string, name: string): Promise<{ age
 export function updateCustomAgentApi(
   token: string,
   id: string,
-  patch: Partial<Pick<CustomAgentItem, "instructions" | "tools" | "language" | "starters" | "name">>,
+  patch: Partial<Pick<CustomAgentItem, "instructions" | "tools" | "language" | "starters" | "name" | "apps">>,
 ): Promise<{ agent: CustomAgentItem }> {
   return requestJson(`/api/user/custom-agents/${encodeURIComponent(id)}`, { token, method: "PATCH", body: patch });
 }

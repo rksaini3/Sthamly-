@@ -17,8 +17,38 @@ export interface CustomAgentRow {
   tools: AgentTools;
   language: AgentLanguage;
   starters: string[];
+  apps: string[];
   created_at: string;
   updated_at: string;
+}
+
+export const CUSTOM_AGENT_APPS_MAX = 20;
+const APP_SLUG_RE = /^[a-z0-9_]{1,64}$/;
+
+// Agent ko allowed connected apps (Composio toolkit slugs). Khaali = koi app nahi.
+export function cleanAgentApps(value: unknown): string[] {
+  if (!Array.isArray(value)) throw new ApiError("invalid_request", "ऐप्स की सूची सही नहीं है।");
+  if (value.length > CUSTOM_AGENT_APPS_MAX) {
+    throw new ApiError("invalid_request", `एक एजेंट को ज़्यादा से ज़्यादा ${CUSTOM_AGENT_APPS_MAX} ऐप दे सकते हैं।`);
+  }
+  const out: string[] = [];
+  for (const item of value) {
+    if (typeof item !== "string" || !APP_SLUG_RE.test(item)) {
+      throw new ApiError("invalid_request", "ऐप का नाम सही नहीं है।");
+    }
+    if (!out.includes(item)) out.push(item);
+  }
+  return out;
+}
+
+// Agent ke nirdesh chat ke system message mein (project nirdesh ki tarah, par agent ke liye saaf label).
+export function withAgentInstructions<T extends { role: string; content: string }>(messages: T[], instructions: string): T[] {
+  const text = instructions.trim();
+  if (text.length === 0) return messages;
+  const block = { role: "system", content: "इस एजेंट की भूमिका (हर जवाब में इसका पालन करें):\n" + text } as T;
+  const at = messages.findIndex((m) => m.role === "system");
+  if (at === -1) return [block, ...messages];
+  return [...messages.slice(0, at + 1), block, ...messages.slice(at + 1)];
 }
 
 // Plan ke naam se kitne agent allowed hain. null = asimit.
@@ -50,7 +80,7 @@ export function cleanAgentInstructions(value: unknown): string {
   return text;
 }
 
-const COLUMNS = "id,name,instructions,tools,language,starters,created_at,updated_at";
+const COLUMNS = "id,name,instructions,tools,language,starters,apps,created_at,updated_at";
 
 export async function listCustomAgents(db: SupabaseClient, userId: string): Promise<CustomAgentRow[]> {
   return db.select<CustomAgentRow>(
@@ -65,7 +95,7 @@ export async function createCustomAgent(
   plan: string,
   name: string,
   instructions: string,
-  setup: { tools: AgentTools; language: AgentLanguage; starters: string[] },
+  setup: { tools: AgentTools; language: AgentLanguage; starters: string[]; apps: string[] },
 ): Promise<CustomAgentRow> {
   const limit = customAgentLimit(plan);
   if (limit !== null) {
@@ -86,6 +116,7 @@ export async function createCustomAgent(
     tools: setup.tools,
     language: setup.language,
     starters: setup.starters,
+    apps: setup.apps,
   });
   const row = rows[0];
   if (!row) throw new ApiError("internal");
@@ -102,6 +133,7 @@ export async function updateCustomAgent(
     tools?: AgentTools;
     language?: AgentLanguage;
     starters?: string[];
+    apps?: string[];
   },
 ): Promise<CustomAgentRow> {
   const rows = await db.update<CustomAgentRow>(

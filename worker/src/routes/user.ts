@@ -37,6 +37,7 @@ import {
 } from "../customAgentDraft";
 import {
   cleanAgentInstructions,
+  cleanAgentApps,
   cleanAgentName,
   createCustomAgent,
   deleteCustomAgent,
@@ -553,6 +554,7 @@ export async function handleUser(request: Request, env: Env): Promise<Response> 
               tools: body.tools === undefined ? draft.tools : cleanTools(body.tools),
               language: body.language === undefined ? draft.language : cleanLanguage(body.language),
               starters: body.starters === undefined ? draft.starters : cleanStarters(body.starters),
+              apps: body.apps === undefined ? [] : cleanAgentApps(body.apps),
             },
           );
           return json({ agent });
@@ -581,12 +583,14 @@ export async function handleUser(request: Request, env: Env): Promise<Response> 
           tools?: AgentTools;
           language?: AgentLanguage;
           starters?: string[];
+          apps?: string[];
         } = {};
         if ("name" in body) patch.name = cleanAgentName(body.name);
         if ("instructions" in body) patch.instructions = cleanAgentInstructions(body.instructions);
         if ("tools" in body) patch.tools = cleanTools(body.tools);
         if ("language" in body) patch.language = cleanLanguage(body.language);
         if ("starters" in body) patch.starters = cleanStarters(body.starters);
+        if ("apps" in body) patch.apps = cleanAgentApps(body.apps);
         if (Object.keys(patch).length === 0) throw invalid();
         return json({ agent: await updateCustomAgent(db, ctx.userId, id, patch) });
       }

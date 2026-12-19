@@ -60,7 +60,8 @@ interface RoleDashboardProps {
   roles: PickableRole[];
   onChangeCategory: (id: HomeCategoryId) => void;
   onPickTool: (tool: HomeTool) => void;
-  onAskAboutNews: (text: string) => void;
+  // agentId: agent ke starter par diya jaata hai, taaki chat mein us agent ke nirdesh aur apps lagein.
+  onAskAboutNews: (text: string, agentId?: string) => void;
   onSaveRoles: (roles: PickableRole[]) => void;
   getToken: () => Promise<string | null>;
   userId?: string;
@@ -197,7 +198,7 @@ export function RoleDashboard({ active, roles, onChangeCategory, onPickTool, onA
           {selectedAgent && selectedAgent.starters.some((t) => t.trim()) && (
             <div className="role-dash-actions">
               {selectedAgent.starters.filter((t) => t.trim()).map((text, i) => (
-                <button key={i} type="button" className="role-dash-action" onClick={() => onAskAboutNews(text)}>
+                <button key={i} type="button" className="role-dash-action" onClick={() => onAskAboutNews(text, selectedAgent.id)}>
                   <span className="role-dash-action-title">{text}</span>
                 </button>
               ))}

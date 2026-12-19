@@ -22,6 +22,7 @@ import { routeChat } from "../providers/router";
 import { estimateCostInr, type ChatMessage } from "../providers/types";
 import { addMemory, loadMemories, MEMORY_CONTEXT_ITEMS, MEMORY_MAX_ITEMS, parseRememberCommand, withMemoryContext } from "../memory";
 import { loadConversationInstructions, withProjectInstructions } from "../projects";
+import { isCustomAgentId, listCustomAgents, withAgentInstructions } from "../customAgents";
 import { createSseResponse } from "../sse";
 import { signedDownloadUrl } from "../storage";
 import { createSupabase, type SupabaseClient } from "../supabase";
@@ -138,6 +139,8 @@ interface ChatBody {
   language: UserContext["language"] | null;
   // Form ka jawab: planner ko skip karo, seedha chat (document/kaam mein na jaaye).
   skipPlan: boolean;
+  // Custom agent ki ID (web se). Na ho to koi agent nahi: sab apps aur normal chat.
+  agentId: string | null;
 }
 
 type Caller =
@@ -316,7 +319,9 @@ async function parseBody(request: Request): Promise<ChatBody> {
     language = languageRaw;
   }
 
-  return { message, conversationId, history, mode, language, skipPlan: parsed.skip_plan === true };
+  const agentRaw = parsed.agent_id;
+  const agentId = typeof agentRaw === "string" && isCustomAgentId(agentRaw) ? agentRaw : null;
+  return { message, conversationId, history, mode, language, skipPlan: parsed.skip_plan === true, agentId };
 }
 
 // Pehchan: Authorization token ho to user, warna guest. Token galat ho to 'unauthenticated'.
@@ -837,19 +842,30 @@ async function handleUserChat(
     return handleCreateRoute(request, env, config, db, user, userCtx, body, plan, traceId, execCtx);
   }
 
+  // Agent chuna ho to uske nirdesh aur uske chune apps. Agent na mile to koi app nahi (surakshit taraf).
+  let agentInstructions: string | null = null;
+  let allowedApps: string[] | null = null;
+  if (body.agentId !== null) {
+    const agents = await listCustomAgents(db, user.id);
+    const agent = agents.find((a) => a.id === body.agentId) ?? null;
+    allowedApps = agent?.apps ?? [];
+    agentInstructions = agent?.instructions ?? null;
+  }
+
   // Gmail jude ho to email ka kaam pehle (tool call). Tool na chune to normal chat chalti hai.
   if (!body.skipPlan) {
     const gmailReply = await optionalStep("gmail", traceId, () =>
-      tryGmailTurn(env, db, user.id, body.message, traceId), null);
+      tryGmailTurn(env, db, user.id, body.message, traceId, allowedApps), null);
     if (gmailReply !== null) return gmailReply;
     const appReply = await optionalStep("mcp", traceId, () =>
-      tryMcpTurn(env, db, user.id, body.message, traceId), null);
+      tryMcpTurn(env, db, user.id, body.message, traceId, allowedApps), null);
     if (appReply !== null) return appReply;
   }
 
   // Mode "general" (default) ho to planner ka role lete hain. Chip se chuna role wahi rehta hai.
   const mode = body.mode === "general" ? plan.role : body.mode;
   let messages = buildMessages(body.language ?? userCtx.language, mode, priorMessages, body.message);
+  if (agentInstructions !== null) messages = withAgentInstructions(messages, agentInstructions);
   // Memory on ho to सहेजी बातें system message में जाती हैं। बंद हो तो कुछ नहीं जाता।
   if (userCtx.memoryEnabled) {
     const memories = await optionalStep("memory", traceId, () =>

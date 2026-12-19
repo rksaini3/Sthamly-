@@ -55,8 +55,11 @@ export async function tryGmailTurn(
   userId: string,
   message: string,
   traceId: string,
+  // Agent ke chune apps. null = sab; agar gmail chuna nahi to email raasta band.
+  allowedApps: string[] | null = null,
 ): Promise<Response | null> {
   if (!env.COMPOSIO_API_KEY || !looksLikeGmail(message)) return null;
+  if (allowedApps !== null && !allowedApps.includes("gmail")) return null;
 
   let toolkits: string[];
   try {
