@@ -28,7 +28,13 @@ const DRAFT_SYSTEM = `आप Sthamly के लिए AI एजेंट का 
  "tools": {"web_search": bool, "citations": bool, "style_check": bool, "code_format": bool},
  "language": "hi" | "hinglish" | "en",
  "starters": ["सवाल 1", "सवाल 2", "सवाल 3"]}
-नियम: नाम से इरादा समझें। Research हो तो web_search और citations true। Writer/लेखन हो तो style_check true। Developer/कोड हो तो code_format true। starters छोटे, असली उदाहरण सवाल हों।`;
+नियम: नाम से इरादा समझें। Research हो तो web_search और citations true। Writer/लेखन हो तो style_check true। Developer/कोड हो तो code_format true। starters छोटे, असली उदाहरण सवाल हों। अगर starters में साल या तारीख आए तो उपयोगकर्ता संदेश में दी गई आज की तारीख का साल ही लिखें; पुराना साल कभी नहीं।`;
+
+// Purane saal (jaise 2024) ko aaj ke saal se badalta hai, taaki starters purane na dikhein.
+export function freshenYears(text: string, now: Date = new Date()): string {
+  const year = Number(new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", year: "numeric" }).format(now));
+  return text.replace(/\b(20[12]\d)\b/g, (m) => (Number(m) < year ? String(year) : m));
+}
 
 export function defaultDraft(name: string): AgentDraft {
   return {
@@ -73,7 +79,7 @@ export function parseDraft(raw: string, name: string): AgentDraft {
     instructions,
     tools,
     language,
-    starters: starters.length === 3 ? starters : fallback.starters,
+    starters: (starters.length === 3 ? starters : fallback.starters).map((x) => freshenYears(x)),
   };
 }
 
@@ -84,7 +90,7 @@ export async function draftCustomAgent(env: Env, name: string): Promise<AgentDra
     const raw = await askGroqText(env, {
       model: DRAFT_MODEL,
       system: DRAFT_SYSTEM,
-      user: `एजेंट का नाम: ${name}`,
+      user: `आज की तारीख: ${new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "long", year: "numeric" }).format(new Date())}\nएजेंट का नाम: ${name}`,
       maxTokens: DRAFT_MAX_TOKENS,
       signal: controller.signal,
     });
