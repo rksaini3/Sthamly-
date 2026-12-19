@@ -16,8 +16,8 @@ export const CREDITS_LIVE_EXTRA = 1;
 export const CREDITS_IMAGE = 30;
 // Card (HTML -> PNG, Browser Rendering): image ka 1/10. Sasta hai, isliye zyada cards bane aur share ho.
 export const CREDITS_CARD = 3;
-// Pehle trial credits (40) ek hi baar milte the. Ab 0: free plan credits ke bina chalta hai (5 ghante ki seema se).
-export const TRIAL_CREDITS = 0;
+// Welcome credits: naye free user ko ek hi baar (wallet banne par). Ref fixed hai (welcome:<user>), isliye dobara nahi milte.
+export const WELCOME_CREDITS = 25;
 
 export interface Balance {
   plan: number;
@@ -51,15 +51,15 @@ export async function getBalance(db: SupabaseClient, userId: string): Promise<Ba
   };
 }
 
-// Pehli baar wallet banata hai, trial credits ke saath. Ek user ke liye ek hi baar (ref fixed hai).
+// Pehli baar wallet banata hai, welcome credits ke saath. Ek user ke liye ek hi baar (ref fixed hai).
 export async function ensureWallet(db: SupabaseClient, userId: string): Promise<void> {
-  if (TRIAL_CREDITS <= 0) return;
+  if (WELCOME_CREDITS <= 0) return;
   const existing = await getBalance(db, userId);
   if (existing !== null) return;
   await db.rpc<number>("grant_plan_credits", {
     p_user: userId,
-    p_amount: TRIAL_CREDITS,
-    p_ref: `trial:${userId}`,
+    p_amount: WELCOME_CREDITS,
+    p_ref: `welcome:${userId}`,
   });
 }
 
@@ -71,8 +71,13 @@ export async function assertCredits(
   userId: string,
   needed: number,
 ): Promise<void> {
-  const balance = await getBalance(db, userId);
+  let balance = await getBalance(db, userId);
   const plan = await paidPlanOf(db, userId);
+  // Naya free user (wallet hi nahi): welcome credits ek baar dein, phir balance padhein.
+  if (balance === null && plan === null) {
+    await ensureWallet(db, userId);
+    balance = await getBalance(db, userId);
+  }
   if (balance !== null && balance.total >= needed) {
     if (plan !== null) await assertRollingWindow(db, userId, plan, needed);
     return;
