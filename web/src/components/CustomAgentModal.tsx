@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import "./CustomAgentModal.css";
 import { createCustomAgentApi, deleteCustomAgentApi, updateCustomAgentApi, type AgentTools, type CustomAgentItem } from "../api/client";
+import { listConnectedApps } from "../api/apps";
 
 type Lang = "hi" | "en";
 type Props = {
@@ -37,6 +38,26 @@ export function CustomAgentModal({ lang, agent: initialAgent, getToken, onClose,
     initialAgent?.tools ?? { web_search: false, citations: false, style_check: false, code_format: false },
   );
   const [language, setLanguage] = useState<"hi" | "hinglish" | "en">(initialAgent?.language ?? "hi");
+  // Agent ke chune apps. Sirf wahi apps dikhte hain jo user ne (Apps page par) juda rakhe hain.
+  const [apps, setApps] = useState<string[]>(initialAgent?.apps ?? []);
+  const [connectedApps, setConnectedApps] = useState<string[] | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    void (async () => {
+      try {
+        const token = await getToken();
+        if (!token) return;
+        const res = await listConnectedApps(token);
+        if (alive) setConnectedApps(res.toolkits);
+      } catch {
+        if (alive) setConnectedApps([]);
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [getToken]);
   const [starters, setStarters] = useState<string[]>([
     initialAgent?.starters[0] ?? "",
     initialAgent?.starters[1] ?? "",
@@ -77,6 +98,7 @@ export function CustomAgentModal({ lang, agent: initialAgent, getToken, onClose,
         tools,
         language,
         starters: starters.map((s) => s.trim()).filter((s) => s.length > 0),
+        apps,
       });
       onSaved(saved);
       onClose();
@@ -150,6 +172,30 @@ export function CustomAgentModal({ lang, agent: initialAgent, getToken, onClose,
                   <span>{en ? TOOL_LABELS[key].en : TOOL_LABELS[key].hi}</span>
                 </label>
               ))}
+            </fieldset>
+
+            <fieldset className="custom-agent-field custom-agent-tools">
+              <legend>{en ? "Apps (only these will be used by this agent)" : "ऐप्स (सिर्फ़ यही ऐप इस एजेंट के लिए चलेंगे)"}</legend>
+              {connectedApps === null ? null : connectedApps.length === 0 && apps.length === 0 ? (
+                <small>
+                  {en
+                    ? "No app is connected yet. Connect one from the Apps page."
+                    : "अभी कोई ऐप नहीं जुड़ा है। ऐप्स पेज से पहले ऐप जोड़ें।"}
+                </small>
+              ) : (
+                [...new Set([...connectedApps ?? [], ...apps])].map((slug) => (
+                  <label key={slug} className="custom-agent-check">
+                    <input
+                      type="checkbox"
+                      checked={apps.includes(slug)}
+                      onChange={(e) =>
+                        setApps(e.target.checked ? [...apps, slug] : apps.filter((a) => a !== slug))
+                      }
+                    />
+                    <span>{slug}</span>
+                  </label>
+                ))
+              )}
             </fieldset>
 
             <label className="custom-agent-field">

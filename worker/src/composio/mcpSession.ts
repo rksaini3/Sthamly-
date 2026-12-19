@@ -16,8 +16,9 @@ export async function createMcpSession(
   userId: string,
   apiKey: string,
   fetchImpl: typeof fetch = fetch,
+  toolkits?: string[],
 ): Promise<McpSession | null> {
-  return (await createMcpSessionDetailed(userId, apiKey, fetchImpl)).session;
+  return (await createMcpSessionDetailed(userId, apiKey, fetchImpl, toolkits)).session;
 }
 
 // Session bana to status "ok". Fail par status (HTTP code, ya 0 = network) aur chhota detail.
@@ -27,20 +28,22 @@ export interface SessionAttempt {
   detail: string;
 }
 
+// toolkits: diye ho to session sirf un apps tak seemit (agent ke liye). Khaali = koi app nahi.
 export async function getMcpSessionDetailed(
   kv: KVNamespace,
   userId: string,
   apiKey: string,
   fetchImpl: typeof fetch = fetch,
+  toolkits?: string[],
 ): Promise<SessionAttempt> {
-  const key = `mcp_session:${userId}`;
+  const key = `mcp_session:${userId}${scopeKey(toolkits)}`;
   try {
     const raw = await kv.get(key);
     if (raw) return { session: JSON.parse(raw) as McpSession, status: 200, detail: "cached" };
   } catch {
     // cache na mile to naya bana lete hain
   }
-  const { session: fresh, status, detail } = await createMcpSessionDetailed(userId, apiKey, fetchImpl);
+  const { session: fresh, status, detail } = await createMcpSessionDetailed(userId, apiKey, fetchImpl, toolkits);
   if (fresh) {
     await kv.put(key, JSON.stringify(fresh), { expirationTtl: CACHE_TTL_S }).catch(() => undefined);
   }
@@ -52,21 +55,32 @@ export async function getMcpSession(
   userId: string,
   apiKey: string,
   fetchImpl: typeof fetch = fetch,
+  toolkits?: string[],
 ): Promise<McpSession | null> {
-  return (await getMcpSessionDetailed(kv, userId, apiKey, fetchImpl)).session;
+  return (await getMcpSessionDetailed(kv, userId, apiKey, fetchImpl, toolkits)).session;
+}
+
+// Cache key: seemit session alag rakhte hain (ek user ke alag agent, alag app-list).
+function scopeKey(toolkits: string[] | undefined): string {
+  if (toolkits === undefined) return "";
+  return `:apps:${[...toolkits].sort().join(",")}`;
 }
 
 async function createMcpSessionDetailed(
   userId: string,
   apiKey: string,
   fetchImpl: typeof fetch,
+  toolkits?: string[],
 ): Promise<SessionAttempt> {
   let res: Response;
+  // Composio docs: toolkits {enable: [...]} se session seemit hota hai; khaali enable = koi app nahi.
+  const payload: Record<string, unknown> = { user_id: userId };
+  if (toolkits !== undefined) payload.toolkits = { enable: toolkits };
   try {
     res = await fetchImpl(`${COMPOSIO_BASE.replace("/api/v3", "")}/api/v3.1/tool_router/session`, {
       method: "POST",
       headers: { "x-api-key": apiKey, "Content-Type": "application/json" },
-      body: JSON.stringify({ user_id: userId }),
+      body: JSON.stringify(payload),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
   } catch (err) {

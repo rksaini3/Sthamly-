@@ -171,6 +171,8 @@ export function ChatPage() {
   const [loadingMessages, setLoadingMessages] = useState(false);
   // Saaf error panel (friendlyError) aur purana chhota error. setError dono ko saaf karta hai.
   const [errorInfo, setErrorInfo] = useState<FriendlyError | null>(null);
+  // Custom agent (agar chuna ho): is baatcheet ke sandeshon par uske nirdesh aur apps lagte hain.
+  const [agentId, setAgentId] = useState<string | null>(null);
   const [error, setErrorRaw] = useState<string | null>(null);
   function setError(value: string | null): void {
     setErrorInfo(null);
@@ -457,6 +459,7 @@ export function ChatPage() {
     setMessages([]);
     setError(null);
     setInput("");
+    setAgentId(null);
     setSidebarOpen(false);
     navigate("/chat");
   }
@@ -801,7 +804,7 @@ export function ChatPage() {
   }
 
   // override: dobara banane ke liye (text + wahan tak ke messages). Na ho to input se bhejte hain.
-  async function handleSend(override?: { text: string; base: DisplayMessage[]; formSubmit?: boolean }): Promise<void> {
+  async function handleSend(override?: { text: string; base: DisplayMessage[]; formSubmit?: boolean; agentId?: string | null }): Promise<void> {
     // Chuni hui tasveer ya PDF ho to wahi AI ko jaati hai (text ke saath, ya bina text ke).
     const pending = override === undefined ? attachment : null;
     if (pending !== null) {
@@ -931,6 +934,7 @@ export function ChatPage() {
           mode,
           language: observe(text),
           skipPlan: override?.formSubmit === true,
+          agentId: override?.agentId ?? agentId,
         },
         {
           onDelta: (chunk) => {
@@ -1202,7 +1206,10 @@ export function ChatPage() {
             onPickTool={handlePickTool}
             userId={user?.id}
             onSendPrompt={(t) => void handleSend({ text: t, base: messages })}
-            onAskAboutNews={(text) => void handleSend({ text, base: messages })}
+            onAskAboutNews={(text, aid) => {
+              if (aid) setAgentId(aid);
+              void handleSend({ text, base: messages, agentId: aid ?? agentId });
+            }}
             onSaveRoles={(roles) => {
               const next = settleRoles(roles, prefs.lastRole);
               setPrefs({ ...prefs, roles: next.roles, lastRole: next.lastRole });

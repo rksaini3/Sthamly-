@@ -91,9 +91,12 @@ export async function tryMcpTurn(
   userId: string,
   message: string,
   traceId: string,
+  // Agent ke chune apps. null = sab apps; khaali = koi app nahi (raasta band).
+  allowedApps: string[] | null = null,
 ): Promise<Response | null> {
   const apiKey = env.COMPOSIO_API_KEY;
   if (!apiKey) return null;
+  if (allowedApps !== null && allowedApps.length === 0) return null;
 
   let toolkits: string[];
   try {
@@ -101,12 +104,14 @@ export async function tryMcpTurn(
   } catch {
     toolkits = [];
   }
+  if (allowedApps !== null) toolkits = toolkits.filter((t) => allowedApps.includes(t));
   // App ki list na mile to alias (कैलेंडर, ईमेल...) se pehchan karte hain, taaki kaam na ruke.
   const matchNames = toolkits.length > 0 ? toolkits : Object.keys(TOOLKIT_ALIASES);
   // Instant apps (jo connect nahi hote) ke liye bhi kaam chale, isliye sirf shabd check karte hain.
   if (!looksLikeAppTask(message, matchNames)) return null;
 
-  const session = await getMcpSession(env.STATE, userId, apiKey);
+  // Agent ke liye session bhi usi app-list tak seemit: model bahar ke app ka tool na chala sake.
+  const session = await getMcpSession(env.STATE, userId, apiKey, fetch, allowedApps ?? undefined);
   if (!session) {
     // App jude hain aur user ne unka naam liya: chup chaap normal chat na jaaye (wo "access nahi" bolti hai).
     if (toolkits.length > 0 && mentionedToolkits(message, toolkits).length > 0) {
