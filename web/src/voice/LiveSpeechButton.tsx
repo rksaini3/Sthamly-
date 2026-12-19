@@ -75,6 +75,8 @@ export interface LiveSpeechButtonProps {
   onListeningChange?: (listening: boolean) => void;
   // Composer ko awaaz ka level dene ke liye: current mein level padhne ka function rakha jaata hai.
   levelRef?: { current: () => number };
+  // Composer ko "abhi bhejo" dene ke liye: current mein function rakha jaata hai. Ye sunna band karke bola hua bhej deta hai.
+  sendRef?: { current: (() => void) | null };
   // Composer ka abhi ka text. Mic shuru hote waqt yahi aage jodte hain.
   value: string;
   onChange: (text: string) => void;
@@ -92,6 +94,7 @@ export function LiveSpeechButton({
   disabled,
   onListeningChange,
   levelRef,
+  sendRef,
 }: LiveSpeechButtonProps) {
   const [listening, setListening] = useState(false);
   const recRef = useRef<SpeechRecognitionLike | null>(null);
@@ -113,6 +116,20 @@ export function LiveSpeechButton({
   useEffect(() => {
     if (levelRef) levelRef.current = levelSource;
   }, [levelRef, levelSource]);
+  useEffect(() => {
+    if (!sendRef) return;
+    sendRef.current = () => {
+      const rec = recRef.current;
+      if (rec === null) return;
+      // Bhejna hai: pause timer rokkar sunna band karo; onend mein bola hua text bheja jaayega.
+      sendOnEndRef.current = true;
+      clearTimer();
+      rec.stop();
+    };
+    return () => {
+      sendRef.current = null;
+    };
+  }, [sendRef]);
   useEffect(() => {
     cbRef.current.onListeningChange?.(listening);
   }, [listening]);

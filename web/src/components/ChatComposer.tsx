@@ -66,6 +66,8 @@ export function ChatComposer(props: ChatComposerProps) {
   // Bolte waqt upar poori chaudai par awaaz ki lines dikhti hain; textbox aur bhejne ka button waise hi rehte hain.
   const [voiceOn, setVoiceOn] = useState(false);
   const voiceLevelRef = useRef<() => number>(() => 0);
+  // Bolte waqt bhejne ka button chalu rehta hai; dabaye to sunna band hokar bola hua bhej diya jaata hai.
+  const voiceSendRef = useRef<(() => void) | null>(null);
   const readVoiceLevel = useRef(() => voiceLevelRef.current()).current;
 
   // Textarea apne-aap nahi badhta. Har badlaav par height ko reset karke content ke barabar karte hain।
@@ -78,7 +80,17 @@ export function ChatComposer(props: ChatComposerProps) {
   }, [input, textareaRef]);
 
   return (
-    <form className="composer-form" onSubmit={onSubmit}>
+    <form
+      className="composer-form"
+      onSubmit={(event) => {
+        if (voiceOn && voiceSendRef.current) {
+          event.preventDefault();
+          voiceSendRef.current();
+          return;
+        }
+        onSubmit(event);
+      }}
+    >
       <div className="composer-box">
         {attachment !== null && <ComposerChip attachment={attachment} onClear={onClearAttachment} />}
         {voiceOn && <LevelBars dense getLevel={readVoiceLevel} />}
@@ -120,6 +132,7 @@ export function ChatComposer(props: ChatComposerProps) {
                   disabled={!ready || sending}
                   onListeningChange={setVoiceOn}
                   levelRef={voiceLevelRef}
+                  sendRef={voiceSendRef}
                 />
               ) : (
                 <Suspense fallback={null}>
@@ -141,7 +154,13 @@ export function ChatComposer(props: ChatComposerProps) {
               </svg>
             </button>
           ) : (
-            <button type="submit" className="composer-action" disabled={!canSend} aria-label="भेजें" title="भेजें">
+            <button
+              type="submit"
+              className="composer-action"
+              disabled={!canSend && !voiceOn}
+              aria-label="भेजें"
+              title="भेजें"
+            >
               <svg
                 width="18"
                 height="18"
