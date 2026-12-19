@@ -226,7 +226,7 @@ export function RoleDashboard({ active, roles, onChangeCategory, onPickTool, onA
                   type="button"
                   className="role-dash-news-item"
                   onClick={() => {
-                    onAskAboutNews(`इस खबर का आसान भाषा में छोटा सार दो, और बताओ इसका मेरे काम पर क्या असर हो सकता है: "${item.title}"`);
+                    onAskAboutNews(`इस खबर का आसान भाषा में छोटा सार दो: "${item.title}"। फिर बताओ कि इसका असर किन लोगों और किन कामों पर पड़ सकता है। मेरा काम तुम्हें नहीं पता, इसलिए मेरे काम के बारे में अंदाज़ा मत लगाना; सिर्फ़ खबर से जुड़ा असर बताओ।`);
                   }}
                 >
                   <span className="role-dash-news-title">{item.title}</span>
