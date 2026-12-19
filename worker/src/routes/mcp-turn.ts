@@ -106,7 +106,9 @@ export async function tryMcpTurn(
   }
   if (allowedApps !== null) toolkits = toolkits.filter((t) => allowedApps.includes(t));
   // App ki list na mile to alias (कैलेंडर, ईमेल...) se pehchan karte hain, taaki kaam na ruke.
-  const matchNames = toolkits.length > 0 ? toolkits : Object.keys(TOOLKIT_ALIASES);
+  // Agent ke saath: chune hue apps hi pehchane jaayein, chahe abhi judey ho ya nahi (connect link ke liye).
+  const mentionable = allowedApps !== null ? allowedApps : toolkits.length > 0 ? toolkits : Object.keys(TOOLKIT_ALIASES);
+  const matchNames = mentionable;
   // Instant apps (jo connect nahi hote) ke liye bhi kaam chale, isliye sirf shabd check karte hain.
   if (!looksLikeAppTask(message, matchNames)) return null;
 
@@ -154,14 +156,14 @@ export async function tryMcpTurn(
       // Pehle kadam par tool nahi chuna: normal chat "access nahi" likhti hai, isliye saaf message dete hain.
       if (step === 0) {
         // User ne kisi app ka naam hi nahi liya aur model ne tool nahi chuna: ye app ka kaam tha hi nahi, normal chat chale.
-        if (mentionedToolkits(message, toolkits.length > 0 ? toolkits : Object.keys(TOOLKIT_ALIASES)).length === 0) return null;
+        if (mentionedToolkits(message, mentionable).length === 0) return null;
         return appFailure(traceId, "model_no_tool");
       }
       return textReply(traceId, decision.content ?? "काम पूरा नहीं हो सका। फिर से लिखें।");
     }
     const args = decision.toolArgs as Record<string, unknown>;
 
-    if (name === CONNECT && mentionedToolkits(message, toolkits.length > 0 ? toolkits : Object.keys(TOOLKIT_ALIASES)).length === 0) {
+    if (name === CONNECT && mentionedToolkits(message, mentionable).length === 0) {
       // User ne kisi app ka naam nahi liya: "ऐप जोड़ो" ka link nahi dikhana, normal chat chalegi.
       return null;
     }
@@ -169,7 +171,7 @@ export async function tryMcpTurn(
       const res = await callMcpTool(session, name, args);
       const link = findUrl(res.data);
       // Saaf batao ki kaunsa app, kis kaam ke liye, aur ki yeh sirf ek baar judega.
-      const appName = mentionedToolkits(message, toolkits.length > 0 ? toolkits : Object.keys(TOOLKIT_ALIASES))[0] ?? "ऐप";
+      const appName = mentionedToolkits(message, mentionable)[0] ?? "ऐप";
       return textReply(
         traceId,
         link

@@ -5,6 +5,7 @@
 import type { SupabaseClient } from "./supabase";
 import { ApiError } from "./errors";
 import type { AgentLanguage, AgentTools } from "./customAgentDraft";
+import { featuredFor, type Role } from "./composio/featured";
 
 export const CUSTOM_AGENT_NAME_MAX = 60;
 export const CUSTOM_AGENT_INSTRUCTIONS_MAX = 2000;
@@ -39,6 +40,25 @@ export function cleanAgentApps(value: unknown): string[] {
     if (!out.includes(item)) out.push(item);
   }
   return out;
+}
+
+// Agent ke naam/nirdesh se shreni (role) pehchaan kar us shreni ke tay apps. Pehchan na ho to khaali (user khud chune).
+const ROLE_HINTS: Array<{ role: Role; pattern: RegExp }> = [
+  { role: "study", pattern: /student|स्टूडेंट|स्टूडेन्ट|छात्र|पढ़ाई|पढाई|study|exam|परीक्षा/i },
+  { role: "seller", pattern: /seller|विक्रेता|amazon|flipkart|meesho|ऑनलाइन बिक्री/i },
+  { role: "shop", pattern: /shop|दुकान|store|स्टोर|दुकानदार/i },
+  { role: "creator", pattern: /creator|content|कंटेंट|youtube|यूट्यूब|instagram|इंस्टा/i },
+  { role: "farmer", pattern: /farmer|किसान|खेती/i },
+  { role: "legal", pattern: /legal|वकील|कानून|lawyer/i },
+  { role: "govt", pattern: /govt|सरकारी|योजना|scheme/i },
+  { role: "developer", pattern: /developer|coder|code|कोड|github|डेवलपर/i },
+  { role: "research", pattern: /research|रिसर्च|शोध/i },
+];
+
+export function defaultAppsFor(name: string, instructions: string): string[] {
+  const text = `${name} ${instructions}`;
+  const hit = ROLE_HINTS.find((h) => h.pattern.test(text));
+  return hit ? [...featuredFor(hit.role)] : [];
 }
 
 // Agent ke nirdesh chat ke system message mein (project nirdesh ki tarah, par agent ke liye saaf label).
