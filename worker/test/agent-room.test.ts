@@ -21,9 +21,12 @@ import {
   cleanTopic,
   createRoom,
   joinRoom,
+  TURN_MAX_CHARS,
   makeVerdict,
+  plainVerdict,
   publicState,
   runRound,
+  tighten,
   transcriptText,
   type MemberRow,
   type MessageRow,
@@ -118,6 +121,40 @@ describe("publicState (privacy)", () => {
   });
 });
 
+describe("tighten", () => {
+  it("chhota jawab jaisa ka taisa", () => {
+    expect(tighten("पहला पंच। दूसरा कारण।")).toBe("पहला पंच। दूसरा कारण।");
+  });
+  it("3 vakya se zyada kaat deta hai", () => {
+    expect(tighten("एक। दो। तीन। चार। पाँच।")).toBe("एक। दो। तीन।");
+  });
+  it("markdown, bullet aur nayi pankti hatata hai", () => {
+    expect(tighten("**राय:** रुकें।\n- कारण एक\n- कारण दो")).toBe("राय: रुकें। कारण एक कारण दो");
+    expect(tighten("## शीर्षक\nसीधी बात।")).toBe("शीर्षक सीधी बात।");
+  });
+  it("lamba paragraph vakya ki seema par ruk jaata hai", () => {
+    const s = "यह एक काफ़ी लंबा वाक्य है जो बहुत सारी बातें कहता है। ".repeat(10);
+    const out = tighten(s);
+    expect(Array.from(out).length).toBeLessThanOrEqual(TURN_MAX_CHARS);
+    expect(out.endsWith("।")).toBe(true);
+  });
+  it("ek hi bahut lamba vakya shabd par kaat kar '…' lagata hai", () => {
+    const out = tighten("शब्द ".repeat(200));
+    expect(Array.from(out).length).toBeLessThanOrEqual(TURN_MAX_CHARS + 1);
+    expect(out.endsWith("…")).toBe(true);
+  });
+  it("khaali ya sirf markdown ho to khaali", () => {
+    expect(tighten("   ")).toBe("");
+    expect(tighten("```code```")).toBe("");
+  });
+});
+
+describe("plainVerdict", () => {
+  it("bold/heading hatata hai, panktiyan rakhta hai", () => {
+    expect(plainVerdict("## फ़ैसला\n**रुकें।**\n\n\n\n- Investor: सावधान")).toBe("फ़ैसला\nरुकें।\n\n• Investor: सावधान");
+  });
+});
+
 describe("prompt", () => {
   it("agent ka apna nirdesh, vishay aur baaki naam prompt mein", () => {
     const sys = agentTurnSystem({ agent_name: "CA", agent_instructions: "आप CA हैं।", language: "hi" }, ["Investor"], "Reliance?", new Date("2026-12-19T00:00:00Z"));
@@ -125,6 +162,17 @@ describe("prompt", () => {
     expect(sys).toContain("Reliance?");
     expect(sys).toContain("Investor");
     expect(sys).toContain("2026");
+  });
+  it("chhota aur punchy: 2-3 pankti ka niyam, lambe nirdesh se upar", () => {
+    const longRole = "आप एक विस्तृत विश्लेषण देने वाले एजेंट हैं। " + "हर जवाब में सभी बिंदु विस्तार से समझाएँ। ".repeat(5);
+    const sys = agentTurnSystem({ agent_name: "CA", agent_instructions: longRole, language: "hi" }, ["Investor"], "T", new Date("2026-12-19T00:00:00Z"));
+    expect(sys).toContain("2-3 छोटी पंक्तियाँ");
+    expect(sys).toContain("40 शब्द");
+    expect(sys).toContain("पंच");
+    expect(sys).toContain("नाम लेकर");
+    // room ke niyam agent ke apne (lambe) nirdesh ke BAAD aate hain, taaki wahi jeete
+    expect(sys.indexOf("रूम के नियम")).toBeGreaterThan(sys.indexOf("विस्तृत विश्लेषण"));
+    expect(sys).not.toContain("80 शब्द");
   });
   it("transcript aakhri sandesh rakhta hai", () => {
     const msgs = Array.from({ length: 30 }, (_, i) => ({ speaker: "A", role: "agent" as const, content: `m${i}` }));
@@ -159,6 +207,18 @@ describe("room ka poora flow", () => {
     expect(new Set(spend.mock.calls.map((c) => c[3])).size).toBe(2);
     expect(spend.mock.calls.every((c) => c[1] === "u1" && c[2] === 1)).toBe(true);
     expect(tables["agent_rooms"]?.[0]?.rounds_done).toBe(1);
+  });
+
+  it("round ke baad save hua sandesh bhi chhota hota hai", async () => {
+    const { db, tables, env, code } = await setup();
+    ask.mockResolvedValue("## राय\n- **पहली बात।** दूसरी बात। तीसरी बात। चौथी बात। पाँचवीं बात।");
+    await runRound(env, db, "u1", code);
+    const saved = (tables["agent_room_messages"] ?? []).map((m) => String(m["content"]));
+    expect(saved).toHaveLength(2);
+    for (const c of saved) {
+      expect(c).not.toMatch(/[#*]/);
+      expect(c).toBe("राय पहली बात। दूसरी बात। तीसरी बात।");
+    }
   });
 
   it("round: credits kam hon to wahin ruk jaata hai", async () => {
