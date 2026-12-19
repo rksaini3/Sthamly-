@@ -23,3 +23,20 @@
     transition: none;
   }
 }
+
+/* Composer mein: poori bachi chaudai par patli lines, jaise doosre AI apps mein. */
+.level-bars.dense {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  height: 30px;
+  gap: 3px;
+  justify-content: space-between;
+}
+
+.level-bars.dense .level-bar {
+  flex: 1 1 0;
+  max-width: 3px;
+  height: 30px;
+  border-radius: 2px;
+}

@@ -86,6 +86,7 @@ const VerifyExpertSheet = lazy(() =>
 import { VerdictBadge } from "../components/VerdictBadge";
 import { myTickets, type VerificationTicket } from "../api/verification";
 import { ExpertRating } from "../components/ExpertRating";
+import { createStreamPacer } from "../lib/streamPacer";
 
 import {
   CONVERSATION_PAGE,
@@ -911,6 +912,13 @@ export function ChatPage() {
 
     let newId: string | null = null;
 
+    // Jawab shabd-dar-shabd dikhe, provider ke bade tukdon ki jagah. Khatam/ruka par bacha hua sab turant.
+    const pacer = createStreamPacer((chunk) => {
+      setMessages((prev) =>
+        prev.map((m) => (m.key === assistantKey ? { ...m, content: m.content + chunk } : m)),
+      );
+    });
+
     try {
       const token = isGuest ? null : await authToken();
       const result = await streamChat(
@@ -926,9 +934,7 @@ export function ChatPage() {
         },
         {
           onDelta: (chunk) => {
-            setMessages((prev) =>
-              prev.map((m) => (m.key === assistantKey ? { ...m, content: m.content + chunk } : m)),
-            );
+            pacer.push(chunk);
           },
           onDone: () => undefined,
           onConfirm: (req) => {
@@ -952,6 +958,8 @@ export function ChatPage() {
       );
 
       newId = result.conversationId;
+      // Chips poore jawab se banein: pehle bacha hua shabd-dar-shabd dikhne do.
+      await pacer.drain();
       setMessages((prev) =>
         prev.map((m) =>
           m.key === assistantKey
@@ -994,6 +1002,7 @@ export function ChatPage() {
         );
       }
     } finally {
+      pacer.flush();
       if (abortRef.current === controller) abortRef.current = null;
       setSending(false);
     }

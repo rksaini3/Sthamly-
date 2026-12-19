@@ -1,13 +1,13 @@
-// Sthamly AI web: mic ke saath awaaz ka level dikhane wali chhoti lines (waveform jaisa).
+// Sthamly AI web: mic ke saath awaaz ka level dikhane wali lines (waveform jaisi).
 // Har frame par height seedhe DOM mein badalte hain, React re-render nahi hota.
 // getLevel har frame par poochha jaata hai; 0 se 1 tak return karna hai.
+// dense = composer mein poori chaudai par bahut patli lines; warna chhota gucha.
 
 import { useEffect, useRef } from "react";
 import "./LevelBars.css";
 
-const BAR_COUNT = 5;
-
-export function LevelBars({ getLevel }: { getLevel: () => number }) {
+export function LevelBars({ getLevel, dense = false }: { getLevel: () => number; dense?: boolean }) {
+  const count = dense ? 44 : 5;
   const barRefs = useRef<(HTMLSpanElement | null)[]>([]);
   // Effect ek hi baar chale; latest getLevel ref se milta hai.
   const getLevelRef = useRef(getLevel);
@@ -23,10 +23,10 @@ export function LevelBars({ getLevel }: { getLevel: () => number }) {
       const t = performance.now() / 120;
       barRefs.current.forEach((el, i) => {
         if (!el) return;
-        // Har bar thoda alag: ek sine se wobble, awaaz ke level se scale.
-        const wobble = 0.5 + 0.5 * Math.abs(Math.sin(t + i * 1.3));
-        // Level na mile to bhi halki harkat dikhti rahe (idle); awaaz ho to bars zyada uthti hain.
-        const scale = 0.3 + 0.25 * wobble + smooth * wobble * 0.7;
+        // Har line thodi alag: ek sine se lehar, awaaz ke level se scale.
+        const wave = 0.5 + 0.5 * Math.abs(Math.sin(t + i * 0.35));
+        // Level na mile to bhi halki harkat dikhe (idle); awaaz ho to lines zyada uthti hain.
+        const scale = 0.2 + 0.2 * wave + smooth * wave * 0.8;
         el.style.transform = `scaleY(${Math.min(1, scale).toFixed(3)})`;
       });
       frame = requestAnimationFrame(tick);
@@ -36,8 +36,8 @@ export function LevelBars({ getLevel }: { getLevel: () => number }) {
   }, []);
 
   return (
-    <span className="level-bars" aria-hidden="true">
-      {Array.from({ length: BAR_COUNT }, (_, i) => (
+    <span className={dense ? "level-bars dense" : "level-bars"} aria-hidden="true">
+      {Array.from({ length: count }, (_, i) => (
         <span
           key={i}
           className="level-bar"
