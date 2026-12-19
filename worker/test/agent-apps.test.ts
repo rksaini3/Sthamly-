@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { cleanAgentApps, withAgentInstructions, CUSTOM_AGENT_APPS_MAX } from "../src/customAgents";
+import { cleanAgentApps, defaultAppsFor, withAgentInstructions, CUSTOM_AGENT_APPS_MAX } from "../src/customAgents";
+import { featuredFor } from "../src/composio/featured";
 import { createMcpSession } from "../src/composio/mcpSession";
 
 describe("cleanAgentApps", () => {
@@ -72,5 +73,19 @@ describe("createMcpSession toolkits scope", () => {
     const cap: { body?: string } = {};
     await createMcpSession("u1", "key", fakeFetch(cap), []);
     expect(JSON.parse(cap.body ?? "{}")).toEqual({ user_id: "u1", toolkits: { enable: [] } });
+  });
+});
+
+describe("defaultAppsFor", () => {
+  it("student agent ko study shreni ke apps milte hain", () => {
+    expect(defaultAppsFor("Student Helper", "पढ़ाई में मदद")).toEqual([...featuredFor("study")]);
+  });
+
+  it("hindi naam se bhi pehchan hoti hai", () => {
+    expect(defaultAppsFor("छात्र सहायक", "")).toEqual([...featuredFor("study")]);
+  });
+
+  it("pehchan na ho to khaali (user khud chune)", () => {
+    expect(defaultAppsFor("Random Bot", "kuch bhi")).toEqual([]);
   });
 });

@@ -39,6 +39,7 @@ import {
   cleanAgentInstructions,
   cleanAgentApps,
   cleanAgentName,
+  defaultAppsFor,
   createCustomAgent,
   deleteCustomAgent,
   isCustomAgentId,
@@ -554,7 +555,8 @@ export async function handleUser(request: Request, env: Env): Promise<Response> 
               tools: body.tools === undefined ? draft.tools : cleanTools(body.tools),
               language: body.language === undefined ? draft.language : cleanLanguage(body.language),
               starters: body.starters === undefined ? draft.starters : cleanStarters(body.starters),
-              apps: body.apps === undefined ? [] : cleanAgentApps(body.apps),
+              // Apps: user ne diye to wahi; warna naam/nirdesh ki shreni ke tay apps (connect baad mein, zaroorat par).
+              apps: body.apps === undefined ? defaultAppsFor(name, body.instructions === undefined ? draft.instructions : String(body.instructions)) : cleanAgentApps(body.apps),
             },
           );
           return json({ agent });
