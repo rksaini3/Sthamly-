@@ -63,7 +63,7 @@ export function ChatComposer(props: ChatComposerProps) {
     getAccessToken,
   } = props;
 
-  // Bolte waqt textbox ki jagah poori chaudai par awaaz ki lines dikhti hain.
+  // Bolte waqt upar poori chaudai par awaaz ki lines dikhti hain; textbox aur bhejne ka button waise hi rehte hain.
   const [voiceOn, setVoiceOn] = useState(false);
   const voiceLevelRef = useRef<() => number>(() => 0);
   const readVoiceLevel = useRef(() => voiceLevelRef.current()).current;
@@ -81,6 +81,7 @@ export function ChatComposer(props: ChatComposerProps) {
     <form className="composer-form" onSubmit={onSubmit}>
       <div className="composer-box">
         {attachment !== null && <ComposerChip attachment={attachment} onClear={onClearAttachment} />}
+        {voiceOn && <LevelBars dense getLevel={readVoiceLevel} />}
         <div className="composer-row">
           <ComposerPlus
             ref={composerPlusRef}
@@ -97,7 +98,6 @@ export function ChatComposer(props: ChatComposerProps) {
             onChange={(e) => onInput(e.target.value)}
             onKeyDown={onKeyDown}
             placeholder={placeholder}
-            style={voiceOn ? { display: "none" } : undefined}
             maxLength={MAX_INPUT_CHARS}
             disabled={guestBlocked}
             aria-label="संदेश"
@@ -108,8 +108,6 @@ export function ChatComposer(props: ChatComposerProps) {
             data-form-type="other"
             data-lpignore="true"
           />
-
-          {voiceOn && <LevelBars dense getLevel={readVoiceLevel} />}
 
           {isMember && (
             <span className="composer-mic">

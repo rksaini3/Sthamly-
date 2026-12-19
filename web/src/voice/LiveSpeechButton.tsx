@@ -102,6 +102,8 @@ export function LiveSpeechButton({
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const stopByUserRef = useRef(false);
   const sendOnEndRef = useRef(false);
+  // Is session mein engine ne galti batayi ho to khaali text par alag sandesh nahi dikhana.
+  const errorSeenRef = useRef(false);
   const cbRef = useRef({ onChange, onAutoSend, onError, onListeningChange });
   cbRef.current = { onChange, onAutoSend, onError, onListeningChange };
   // Level bars ke liye: mic ka stream sirf awaaz ka level padhne ke liye khulta hai. Speech engine ko isse fark nahi padta.
@@ -180,6 +182,7 @@ export function LiveSpeechButton({
     spokenRef.current = "";
     stopByUserRef.current = false;
     sendOnEndRef.current = false;
+    errorSeenRef.current = false;
 
     rec.onresult = (e) => {
       // Browser har event mein shabd ke tukde bhejta hai, kabhi purane tukde dohraate hue. Har tukda jodte waqt
@@ -197,6 +200,7 @@ export function LiveSpeechButton({
     rec.onerror = (e) => {
       const message = messageForError(e.error);
       // Asli galti par session rok do, aur adhura text nahi bhejte. no-speech jaisi baat par kuch nahi.
+      errorSeenRef.current = true;
       if (message !== null) {
         stopByUserRef.current = true;
         cbRef.current.onError(message, e.error);
@@ -217,6 +221,10 @@ export function LiveSpeechButton({
       setListening(false);
       baseRef.current = "";
       spokenRef.current = "";
+      // Kuch nahi suna gaya aur koi galti bhi nahi: user ko batana, ki dobara bole.
+      if (text.length === 0 && !errorSeenRef.current) {
+        cbRef.current.onError("आवाज़ साफ़ सुनाई नहीं दी। दोबारा बोलें।", "empty");
+      }
       if (send) cbRef.current.onAutoSend(text);
     };
 
