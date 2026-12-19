@@ -25,7 +25,8 @@ export function LevelBars({ getLevel }: { getLevel: () => number }) {
         if (!el) return;
         // Har bar thoda alag: ek sine se wobble, awaaz ke level se scale.
         const wobble = 0.5 + 0.5 * Math.abs(Math.sin(t + i * 1.3));
-        const scale = 0.15 + smooth * wobble * 0.85;
+        // Level na mile to bhi halki harkat dikhti rahe (idle); awaaz ho to bars zyada uthti hain.
+        const scale = 0.3 + 0.25 * wobble + smooth * wobble * 0.7;
         el.style.transform = `scaleY(${Math.min(1, scale).toFixed(3)})`;
       });
       frame = requestAnimationFrame(tick);
