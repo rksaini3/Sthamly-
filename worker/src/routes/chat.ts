@@ -27,7 +27,6 @@ import { createSseResponse } from "../sse";
 import { signedDownloadUrl } from "../storage";
 import { createSupabase, type SupabaseClient } from "../supabase";
 import { assertChatAllowance, assertCredits, CREDITS_LIVE_EXTRA, spendCredits } from "../credits";
-import { tryGmailTurn } from "./gmail-turn";
 import { tryMcpTurn } from "./mcp-turn";
 
 // ---- Limits ----
@@ -854,9 +853,7 @@ async function handleUserChat(
 
   // Gmail jude ho to email ka kaam pehle (tool call). Tool na chune to normal chat chalti hai.
   if (!body.skipPlan) {
-    const gmailReply = await optionalStep("gmail", traceId, () =>
-      tryGmailTurn(env, db, user.id, body.message, traceId, allowedApps), null);
-    if (gmailReply !== null) return gmailReply;
+    // Gmail ab alag raaste se nahi chalta: sab apps (Gmail bhi) ek hi general app-agent se chalte hain.
     const appReply = await optionalStep("mcp", traceId, () =>
       tryMcpTurn(env, db, user.id, body.message, traceId, allowedApps), null);
     if (appReply !== null) return appReply;
