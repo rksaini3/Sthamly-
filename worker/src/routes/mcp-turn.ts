@@ -17,6 +17,7 @@ import {
   storeAppAction,
 } from "../composio/toolLoop";
 import { listActiveToolkits } from "../composio/connections";
+import { classifyAppIntent } from "../composio/appIntent";
 import { describeAction, describeToolAction, detectLang, normalizeWriteArgs, type Lang } from "../composio/describeAction";
 
 const MAX_STEPS = 4;
@@ -109,8 +110,14 @@ export async function tryMcpTurn(
   // Agent ke saath: chune hue apps hi pehchane jaayein, chahe abhi judey ho ya nahi (connect link ke liye).
   const mentionable = allowedApps !== null ? allowedApps : toolkits.length > 0 ? toolkits : Object.keys(TOOLKIT_ALIASES);
   const matchNames = mentionable;
-  // Instant apps (jo connect nahi hote) ke liye bhi kaam chale, isliye sirf shabd check karte hain.
-  if (!looksLikeAppTask(message, matchNames)) return null;
+  // Jude hue apps hain to model khud tay karta hai (shabdon ki list par nahi). Model na chale to shabd wali pehchan.
+  // Instant apps (jo connect nahi hote) ke liye shabd wali pehchan hi rahegi.
+  let isAppTask = looksLikeAppTask(message, matchNames);
+  if (toolkits.length > 0) {
+    const decided = await classifyAppIntent(env, message, toolkits);
+    if (decided !== null) isAppTask = decided || mentionedToolkits(message, toolkits).length > 0;
+  }
+  if (!isAppTask) return null;
 
   // Agent ke liye session bhi usi app-list tak seemit: model bahar ke app ka tool na chala sake.
   const session = await getMcpSession(env.STATE, userId, apiKey, fetch, allowedApps ?? undefined);
