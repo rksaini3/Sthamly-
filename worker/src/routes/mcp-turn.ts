@@ -31,7 +31,9 @@ const SYSTEM =
   "अगर किसी tool का पूरा schema न मिले तो COMPOSIO_GET_TOOL_SCHEMAS से लो, फिर COMPOSIO_MULTI_EXECUTE_TOOL से उसे चलाओ। अगर app जुड़ा नहीं है तो COMPOSIO_MANAGE_CONNECTIONS से connect link दो। " +
   "सामान्य सवाल पर कोई tool मत चुनो। " +
   "अगर user गिनती या पूरी सूची माँगे (जैसे 'कितने email आए', 'मेरे events दिखाओ'), तो tool को सही filter दो, नतीजे पेज-दर-पेज लो जब तक सब न मिलें (या 100 तक), " +
-  "फिर सही संख्या और साफ़ सूची दो। सिर्फ़ एक आइटम पर जवाब मत रोको। जब काम पूरा हो जाए तो tool मत चुनो, सीधे user की भाषा में जवाब दो।";
+  "फिर सही संख्या और साफ़ सूची दो। सिर्फ़ एक आइटम पर जवाब मत रोको। जब काम पूरा हो जाए तो tool मत चुनो, सीधे user की भाषा में जवाब दो। " +
+  "पढ़ने, गिनने, देखने या ढूँढने के काम में सिर्फ़ read tools (GET/LIST/FETCH/SEARCH) चलाओ; कुछ भेजना, लिखना, बनाना या बदलना तभी जब user साफ़ कहे। 'क्या लिखा है' का मतलब पढ़ना है। " +
+  "'आज' का मतलब आज की तारीख (IST) है, पूरे इनबॉक्स या सारे समय का नहीं। अगर tool का count 'estimate' या अंदाज़ा हो तो उसे पक्की गिनती मत बताओ; आइटम खुद गिनो।";
 
 function doneMeta(traceId: string) {
   return {
@@ -79,7 +81,7 @@ export function todayIst(now: Date = new Date()): string {
 // Execute ke arguments mein jo tool slugs hain, unme se koi likhne wala ho to true.
 export function executeHasWrite(args: unknown): boolean {
   const text = JSON.stringify(args ?? {});
-  const slugs = [...text.matchAll(/"tool_slug"\s*:\s*"([A-Za-z0-9_]+)"/g)].map((m) => m[1] ?? "");
+  const slugs = [...text.matchAll(/"(?:tool_slug|slug|tool|tool_name)"\s*:\s*"([A-Za-z0-9_]+)"/g)].map((m) => m[1] ?? "").filter((x) => /_/.test(x));
   if (slugs.length === 0) return true; // slug na mile to surakshit side: confirm
   return slugs.some((s) => isWriteTool(s));
 }
@@ -155,9 +157,18 @@ export async function tryMcpTurn(
     return appFailure(traceId, "search_error");
   }
 
+  let failures = 0;
   let paidForExecute = false;
   let executedOk = false;
   let lastData: unknown = null;
+  // Kuch hath na laga: agar credit kate the to wapas, aur saaf message.
+  const giveUp = async (): Promise<Response> => {
+    if (paidForExecute && !executedOk) {
+      await grantTopupCredits(db, userId, APP_CREDITS, `mcp_refund:${traceId}`);
+      return textReply(traceId, "App से जानकारी नहीं मिल पाई। क्रेडिट वापस जोड़ दिए गए हैं।");
+    }
+    return textReply(traceId, "काम पूरा नहीं हो सका। फिर से लिखें।");
+  };
   for (let step = 0; step < MAX_STEPS; step++) {
     let decision;
     try {
@@ -176,7 +187,7 @@ export async function tryMcpTurn(
       }
       if (decision.content) return textReply(traceId, decision.content);
       if (executedOk) return textReply(traceId, await summarize(env, message, lastData));
-      return textReply(traceId, "काम पूरा नहीं हो सका। फिर से लिखें।");
+      return await giveUp();
     }
     const args = decision.toolArgs as Record<string, unknown>;
 
@@ -233,9 +244,10 @@ export async function tryMcpTurn(
       paidForExecute = true;
     }
     const res = await callMcpTool(session, name, args);
-    if (!res.ok && name === EXECUTE && !executedOk) {
-      await grantTopupCredits(db, userId, APP_CREDITS, `mcp_refund:${traceId}`);
-      return textReply(traceId, "App से जानकारी नहीं मिल पाई। क्रेडिट वापस जोड़ दिए गए हैं।");
+    if (!res.ok && name === EXECUTE) failures += 1;
+    if (!res.ok && name === EXECUTE && failures > 2) {
+      // Model ko 2 baar sudharne ka mauka mil chuka: ab haar maano.
+      return await giveUp();
     }
     if (name === EXECUTE && res.ok) {
       executedOk = true;
@@ -247,7 +259,7 @@ export async function tryMcpTurn(
   }
   // Kadam khatam: jo data mila usse jawab do.
   if (executedOk) return textReply(traceId, await summarize(env, message, lastData));
-  return textReply(traceId, "काम पूरा नहीं हो सका। थोड़ा और विस्तार से लिखें।");
+  return await giveUp();
 }
 
 async function summarize(env: Env, question: string, data: unknown): Promise<string> {
