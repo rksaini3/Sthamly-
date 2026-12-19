@@ -109,19 +109,25 @@ export function LiveSpeechButton({
   const errorSeenRef = useRef(false);
   const cbRef = useRef({ onChange, onAutoSend, onError, onListeningChange });
   cbRef.current = { onChange, onAutoSend, onError, onListeningChange };
-  // Level bars ke liye: mic ka stream sirf awaaz ka level padhne ke liye khulta hai. Speech engine ko isse fark nahi padta.
+  // Live mode mein mic ka doosra stream NAHI khulta: kai browsers par ek saath do mic khulne se
+  // speech engine ko awaaz nahi milti. Isliye lines idle harkat karti hain, level nahi padhte.
   const meterRef = useRef<LevelMeter | null>(null);
-  const streamRef = useRef<MediaStream | null>(null);
   const levelSource = useRef(() => meterRef.current?.level() ?? 0).current;
   useEffect(() => {
     if (levelRef) levelRef.current = levelSource;
   }, [levelRef, levelSource]);
+
+  function closeMeter(): void {
+    meterRef.current?.close();
+    meterRef.current = null;
+  }
+
+  // Composer ko "abhi bhejo" dene ke liye. Sunna band karke bola hua bhej deta hai (onend mein).
   useEffect(() => {
     if (!sendRef) return;
     sendRef.current = () => {
       const rec = recRef.current;
       if (rec === null) return;
-      // Bhejna hai: pause timer rokkar sunna band karo; onend mein bola hua text bheja jaayega.
       sendOnEndRef.current = true;
       clearTimer();
       rec.stop();
@@ -130,32 +136,6 @@ export function LiveSpeechButton({
       sendRef.current = null;
     };
   }, [sendRef]);
-  useEffect(() => {
-    cbRef.current.onListeningChange?.(listening);
-  }, [listening]);
-
-  function closeMeter(): void {
-    meterRef.current?.close();
-    meterRef.current = null;
-    streamRef.current?.getTracks().forEach((track) => track.stop());
-    streamRef.current = null;
-  }
-
-  // Level ke liye mic kholte hain. Fail ho to chup rehte hain: bars phir bhi chalti hain, bas level nahi dikhta.
-  function attachMic(meter: LevelMeter): void {
-    if (!navigator.mediaDevices?.getUserMedia) return;
-    navigator.mediaDevices
-      .getUserMedia({ audio: true })
-      .then((stream) => {
-        if (meterRef.current !== meter) {
-          stream.getTracks().forEach((track) => track.stop());
-          return;
-        }
-        streamRef.current = stream;
-        meter.attach(stream);
-      })
-      .catch(() => undefined);
-  }
 
   function clearTimer(): void {
     if (timerRef.current !== null) {
@@ -254,7 +234,6 @@ export function LiveSpeechButton({
     }
     try {
       rec.start();
-      if (!resume && meterRef.current) attachMic(meterRef.current);
     } catch {
       recRef.current = null;
       closeMeter();
