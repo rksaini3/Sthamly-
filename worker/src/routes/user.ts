@@ -46,6 +46,7 @@ import {
   listCustomAgents,
   updateCustomAgent,
 } from "../customAgents";
+import { verifyToolkitSlugs } from "../composio/toolkits";
 import { CONSENT_VERSION, hasCurrentConsent, isValidConsentSubmission } from "../consent";
 
 const MAX_BODY_BYTES = 4 * 1024;
@@ -545,6 +546,12 @@ export async function handleUser(request: Request, env: Env): Promise<Response> 
         const name = cleanAgentName(body.name);
         try {
           const draft = await draftCustomAgent(env, name);
+          // Apps: user ne diye to wahi; warna shreni ke tay apps, jo Composio ki catalog se milakar hi rakhe jaate hain.
+          const instructionsForApps = body.instructions === undefined ? draft.instructions : cleanAgentInstructions(body.instructions);
+          const appsForNew =
+            body.apps === undefined
+              ? await verifyToolkitSlugs(defaultAppsFor(name, instructionsForApps, draft.role), env.COMPOSIO_API_KEY)
+              : cleanAgentApps(body.apps);
           const agent = await createCustomAgent(
             db,
             ctx.userId,
@@ -555,8 +562,7 @@ export async function handleUser(request: Request, env: Env): Promise<Response> 
               tools: body.tools === undefined ? draft.tools : cleanTools(body.tools),
               language: body.language === undefined ? draft.language : cleanLanguage(body.language),
               starters: body.starters === undefined ? draft.starters : cleanStarters(body.starters),
-              // Apps: user ne diye to wahi; warna naam/nirdesh ki shreni ke tay apps (connect baad mein, zaroorat par).
-              apps: body.apps === undefined ? defaultAppsFor(name, body.instructions === undefined ? draft.instructions : String(body.instructions)) : cleanAgentApps(body.apps),
+              apps: appsForNew,
             },
           );
           return json({ agent });

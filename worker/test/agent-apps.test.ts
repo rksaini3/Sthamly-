@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { cleanAgentApps, defaultAppsFor, withAgentInstructions, CUSTOM_AGENT_APPS_MAX } from "../src/customAgents";
 import { featuredFor } from "../src/composio/featured";
+import { verifyToolkitSlugs } from "../src/composio/toolkits";
+import { parseDraft } from "../src/customAgentDraft";
 import { createMcpSession } from "../src/composio/mcpSession";
 
 describe("cleanAgentApps", () => {
@@ -87,5 +89,44 @@ describe("defaultAppsFor", () => {
 
   it("pehchan na ho to khaali (user khud chune)", () => {
     expect(defaultAppsFor("Random Bot", "kuch bhi")).toEqual([]);
+  });
+});
+
+describe("verifyToolkitSlugs", () => {
+  // Fake catalog: sirf in slugs ko "maujood" maana jaata hai.
+  function catalogFetch(known: string[]): typeof fetch {
+    return (async (url: unknown) => {
+      const u = new URL(String(url));
+      const search = u.searchParams.get("search") ?? "";
+      const items = known.filter((k) => k === search).map((slug) => ({ slug, name: slug, logo: null, categories: [], featured: true, composio_managed: true }));
+      return new Response(JSON.stringify({ items, next_cursor: null }), { status: 200, headers: { "Content-Type": "application/json" } });
+    }) as unknown as typeof fetch;
+  }
+
+  it("catalog mein na hone wale slug hata deta hai", async () => {
+    const out = await verifyToolkitSlugs(["notion", "fakeapp"], "key", catalogFetch(["notion"]));
+    expect(out).toEqual(["notion"]);
+  });
+
+  it("key na ho to list jaisi hai waisi", async () => {
+    expect(await verifyToolkitSlugs(["notion", "fakeapp"], undefined)).toEqual(["notion", "fakeapp"]);
+  });
+
+  it("catalog ka error ho to list na badle", async () => {
+    const broken = (async () => new Response("boom", { status: 500 })) as unknown as typeof fetch;
+    expect(await verifyToolkitSlugs(["notion"], "key", broken)).toEqual(["notion"]);
+  });
+});
+
+describe("draft role", () => {
+  it("valid role JSON se lautata hai", () => {
+    const raw = '{"instructions":"x","tools":{},"language":"hi","starters":["a","b","c"],"role":"study"}';
+    expect(parseDraft(raw, "Helper").role).toBe("study");
+  });
+
+  it("galat ya gayab role par null", () => {
+    const raw = '{"instructions":"x","tools":{},"language":"hi","starters":["a","b","c"],"role":"astronaut"}';
+    expect(parseDraft(raw, "Helper").role).toBeNull();
+    expect(parseDraft("{}", "Helper").role).toBeNull();
   });
 });

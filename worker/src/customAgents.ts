@@ -55,7 +55,9 @@ const ROLE_HINTS: Array<{ role: Role; pattern: RegExp }> = [
   { role: "research", pattern: /research|रिसर्च|शोध/i },
 ];
 
-export function defaultAppsFor(name: string, instructions: string): string[] {
+// LLM ki di hui shreni pehle; na ho to naam/nirdesh ke shabd.
+export function defaultAppsFor(name: string, instructions: string, role?: Role | null): string[] {
+  if (role) return [...featuredFor(role)];
   const text = `${name} ${instructions}`;
   const hit = ROLE_HINTS.find((h) => h.pattern.test(text));
   return hit ? [...featuredFor(hit.role)] : [];

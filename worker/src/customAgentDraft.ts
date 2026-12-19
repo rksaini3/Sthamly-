@@ -2,6 +2,7 @@
 // Ek structured JSON call (Groq). Fail hone par naam-based default template chalta hai, taaki user khaali na rahe.
 import type { Env } from "./env";
 import { askGroqText } from "./providers/groq-text";
+import { isRole, type Role } from "./composio/featured";
 
 export type AgentLanguage = "hi" | "hinglish" | "en";
 
@@ -17,6 +18,8 @@ export interface AgentDraft {
   tools: AgentTools;
   language: AgentLanguage;
   starters: string[];
+  // Agent ki shreni (apps ke liye). Pakki na ho to null.
+  role: Role | null;
 }
 
 const DRAFT_MODEL = "openai/gpt-oss-120b";
@@ -27,7 +30,9 @@ const DRAFT_SYSTEM = `आप Sthamly के लिए AI एजेंट का 
 {"instructions": "एजेंट का रोल, काम करने का तरीका, स्टेप-बाय-स्टेप फ़ॉर्मेट और क्या नहीं करना है (हिंदी में, 150-300 शब्द)",
  "tools": {"web_search": bool, "citations": bool, "style_check": bool, "code_format": bool},
  "language": "hi" | "hinglish" | "en",
- "starters": ["सवाल 1", "सवाल 2", "सवाल 3"]}
+ "starters": ["सवाल 1", "सवाल 2", "सवाल 3"],
+ "role": "study" | "seller" | "shop" | "creator" | "farmer" | "legal" | "govt" | "developer" | "research" | null}
+role: नाम और इरादे से शब्द चुनें (student/छात्र = study, दुकान = shop, Amazon/Flipkart बेचने वाला = seller, YouTube/content = creator)। पक्का न हो तो null।
 नियम: नाम से इरादा समझें। Research हो तो web_search और citations true। Writer/लेखन हो तो style_check true। Developer/कोड हो तो code_format true। starters छोटे, असली उदाहरण सवाल हों।`;
 
 export function defaultDraft(name: string): AgentDraft {
@@ -36,6 +41,7 @@ export function defaultDraft(name: string): AgentDraft {
     tools: { web_search: false, citations: false, style_check: false, code_format: false },
     language: "hi",
     starters: [`${name} के बारे में मेरी मदद करो`, "इसे आसान भाषा में समझाओ", "इसके लिए 5 सुझाव दो"],
+    role: null,
   };
 }
 
@@ -69,11 +75,13 @@ export function parseDraft(raw: string, name: string): AgentDraft {
   const starters = Array.isArray(obj.starters)
     ? obj.starters.map((s) => clampStr(s, 120)).filter((s): s is string => s !== null).slice(0, 3)
     : [];
+  const role = isRole(obj.role) ? obj.role : null;
   return {
     instructions,
     tools,
     language,
     starters: starters.length === 3 ? starters : fallback.starters,
+    role,
   };
 }
 

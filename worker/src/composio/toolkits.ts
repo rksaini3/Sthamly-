@@ -54,6 +54,27 @@ function categoryNames(meta: unknown): string[] {
     .slice(0, 5);
 }
 
+// Har slug ko Composio ki asli catalog se milata hai; sirf wahi rakhta hai jo catalog mein hai.
+// Catalog na mile (ya key na ho) to list jaisi hai waisi lautaati hai.
+export async function verifyToolkitSlugs(
+  slugs: string[],
+  apiKey: string | undefined,
+  fetchImpl: typeof fetch = fetch,
+): Promise<string[]> {
+  if (slugs.length === 0 || !apiKey) return slugs;
+  try {
+    const checks = await Promise.all(
+      slugs.map(async (slug) => {
+        const page = await listToolkits({ apiKey, search: slug, limit: 10, cursor: null, role: "general" }, fetchImpl);
+        return page.items.some((item) => item.slug === slug) ? slug : null;
+      }),
+    );
+    return checks.filter((s): s is string => s !== null);
+  } catch {
+    return slugs;
+  }
+}
+
 export async function listToolkits(input: ListInput, fetchImpl: typeof fetch = fetch): Promise<AppsPage> {
   const qs = new URLSearchParams({ limit: String(input.limit), sort_by: "usage" });
   if (input.search) qs.set("search", input.search);
