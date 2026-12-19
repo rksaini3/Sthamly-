@@ -603,6 +603,48 @@ export function acceptSharedAgentApi(token: string, shareToken: string): Promise
   return requestJson(`/api/user/agent-share/${encodeURIComponent(shareToken)}/accept`, { token, method: "POST" });
 }
 
+// ---- Agent Room ----
+export interface RoomMember { id: string; name: string; agent_name: string; is_me: boolean }
+export interface RoomMessage { seq: number; role: "user" | "agent"; speaker: string; content: string; mine: boolean }
+export interface RoomState {
+  preview: false;
+  room: { code: string; topic: string; status: "open" | "closed"; rounds_done: number; verdict: string | null; is_owner: boolean };
+  members: RoomMember[];
+  messages: RoomMessage[];
+  limits: { max_members: number; max_agent_messages: number; turn_credits: number; verdict_credits: number };
+}
+export interface RoomPreview {
+  preview: true;
+  topic: string;
+  status: "open" | "closed";
+  full: boolean;
+  members: { name: string; agent_name: string }[];
+}
+
+export function createRoomApi(token: string, topic: string, agentId: string | null): Promise<{ code: string; url: string }> {
+  return requestJson("/api/user/rooms", { token, method: "POST", body: { topic, agent_id: agentId } });
+}
+
+export function getRoomApi(token: string, code: string, after: number): Promise<RoomState | RoomPreview> {
+  return requestJson(`/api/user/rooms/${encodeURIComponent(code)}?after=${after}`, { token, method: "GET" });
+}
+
+export function joinRoomApi(token: string, code: string, agentId: string | null): Promise<{ ok: boolean }> {
+  return requestJson(`/api/user/rooms/${encodeURIComponent(code)}/join`, { token, method: "POST", body: { agent_id: agentId } });
+}
+
+export function sayRoomApi(token: string, code: string, text: string): Promise<{ ok: boolean }> {
+  return requestJson(`/api/user/rooms/${encodeURIComponent(code)}/say`, { token, method: "POST", body: { text } });
+}
+
+export function roundRoomApi(token: string, code: string): Promise<{ spoke: number; stopped: "credits" | "limit" | "error" | null }> {
+  return requestJson(`/api/user/rooms/${encodeURIComponent(code)}/round`, { token, method: "POST", body: {} });
+}
+
+export function verdictRoomApi(token: string, code: string): Promise<{ verdict: string }> {
+  return requestJson(`/api/user/rooms/${encodeURIComponent(code)}/verdict`, { token, method: "POST", body: {} });
+}
+
 export function setConversationProject(token: string, conversationId: string, projectId: string | null): Promise<{ ok: boolean }> {
   return requestJson(`/api/user/conversations/${encodeURIComponent(conversationId)}/project`, {
     token,

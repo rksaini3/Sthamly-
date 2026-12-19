@@ -1205,6 +1205,7 @@ export function ChatPage() {
             }}
             onPickTool={handlePickTool}
             userId={user?.id}
+            onOpenRoom={(code) => navigate(`/room/${code}`)}
             onSendPrompt={(t) => void handleSend({ text: t, base: messages })}
             onAskAboutNews={(text, aid) => {
               if (aid) setAgentId(aid);

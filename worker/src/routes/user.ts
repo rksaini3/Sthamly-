@@ -17,6 +17,20 @@ import { addMemory, deleteMemory, loadMemories, MEMORY_MAX_ITEMS, normalizeMemor
 import { createShare, getActiveShare, isUuid, revokeShare } from "../share";
 import { acceptAgentShare, createAgentShare, previewAgentShare } from "../agentShare";
 import {
+  addUserMessage,
+  cleanSay,
+  cleanTopic,
+  createRoom,
+  getRoom,
+  joinRoom,
+  listMembers,
+  listRoomMessages,
+  makeVerdict,
+  publicState,
+  runRound,
+  ROOM_MAX_MEMBERS,
+} from "../agentRoom";
+import {
   assignConversationProject,
   cleanInstructions,
   cleanProjectName,
@@ -572,6 +586,51 @@ export async function handleUser(request: Request, env: Env): Promise<Response> 
           throw err;
         }
       }
+      throw invalid();
+    }
+
+    // Agent Room: POST /rooms (banao), GET /rooms/<code>?after=N (haal), POST .../join, .../say, .../round, .../verdict.
+    if (pathname === "/api/user/rooms") {
+      if (method !== "POST") throw invalid();
+      const body = await readJsonBody(request);
+      const code = await createRoom(db, ctx.userId, cleanTopic(body.topic), body.agent_id);
+      return json({ code, url: `/room/${code}` });
+    }
+    if (pathname.startsWith("/api/user/rooms/")) {
+      const rest = pathname.slice("/api/user/rooms/".length).split("/");
+      const code = rest[0] ?? "";
+      const action = rest[1] ?? "";
+      if (rest.length > 2) throw invalid();
+      if (action === "") {
+        if (method !== "GET") throw invalid();
+        const room = await getRoom(db, code);
+        const members = await listMembers(db, room.id);
+        if (!members.some((m) => m.user_id === ctx.userId)) {
+          // Abhi member nahi: sirf vishay aur naam dikhte hain, charcha nahi.
+          return json({
+            preview: true,
+            topic: room.topic,
+            status: room.status,
+            full: members.length >= ROOM_MAX_MEMBERS,
+            members: members.map((m) => ({ name: m.display_name, agent_name: m.agent_name })),
+          });
+        }
+        const after = Number(new URL(request.url).searchParams.get("after") ?? "0");
+        return json({ preview: false, ...publicState(room, members, await listRoomMessages(db, room.id, Number.isFinite(after) ? after : 0), ctx.userId) });
+      }
+      if (method !== "POST") throw invalid();
+      if (action === "join") {
+        const body = await readJsonBody(request);
+        await joinRoom(db, ctx.userId, code, body.agent_id);
+        return json({ ok: true });
+      }
+      if (action === "say") {
+        const body = await readJsonBody(request);
+        await addUserMessage(db, ctx.userId, code, cleanSay(body.text));
+        return json({ ok: true });
+      }
+      if (action === "round") return json(await runRound(env, db, ctx.userId, code));
+      if (action === "verdict") return json({ verdict: await makeVerdict(env, db, ctx.userId, code) });
       throw invalid();
     }
 

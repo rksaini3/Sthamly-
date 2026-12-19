@@ -24,6 +24,7 @@ const AppsPage = lazy(() => import("./pages/AppsPage").then((m) => ({ default: m
 const PlansPage = lazy(() => import("./pages/PlansPage").then((m) => ({ default: m.PlansPage })));
 const TeamPage = lazy(() => import("./pages/TeamPage").then((m) => ({ default: m.TeamPage })));
 const JoinPage = lazy(() => import("./pages/JoinPage").then((m) => ({ default: m.JoinPage })));
+const RoomRoute = lazy(() => import("./pages/RoomRoute").then((m) => ({ default: m.RoomRoute })));
 const AgentSharePage = lazy(() => import("./pages/AgentSharePage").then((m) => ({ default: m.AgentSharePage })));
 const ContactSalesPage = lazy(() => import("./pages/ContactSalesPage").then((m) => ({ default: m.ContactSalesPage })));
 const UsagePage = lazy(() => import("./pages/UsagePage").then((m) => ({ default: m.UsagePage })));
@@ -56,9 +57,9 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
     return <BootScreen />;
   }
   if (status === "signed_out") {
-    // Dost ka agent link: login ke baad wapas isi link par aane ke liye path yaad rakhte hain (sirf /agent/ wale).
+    // Dost ka agent/room link: login ke baad wapas isi link par aane ke liye path yaad rakhte hain (sirf /agent/ aur /room/).
     try {
-      if (window.location.pathname.startsWith("/agent/")) sessionStorage.setItem(RETURN_KEY, window.location.pathname);
+      if (/^\/(agent|room)\//.test(window.location.pathname)) sessionStorage.setItem(RETURN_KEY, window.location.pathname);
     } catch {
       // storage band ho to bas chat par jaayega
     }
@@ -69,13 +70,13 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
 
 const RETURN_KEY = "sthamly_return_path";
 
-// Login ke baad kahan jaana hai: agent link ho to wahi, warna chat.
+// Login ke baad kahan jaana hai: agent ya room ka link ho to wahi, warna chat.
 function afterLoginPath(): string {
   try {
     const saved = sessionStorage.getItem(RETURN_KEY);
     if (saved) {
       sessionStorage.removeItem(RETURN_KEY);
-      if (/^\/agent\/[A-Za-z0-9_-]{20,64}$/.test(saved)) return saved;
+      if (/^\/(agent|room)\/[A-Za-z0-9_-]{20,64}$/.test(saved)) return saved;
     }
   } catch {
     // ignore
@@ -164,6 +165,7 @@ function AppRoutes() {
       <Route path="/team" element={<RequireAuth><TeamPage /></RequireAuth>} />
       <Route path="/join" element={<RequireAuth><JoinPage /></RequireAuth>} />
       <Route path="/agent/:token" element={<RequireAuth><AgentSharePage /></RequireAuth>} />
+      <Route path="/room/:code" element={<RequireAuth><RoomRoute /></RequireAuth>} />
       <Route path="/contact-sales" element={<ContactSalesPage />} />
 
       {/* सार्वजनिक नीति पेज: Razorpay की जाँच और ग्राहक के लिए। बिना लॉग-इन के खुलते हैं। */}
