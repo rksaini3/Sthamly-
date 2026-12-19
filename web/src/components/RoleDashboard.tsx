@@ -12,6 +12,7 @@ import { FarmerLive } from "./FarmerLive";
 import { SmartPromptBar } from "./SmartPromptBar";
 import "./RoleDashboard.css";
 import { CustomAgentModal } from "./CustomAgentModal";
+import { CreateRoomModal } from "./CreateRoomModal";
 import { listCustomAgents, type CustomAgentItem } from "../api/client";
 
 // Naya key: purani "band" wali pasand ab lagu nahi hoti, dashboard hamesha khula shuru hota hai.
@@ -62,15 +63,18 @@ interface RoleDashboardProps {
   onPickTool: (tool: HomeTool) => void;
   // agentId: agent ke starter par diya jaata hai, taaki chat mein us agent ke nirdesh aur apps lagein.
   onAskAboutNews: (text: string, agentId?: string) => void;
+  // Agent Room bana to us room par le jao (ChatPage navigate karta hai).
+  onOpenRoom?: (code: string) => void;
   onSaveRoles: (roles: PickableRole[]) => void;
   getToken: () => Promise<string | null>;
   userId?: string;
   onSendPrompt?: (text: string) => void;
 }
 
-export function RoleDashboard({ active, roles, onChangeCategory, onPickTool, onAskAboutNews, getToken, userId, onSendPrompt }: RoleDashboardProps) {
+export function RoleDashboard({ active, roles, onChangeCategory, onPickTool, onAskAboutNews, onOpenRoom, getToken, userId, onSendPrompt }: RoleDashboardProps) {
   const { lang } = useLang();
   const [customOpen, setCustomOpen] = useState(false);
+  const [roomOpen, setRoomOpen] = useState(false);
   const [customAgents, setCustomAgents] = useState<CustomAgentItem[]>([]);
   const [activeCustom, setActiveCustom] = useState<string | null>(null);
   const [editingAgent, setEditingAgent] = useState<CustomAgentItem | null>(null);
@@ -182,6 +186,11 @@ export function RoleDashboard({ active, roles, onChangeCategory, onPickTool, onA
         <button type="button" className="role-dash-tab role-dash-tab-add" onClick={() => setCustomOpen(true)}>
           {lang === "en" ? "+ My agent" : "+ मेरा एजेंट"}
         </button>
+        {onOpenRoom && (
+          <button type="button" className="role-dash-tab role-dash-tab-add" onClick={() => setRoomOpen(true)}>
+            {lang === "en" ? "+ Agent room" : "+ एजेंट रूम"}
+          </button>
+        )}
       </div>
 
       {(
@@ -257,6 +266,18 @@ export function RoleDashboard({ active, roles, onChangeCategory, onPickTool, onA
           }}
         />
       )}
+      {roomOpen && onOpenRoom && (
+        <CreateRoomModal
+          agents={customAgents}
+          getToken={getToken}
+          onClose={() => setRoomOpen(false)}
+          onCreated={(code) => {
+            setRoomOpen(false);
+            onOpenRoom(code);
+          }}
+        />
+      )}
+
       {customOpen && (
         <CustomAgentModal
           lang={lang}
