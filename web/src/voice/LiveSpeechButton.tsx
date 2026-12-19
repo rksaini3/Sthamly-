@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { MicIcon, ROUND_BUTTON_STYLE } from "./PushToTalkButton";
+import { LevelBars } from "./LevelBars";
+import { createLevelMeter, type LevelMeter } from "./levelMeter";
 
 // Live bolne ka button (ChatGPT / Claude ki tarah). Browser ka apna speech engine chalta hai (Chrome, Edge, Android).
 // Shabd input mein dikhte jaate hain. Thodi der chup rahne par apne-aap bhej diya jaata hai.
@@ -91,6 +93,33 @@ export function LiveSpeechButton({ value, onChange, onAutoSend, onError, disable
   const sendOnEndRef = useRef(false);
   const cbRef = useRef({ onChange, onAutoSend, onError });
   cbRef.current = { onChange, onAutoSend, onError };
+  // Level bars ke liye: mic ka stream sirf awaaz ka level padhne ke liye khulta hai. Speech engine ko isse fark nahi padta.
+  const meterRef = useRef<LevelMeter | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const levelSource = useRef(() => meterRef.current?.level() ?? 0).current;
+
+  function closeMeter(): void {
+    meterRef.current?.close();
+    meterRef.current = null;
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+    streamRef.current = null;
+  }
+
+  // Level ke liye mic kholte hain. Fail ho to chup rehte hain: bars phir bhi chalti hain, bas level nahi dikhta.
+  function attachMic(meter: LevelMeter): void {
+    if (!navigator.mediaDevices?.getUserMedia) return;
+    navigator.mediaDevices
+      .getUserMedia({ audio: true })
+      .then((stream) => {
+        if (meterRef.current !== meter) {
+          stream.getTracks().forEach((track) => track.stop());
+          return;
+        }
+        streamRef.current = stream;
+        meter.attach(stream);
+      })
+      .catch(() => undefined);
+  }
 
   function clearTimer(): void {
     if (timerRef.current !== null) {
@@ -167,6 +196,7 @@ export function LiveSpeechButton({ value, onChange, onAutoSend, onError, disable
       clearTimer();
       const text = composed();
       const send = text.length > 0 && (sendOnEndRef.current || !stopByUserRef.current);
+      closeMeter();
       setListening(false);
       baseRef.current = "";
       spokenRef.current = "";
@@ -175,10 +205,17 @@ export function LiveSpeechButton({ value, onChange, onAutoSend, onError, disable
 
     recRef.current = rec;
     setListening(true);
+    // Meter user ke click ke andar hi banta hai, taaki AudioContext chalu rahe.
+    if (!resume) {
+      closeMeter();
+      meterRef.current = createLevelMeter();
+    }
     try {
       rec.start();
+      if (!resume && meterRef.current) attachMic(meterRef.current);
     } catch {
       recRef.current = null;
+      closeMeter();
       setListening(false);
       cbRef.current.onError("आवाज़ को लिखा नहीं जा सका। दोबारा कोशिश करें।");
     }
@@ -200,6 +237,7 @@ export function LiveSpeechButton({ value, onChange, onAutoSend, onError, disable
       clearTimer();
       recRef.current?.abort();
       recRef.current = null;
+      closeMeter();
     };
   }, []);
 
@@ -217,6 +255,7 @@ export function LiveSpeechButton({ value, onChange, onAutoSend, onError, disable
       >
         <MicIcon />
       </button>
+      {listening && <LevelBars getLevel={levelSource} />}
       {listening && (
         <span className="muted small" aria-live="polite">
           सुन रहा हूँ…
