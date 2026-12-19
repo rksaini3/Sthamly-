@@ -120,14 +120,14 @@ html[data-role="partner"] {
   margin: 6px 0 0;
 }
 
-/* Khaali awaaz: khatre ka lal nahi, Claude jaisa shaant surface. */
-.error-panel.error-mic_unclear {
+/* Koi bhi error ho: lal nahi, app jaisa shaant surface. */
+.error-panel {
   color: var(--text);
   background: var(--surface);
   border: 1px solid var(--border);
 }
 
-.error-panel.error-mic_unclear .error-title {
+.error-panel .error-title {
   color: var(--text);
 }
 
