@@ -1,0 +1,25 @@
+/* Mic level bars: chhoti, ek line mein, awaaz ke saath upar-neeche. */
+.level-bars {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 22px;
+  flex-shrink: 0;
+}
+
+.level-bar {
+  display: inline-block;
+  width: 3px;
+  height: 22px;
+  border-radius: 2px;
+  background: currentColor;
+  transform: scaleY(0.15);
+  transform-origin: center;
+  transition: transform 60ms linear;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .level-bar {
+    transition: none;
+  }
+}

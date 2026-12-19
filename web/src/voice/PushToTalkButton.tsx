@@ -6,6 +6,7 @@ import { API_BASE } from "../lib/apiBase";
 // Auto-stop (60 second ya size limit) par bhi saaf message aata hai, aur mic band ho jaata hai.
 
 import { useEffect, useRef, useState } from "react";
+import { LevelBars } from "./LevelBars";
 import {
   createPushToTalkRecorder,
   MAX_RECORD_SECONDS,
@@ -284,6 +285,8 @@ export function PushToTalkButton({
   }
 
   const status = statusFor(phase, elapsed);
+  // Level bars ke liye: hamesha wahi function, jo abhi ke recorder se level poochta hai.
+  const levelSource = useRef(() => recorderRef.current?.level() ?? 0).current;
 
   return (
     <div style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
@@ -310,6 +313,8 @@ export function PushToTalkButton({
       >
         <MicIcon />
       </button>
+
+      {phase === "recording" && <LevelBars getLevel={levelSource} />}
 
       {status !== "" && (
         <span className="muted small" aria-live="polite">
