@@ -18,6 +18,7 @@ describe("parsePrefs", () => {
       theme: "dark",
       roles: DEFAULT_ROLES,
       lastRole: null,
+      tutorMode: false,
     });
   });
 
