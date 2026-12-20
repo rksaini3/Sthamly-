@@ -8,6 +8,7 @@ import { fetchNews, type NewsState } from "../api/news";
 import { newsTopicFor } from "../lib/newsTopic";
 import { HOME_CATEGORIES, HOME_TOOLS, type HomeCategoryId, type HomeTool } from "../lib/homeTools";
 import type { PickableRole } from "../lib/prefs";
+import { RolePicker } from "./RolePicker";
 import { FarmerLive } from "./FarmerLive";
 import { SmartPromptBar } from "./SmartPromptBar";
 import "./RoleDashboard.css";
@@ -71,10 +72,12 @@ interface RoleDashboardProps {
   onSendPrompt?: (text: string) => void;
 }
 
-export function RoleDashboard({ active, roles, onChangeCategory, onPickTool, onAskAboutNews, onOpenRoom, getToken, userId, onSendPrompt }: RoleDashboardProps) {
+export function RoleDashboard({ active, roles, onChangeCategory, onPickTool, onAskAboutNews, onOpenRoom, onSaveRoles, getToken, userId, onSendPrompt }: RoleDashboardProps) {
   const { lang } = useLang();
   const [customOpen, setCustomOpen] = useState(false);
   const [roomOpen, setRoomOpen] = useState(false);
+  // "+ रोल": dashboard par bhi rol jodne/hatane ki sheet (HomeToolPanel wali hi).
+  const [rolePickerOpen, setRolePickerOpen] = useState(false);
   const [customAgents, setCustomAgents] = useState<CustomAgentItem[]>([]);
   const [activeCustom, setActiveCustom] = useState<string | null>(null);
   const [editingAgent, setEditingAgent] = useState<CustomAgentItem | null>(null);
@@ -171,6 +174,9 @@ export function RoleDashboard({ active, roles, onChangeCategory, onPickTool, onA
             </button>
           ))}
         </div>
+        <button type="button" className="role-dash-tab role-dash-tab-add" onClick={() => setRolePickerOpen(true)}>
+          {lang === "en" ? "+ Role" : "+ रोल"}
+        </button>
         {customAgents.map((a) => (
           <button
             key={a.id}
@@ -291,6 +297,16 @@ export function RoleDashboard({ active, roles, onChangeCategory, onPickTool, onA
             setActiveCustom(saved.id);
             void reloadAgents();
           }}
+        />
+      )}
+      {rolePickerOpen && (
+        <RolePicker
+          selected={roles}
+          onSave={(next) => {
+            onSaveRoles(next);
+            setRolePickerOpen(false);
+          }}
+          onClose={() => setRolePickerOpen(false)}
         />
       )}
     </section>
