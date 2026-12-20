@@ -243,7 +243,7 @@ export interface StreamChatInput {
   // Form submit ka sandesh: server planner (document/kaam) skip kare.
   skipPlan?: boolean;
   // Role mode. Na ho to server 'general' maanta hai.
-  mode?: "general" | "shop" | "study" | "legal" | "creator" | "farmer" | "govt";
+  mode?: "general" | "shop" | "study" | "legal" | "creator" | "farmer" | "govt" | "tutor";
   // Bhasha: auto ya chuni hui. Server is hisaab se jawab deta hai.
   language?: "hi" | "en";
   // Custom agent ki ID: uske nirdesh aur uske chune apps hi is sandesh par lagen.

@@ -2,7 +2,7 @@
 // Abhi ye sirf UI hai: mode chip badalta hai aur suggestion cards dikhte hain.
 // Server ko mode ka alag field bhejna Phase 1 ke agle kadam mein hoga (worker/src/routes/chat.ts).
 
-export type ModeKey = "general" | "shop" | "study" | "legal" | "creator" | "farmer" | "govt";
+export type ModeKey = "general" | "shop" | "study" | "legal" | "creator" | "farmer" | "govt" | "tutor";
 
 export interface ModeDef {
   key: ModeKey;
@@ -33,6 +33,17 @@ export const MODES: readonly ModeDef[] = [
       "एक सरल बिल का ढाँचा बनाओ",
       "उधार वाले ग्राहकों को याद दिलाने का मैसेज लिखो",
       "दुकान के लिए पोस्टर का विचार दो",
+    ],
+  },
+  {
+    key: "tutor",
+    label: "कॉलेज ट्यूटर",
+    note: "पूरा असाइनमेंट नहीं लिखा जाता; कॉन्सेप्ट और स्टेप समझाए जाते हैं। खबरें नहीं दिखतीं।",
+    suggestions: [
+      "यह कॉन्सेप्ट स्टेप-बाय-स्टेप समझाओ",
+      "इस सवाल का हल मुझे खुद करने दो, बस पहला स्टेप बताओ",
+      "मेरे असाइनमेंट के लिए आउटलाइन बनाने में मदद करो",
+      "इस टॉपिक पर 5 प्रैक्टिस सवाल पूछो, जवाब मत बताना",
     ],
   },
   {
