@@ -608,6 +608,8 @@ export interface RoomMember { id: string; name: string; agent_name: string; is_m
 export interface RoomMessage { seq: number; role: "user" | "agent"; speaker: string; content: string; mine: boolean }
 export interface RoomState {
   preview: false;
+  // Is viewer ki baari/nishkarsh muft hai (free plan, apna muft room).
+  free_debate?: boolean;
   room: { code: string; topic: string; status: "open" | "closed"; rounds_done: number; verdict: string | null; is_owner: boolean };
   members: RoomMember[];
   messages: RoomMessage[];
@@ -642,6 +644,10 @@ export function roundRoomApi(
   code: string,
 ): Promise<{ spoke: number; stopped: "credits" | "limit" | "error" | null; agreed: boolean; agent_total: number }> {
   return requestJson(`/api/user/rooms/${encodeURIComponent(code)}/round`, { token, method: "POST", body: {} });
+}
+
+export function updateRoomTopicApi(token: string, code: string, topic: string): Promise<{ ok: boolean }> {
+  return requestJson(`/api/user/rooms/${encodeURIComponent(code)}/topic`, { token, method: "POST", body: { topic } });
 }
 
 export function reopenRoomApi(token: string, code: string): Promise<{ ok: boolean }> {

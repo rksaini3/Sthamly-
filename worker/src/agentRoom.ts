@@ -14,7 +14,8 @@ import { listCustomAgents } from "./customAgents";
 
 export const ROOM_MAX_MEMBERS = 3; // deck: prati room adhiktam 3 agent
 export const AUTO_MESSAGES = 6; // Auto-Stop: 6 sandesh (3 round) ya pehle sahmati
-export const FREE_ROOMS_PER_DAY = 2; // free user: din mein 2 room
+export const FREE_ROOMS_PER_DAY = 2; // free user: din mein 2 room muft (apne khud ke)
+export const FREE_ROOM_MAX_AGENT_MESSAGES = 10; // muft room par sandesh ki seema (kharch par kaabu)
 export const ROOM_MAX_AGENT_MESSAGES = 24;
 export const ROOM_MAX_USER_MESSAGES = 20;
 export const ROOM_TURN_CREDITS = 1;
@@ -240,13 +241,22 @@ export function istDayStartIso(now = Date.now()): string {
   return new Date(Math.floor((now + IST_MS) / DAY_MS) * DAY_MS - IST_MS).toISOString();
 }
 
-export async function createRoom(db: SupabaseClient, userId: string, topic: string, agentId: unknown, plan = "free"): Promise<string> {
-  if (plan === "free") {
-    const today = await db.select<{ id: string }>("agent_rooms", `owner_id=eq.${userId}&created_at=gte.${istDayStartIso()}&select=id&limit=${FREE_ROOMS_PER_DAY}`);
-    if (today.length >= FREE_ROOMS_PER_DAY) {
-      throw new ApiError("invalid_request", `आज के ${FREE_ROOMS_PER_DAY} फ़्री रूम पूरे हो गए। कल फिर बनाएँ।`);
-    }
-  }
+// Aaj ke pehle FREE_ROOMS_PER_DAY room jo user ne khud banaye (muft wale). Iske baad wale credit se chalte hain.
+export async function freeRoomIds(db: SupabaseClient, ownerId: string): Promise<Set<string>> {
+  const rows = await db.select<{ id: string }>(
+    "agent_rooms",
+    `owner_id=eq.${ownerId}&created_at=gte.${istDayStartIso()}&select=id&order=created_at.asc&limit=${FREE_ROOMS_PER_DAY}`,
+  );
+  return new Set(rows.map((r) => r.id));
+}
+
+// Kya is room ki baari/nishkarsh muft hai: free plan, room ka malik hi dabaye, aur room aaj ke muft kote mein ho.
+export async function isFreeDebate(db: SupabaseClient, plan: string, userId: string, room: Pick<RoomRow, "id" | "owner_id">): Promise<boolean> {
+  if (plan !== "free" || room.owner_id !== userId) return false;
+  return (await freeRoomIds(db, userId)).has(room.id);
+}
+
+export async function createRoom(db: SupabaseClient, userId: string, topic: string, agentId: unknown): Promise<string> {
   const copy = await agentCopy(db, userId, agentId);
   const code = newShareToken();
   const rooms = await db.insert<RoomRow>("agent_rooms", { owner_id: userId, code, topic });
@@ -303,7 +313,7 @@ export async function judgeAgreement(env: Env, history: Pick<MessageRow, "speake
 }
 
 // Ek बारी: हर member ka agent ek baar bolta hai (join ke kram mein). Credits jo dabata hai uske.
-export async function runRound(env: Env, db: SupabaseClient, userId: string, code: string): Promise<RoundResult> {
+export async function runRound(env: Env, db: SupabaseClient, userId: string, code: string, plan = "paid"): Promise<RoundResult> {
   const room = await getRoom(db, code);
   if (room.status !== "open") throw new ApiError("invalid_request", "यह रूम बंद हो चुका है।");
   const members = await listMembers(db, room.id);
@@ -316,17 +326,18 @@ export async function runRound(env: Env, db: SupabaseClient, userId: string, cod
   await env.STATE.put(lockKey, "1", { expirationTtl: 90 });
 
   try {
-    await ensureWallet(db, userId); // naye free user ka wallet (welcome credits) pehle ban jaye
+    const free = await isFreeDebate(db, plan, userId, room);
+    const cap = free ? FREE_ROOM_MAX_AGENT_MESSAGES : ROOM_MAX_AGENT_MESSAGES;
+    if (!free) await ensureWallet(db, userId); // naye user ka wallet (welcome credits) pehle ban jaye
     const roundNo = room.rounds_done + 1;
     let history = await listRoomMessages(db, room.id);
     let agentCount = history.filter((m) => m.role === "agent").length;
     let spoke = 0;
     const result = (stopped: RoundResult["stopped"], agreed = false): RoundResult => ({ spoke, stopped, agreed, agent_total: agentCount });
     for (const member of members) {
-      if (agentCount >= ROOM_MAX_AGENT_MESSAGES) return result("limit");
+      if (agentCount >= cap) return result("limit");
       const ref = `room:${room.id}:r${roundNo}:${member.id}`;
-      const paid = await spendCredits(db, userId, ROOM_TURN_CREDITS, ref);
-      if (!paid) return result("credits");
+      if (!free && !(await spendCredits(db, userId, ROOM_TURN_CREDITS, ref))) return result("credits");
       let text = "";
       try {
         text = tighten(
@@ -342,7 +353,7 @@ export async function runRound(env: Env, db: SupabaseClient, userId: string, cod
         text = "";
       }
       if (text.length === 0) {
-        await grantTopupCredits(db, userId, ROOM_TURN_CREDITS, `room_refund:${ref}`);
+        if (!free) await grantTopupCredits(db, userId, ROOM_TURN_CREDITS, `room_refund:${ref}`);
         return result("error");
       }
       await db.insert("agent_room_messages", { room_id: room.id, member_id: member.id, role: "agent", speaker: member.agent_name, content: text });
@@ -355,6 +366,17 @@ export async function runRound(env: Env, db: SupabaseClient, userId: string, cod
   } finally {
     await env.STATE.delete(lockKey);
   }
+}
+
+// Vishay badalna: koi bhi member, par jab tak charcha shuru na hui ho (ek bhi agent-sandesh nahi).
+export async function updateRoomTopic(db: SupabaseClient, userId: string, code: string, topic: string): Promise<void> {
+  const room = await getRoom(db, code);
+  const members = await listMembers(db, room.id);
+  if (!members.some((m) => m.user_id === userId)) throw new ApiError("invalid_request", "पहले इस रूम में जुड़ें।");
+  if (room.status !== "open") throw new ApiError("invalid_request", "यह रूम बंद हो चुका है।");
+  const history = await listRoomMessages(db, room.id, 0);
+  if (history.some((m) => m.role === "agent")) throw new ApiError("invalid_request", "चर्चा शुरू हो चुकी है, अब विषय नहीं बदल सकते।");
+  await db.update("agent_rooms", `id=eq.${room.id}`, { topic });
 }
 
 // Room band ho chuka ho to dobara khol do (ek aur "+4 sandesh" ke liye). Nishkarsh hat jaata hai.
@@ -382,7 +404,7 @@ export function plainVerdict(raw: string): string {
 }
 
 // Nishkarsh (Final Verdict): room band hota hai. Pehle se bana ho to wahi (credit dobara nahi).
-export async function makeVerdict(env: Env, db: SupabaseClient, userId: string, code: string): Promise<string> {
+export async function makeVerdict(env: Env, db: SupabaseClient, userId: string, code: string, plan = "paid"): Promise<string> {
   const room = await getRoom(db, code);
   const members = await listMembers(db, room.id);
   if (!members.some((m) => m.user_id === userId)) throw new ApiError("invalid_request", "पहले इस रूम में जुड़ें।");
@@ -393,9 +415,12 @@ export async function makeVerdict(env: Env, db: SupabaseClient, userId: string, 
   }
   if (!env.GROQ_API_KEY) throw new ApiError("provider_unavailable");
   const ref = `room_verdict:${room.id}`;
-  await ensureWallet(db, userId);
-  if (!(await spendCredits(db, userId, ROOM_VERDICT_CREDITS, ref))) {
-    throw new ApiError("invalid_request", "निष्कर्ष के लिए क्रेडिट कम हैं।");
+  const free = await isFreeDebate(db, plan, userId, room);
+  if (!free) {
+    await ensureWallet(db, userId);
+    if (!(await spendCredits(db, userId, ROOM_VERDICT_CREDITS, ref))) {
+      throw new ApiError("invalid_request", "निष्कर्ष के लिए क्रेडिट कम हैं।");
+    }
   }
   let verdict = "";
   try {
@@ -412,7 +437,7 @@ export async function makeVerdict(env: Env, db: SupabaseClient, userId: string, 
     verdict = "";
   }
   if (verdict.length === 0) {
-    await grantTopupCredits(db, userId, ROOM_VERDICT_CREDITS, `room_refund:${ref}`);
+    if (!free) await grantTopupCredits(db, userId, ROOM_VERDICT_CREDITS, `room_refund:${ref}`);
     throw new ApiError("provider_unavailable");
   }
   await db.update("agent_rooms", `id=eq.${room.id}`, { verdict, verdict_at: new Date().toISOString(), status: "closed" });

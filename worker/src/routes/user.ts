@@ -27,6 +27,8 @@ import {
   listRoomMessages,
   makeVerdict,
   reopenRoom,
+  isFreeDebate,
+  updateRoomTopic,
   publicState,
   runRound,
   ROOM_MAX_MEMBERS,
@@ -594,7 +596,7 @@ export async function handleUser(request: Request, env: Env): Promise<Response> 
     if (pathname === "/api/user/rooms") {
       if (method !== "POST") throw invalid();
       const body = await readJsonBody(request);
-      const code = await createRoom(db, ctx.userId, cleanTopic(body.topic), body.agent_id, ctx.plan.plan);
+      const code = await createRoom(db, ctx.userId, cleanTopic(body.topic), body.agent_id);
       return json({ code, url: `/room/${code}` });
     }
     if (pathname.startsWith("/api/user/rooms/")) {
@@ -617,7 +619,8 @@ export async function handleUser(request: Request, env: Env): Promise<Response> 
           });
         }
         const after = Number(new URL(request.url).searchParams.get("after") ?? "0");
-        return json({ preview: false, ...publicState(room, members, await listRoomMessages(db, room.id, Number.isFinite(after) ? after : 0), ctx.userId) });
+        const free = await isFreeDebate(db, ctx.plan.plan, ctx.userId, room);
+        return json({ preview: false, free_debate: free, ...publicState(room, members, await listRoomMessages(db, room.id, Number.isFinite(after) ? after : 0), ctx.userId) });
       }
       if (method !== "POST") throw invalid();
       if (action === "join") {
@@ -630,12 +633,17 @@ export async function handleUser(request: Request, env: Env): Promise<Response> 
         await addUserMessage(db, ctx.userId, code, cleanSay(body.text));
         return json({ ok: true });
       }
-      if (action === "round") return json(await runRound(env, db, ctx.userId, code));
+      if (action === "round") return json(await runRound(env, db, ctx.userId, code, ctx.plan.plan));
+      if (action === "topic") {
+        const body = await readJsonBody(request);
+        await updateRoomTopic(db, ctx.userId, code, cleanTopic(body.topic));
+        return json({ ok: true });
+      }
       if (action === "reopen") {
         await reopenRoom(db, ctx.userId, code);
         return json({ ok: true });
       }
-      if (action === "verdict") return json({ verdict: await makeVerdict(env, db, ctx.userId, code) });
+      if (action === "verdict") return json({ verdict: await makeVerdict(env, db, ctx.userId, code, ctx.plan.plan) });
       throw invalid();
     }
 

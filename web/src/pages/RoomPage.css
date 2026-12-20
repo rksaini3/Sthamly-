@@ -164,3 +164,14 @@
   gap: 8px;
   align-items: flex-start;
 }
+
+.room-topic-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.room-topic-edit input {
+  width: 100%;
+}
