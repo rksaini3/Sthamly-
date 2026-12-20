@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { MicIcon, ROUND_BUTTON_STYLE } from "./PushToTalkButton";
-import { createLevelMeter, type LevelMeter } from "./levelMeter";
 
 // Live bolne ka button (ChatGPT / Claude ki tarah). Browser ka apna speech engine chalta hai (Chrome, Edge, Android).
 // Shabd input mein dikhte jaate hain. Thodi der chup rahne par apne-aap bhej diya jaata hai.
@@ -109,18 +108,20 @@ export function LiveSpeechButton({
   const errorSeenRef = useRef(false);
   const cbRef = useRef({ onChange, onAutoSend, onError, onListeningChange });
   cbRef.current = { onChange, onAutoSend, onError, onListeningChange };
-  // Live mode mein mic ka doosra stream NAHI khulta: kai browsers par ek saath do mic khulne se
-  // speech engine ko awaaz nahi milti. Isliye lines idle harkat karti hain, level nahi padhte.
-  const meterRef = useRef<LevelMeter | null>(null);
-  const levelSource = useRef(() => meterRef.current?.level() ?? 0).current;
+  // Live mode mein mic ka doosra stream NAHI khulta: kai browsers par ek saath do mic khulne se speech engine ko awaaz nahi milti.
+  // Isliye lehar ka level asli awaaz se nahi, bolne ki harkat se banta hai: har naya shabd aane par lehar uthti hai, phir dheere gir jaati hai.
+  const pulseRef = useRef(0);
+  const levelSource = useRef(() => {
+    pulseRef.current *= 0.94;
+    return pulseRef.current;
+  }).current;
   useEffect(() => {
     if (levelRef) levelRef.current = levelSource;
   }, [levelRef, levelSource]);
-
-  function closeMeter(): void {
-    meterRef.current?.close();
-    meterRef.current = null;
-  }
+  // Composer ko batao ki sunna chalu/band hai: tabhi lehar dikhti hai aur bhejne ka button chalu rehta hai.
+  useEffect(() => {
+    cbRef.current.onListeningChange?.(listening);
+  }, [listening]);
 
   // Composer ko "abhi bhejo" dene ke liye. Sunna band karke bola hua bhej deta hai (onend mein).
   useEffect(() => {
@@ -190,6 +191,7 @@ export function LiveSpeechButton({
         if (r) all = mergeChunk(all, r[0].transcript);
       }
       spokenRef.current = all;
+      pulseRef.current = 0.85;
       cbRef.current.onChange(composed());
       if (spokenText().length > 0) restartPauseTimer();
     };
@@ -214,8 +216,8 @@ export function LiveSpeechButton({
       clearTimer();
       const text = composed();
       const send = text.length > 0 && (sendOnEndRef.current || !stopByUserRef.current);
-      closeMeter();
       setListening(false);
+      pulseRef.current = 0;
       baseRef.current = "";
       spokenRef.current = "";
       // Kuch nahi suna gaya aur koi galti bhi nahi: user ko batana, ki dobara bole.
@@ -227,16 +229,11 @@ export function LiveSpeechButton({
 
     recRef.current = rec;
     setListening(true);
-    // Meter user ke click ke andar hi banta hai, taaki AudioContext chalu rahe.
-    if (!resume) {
-      closeMeter();
-      meterRef.current = createLevelMeter();
-    }
+    pulseRef.current = 0.5;
     try {
       rec.start();
     } catch {
       recRef.current = null;
-      closeMeter();
       setListening(false);
       cbRef.current.onError("आवाज़ को लिखा नहीं जा सका। दोबारा कोशिश करें।");
     }
@@ -258,7 +255,6 @@ export function LiveSpeechButton({
       clearTimer();
       recRef.current?.abort();
       recRef.current = null;
-      closeMeter();
     };
   }, []);
 
