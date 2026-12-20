@@ -36,19 +36,14 @@ applyPrefs(readPrefs());
 
 // Mobile browser (Chrome custom tab, neeche ki system patti) mein asli dikhne wali ooonchai CSS variable --app-h mein.
 // Isse chat ka neeche wala input box hamesha screen ke andar rehta hai.
+// index.html mein interactive-widget=resizes-content hai: keyboard khulne par browser khud layout chhota karta hai.
+// Yahan visualViewport ka resize/scroll bhi sunte the, to layout do-baar khiskta tha (jhatka). Isliye sirf window ki ooonchai.
 function syncAppHeight(): void {
-  const vv = window.visualViewport;
-  const h = vv ? vv.height : window.innerHeight;
-  // Keyboard khulne par browser page ko upar khiskata hai. Visible area ka top bhi saath lein,
-  // warna header aur chat screen ke upar wala hissa bahar chala jaata hai.
-  const top = vv ? vv.offsetTop : 0;
-  document.documentElement.style.setProperty("--app-h", `${Math.round(h)}px`);
-  document.documentElement.style.setProperty("--app-top", `${Math.round(top)}px`);
+  document.documentElement.style.setProperty("--app-h", `${Math.round(window.innerHeight)}px`);
+  document.documentElement.style.setProperty("--app-top", "0px");
 }
 syncAppHeight();
 window.addEventListener("resize", syncAppHeight);
-window.visualViewport?.addEventListener("resize", syncAppHeight);
-window.visualViewport?.addEventListener("scroll", syncAppHeight);
 
 // App chal gayi: auto-reload ka nishan hata do, taaki agli baar phir se madad mile.
 try {
