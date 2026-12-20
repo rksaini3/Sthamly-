@@ -25,16 +25,16 @@ export interface PageDef {
 
 export const PAGES = {
   home: {
-    title: "Sthamly — AI for everyone. No prompts needed.",
+    title: "Sthamly – AI Agent Creation Platform | AI Agents for Everyone",
     description:
-      "Sthamly: one AI for business, finance, study and creation. Hindi, Hinglish or English, no prompts needed. Photos, listings, posters, notes, news and more.",
+      "Create your own AI agents with Sthamly. Name your agent, give it a job, connect your apps and chat in Hindi, Hinglish or English.",
     indexable: true,
     path: "/",
   },
   chat: {
-    title: "Sthamly: छोटे दुकानदारों के लिए हिंदी सहायक",
+    title: "Sthamly Chat: अपना AI एजेंट बनाएँ और बात करें",
     description:
-      "Sthamly: हिंदी और हिंग्लिश में छोटे दुकानदारों का सहायक। सवाल पूछें, प्रोडक्ट फ़ोटो बदलें, और Meesho, Amazon, Flipkart जैसे प्लेटफ़ॉर्म के लिए लिस्टिंग बनाएँ।",
+      "Sthamly में हिंदी, हिंग्लिश या English में सवाल पूछें, अपना AI एजेंट बनाएँ और Gmail, Calendar, Sheets जैसे ऐप जोड़कर काम करवाएँ।",
     indexable: true,
     path: "/chat",
   },
@@ -60,7 +60,7 @@ export const PAGES = {
   },
   private: {
     title: SITE_NAME,
-    description: "Sthamly: हिंदी और हिंग्लिश में छोटे दुकानदारों का सहायक।",
+    description: "Sthamly: अपना AI एजेंट बनाएँ। हिंदी, हिंग्लिश और English में।",
     indexable: false,
     path: "/",
   },
@@ -111,9 +111,9 @@ export const PAGES = {
 // English pages. Tool pages ka meta TOOL_META_EN mein hai.
 export const PAGES_EN = {
   home: {
-    title: "Sthamly — AI for everyone. No prompts needed.",
+    title: "Sthamly – AI Agent Creation Platform | AI Agents for Everyone",
     description:
-      "Sthamly: one AI for business, finance, study and creation. Hindi, Hinglish or English, no prompts needed. Photos, listings, posters, notes, news and more.",
+      "Create your own AI agents with Sthamly. Name your agent, give it a job, connect your apps and chat in Hindi, Hinglish or English.",
     indexable: true,
     path: "/en",
     lang: "en",

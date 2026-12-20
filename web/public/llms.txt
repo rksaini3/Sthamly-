@@ -1,8 +1,10 @@
 # Sthamly
 
-> Sthamly — AI for everyone. No prompts needed. Hindi, Hinglish and English for Indian shopkeepers, sellers, creators, and students.
+> Sthamly is an AI agent creation platform: Your AI Agent, Just a Name Away. Create your own AI agents, connect your apps, and work in Hindi, Hinglish or English. For individuals, creators, students, startups and businesses in India.
 
 Sthamly के मुख्य काम:
+- अपना AI एजेंट बनाना (नाम, काम के निर्देश, भाषा) और उसे लिंक से दोस्तों के साथ शेयर करना
+- Gmail, Google Calendar, Sheets जैसे ऐप जोड़कर एजेंट से काम करवाना
 - प्रोडक्ट फ़ोटो का सफ़ेद बैकग्राउंड बनाना
 - प्रोडक्ट को मॉडल पर या असली इस्तेमाल में दिखाना
 - ऑनलाइन marketplace के लिए सर्च में आने वाला टाइटल और विवरण लिखना
