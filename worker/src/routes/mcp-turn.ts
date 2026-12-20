@@ -13,12 +13,14 @@ import {
   TOOLKIT_ALIASES,
   connectionStatusText,
   isConnectionStatusAsk,
+  hasActionHint,
   isWriteTool,
   looksLikeAppTask,
   mentionedToolkits,
   storeAppAction,
 } from "../composio/toolLoop";
 import { listActiveToolkits } from "../composio/connections";
+import { catalogMentions, getCatalog } from "../composio/catalog";
 import { classifyAppIntent } from "../composio/appIntent";
 import { describeAction, describeToolAction, detectLang, normalizeWriteArgs, toolItems, type Lang } from "../composio/describeAction";
 
@@ -129,7 +131,19 @@ export async function tryMcpTurn(
   // App ki list na mile to alias (कैलेंडर, ईमेल...) se pehchan karte hain, taaki kaam na ruke.
   // Agent ke saath: chune hue apps hi pehchane jaayein, chahe abhi judey ho ya nahi (connect link ke liye).
   // Jude hue apps + sabhi jaane-pehchane app naam: taaki judaa na hua app (jaise Gmail) bhi pehchana jaaye.
-  const mentionable = allowedApps !== null ? allowedApps : [...new Set([...toolkits, ...Object.keys(TOOLKIT_ALIASES)])];
+  const baseMentionable = allowedApps !== null ? allowedApps : [...new Set([...toolkits, ...Object.keys(TOOLKIT_ALIASES)])];
+  // Koi bhi app (Shopify, Zoom, Slack...): naam Composio ki popular list mein mile to pehchano, taaki connect link ya kaam chale.
+  // Sirf kaam wale sandesh par aur sirf agent-bina chat mein, taaki "Stripe kya hai?" jaisa sawal connect link na bane.
+  let catalogExtra: string[] = [];
+  if (allowedApps === null && hasActionHint(message)) {
+    try {
+      const catalog = await getCatalog(env.STATE, apiKey);
+      catalogExtra = catalogMentions(message, catalog, new Set(baseMentionable));
+    } catch {
+      catalogExtra = [];
+    }
+  }
+  const mentionable = [...baseMentionable, ...catalogExtra];
   const matchNames = mentionable;
   // "jud gaya hai ki nahi?": jude apps ki asli list se seedha jawab, model par nirbhar nahi.
   if (isConnectionStatusAsk(message)) {
@@ -141,7 +155,7 @@ export async function tryMcpTurn(
   let isAppTask = looksLikeAppTask(message, matchNames);
   if (toolkits.length > 0) {
     const decided = await classifyAppIntent(env, message, toolkits);
-    if (decided !== null) isAppTask = decided || mentionedToolkits(message, toolkits).length > 0;
+    if (decided !== null) isAppTask = decided || mentionedToolkits(message, toolkits).length > 0 || catalogExtra.length > 0;
   }
   if (!isAppTask) return null;
 
