@@ -57,8 +57,13 @@ const SYSTEM_PROMPTS: Record<UserContext["language"], string> = {
 };
 
 // Role mode: web ke mode chip se aata hai. Ajnaat value aaye to 'general' maana jaata hai.
-export const CHAT_MODES = ["general", "shop", "study", "legal", "creator", "farmer", "govt", "science", "technology"] as const;
+export const CHAT_MODES = ["general", "shop", "study", "legal", "creator", "farmer", "govt", "science", "technology", "tutor"] as const;
 export type ChatMode = (typeof CHAT_MODES)[number];
+
+// Tutor mode mein khabar (news) nahi jodte: college ka kaam padhai par rahe, khabar se dhyan na bhatke.
+export function newsAllowedFor(mode: ChatMode): boolean {
+  return mode !== "tutor";
+}
 
 // Ye batata hai ki app kya-kya bana sakta hai, taaki model khud ko sirf text AI na kahe.
 import { fetchLiveAnswer, needsLiveInfo, todayIst, withLiveContext, type LiveSource } from "../providers/web-grounding";
@@ -111,6 +116,8 @@ const MODE_HINTS: Record<ChatMode, string | null> = {
     "The user wants science explained simply, in Hindi or Hinglish as they write. Use a short everyday example and, where safe, a simple home experiment. State facts you are sure of; say so when you are not sure.",
   technology:
     "The user wants technology explained simply, in Hindi or Hinglish as they write. Give step-by-step phone and app steps. For online safety, warn about common scams (OTP, fake links, remote-access apps) and never ask for passwords or OTPs.",
+  tutor:
+    "The user is a college student who may ask for an assignment, project or exam answer. Teach, do not hand over the finished work. Explain the concept step by step in simple Hindi or Hinglish as they write, give one worked example on a similar problem, then ask them to do the next step themselves. Do not write a complete assignment, essay, project report or exam answer. If they insist, give an outline and key points they can write in their own words, and say why. Do not invent books, case names or citations; if you are not sure of a source, say so.",
   shop:
     "The user is a small shopkeeper. Give practical, short answers for running a shop: offers, WhatsApp messages, simple bills, credit (udhaar) reminders. Keep wording polite and easy to copy-paste.",
   study:
@@ -928,8 +935,10 @@ async function handleUserChat(
       live.sources = answer.sources;
     }
     // Khabar RAG: taaza/yojana wale sawal par apni khabar-soochi se milti-julti khabren bhi.
-    const hits = await optionalStep("news", traceId, () => retrieveNews(env, db, body.message), []);
-    msgs = withNewsContext(msgs, hits, todayIst());
+    if (newsAllowedFor(mode)) {
+      const hits = await optionalStep("news", traceId, () => retrieveNews(env, db, body.message), []);
+      msgs = withNewsContext(msgs, hits, todayIst());
+    }
     return { messages: msgs, inputEstimate: estimateInput(msgs), live };
   };
 
