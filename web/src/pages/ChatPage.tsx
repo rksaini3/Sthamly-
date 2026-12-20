@@ -87,6 +87,7 @@ import { VerdictBadge } from "../components/VerdictBadge";
 import { myTickets, type VerificationTicket } from "../api/verification";
 import { ExpertRating } from "../components/ExpertRating";
 import { createStreamPacer } from "../lib/streamPacer";
+import { prefersEnterNewline } from "../lib/enterKey";
 
 import {
   CONVERSATION_PAGE,
@@ -1125,8 +1126,9 @@ export function ChatPage() {
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>): void {
-    // Enter bhejta hai, Shift+Enter nayi line. IME (Hindi keyboard) composition ke beech nahi bhejta.
-    if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+    // Computer par Enter bhejta hai, Shift+Enter nayi line. IME (Hindi keyboard) composition ke beech nahi bhejta.
+    // Phone/tablet (touch) par Enter hamesha nayi line: bhejne ke liye upar-teer wala button, jaise Claude aur ChatGPT mein.
+    if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing && !prefersEnterNewline()) {
       event.preventDefault();
       void handleSend();
     }
