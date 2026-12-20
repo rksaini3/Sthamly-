@@ -10,7 +10,7 @@ import "./PolicyPage.css";
 export const FAQS: Array<{ q: string; a: string }> = [
   {
     q: "Sthamly क्या है?",
-    a: "Sthamly हिंदी और हिंग्लिश में छोटे दुकानदारों, ऑनलाइन सेलर, क्रिएटर और छात्रों के लिए AI सहायक है। आप अपना रोल और काम लंबा लिखे बिना भी सही टूल पा सकते हैं, बस कार्ड दबाकर या फ़ोटो भेजकर।",
+    a: "Sthamly AI एजेंट बनाने का प्लेटफ़ॉर्म है। आप अपने काम के लिए अपना एजेंट बनाते हैं (नाम, काम के निर्देश और भाषा), Gmail, Calendar, Sheets जैसे ऐप जोड़ते हैं और हिंदी, हिंग्लिश या English में उससे काम करवाते हैं। दुकानदार, सेलर, क्रिएटर, छात्र और स्टार्टअप, सब इसे अपने काम के लिए इस्तेमाल कर सकते हैं।",
   },
   {
     q: "इसे चलाने के लिए अंग्रेज़ी आनी चाहिए?",
@@ -66,7 +66,7 @@ export const FAQS: Array<{ q: string; a: string }> = [
 export const FAQS_EN: Array<{ q: string; a: string }> = [
   {
     q: "What is Sthamly?",
-    a: "Sthamly is an AI helper in Hindi, Hinglish and English for small shopkeepers, online sellers, creators and students. You can reach the right tool without a long prompt, just by tapping a card or sending a photo.",
+    a: "Sthamly is an AI agent creation platform. You create your own agent for your work (a name, instructions and a language), connect apps like Gmail, Calendar and Sheets, and get work done in Hindi, Hinglish or English. Shopkeepers, sellers, creators, students and startups can all use it.",
   },
   {
     q: "Do I need to know English to use it?",
