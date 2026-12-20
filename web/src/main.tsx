@@ -25,6 +25,7 @@ import "./styles/chat-layout.css";
 import { applyPrefs, readPrefs } from "./lib/prefs";
 import { LangProvider } from "./lib/langContext";
 import { canonicalRedirectFor } from "./lib/canonicalOrigin";
+import { preloadPages } from "./lib/preloadPages";
 
 // Apex (sthamly.com) par khule to www par bhejo: login ek hi origin par poora ho (verifier wahi rehta hai).
 const canonicalNext = canonicalRedirectFor(window.location.href);
@@ -71,6 +72,7 @@ if (canonicalNext === null) {
       </AppErrorBoundary>
     </StrictMode>,
   );
+  preloadPages();
 }
 
 // Service worker: sirf browser support ho to, aur sirf production mein.
