@@ -644,7 +644,7 @@ export async function handleUser(request: Request, env: Env): Promise<Response> 
       const rest = pathname.slice("/api/user/agent-share/".length);
       if (rest.endsWith("/accept")) {
         if (method !== "POST") throw invalid();
-        const agent = await acceptAgentShare(db, ctx.userId, ctx.plan.plan, rest.slice(0, -"/accept".length));
+        const agent = await acceptAgentShare(env, db, ctx.userId, ctx.plan.plan, rest.slice(0, -"/accept".length));
         return json({ agent });
       }
       if (method !== "GET") throw invalid();

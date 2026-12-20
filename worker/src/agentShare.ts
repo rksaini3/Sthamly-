@@ -12,6 +12,11 @@ import {
   type CustomAgentRow,
 } from "./customAgents";
 import { cleanLanguage, cleanStarters, cleanTools, type AgentLanguage, type AgentTools } from "./customAgentDraft";
+import type { Env } from "./env";
+import { askGroqText } from "./providers/groq-text";
+
+const REMIX_MODEL = "openai/gpt-oss-120b";
+export const REMIX_MAX_CHARS = 1500;
 
 export interface AgentSnapshot {
   name: string;
@@ -96,7 +101,30 @@ export async function previewAgentShare(
   return { name: snap.name, starters: snap.starters, language: snap.language };
 }
 
+// Dost ke agent ko "remix" karo: naam aur bhumika wahi, nirdesh naye sire se, saaf aur professional shabdon mein.
+// Model fail ho to asli nirdesh hi. Input sirf snapshot hai (kisi ka user data nahi).
+export async function remixInstructions(env: Env, snap: AgentSnapshot): Promise<string> {
+  if (!env.GROQ_API_KEY) return snap.instructions;
+  try {
+    const out = await askGroqText(env, {
+      model: REMIX_MODEL,
+      system:
+        "आप एक AI एजेंट के निर्देश दोबारा लिखते हैं (remix)। एजेंट का नाम और मूल भूमिका वही रखें। " +
+        "नए निर्देश साफ़, प्रोफ़ेशनल शब्दों में लिखें, उसी भाषा में जिसमें मूल है। " +
+        "बिना अपना नाम लिखे, सीधे निर्देश दें। 150 शब्दों तक। कोई सूची या हेडिंग न लगाएँ।",
+      user: `एजेंट का नाम: ${snap.name}\n\nमूल निर्देश:\n${snap.instructions}`,
+      maxTokens: 400,
+      signal: AbortSignal.timeout(20_000),
+    });
+    const text = out.trim().slice(0, REMIX_MAX_CHARS);
+    return text.length > 0 ? text : snap.instructions;
+  } catch {
+    return snap.instructions;
+  }
+}
+
 export async function acceptAgentShare(
+  env: Env,
   db: SupabaseClient,
   userId: string,
   plan: string,
@@ -104,8 +132,9 @@ export async function acceptAgentShare(
 ): Promise<CustomAgentRow> {
   const row = await readLiveShare(db, token);
   const snap = cleanSnapshot(row.snapshot);
+  const instructions = await remixInstructions(env, snap);
   // apps: [] — dost ke apps nahi jude; wo khud jode. Plan ki agent-seema createCustomAgent lagata hai.
-  const agent = await createCustomAgent(db, userId, plan, snap.name, snap.instructions, {
+  const agent = await createCustomAgent(db, userId, plan, snap.name, instructions, {
     tools: snap.tools,
     language: snap.language,
     starters: snap.starters,
