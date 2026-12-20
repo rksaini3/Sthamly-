@@ -33,6 +33,9 @@ const SYSTEM =
   "अगर user गिनती या पूरी सूची माँगे (जैसे 'कितने email आए', 'मेरे events दिखाओ'), तो tool को सही filter दो, नतीजे पेज-दर-पेज लो जब तक सब न मिलें (या 100 तक), " +
   "फिर सही संख्या और साफ़ सूची दो। सिर्फ़ एक आइटम पर जवाब मत रोको। जब काम पूरा हो जाए तो tool मत चुनो, सीधे user की भाषा में जवाब दो। " +
   "पढ़ने, गिनने, देखने या ढूँढने के काम में सिर्फ़ read tools (GET/LIST/FETCH/SEARCH) चलाओ; कुछ भेजना, लिखना, बनाना या बदलना तभी जब user साफ़ कहे। 'क्या लिखा है' का मतलब पढ़ना है। " +
+  "अगर user एक से ज़्यादा काम कहे (जैसे 'Gmail में पहला message बताओ और sheet में लिख दो'), तो सारे काम करो: पहले पढ़ने वाला काम चलाओ, फिर लिखने वाला। एक काम करके या सवाल पूछकर मत रुको। " +
+  "user से कभी spreadsheet ID, URL, फ़ाइल ID या कोई technical जानकारी मत माँगो। उसे tool से खुद खोजो (जैसे Drive/Sheets की सूची में नाम से)। " +
+  "अगर user ने कोई खास sheet/doc/फ़ाइल नहीं बताई, तो नई sheet/doc बनाओ (सही नाम के साथ) और उसी में काम करो, फिर बताओ कि कौन सी बनी। " +
   "'आज' का मतलब आज की तारीख (IST) है, पूरे इनबॉक्स या सारे समय का नहीं। अगर tool का count 'estimate' या अंदाज़ा हो तो उसे पक्की गिनती मत बताओ; आइटम खुद गिनो।";
 
 function doneMeta(traceId: string) {
@@ -84,6 +87,12 @@ export function executeHasWrite(args: unknown): boolean {
   const slugs = [...text.matchAll(/"(?:tool_slug|slug|tool|tool_name)"\s*:\s*"([A-Za-z0-9_]+)"/g)].map((m) => m[1] ?? "").filter((x) => /_/.test(x));
   if (slugs.length === 0) return true; // slug na mile to surakshit side: confirm
   return slugs.some((s) => isWriteTool(s));
+}
+
+// Model ne user se ID/URL maangi? App ke kaam mein ye galat hai: tool se khud khojna ya naya banana chahiye.
+export function asksForIdentifier(text: string): boolean {
+  return /(spreadsheet[\s_-]*id|sheet[\s_-]*id|file[\s_-]*id|document[\s_-]*id|\bID\b|\bURL\b|\bलिंक\b.*(दें|दे दें|चाहिए)|आईडी|आई-?डी|यूआरएल|यू\.?आर\.?एल)/i.test(text) &&
+    /(चाहिए|दें|दे दें|भेजें|बताएं|बताइए|provide|share|send|give|need)/i.test(text);
 }
 
 // App wala kaam shuru to hua par pakka nahi hua: normal chat ko nahi jaane dete (wo jhooth bol sakti hai).
@@ -158,6 +167,7 @@ export async function tryMcpTurn(
   }
 
   let failures = 0;
+  let nudged = false;
   let paidForExecute = false;
   let executedOk = false;
   let lastData: unknown = null;
@@ -184,6 +194,16 @@ export async function tryMcpTurn(
         // User ne kisi app ka naam hi nahi liya aur model ne tool nahi chuna: ye app ka kaam tha hi nahi, normal chat chale.
         if (mentionedToolkits(message, mentionable).length === 0) return null;
         return appFailure(traceId, "model_no_tool");
+      }
+      // Model ne ID/URL maangi: ek baar ruk kar wapas bhejo, ki khud khoje ya naya banaye.
+      if (decision.content && !nudged && !executedOk && asksForIdentifier(decision.content)) {
+        nudged = true;
+        messages.push({ role: "assistant", content: decision.content.slice(0, 1500) });
+        messages.push({
+          role: "user",
+          content: "user से ID, URL या कोई जानकारी मत माँगो। tool से खुद खोजो; अगर कोई खास sheet/doc नहीं बताई तो नई बनाओ। पहले पढ़ने वाला काम करो, फिर लिखने वाला।",
+        });
+        continue;
       }
       if (decision.content) return textReply(traceId, decision.content);
       if (executedOk) return textReply(traceId, await summarize(env, message, lastData));
