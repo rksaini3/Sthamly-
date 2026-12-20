@@ -621,6 +621,7 @@ export interface RoomPreview {
   status: "open" | "closed";
   full: boolean;
   members: { name: string; agent_name: string }[];
+  verdict?: string | null;
 }
 
 export function createRoomApi(token: string, topic: string, agentId: string | null): Promise<{ code: string; url: string }> {

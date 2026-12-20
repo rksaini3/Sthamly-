@@ -29,6 +29,15 @@ const STOP_TEXT: Record<string, string> = {
 };
 const MORE_MESSAGES = 4;
 
+// Dost ko WhatsApp par: malik khud bhejta hai (wa.me ka prefilled message). Koi automatic message nahi.
+// Jeet/haar ka dawa nahi, sirf nateeja dekhne ka nyota.
+function clashText(s: RoomState): string {
+  const owner = s.members.find((m) => m.is_me && !m.guest)?.name ?? "कोई दोस्त";
+  const guest = s.members.find((m) => m.guest)?.agent_name ?? "तुम्हारा एजेंट";
+  const link = `${window.location.origin}/room/${s.room.code}`;
+  return `${owner} ने ${guest} के साथ एक बहस की: "${s.room.topic}"\nनतीजा देखो: ${link}`;
+}
+
 export function RoomPage({ code }: { code: string }) {
   const { getAccessToken } = useAuth();
   const [state, setState] = useState<RoomState | null>(null);
@@ -189,6 +198,12 @@ export function RoomPage({ code }: { code: string }) {
         <p className="room-topic">{preview.topic}</p>
         <p className="room-muted">अभी जुड़े: {preview.members.map((m) => `${m.name} (${m.agent_name})`).join(", ")}</p>
         {closed && <p className="room-error">यह रूम बंद हो चुका है।</p>}
+        {closed && preview.verdict && (
+          <section className="room-verdict" aria-label="निष्कर्ष">
+            <h2>निष्कर्ष</h2>
+            <p className="room-verdict-text">{preview.verdict}</p>
+          </section>
+        )}
         {!closed && preview.full && <p className="room-error">रूम भर गया है।</p>}
         {!closed && !preview.full && (
           <>
@@ -302,6 +317,19 @@ export function RoomPage({ code }: { code: string }) {
         {busy === "round" && <p className="room-muted">एजेंट सोच रहे हैं…</p>}
         <div ref={bottom} />
       </section>
+
+      {s.room.verdict && s.members.some((m) => m.guest) && s.room.is_owner && (
+        <div className="room-row">
+          <a
+            className="room-primary"
+            href={`https://wa.me/?text=${encodeURIComponent(clashText(s))}`}
+            target="_blank"
+            rel="noreferrer"
+          >
+            दोस्त को Clash Card भेजें (WhatsApp)
+          </a>
+        </div>
+      )}
 
       {s.room.verdict && (
         <section className="room-verdict" aria-label="निष्कर्ष">

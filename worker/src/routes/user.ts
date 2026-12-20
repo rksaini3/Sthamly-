@@ -618,6 +618,8 @@ export async function handleUser(request: Request, env: Env): Promise<Response> 
             status: room.status,
             full: members.length >= ROOM_MAX_MEMBERS,
             members: members.map((m) => ({ name: m.display_name, agent_name: m.agent_name })),
+            // Band room ka nishkarsh: woh share card ki tarah saarvajanik hai, isliye dost ko dikhta hai.
+            verdict: room.status === "closed" ? room.verdict : null,
           });
         }
         const after = Number(new URL(request.url).searchParams.get("after") ?? "0");
