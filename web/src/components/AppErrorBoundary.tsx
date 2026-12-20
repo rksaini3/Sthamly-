@@ -8,6 +8,30 @@ interface Props {
 
 interface State {
   failed: boolean;
+  // Galti ka naam (jaise TypeError). Screen par chhote akshar mein dikhta hai, taaki problem bataya ja sake.
+  errorName: string;
+  // Naya deploy hone par purana tab naye chunk nahi utha pata: ye "chunk" hai, aur reload se theek hota hai.
+  chunk: boolean;
+}
+
+// Dynamic import (lazy route/component) load na ho to browser ye messages deta hai.
+const CHUNK_ERROR_RE = /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|ChunkLoadError/i;
+export function isChunkLoadError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error ?? "");
+  return CHUNK_ERROR_RE.test(message);
+}
+
+// Chunk ki galti par ek baar apne-aap reload. Do baar nahi, taaki loop na ban jaaye.
+const AUTO_RELOAD_KEY = "sthamly-chunk-reloaded";
+function autoReloadOnce(): boolean {
+  try {
+    if (sessionStorage.getItem(AUTO_RELOAD_KEY) === "1") return false;
+    sessionStorage.setItem(AUTO_RELOAD_KEY, "1");
+  } catch {
+    // Storage na mile to ek reload ki koshish phir bhi karo.
+  }
+  location.reload();
+  return true;
 }
 
 // Is site ka saara saved data: sthamly ki pasand, supabase login (sb-...), cache aur service worker.
@@ -46,22 +70,30 @@ export async function clearSiteState(): Promise<void> {
 }
 
 export class AppErrorBoundary extends Component<Props, State> {
-  override state: State = { failed: false };
+  override state: State = { failed: false, errorName: "", chunk: false };
 
-  static getDerivedStateFromError(): State {
-    return { failed: true };
+  static getDerivedStateFromError(error: unknown): State {
+    const name = error instanceof Error ? error.name : "unknown";
+    return { failed: true, errorName: name, chunk: isChunkLoadError(error) };
   }
 
   override componentDidCatch(error: Error, info: ErrorInfo): void {
-    console.error(JSON.stringify({ event: "app_render_failed", name: error.name, stack: (info.componentStack ?? "").slice(0, 300) }));
+    console.error(JSON.stringify({ event: "app_render_failed", name: error.name, message: error.message.slice(0, 200), chunk: isChunkLoadError(error), stack: (info.componentStack ?? "").slice(0, 300) }));
+    if (isChunkLoadError(error)) autoReloadOnce();
   }
 
   override render(): ReactNode {
     if (!this.state.failed) return this.props.children;
+    const chunk = this.state.chunk;
     return (
       <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 14, padding: 24, textAlign: "center", background: "#f8f7f2", color: "#1d2b25", fontFamily: "sans-serif" }}>
         <h1 style={{ fontSize: 20, margin: 0 }}>Sthamly अभी नहीं खुल पाया</h1>
-        <p style={{ margin: 0, maxWidth: 360 }}>पुराना सेव डेटा इसमें रुकावट डाल रहा होगा। नीचे दबाकर इस साइट का सेव डेटा साफ़ करें, फिर ऐप अपने-आप खुलेगा।</p>
+        <p style={{ margin: 0, maxWidth: 360 }}>
+          {chunk
+            ? "ऐप का नया वर्शन आया है और पुराना टैब उसे लोड नहीं कर पाया। नीचे दबाकर फिर से खोलें।"
+            : "पुराना सेव डेटा इसमें रुकावट डाल रहा होगा। नीचे दबाकर इस साइट का सेव डेटा साफ़ करें, फिर ऐप अपने-आप खुलेगा।"}
+        </p>
+        <p style={{ margin: 0, fontSize: 12, opacity: 0.6 }}>गड़बड़ी: {this.state.errorName}</p>
         <button
           type="button"
           onClick={() => void clearSiteState().then(() => location.reload())}
