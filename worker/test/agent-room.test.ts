@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("../src/agentShare", () => ({
+  snapshotForRoom: async () => ({ name: "Friend", instructions: "दोस्त का गोपनीय नियम", language: "hi" }),
+}));
+
 const spend = vi.fn<(db: unknown, user: string, amount: number, ref: string) => Promise<boolean>>();
 const refund = vi.fn<(db: unknown, user: string, amount: number, ref: string) => Promise<void>>();
 const ask = vi.fn<(env: unknown, opts: { system: string; user: string }) => Promise<string>>();
@@ -24,6 +28,8 @@ import {
   TURN_MAX_CHARS,
   VERDICT_SYSTEM,
   makeVerdict,
+  addGuestAgent,
+  shareTokenFrom,
   AUTO_MESSAGES,
   istDayStartIso,
   reopenRoom,
@@ -329,4 +335,36 @@ describe("room ka poora flow", () => {
     expect(VERDICT_SYSTEM).toContain("पंक्ति 3");
   });
 });
+
+  describe("dost ka agent (guest seat)", () => {
+    it("malik dost ke share link se guest seat jodta hai; naam dikhta hai, nirdesh nahi", async () => {
+      const { db, tables, code } = await setup();
+      await addGuestAgent(db, "u1", code, "a".repeat(24));
+      expect((tables["agent_room_members"] ?? []).at(-1)).toMatchObject({ user_id: "u1", agent_name: "Friend", guest: true });
+      const state = publicState(tables["agent_rooms"]?.[0] as never, (tables["agent_room_members"] ?? []) as never, [], "u1");
+      expect(state.members.find((m) => m.guest)).toMatchObject({ agent_name: "Friend", is_me: false });
+      expect(JSON.stringify(state)).not.toContain("गोपनीय");
+    });
+    it("malik ke alawa koi guest nahi jod sakta", async () => {
+      const { db, code } = await setup();
+      await joinRoom(db, "u2", code, null);
+      await expect(addGuestAgent(db, "u2", code, "a".repeat(24))).rejects.toThrow();
+    });
+    it("guest bhi seema mein ginta hai: bhari room mein nahi", async () => {
+      const { db, code } = await setup(); // 2 sadasya (malik + u2)
+      await addGuestAgent(db, "u1", code, "a".repeat(24)); // 3 ho gaye
+      await expect(addGuestAgent(db, "u1", code, "a".repeat(24))).rejects.toThrow();
+    });
+    it("link se token nikalta hai; galat link par error", () => {
+      expect(shareTokenFrom("https://www.sthamly.com/agent/" + "b".repeat(24))).toBe("b".repeat(24));
+      expect(shareTokenFrom("b".repeat(24))).toBe("b".repeat(24));
+      expect(() => shareTokenFrom("nahi")).toThrow();
+    });
+    it("guest seat ka user message nahi; malik ki seat hi bolti hai", async () => {
+      const { db, tables, code } = await setup();
+      await addGuestAgent(db, "u1", code, "a".repeat(24));
+      await addUserMessage(db, "u1", code, "मेरी बात");
+      expect(tables["agent_room_messages"]?.[0]?.member_id).toBe(tables["agent_room_members"]?.[0]?.id);
+    });
+  });
 });

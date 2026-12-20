@@ -11,6 +11,7 @@ import { newShareToken, isShareToken } from "./share";
 import { ensureWallet, grantTopupCredits, spendCredits } from "./credits";
 import { dateNote } from "./routes/chat";
 import { listCustomAgents } from "./customAgents";
+import { snapshotForRoom } from "./agentShare";
 
 export const ROOM_MAX_MEMBERS = 3; // deck: prati room adhiktam 3 agent
 export const AUTO_MESSAGES = 6; // Auto-Stop: 6 sandesh (3 round) ya pehle sahmati
@@ -48,6 +49,7 @@ export interface MemberRow {
   agent_instructions: string;
   language: string;
   joined_at: string;
+  guest?: boolean;
 }
 
 export interface MessageRow {
@@ -156,11 +158,11 @@ export function publicState(
   viewerUserId: string,
 ): {
   room: { code: string; topic: string; status: string; rounds_done: number; verdict: string | null; is_owner: boolean };
-  members: { id: string; name: string; agent_name: string; is_me: boolean }[];
+  members: { id: string; name: string; agent_name: string; is_me: boolean; guest: boolean }[];
   messages: { seq: number; role: string; speaker: string; content: string; mine: boolean }[];
   limits: { max_members: number; max_agent_messages: number; auto_messages: number; turn_credits: number; verdict_credits: number };
 } {
-  const mine = new Set(members.filter((m) => m.user_id === viewerUserId).map((m) => m.id));
+  const mine = new Set(members.filter((m) => m.user_id === viewerUserId && !m.guest).map((m) => m.id));
   return {
     room: {
       code: room.code,
@@ -170,7 +172,7 @@ export function publicState(
       verdict: room.verdict,
       is_owner: room.owner_id === viewerUserId,
     },
-    members: members.map((m) => ({ id: m.id, name: m.display_name, agent_name: m.agent_name, is_me: m.user_id === viewerUserId })),
+    members: members.map((m) => ({ id: m.id, name: m.display_name, agent_name: m.agent_name, is_me: m.user_id === viewerUserId && !m.guest, guest: m.guest === true })),
     messages: messages.map((m) => ({
       seq: m.seq,
       role: m.role,
@@ -222,7 +224,7 @@ export async function getRoom(db: SupabaseClient, code: string): Promise<RoomRow
 export function listMembers(db: SupabaseClient, roomId: string): Promise<MemberRow[]> {
   return db.select<MemberRow>(
     "agent_room_members",
-    `room_id=eq.${roomId}&select=id,room_id,user_id,display_name,agent_name,agent_instructions,language,joined_at&order=joined_at.asc`,
+    `room_id=eq.${roomId}&select=id,room_id,user_id,display_name,agent_name,agent_instructions,language,joined_at,guest&order=joined_at.asc`,
   );
 }
 
@@ -266,10 +268,35 @@ export async function joinRoom(db: SupabaseClient, userId: string, code: string,
   await db.insert("agent_room_members", { room_id: room.id, user_id: userId, display_name: await displayNameOf(db, userId), ...copy });
 }
 
+// Dost ka share link (ya uska token) se uska agent room mein guest seat par. Sirf malik jod sakta hai.
+export function shareTokenFrom(v: unknown): string {
+  const m = String(v ?? "").trim().match(/([A-Za-z0-9_-]{20,64})\/?$/);
+  if (!m) throw new ApiError("invalid_request", "दोस्त का सही लिंक डालें।");
+  return m[1] as string;
+}
+
+export async function addGuestAgent(db: SupabaseClient, userId: string, code: string, shareToken: string): Promise<void> {
+  const room = await getRoom(db, code);
+  if (room.owner_id !== userId) throw new ApiError("invalid_request", "दोस्त का एजेंट सिर्फ़ रूम का मालिक जोड़ सकता है।");
+  if (room.status !== "open") throw new ApiError("invalid_request", "यह रूम बंद हो चुका है।");
+  const members = await listMembers(db, room.id);
+  if (members.length >= ROOM_MAX_MEMBERS) throw new ApiError("invalid_request", `रूम भर गया है (ज़्यादा से ज़्यादा ${ROOM_MAX_MEMBERS} सदस्य)।`);
+  const snap = await snapshotForRoom(db, shareToken);
+  await db.insert("agent_room_members", {
+    room_id: room.id,
+    user_id: userId,
+    display_name: `${await displayNameOf(db, userId)} का दोस्त`,
+    agent_name: snap.name,
+    agent_instructions: snap.instructions,
+    language: snap.language,
+    guest: true,
+  });
+}
+
 export async function addUserMessage(db: SupabaseClient, userId: string, code: string, text: string): Promise<void> {
   const room = await getRoom(db, code);
   if (room.status !== "open") throw new ApiError("invalid_request", "यह रूम बंद हो चुका है।");
-  const member = (await listMembers(db, room.id)).find((m) => m.user_id === userId);
+  const member = (await listMembers(db, room.id)).find((m) => m.user_id === userId && !m.guest);
   if (!member) throw new ApiError("invalid_request", "पहले इस रूम में जुड़ें।");
   const all = await listRoomMessages(db, room.id);
   if (all.filter((m) => m.role === "user").length >= ROOM_MAX_USER_MESSAGES) {

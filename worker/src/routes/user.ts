@@ -27,6 +27,8 @@ import {
   listRoomMessages,
   makeVerdict,
   reopenRoom,
+  addGuestAgent,
+  shareTokenFrom,
   publicState,
   runRound,
   ROOM_MAX_MEMBERS,
@@ -633,6 +635,11 @@ export async function handleUser(request: Request, env: Env): Promise<Response> 
       if (action === "round") return json(await runRound(env, db, ctx.userId, code));
       if (action === "reopen") {
         await reopenRoom(db, ctx.userId, code);
+        return json({ ok: true });
+      }
+      if (action === "guest") {
+        const body = await readJsonBody(request);
+        await addGuestAgent(db, ctx.userId, code, shareTokenFrom(body.token));
         return json({ ok: true });
       }
       if (action === "verdict") return json({ verdict: await makeVerdict(env, db, ctx.userId, code) });
