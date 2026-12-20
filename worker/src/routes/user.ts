@@ -27,6 +27,8 @@ import {
   listRoomMessages,
   makeVerdict,
   reopenRoom,
+  addGuestAgent,
+  shareTokenFrom,
   isFreeDebate,
   updateRoomTopic,
   publicState,
@@ -641,6 +643,11 @@ export async function handleUser(request: Request, env: Env): Promise<Response> 
       }
       if (action === "reopen") {
         await reopenRoom(db, ctx.userId, code);
+        return json({ ok: true });
+      }
+      if (action === "guest") {
+        const body = await readJsonBody(request);
+        await addGuestAgent(db, ctx.userId, code, shareTokenFrom(body.token));
         return json({ ok: true });
       }
       if (action === "verdict") return json({ verdict: await makeVerdict(env, db, ctx.userId, code, ctx.plan.plan) });

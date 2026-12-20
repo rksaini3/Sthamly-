@@ -604,7 +604,7 @@ export function acceptSharedAgentApi(token: string, shareToken: string): Promise
 }
 
 // ---- Agent Room ----
-export interface RoomMember { id: string; name: string; agent_name: string; is_me: boolean }
+export interface RoomMember { id: string; name: string; agent_name: string; is_me: boolean; guest?: boolean }
 export interface RoomMessage { seq: number; role: "user" | "agent"; speaker: string; content: string; mine: boolean }
 export interface RoomState {
   preview: false;
@@ -644,6 +644,10 @@ export function roundRoomApi(
   code: string,
 ): Promise<{ spoke: number; stopped: "credits" | "limit" | "error" | null; agreed: boolean; agent_total: number }> {
   return requestJson(`/api/user/rooms/${encodeURIComponent(code)}/round`, { token, method: "POST", body: {} });
+}
+
+export function addGuestAgentApi(token: string, code: string, shareLink: string): Promise<{ ok: boolean }> {
+  return requestJson(`/api/user/rooms/${encodeURIComponent(code)}/guest`, { token, method: "POST", body: { token: shareLink } });
 }
 
 export function updateRoomTopicApi(token: string, code: string, topic: string): Promise<{ ok: boolean }> {

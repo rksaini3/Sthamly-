@@ -5,6 +5,7 @@ import {
   getRoomApi,
   joinRoomApi,
   listCustomAgents,
+  addGuestAgentApi,
   reopenRoomApi,
   roundRoomApi,
   updateRoomTopicApi,
@@ -36,7 +37,8 @@ export function RoomPage({ code }: { code: string }) {
   const [agents, setAgents] = useState<CustomAgentItem[]>([]);
   const [joinAgent, setJoinAgent] = useState("");
   const [text, setText] = useState("");
-  const [busy, setBusy] = useState<"" | "round" | "say" | "verdict" | "join" | "auto" | "topic">("");
+  const [busy, setBusy] = useState<"" | "round" | "say" | "verdict" | "join" | "auto" | "guest" | "topic">("");
+  const [guestLink, setGuestLink] = useState("");
   const [topicDraft, setTopicDraft] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -103,7 +105,7 @@ export function RoomPage({ code }: { code: string }) {
     bottom.current?.scrollIntoView?.({ behavior: "smooth", block: "end" });
   }, [messages.length]);
 
-  async function act(kind: "round" | "say" | "verdict" | "join" | "auto" | "topic", fn: (token: string) => Promise<void>) {
+  async function act(kind: "round" | "say" | "verdict" | "join" | "auto" | "guest" | "topic", fn: (token: string) => Promise<void>) {
     if (busy) return;
     setBusy(kind);
     setError(null);
@@ -229,6 +231,27 @@ export function RoomPage({ code }: { code: string }) {
           </li>
         ))}
       </ul>
+
+      {open && s.room.is_owner && s.members.length < s.limits.max_members && (
+        <div className="room-topic-edit">
+          <label className="room-field">
+            <span>दोस्त का एजेंट जोड़ें (उसके एजेंट का शेयर लिंक डालें)</span>
+            <input value={guestLink} placeholder="https://…/agent/…" onChange={(e) => setGuestLink(e.target.value)} />
+          </label>
+          <button
+            type="button"
+            disabled={busy !== "" || guestLink.trim().length === 0}
+            onClick={() =>
+              void act("guest", async (t) => {
+                await addGuestAgentApi(t, code, guestLink.trim());
+                setGuestLink("");
+              })
+            }
+          >
+            एजेंट जोड़ें
+          </button>
+        </div>
+      )}
 
       {open && agentTurns === 0 && (
         <div className="room-topic-edit">

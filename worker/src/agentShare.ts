@@ -92,6 +92,13 @@ async function readLiveShare(db: SupabaseClient, token: string): Promise<ShareRo
 }
 
 // Dekhne ke liye: naam aur starters hi (nirdesh poore nahi), taaki accept se pehle pata chale kya hai.
+// Room mein guest seat ke liye: naam, nirdesh aur bhasha (sirf snapshot se, kisi ka user data nahi).
+export async function snapshotForRoom(db: SupabaseClient, token: string): Promise<{ name: string; instructions: string; language: AgentLanguage }> {
+  const row = await readLiveShare(db, token);
+  const snap = cleanSnapshot(row.snapshot);
+  return { name: snap.name, instructions: snap.instructions, language: snap.language };
+}
+
 export async function previewAgentShare(
   db: SupabaseClient,
   token: string,
