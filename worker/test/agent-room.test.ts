@@ -22,7 +22,11 @@ import {
   createRoom,
   joinRoom,
   TURN_MAX_CHARS,
+  VERDICT_SYSTEM,
   makeVerdict,
+  AUTO_MESSAGES,
+  istDayStartIso,
+  reopenRoom,
   plainVerdict,
   publicState,
   runRound,
@@ -201,7 +205,7 @@ describe("room ka poora flow", () => {
   it("round: har member ek baar bolta hai, har ek ke liye alag ref se 1 credit", async () => {
     const { db, tables, env, code } = await setup();
     const res = await runRound(env, db, "u1", code);
-    expect(res).toEqual({ spoke: 2, stopped: null });
+    expect(res).toMatchObject({ spoke: 2, stopped: null, agreed: false, agent_total: 2 });
     expect(tables["agent_room_messages"]).toHaveLength(2);
     expect(spend).toHaveBeenCalledTimes(2);
     expect(new Set(spend.mock.calls.map((c) => c[3])).size).toBe(2);
@@ -225,7 +229,7 @@ describe("room ka poora flow", () => {
     const { db, tables, env, code } = await setup();
     spend.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
     const res = await runRound(env, db, "u1", code);
-    expect(res).toEqual({ spoke: 1, stopped: "credits" });
+    expect(res).toMatchObject({ spoke: 1, stopped: "credits" });
     expect(tables["agent_room_messages"]).toHaveLength(1);
   });
 
@@ -233,7 +237,7 @@ describe("room ka poora flow", () => {
     const { db, env, code } = await setup();
     ask.mockRejectedValueOnce(new Error("boom"));
     const res = await runRound(env, db, "u1", code);
-    expect(res).toEqual({ spoke: 0, stopped: "error" });
+    expect(res).toMatchObject({ spoke: 0, stopped: "error" });
     expect(refund).toHaveBeenCalledTimes(1);
   });
 
@@ -279,4 +283,50 @@ describe("room ka poora flow", () => {
     await addUserMessage(db, "u2", code, "मेरा बजट 5 लाख है");
     expect(tables["agent_room_messages"]?.[0]).toMatchObject({ role: "user", content: "मेरा बजट 5 लाख है" });
   });
+
+  describe("auto-stop, reopen, limits", () => {
+  it("do agents sahmat hon to agreed=true (judge ka YES)", async () => {
+    const { db, env, code } = await setup();
+    ask.mockReset().mockResolvedValueOnce("मेरी राय: हाँ।").mockResolvedValueOnce("मैं सहमत हूँ।").mockResolvedValueOnce("YES");
+    const res = await runRound(env, db, "u1", code);
+    expect(res.agreed).toBe(true);
+    expect(res.agent_total).toBe(2);
+  });
+  it("judge NO ya error ho to agreed=false", async () => {
+    const { db, env, code } = await setup();
+    ask.mockReset().mockResolvedValueOnce("एक।").mockResolvedValueOnce("दो।").mockResolvedValueOnce("NO");
+    expect((await runRound(env, db, "u1", code)).agreed).toBe(false);
+    ask.mockReset().mockResolvedValueOnce("एक।").mockResolvedValueOnce("दो।").mockRejectedValueOnce(new Error("x"));
+    expect((await runRound(env, db, "u1", code)).agreed).toBe(false);
+  });
+  it("auto-stop ki seema 6 sandesh: AUTO_MESSAGES constant", () => {
+    expect(AUTO_MESSAGES).toBe(6);
+  });
+  it("verdict ke baad reopen: room phir khulta hai, nishkarsh hat jaata hai", async () => {
+    const { db, tables, env, code } = await setup();
+    await runRound(env, db, "u1", code);
+    ask.mockResolvedValueOnce("पंक्ति 1\nपंक्ति 2\nपंक्ति 3");
+    await makeVerdict(env, db, "u1", code);
+    expect(tables["agent_rooms"]?.[0]?.status).toBe("closed");
+    await reopenRoom(db, "u1", code);
+    expect(tables["agent_rooms"]?.[0]).toMatchObject({ status: "open", verdict: null });
+    expect(await runRound(env, db, "u2", code)).toMatchObject({ spoke: 2, stopped: null });
+  });
+  it("reopen: member nahi to nahi", async () => {
+    const { db, env, code } = await setup();
+    await runRound(env, db, "u1", code);
+    await expect(reopenRoom(db, "stranger", code)).rejects.toThrow();
+  });
+  it("IST din ki shuruaat: 00:03Z (= 05:33 IST) ka din 18:30Z par shuru", () => {
+    expect(istDayStartIso(Date.parse("2026-12-20T00:03:00Z"))).toBe("2026-12-19T18:30:00.000Z");
+    expect(istDayStartIso(Date.parse("2026-12-19T20:00:00Z"))).toBe("2026-12-19T18:30:00.000Z");
+  });
+  it("ek room mein adhiktam 3 agent", () => {
+    expect(ROOM_MAX_MEMBERS).toBe(3);
+  });
+  it("nishkarsh prompt theek 3 panktiyon ka", () => {
+    expect(VERDICT_SYSTEM).toContain("ठीक 3 पंक्तियों");
+    expect(VERDICT_SYSTEM).toContain("पंक्ति 3");
+  });
+});
 });

@@ -611,7 +611,7 @@ export interface RoomState {
   room: { code: string; topic: string; status: "open" | "closed"; rounds_done: number; verdict: string | null; is_owner: boolean };
   members: RoomMember[];
   messages: RoomMessage[];
-  limits: { max_members: number; max_agent_messages: number; turn_credits: number; verdict_credits: number };
+  limits: { max_members: number; max_agent_messages: number; auto_messages: number; turn_credits: number; verdict_credits: number };
 }
 export interface RoomPreview {
   preview: true;
@@ -637,8 +637,15 @@ export function sayRoomApi(token: string, code: string, text: string): Promise<{
   return requestJson(`/api/user/rooms/${encodeURIComponent(code)}/say`, { token, method: "POST", body: { text } });
 }
 
-export function roundRoomApi(token: string, code: string): Promise<{ spoke: number; stopped: "credits" | "limit" | "error" | null }> {
+export function roundRoomApi(
+  token: string,
+  code: string,
+): Promise<{ spoke: number; stopped: "credits" | "limit" | "error" | null; agreed: boolean; agent_total: number }> {
   return requestJson(`/api/user/rooms/${encodeURIComponent(code)}/round`, { token, method: "POST", body: {} });
+}
+
+export function reopenRoomApi(token: string, code: string): Promise<{ ok: boolean }> {
+  return requestJson(`/api/user/rooms/${encodeURIComponent(code)}/reopen`, { token, method: "POST", body: {} });
 }
 
 export function verdictRoomApi(token: string, code: string): Promise<{ verdict: string }> {

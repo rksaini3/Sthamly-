@@ -12,7 +12,9 @@ import { ensureWallet, grantTopupCredits, spendCredits } from "./credits";
 import { dateNote } from "./routes/chat";
 import { listCustomAgents } from "./customAgents";
 
-export const ROOM_MAX_MEMBERS = 4;
+export const ROOM_MAX_MEMBERS = 3; // deck: prati room adhiktam 3 agent
+export const AUTO_MESSAGES = 6; // Auto-Stop: 6 sandesh (3 round) ya pehle sahmati
+export const FREE_ROOMS_PER_DAY = 2; // free user: din mein 2 room
 export const ROOM_MAX_AGENT_MESSAGES = 24;
 export const ROOM_MAX_USER_MESSAGES = 20;
 export const ROOM_TURN_CREDITS = 1;
@@ -141,10 +143,10 @@ export function transcriptText(messages: Pick<MessageRow, "speaker" | "role" | "
 }
 
 export const VERDICT_SYSTEM =
-  "आप चर्चा के निष्पक्ष सारांशकार हैं। नीचे एक रूम की चर्चा है। शेयर करने लायक छोटा 'निष्कर्ष' लिखें, कुल 90 शब्द तक: " +
-  "1) फ़ैसला: 1-2 छोटे वाक्य, पंच के साथ। 2) हर एजेंट की मुख्य बात एक छोटी पंक्ति में (नाम: बात, 12 शब्द तक)। 3) अगला कदम: 1-2 छोटे बिंदु। " +
-  "सिर्फ़ चर्चा में आई बातें लें, अपनी ओर से नई जानकारी या आँकड़े न जोड़ें। सूची के निशान या बोल्ड न लगाएँ। " +
-  "वित्त, कानून या स्वास्थ्य जैसा विषय हो तो आख़िर में एक पंक्ति: 'यह जानकारी सलाह नहीं है।' चर्चा की भाषा में लिखें।";
+  "आप चर्चा के निष्पक्ष सारांशकार हैं। नीचे एक रूम की चर्चा है। ठीक 3 पंक्तियों में अंतिम निष्कर्ष लिखें, और कुछ नहीं: " +
+  "पंक्ति 1: फ़ैसला (एक छोटा वाक्य, पंच के साथ)। पंक्ति 2: मुख्य कारण (एक वाक्य)। पंक्ति 3: अगला कदम (एक वाक्य)। " +
+  "सिर्फ़ चर्चा में आई बातें लें, अपनी ओर से नई जानकारी या आँकड़े न जोड़ें। सूची के निशान, हेडिंग या बोल्ड न लगाएँ। " +
+  "वित्त, कानून या स्वास्थ्य जैसा विषय हो तो चौथी पंक्ति: 'यह जानकारी सलाह नहीं है।' चर्चा की भाषा में लिखें।";
 
 // Client ko jaane wali state: members ke agent ka nirdesh kabhi nahi.
 export function publicState(
@@ -156,7 +158,7 @@ export function publicState(
   room: { code: string; topic: string; status: string; rounds_done: number; verdict: string | null; is_owner: boolean };
   members: { id: string; name: string; agent_name: string; is_me: boolean }[];
   messages: { seq: number; role: string; speaker: string; content: string; mine: boolean }[];
-  limits: { max_members: number; max_agent_messages: number; turn_credits: number; verdict_credits: number };
+  limits: { max_members: number; max_agent_messages: number; auto_messages: number; turn_credits: number; verdict_credits: number };
 } {
   const mine = new Set(members.filter((m) => m.user_id === viewerUserId).map((m) => m.id));
   return {
@@ -179,6 +181,7 @@ export function publicState(
     limits: {
       max_members: ROOM_MAX_MEMBERS,
       max_agent_messages: ROOM_MAX_AGENT_MESSAGES,
+      auto_messages: AUTO_MESSAGES,
       turn_credits: ROOM_TURN_CREDITS,
       verdict_credits: ROOM_VERDICT_CREDITS,
     },
@@ -230,7 +233,20 @@ export function listRoomMessages(db: SupabaseClient, roomId: string, after = 0):
   );
 }
 
-export async function createRoom(db: SupabaseClient, userId: string, topic: string, agentId: unknown): Promise<string> {
+// IST (UTC+5:30) ke aaj ki aadhi raat, ISO mein.
+export function istDayStartIso(now = Date.now()): string {
+  const IST_MS = (5 * 60 + 30) * 60_000;
+  const DAY_MS = 86_400_000;
+  return new Date(Math.floor((now + IST_MS) / DAY_MS) * DAY_MS - IST_MS).toISOString();
+}
+
+export async function createRoom(db: SupabaseClient, userId: string, topic: string, agentId: unknown, plan = "free"): Promise<string> {
+  if (plan === "free") {
+    const today = await db.select<{ id: string }>("agent_rooms", `owner_id=eq.${userId}&created_at=gte.${istDayStartIso()}&select=id&limit=${FREE_ROOMS_PER_DAY}`);
+    if (today.length >= FREE_ROOMS_PER_DAY) {
+      throw new ApiError("invalid_request", `आज के ${FREE_ROOMS_PER_DAY} फ़्री रूम पूरे हो गए। कल फिर बनाएँ।`);
+    }
+  }
   const copy = await agentCopy(db, userId, agentId);
   const code = newShareToken();
   const rooms = await db.insert<RoomRow>("agent_rooms", { owner_id: userId, code, topic });
@@ -265,6 +281,25 @@ export async function addUserMessage(db: SupabaseClient, userId: string, code: s
 export interface RoundResult {
   spoke: number;
   stopped: "credits" | "limit" | "error" | null;
+  agreed: boolean;
+  agent_total: number;
+}
+
+// Sahmati ka check: do ya zyada agents ki baat sahmat ho chuki ho to YES. Credit nahi lagta (platform ka kharch).
+export async function judgeAgreement(env: Env, history: Pick<MessageRow, "speaker" | "role" | "content">[]): Promise<boolean> {
+  if (history.filter((m) => m.role === "agent").length < 2) return false;
+  try {
+    const verdict = await askGroqText(env, {
+      model: MODEL,
+      system: "नीचे कुछ एजेंट्स की चर्चा है। अगर वे मुख्य फ़ैसले या सवाल पर साफ़ तौर पर सहमत हो चुके हैं तो केवल YES लिखें, वरना केवल NO।",
+      user: transcriptText(history, 8),
+      maxTokens: 5,
+      signal: AbortSignal.timeout(15_000),
+    });
+    return /^\s*YES\b/i.test(verdict);
+  } catch {
+    return false;
+  }
 }
 
 // Ek बारी: हर member ka agent ek baar bolta hai (join ke kram mein). Credits jo dabata hai uske.
@@ -286,15 +321,15 @@ export async function runRound(env: Env, db: SupabaseClient, userId: string, cod
     let history = await listRoomMessages(db, room.id);
     let agentCount = history.filter((m) => m.role === "agent").length;
     let spoke = 0;
+    const result = (stopped: RoundResult["stopped"], agreed = false): RoundResult => ({ spoke, stopped, agreed, agent_total: agentCount });
     for (const member of members) {
-      if (agentCount >= ROOM_MAX_AGENT_MESSAGES) return { spoke, stopped: "limit" };
+      if (agentCount >= ROOM_MAX_AGENT_MESSAGES) return result("limit");
       const ref = `room:${room.id}:r${roundNo}:${member.id}`;
       const paid = await spendCredits(db, userId, ROOM_TURN_CREDITS, ref);
-      if (!paid) return { spoke, stopped: "credits" };
+      if (!paid) return result("credits");
       let text = "";
       try {
         text = tighten(
-          clean(
           await askGroqText(env, {
             model: MODEL,
             system: agentTurnSystem(member, members.filter((x) => x.id !== member.id).map((x) => x.agent_name), room.topic, new Date()),
@@ -302,15 +337,13 @@ export async function runRound(env: Env, db: SupabaseClient, userId: string, cod
             maxTokens: TURN_TOKENS,
             signal: AbortSignal.timeout(40_000),
           }),
-          1200,
-          ),
         );
       } catch {
         text = "";
       }
       if (text.length === 0) {
         await grantTopupCredits(db, userId, ROOM_TURN_CREDITS, `room_refund:${ref}`);
-        return { spoke, stopped: "error" };
+        return result("error");
       }
       await db.insert("agent_room_messages", { room_id: room.id, member_id: member.id, role: "agent", speaker: member.agent_name, content: text });
       history = [...history, { seq: 0, room_id: room.id, member_id: member.id, role: "agent", speaker: member.agent_name, content: text, created_at: "" }];
@@ -318,10 +351,23 @@ export async function runRound(env: Env, db: SupabaseClient, userId: string, cod
       spoke += 1;
     }
     if (spoke > 0) await db.update("agent_rooms", `id=eq.${room.id}`, { rounds_done: roundNo });
-    return { spoke, stopped: null };
+    return result(null, spoke > 0 && (await judgeAgreement(env, history)));
   } finally {
     await env.STATE.delete(lockKey);
   }
+}
+
+// Room band ho chuka ho to dobara khol do (ek aur "+4 sandesh" ke liye). Nishkarsh hat jaata hai.
+export async function reopenRoom(db: SupabaseClient, userId: string, code: string): Promise<void> {
+  const room = await getRoom(db, code);
+  const members = await listMembers(db, room.id);
+  if (!members.some((m) => m.user_id === userId)) throw new ApiError("invalid_request", "पहले इस रूम में जुड़ें।");
+  if (room.status === "open") return;
+  const history = await listRoomMessages(db, room.id, 0);
+  if (history.filter((m) => m.role === "agent").length >= ROOM_MAX_AGENT_MESSAGES) {
+    throw new ApiError("invalid_request", "इस रूम की सीमा पूरी हो चुकी है।");
+  }
+  await db.update("agent_rooms", `id=eq.${room.id}`, { status: "open", verdict: null, verdict_at: null });
 }
 
 // Nishkarsh card par ** ya # dikhna bura lagta hai: markdown hatao, pankti-vibhajan rakho, lambai seema.

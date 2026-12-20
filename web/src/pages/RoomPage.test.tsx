@@ -13,6 +13,7 @@ vi.mock("../api/client", () => ({
   joinRoomApi: (...a: unknown[]) => joinRoomApi(...a),
   roundRoomApi: (...a: unknown[]) => roundRoomApi(...a),
   verdictRoomApi: (...a: unknown[]) => verdictRoomApi(...a),
+  reopenRoomApi: vi.fn(),
   sayRoomApi: vi.fn(),
   listCustomAgents: async () => ({ agents: [{ id: "a1", name: "Investor" }], plan: "free" }),
 }));
@@ -27,14 +28,14 @@ const member = (over: object = {}) => ({
   room: { code: "c".repeat(24), topic: "Reliance ख़रीदें?", status: "open", rounds_done: 0, verdict: null, is_owner: true },
   members: [{ id: "m1", name: "Ravi", agent_name: "Investor", is_me: true }],
   messages: [],
-  limits: { max_members: 4, max_agent_messages: 24, turn_credits: 1, verdict_credits: 2 },
+  limits: { max_members: 3, max_agent_messages: 24, auto_messages: 6, turn_credits: 1, verdict_credits: 2 },
   ...over,
 });
 
 beforeEach(() => {
   getRoomApi.mockReset();
   joinRoomApi.mockReset().mockResolvedValue({ ok: true });
-  roundRoomApi.mockReset().mockResolvedValue({ spoke: 1, stopped: null });
+  roundRoomApi.mockReset().mockResolvedValue({ spoke: 1, stopped: null, agreed: false, agent_total: 1 });
   verdictRoomApi.mockReset();
 });
 afterEach(cleanup);
@@ -76,6 +77,18 @@ describe("RoomPage", () => {
     render(<RoomPage code={"c".repeat(24)} />);
     const btn = await screen.findByRole("button", { name: /निष्कर्ष निकालें/ });
     expect((btn as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("shuruaat: 'शुरू करें (ऑटो)' dikhta hai aur dabane par debate + verdict chalta hai", async () => {
+    getRoomApi.mockResolvedValue(member());
+    roundRoomApi
+      .mockResolvedValueOnce({ spoke: 1, stopped: null, agreed: false, agent_total: 1 })
+      .mockResolvedValueOnce({ spoke: 1, stopped: null, agreed: true, agent_total: 2 });
+    render(<RoomPage code={"c".repeat(24)} />);
+    const start = await screen.findByRole("button", { name: /शुरू करें \(ऑटो, ~8 क्रेडिट\)/ });
+    fireEvent.click(start);
+    await waitFor(() => expect(roundRoomApi).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(verdictRoomApi).toHaveBeenCalledWith("tok", "c".repeat(24)));
   });
 
   it("band room: nishkarsh card aur 'शेयर करें', control nahi", async () => {
