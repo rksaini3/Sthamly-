@@ -72,6 +72,22 @@ export function CustomAgentModal({ lang, agent: initialAgent, getToken, onClose,
     await run(async (token) => {
       const res = await shareCustomAgentApi(token, agent.id);
       const url = `${window.location.origin}${res.url}`;
+      // Phone ka share menu (WhatsApp, Instagram, Gmail, Telegram... jo bhi app ho) seedha khulta hai.
+      if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+        try {
+          await navigator.share({
+            title: agent.name,
+            text: en ? `${agent.name} agent on Sthamly` : `${agent.name} एजेंट, Sthamly पर`,
+            url,
+          });
+          setShareUrl(null);
+          return;
+        } catch (err) {
+          // User ne share band kiya to kuch nahi karna. Baaki galti par neeche wala fallback chalega.
+          if (err instanceof DOMException && err.name === "AbortError") return;
+        }
+      }
+      // Share menu na ho (desktop browser) to link copy karke dikhate hain.
       setShareUrl(url);
       setCopied(false);
       try {
