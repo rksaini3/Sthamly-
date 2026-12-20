@@ -916,6 +916,7 @@ export function ChatPage() {
     let newId: string | null = null;
 
     // Jawab shabd-dar-shabd dikhe, provider ke bade tukdon ki jagah. Khatam/ruka par bacha hua sab turant.
+    let statusCleared = false;
     const pacer = createStreamPacer((chunk) => {
       setMessages((prev) =>
         prev.map((m) => (m.key === assistantKey ? { ...m, content: m.content + chunk } : m)),
@@ -937,7 +938,23 @@ export function ChatPage() {
           agentId: override?.agentId ?? agentId,
         },
         {
+          onStatus: (stage) => {
+            // Stage ki line pending bubble mein dikhti hai; pehle akshar aate hi hat jaati hai.
+            const label =
+              stage === "searching"
+                ? tx("ताज़ा जानकारी खोज रहा है…", "Searching for fresh information…")
+                : tx("सोच रहा है…", "Thinking…");
+            setMessages((prev) =>
+              prev.map((m) => (m.key === assistantKey ? { ...m, status: label } : m)),
+            );
+          },
           onDelta: (chunk) => {
+            if (!statusCleared) {
+              statusCleared = true;
+              setMessages((prev) =>
+                prev.map((m) => (m.key === assistantKey && m.status !== undefined ? { ...m, status: undefined } : m)),
+              );
+            }
             pacer.push(chunk);
           },
           onDone: () => undefined,
