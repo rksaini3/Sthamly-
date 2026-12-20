@@ -27,6 +27,11 @@ describe("executeHasWrite (padhna confirm card nahi maangta)", () => {
     expect(executeHasWrite({ tools: [{ slug: "GMAIL_FETCH_EMAILS", arguments: {} }] })).toBe(false);
     expect(executeHasWrite({ tools: [{ tool: "GMAIL_LIST_THREADS" }] })).toBe(false);
   });
+  it("tools JSON string ho to bhi padhna confirm nahi maangta (screenshot wali galti)", () => {
+    const asString = JSON.stringify([{ tool_slug: "GMAIL_FETCH_EMAILS", arguments: { max_results: 5 } }]);
+    expect(executeHasWrite({ tools: asString })).toBe(false);
+    expect(executeHasWrite({ tools: JSON.stringify([{ tool_slug: "GMAIL_SEND_EMAIL", arguments: {} }]) })).toBe(true);
+  });
   it("likhne wala tool ab bhi confirm maangta hai", () => {
     expect(executeHasWrite({ tools: [{ tool_slug: "GMAIL_SEND_EMAIL", arguments: {} }] })).toBe(true);
     expect(executeHasWrite({ tools: [{ slug: "GOOGLECALENDAR_CREATE_EVENT" }] })).toBe(true);

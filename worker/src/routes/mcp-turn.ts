@@ -18,7 +18,7 @@ import {
 } from "../composio/toolLoop";
 import { listActiveToolkits } from "../composio/connections";
 import { classifyAppIntent } from "../composio/appIntent";
-import { describeAction, describeToolAction, detectLang, normalizeWriteArgs, type Lang } from "../composio/describeAction";
+import { describeAction, describeToolAction, detectLang, normalizeWriteArgs, toolItems, type Lang } from "../composio/describeAction";
 
 const MAX_STEPS = 12;
 const RESULT_CHARS = 12000;
@@ -81,7 +81,10 @@ export function todayIst(now: Date = new Date()): string {
 // Execute ke arguments mein jo tool slugs hain, unme se koi likhne wala ho to true.
 export function executeHasWrite(args: unknown): boolean {
   const text = JSON.stringify(args ?? {});
-  const slugs = [...text.matchAll(/"(?:tool_slug|slug|tool|tool_name)"\s*:\s*"([A-Za-z0-9_]+)"/g)].map((m) => m[1] ?? "").filter((x) => /_/.test(x));
+  // Model kabhi "tools" ko JSON string bhejta hai: tab quotes escape hote hain (\"tool_slug\"). Dono shape pakdo.
+  const found = [...text.matchAll(/\\?"(?:tool_slug|slug|tool|tool_name)\\?"\s*:\s*\\?"([A-Za-z0-9_]+)\\?"/g)].map((m) => m[1] ?? "");
+  const parsed = args && typeof args === "object" ? toolItems(args as Record<string, unknown>).map((i) => i.slug) : [];
+  const slugs = [...new Set([...found, ...parsed])].filter((x) => /_/.test(x));
   if (slugs.length === 0) return true; // slug na mile to surakshit side: confirm
   return slugs.some((s) => isWriteTool(s));
 }
