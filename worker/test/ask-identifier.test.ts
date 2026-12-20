@@ -18,3 +18,16 @@ describe("model ID maange to pakda jaata hai", () => {
     expect(s).toContain("नई sheet/doc बनाओ");
   });
 });
+
+import { connectedAlready } from "../src/routes/mcp-turn";
+
+describe("connectedAlready", () => {
+  it("jude app par connect link nahi", () => {
+    expect(connectedAlready(["gmail"], ["gmail", "googlesheets"])).toBe(true);
+    expect(connectedAlready(["gmail", "notion"], ["gmail"])).toBe(false);
+    expect(connectedAlready([], ["gmail"])).toBe(false);
+  });
+  it("system prompt jude app par connect mana karta hai", () => {
+    expect(buildSystem(["gmail"])).toContain("MANAGE_CONNECTIONS कभी मत चलाओ");
+  });
+});
