@@ -362,6 +362,18 @@ export function SettingsPage() {
             <label className="toggle">
               <input
                 type="checkbox"
+                checked={prefs.tutorMode}
+                onChange={(e) => changePrefs({ ...prefs, tutorMode: e.target.checked })}
+              />
+              <span>
+                {tx("ट्यूटर मोड", "Tutor mode")}
+                <span className="muted small"> · {tx("कॉन्सेप्ट समझाए, पूरा असाइनमेंट न लिखे। खबरें नहीं दिखतीं।", "Explains concepts step by step, does not write full assignments. No news.")}</span>
+              </span>
+            </label>
+
+            <label className="toggle">
+              <input
+                type="checkbox"
                 checked={prefs.role === "partner"}
                 onChange={(e) =>
                   changePrefs({ ...prefs, role: e.target.checked ? "partner" : "user" })

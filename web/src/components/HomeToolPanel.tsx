@@ -51,7 +51,6 @@ const GOVT_DISCLAIMER = {
 } as const;
 
 const ADD_ROLE = { hi: "+ एजेंट", en: "+ Categories" } as const;
-const ADD_ROLE_ARIA = { hi: "श्रेणी चुनें", en: "Choose categories" } as const;
 
 function ToolIcon({ name }: { name: HomeIconName }) {
   const common = { width: 16, height: 16, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
@@ -89,13 +88,12 @@ function greeting(cat: HomeCategory | undefined, lang: keyof typeof ADD_ROLE): s
 export function HomeToolPanel({
   dashboardOn = false,
   active,
-  onChangeCategory,
+
   onPickTool,
   onSpeak,
   getToken,
   onMicError,
   voiceDisabled = false,
-  showVoice = false,
   roles,
   onSaveRoles,
   onSendPrompt,
@@ -141,11 +139,6 @@ export function HomeToolPanel({
   }
 
   // Tabs ka kram: pehle "बोलकर" (agar chalu), phir user ke rol.
-  const tabIds: HomeCategoryId[] = [...(showVoice ? (["voice"] as HomeCategoryId[]) : []), ...roles];
-  const tabs = tabIds
-    .map((id) => HOME_CATEGORIES.find((cat) => cat.id === id))
-    .filter((cat): cat is HomeCategory => cat !== undefined);
-
   return (
     <section className="htp hf" aria-label={t(lang, "toolsAria")}>
       {active === "voice" ? (
@@ -190,37 +183,6 @@ export function HomeToolPanel({
           {active === "govt" && <p className="htp-disclaimer">{GOVT_DISCLAIMER[lang]}</p>}
         </div>
       )}
-
-      {!dashboardOn && <div className="hf-tabbar">
-        <div className="hf-tabs" role="tablist" aria-label={t(lang, "categoriesAria")}>
-        {tabs.map((cat) => {
-          const selected = cat.id === active;
-          return (
-            <button
-              key={cat.id}
-              type="button"
-              role="tab"
-              aria-selected={selected}
-              className={selected ? "hf-tab hf-tab-active" : "hf-tab"}
-              onClick={() => onChangeCategory(cat.id)}
-            >
-              {cat.label[lang]}
-            </button>
-          );
-        })}
-        </div>
-          <button
-            type="button"
-            className="hf-tab hf-tab-add"
-            aria-label={ADD_ROLE_ARIA[lang]}
-            onClick={() => {
-              setPickerSingle(false);
-              setPickerOpen(true);
-            }}
-          >
-            {ADD_ROLE[lang]}
-          </button>
-      </div>}
 
       {pickerOpen && (
         <RolePicker

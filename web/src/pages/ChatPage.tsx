@@ -49,10 +49,10 @@ import {
   type FriendlyError,
 } from "../lib/friendlyError";
 import { enqueue, readOutbox, removeFromOutbox } from "../lib/outbox";
-import { applyPrefs, readPrefs, settleRoles, startRole, writePrefs, type PickableRole, type Prefs } from "../lib/prefs";
+import { applyPrefs, readPrefs, settleRoles, writePrefs, type PickableRole, type Prefs } from "../lib/prefs";
 import {
 } from "../lib/languages";
-import { findMode, modeForRole, type ModeKey } from "../lib/modes";
+import { findMode, type ModeKey } from "../lib/modes";
 import { applyChameleon } from "../lib/roleTheme";
 import "../styles/roleTheme.css";
 import { MessageActions } from "../components/MessageActions";
@@ -146,7 +146,8 @@ export function ChatPage() {
   // "बोलकर" tab sirf tab dikhta hai jab 'voice' flag chalu ho.
   const voiceOn = useFeatureOn("voice");
   // Shuruaat mein akhri chuna hua rol khulta hai (yaad rehta hai).
-  const [homeCategory, setHomeCategory] = useState<HomeCategoryId>(() => startRole(readPrefs()));
+  // Rol ke tabs hat chuke hain: home hamesha general hai (tutor sirf Settings ke mode se).
+  const [homeCategory, setHomeCategory] = useState<HomeCategoryId>("general");
   // Chameleon: rol badalte hi accent rang badle.
   useEffect(() => {
     applyChameleon(homeCategory);
@@ -203,8 +204,8 @@ export function ChatPage() {
   const [profileRetry, setProfileRetry] = useState(0);
   // Sidebar mein jo bhasha dikhti hai wahi chunav (auto ya khud chuni hui).
   const currentLang: string = langChoice;
-  // Role mode (सामान्य, दुकान, …). Abhi sirf screen par; server ko bhejna agle kadam mein.
-  const [mode, setMode] = useState<ModeKey>(() => modeForRole(startRole(readPrefs())));
+  // Chat mode: Settings ka "ट्यूटर मोड" on ho to tutor, warna general.
+  const [mode] = useState<ModeKey>(() => (readPrefs().tutorMode ? "tutor" : "general"));
   // Chat mein bhejne ke liye chuni hui tasveer ya PDF (composer ke chip mein dikhti hai).
   const [attachment, setAttachment] = useState<Attachment | null>(null);
   // Edit button se chuni tasveer ho to agla sandesh edit hoga.
@@ -1225,7 +1226,6 @@ export function ChatPage() {
             onChangeCategory={(id) => {
               setHomeCategory(id);
               setPrefs({ ...prefs, lastRole: id as PickableRole });
-              setMode(modeForRole(id));
             }}
             onPickTool={handlePickTool}
             userId={user?.id}
@@ -1238,10 +1238,6 @@ export function ChatPage() {
             onSaveRoles={(roles) => {
               const next = settleRoles(roles, prefs.lastRole);
               setPrefs({ ...prefs, roles: next.roles, lastRole: next.lastRole });
-              if (next.lastRole !== null && next.lastRole !== activeCategory) {
-                setHomeCategory(next.lastRole);
-                setMode(modeForRole(next.lastRole));
-              }
             }}
             getToken={() => getAccessToken()}
           />
@@ -1271,8 +1267,7 @@ export function ChatPage() {
                     // Akhri rol yaad rakho: agli baar wahi khulega.
                     if (id !== "voice") setPrefs({ ...prefs, lastRole: id as PickableRole });
                     // Rol ka tab hi chat ka mode hai (ek hi patti, dohra nahi).
-                    if (id !== "voice") setMode(modeForRole(id));
-                  }}
+                    }}
                   onPickTool={handlePickTool}
                   onSendPrompt={(t) => void handleSend({ text: t, base: messages })}
                   onSpeak={handleTranscript}
@@ -1284,10 +1279,6 @@ export function ChatPage() {
                   onSaveRoles={(roles) => {
                     const next = settleRoles(roles, prefs.lastRole);
                     setPrefs({ ...prefs, roles: next.roles, lastRole: next.lastRole });
-                    if (next.lastRole !== null && next.lastRole !== activeCategory) {
-                      setHomeCategory(next.lastRole);
-                      setMode(modeForRole(next.lastRole));
-                    }
                   }}
                 />
                 {isGuest && (
