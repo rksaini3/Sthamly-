@@ -72,7 +72,7 @@ export interface ActionSummary {
   lines: string[];
 }
 
-function toolItems(args: Record<string, unknown>): { slug: string; arguments: Record<string, unknown> }[] {
+export function toolItems(args: Record<string, unknown>): { slug: string; arguments: Record<string, unknown> }[] {
   const raw = args.tools;
   let list: unknown = raw;
   if (typeof raw === "string") {
