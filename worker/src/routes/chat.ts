@@ -25,6 +25,7 @@ import { estimateCostInr, type ChatMessage } from "../providers/types";
 import { addMemory, loadMemories, MEMORY_CONTEXT_ITEMS, MEMORY_MAX_ITEMS, parseRememberCommand, withMemoryContext } from "../memory";
 import { loadConversationInstructions, withProjectInstructions } from "../projects";
 import { isCustomAgentId, listCustomAgents, withAgentInstructions } from "../customAgents";
+import { isTutorAgentName } from "../tutorAgent";
 import { createSseResponse } from "../sse";
 import { signedDownloadUrl } from "../storage";
 import { createSupabase, type SupabaseClient } from "../supabase";
@@ -876,11 +877,13 @@ async function handleUserChat(
   // Agent chuna ho to uske nirdesh aur uske chune apps. Agent na mile to koi app nahi (surakshit taraf).
   let agentInstructions: string | null = null;
   let allowedApps: string[] | null = null;
+  let tutorAgent = false;
   if (body.agentId !== null) {
     const agents = await listCustomAgents(db, user.id);
     const agent = agents.find((a) => a.id === body.agentId) ?? null;
     allowedApps = agent?.apps ?? [];
     agentInstructions = agent?.instructions ?? null;
+    tutorAgent = isTutorAgentName(agent?.name);
   }
 
   // Gmail jude ho to email ka kaam pehle (tool call). Tool na chune to normal chat chalti hai.
@@ -892,7 +895,8 @@ async function handleUserChat(
   }
 
   // Mode "general" (default) ho to planner ka role lete hain. Chip se chuna role wahi rehta hai.
-  const mode = body.mode === "general" ? plan.role : body.mode;
+  // Tutor naam wale agent par हमेशा कॉलेज ट्यूटर वाले नियम (और खबर बंद), चाहे chip कुछ भी हो।
+  const mode: ChatMode = tutorAgent ? "tutor" : body.mode === "general" ? plan.role : body.mode;
   let messages = buildMessages(body.language ?? userCtx.language, mode, priorMessages, body.message);
   if (agentInstructions !== null) messages = withAgentInstructions(messages, agentInstructions);
   // Memory on ho to सहेजी बातें system message में जाती हैं। बंद हो तो कुछ नहीं जाता।
