@@ -171,6 +171,12 @@ interface ChatRun {
   owner: OwnerContext | null;
   // Live search: maanga gaya ho, mila ho, aur kaun se sources.
   live: { requested: boolean; found: boolean; sources: LiveSource[] };
+  // Search wala kaam (live + khabar). Stream ke andar chalta hai, taaki user ko "खोज रहा है" dikhe।
+  prepare?: () => Promise<{
+    messages: ChatMessage[];
+    inputEstimate: number;
+    live: { found: boolean; sources: LiveSource[] };
+  }>;
 }
 
 function invalid(message?: string): ApiError {
@@ -498,7 +504,8 @@ function logFailure(event: string, requestId: string): (err: unknown) => void {
 
 // Model chalata hai aur stream karta hai. Dono tarah ke callers ke liye ek hi jagah.
 async function runChat(run: ChatRun): Promise<Response> {
-  const { env, config, db, execCtx, request, traceId, messages, inputEstimate } = run;
+  const { env, config, db, execCtx, request, traceId, inputEstimate } = run;
+  const messages = run.messages;
   const owner = run.owner;
 
   // 4. Budget (100% par free users band). Chat ke liye cheap model bhi yahin tay hota hai.
@@ -517,23 +524,37 @@ async function runChat(run: ChatRun): Promise<Response> {
   }
 
   // 5. Model chunav. Yahin provider ka pehla chunk tak wait hota hai.
-  const routed = await routeChat(env, db, {
-    planName: run.planName,
-    budget,
-    hindi: run.hindi,
-    preferTier: "standard",
-    request: {
-      messages,
-      maxOutputTokens: run.maxOutputTokens,
-      signal: request.signal,
-    },
-  });
+  // Search wala raasta model search khatam hone ke baad chunta hai (stream ke andar); baaki pehle wala tareeka.
+  const routeNow = (msgs: ChatMessage[]) =>
+    routeChat(env, db, {
+      planName: run.planName,
+      budget,
+      hindi: run.hindi,
+      preferTier: "standard",
+      request: {
+        messages: msgs,
+        maxOutputTokens: run.maxOutputTokens,
+        signal: request.signal,
+      },
+    });
+  const early = run.prepare === undefined ? await routeNow(messages) : null;
 
   // 6. Stream
   const response = createSseResponse(async (send) => {
+    await send({ event: "status", data: { stage: "thinking" } });
+    let streamMessages = messages;
+    let estimate = inputEstimate;
+    if (run.prepare !== undefined) {
+      if (run.live.requested) await send({ event: "status", data: { stage: "searching" } });
+      const prepared = await run.prepare();
+      streamMessages = prepared.messages;
+      estimate = prepared.inputEstimate;
+      Object.assign(run.live, prepared.live);
+    }
     if (run.live.requested) {
       await send({ event: "live", data: { found: run.live.found, sources: run.live.sources } });
     }
+    const routed = early ?? (await routeNow(streamMessages));
     let reply = "";
     let finishReason: "stop" | "length" | "error" = "stop";
     let providerInput = 0;
@@ -552,7 +573,7 @@ async function runChat(run: ChatRun): Promise<Response> {
     }
 
     // 8. Normalize. Provider ne token na bataye to estimate.
-    const inputTokens = providerInput > 0 ? providerInput : inputEstimate;
+    const inputTokens = providerInput > 0 ? providerInput : estimate;
     const outputTokens = providerOutput > 0 ? providerOutput : approxTokens(reply);
     const costInr = estimateCostInr(routed.entry, inputTokens, outputTokens, USD_TO_INR);
     const aborted = request.signal.aborted;
@@ -877,28 +898,29 @@ async function handleUserChat(
     if (instructions !== null) messages = withProjectInstructions(messages, instructions);
   }
   // Live search: taaza jaankari wale sawal (aaj ka bhaav, train, hotel, khabar) par apne-aap.
-  // Bina koi button ke. Nateeja mile to hi ⚡ extra kategta hai.
+  // Bina koi button ke. Nateeja mile to hi ⚡ extra kategta hai. Ye kaam stream ke andar chalta hai (status dikhane ke liye).
   const liveRequested = needsLiveInfo(body.message);
-  let liveFound = false;
-  let liveSources: LiveSource[] = [];
-  if (liveRequested) {
-    const live = await optionalStep("live", traceId, () =>
-      fetchLiveAnswer(env, body.message, request.signal, "advanced"), null);
-    if (live !== null) {
-      messages = withLiveContext(messages, live, true);
-      liveFound = true;
-      liveSources = live.sources;
-    }
-  }
-  // Khabar RAG: taaza/yojana wale sawal par apni khabar-soochi se milti-julti khabren bhi.
-  if (liveRequested) {
-    const hits = await optionalStep("news", traceId, () => retrieveNews(env, db, body.message), []);
-    messages = withNewsContext(messages, hits, todayIst());
-  }
-  const inputEstimate = estimateInput(messages);
+  const baseMessages = messages;
 
-  // 4. Daily token quota
-  assertWithinDailyQuota(userCtx, inputEstimate + userCtx.plan.maxOutputTokens);
+  // 4. Daily token quota (base estimate; live jawab ke baad estimate stream mein badal jaata hai)
+  assertWithinDailyQuota(userCtx, estimateInput(baseMessages) + userCtx.plan.maxOutputTokens);
+
+  const prepare = liveRequested
+    ? async () => {
+        let msgs = baseMessages;
+        let live: { found: boolean; sources: LiveSource[] } = { found: false, sources: [] };
+        const answer = await optionalStep("live", traceId, () =>
+          fetchLiveAnswer(env, body.message, request.signal, "advanced"), null);
+        if (answer !== null) {
+          msgs = withLiveContext(msgs, answer, true);
+          live = { found: true, sources: answer.sources };
+        }
+        // Khabar RAG: taaza/yojana wale sawal par apni khabar-soochi se milti-julti khabren bhi.
+        const hits = await optionalStep("news", traceId, () => retrieveNews(env, db, body.message), []);
+        msgs = withNewsContext(msgs, hits, todayIst());
+        return { messages: msgs, inputEstimate: estimateInput(msgs), live };
+      }
+    : undefined;
 
   return runChat({
     env,
@@ -908,13 +930,14 @@ async function handleUserChat(
     request,
     traceId,
     userMessage: body.message,
-    messages,
-    inputEstimate,
+    messages: baseMessages,
+    inputEstimate: estimateInput(baseMessages),
+    prepare,
     planName: userCtx.plan.plan,
     maxOutputTokens: userCtx.plan.maxOutputTokens,
     hindi: (body.language ?? userCtx.language) !== "en",
     isFreePlan: userCtx.plan.plan === "free",
-    live: { requested: liveRequested, found: liveFound, sources: liveSources },
+    live: { requested: liveRequested, found: false, sources: [] },
     owner: {
       userId: user.id,
       usageRequestId,

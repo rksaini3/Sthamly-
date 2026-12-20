@@ -273,6 +273,8 @@ export interface ConfirmRequest {
 }
 
 export interface StreamChatHandlers {
+  // Jawab banne se pehle ki stage: "thinking" ya "searching" (taaza jaankari khoj raha hai).
+  onStatus?: (stage: "thinking" | "searching") => void;
   onDelta: (text: string) => void;
   onDone: (meta: ChatDoneMeta) => void;
   // Live search ka nateeja (jawab shuru hone se pehle aata hai).
@@ -398,6 +400,10 @@ export async function streamChat(
     const parsed = parseJsonSafe(data);
     const obj = isRecord(parsed) ? parsed : {};
 
+    if (name === "status") {
+      if (obj.stage === "thinking" || obj.stage === "searching") handlers.onStatus?.(obj.stage);
+      return;
+    }
     if (name === "delta") {
       if (typeof obj.text === "string") handlers.onDelta(obj.text);
       return;
