@@ -19,6 +19,10 @@ export const CREDITS_CARD = 3;
 // Welcome credits: naye free user ko ek hi baar (wallet banne par). Ref fixed hai (welcome:<user>), isliye dobara nahi milte.
 export const WELCOME_CREDITS = 25;
 
+// Roz ke free credits: free user ka plan-balance har din (IST) kam se kam itna ho jaata hai. Jama nahi hote:
+// 10 se zyada balance ho to kuch nahi milta. Paid plan par lagu nahi.
+export const DAILY_FREE_CREDITS = 10;
+
 export interface Balance {
   plan: number;
   topup: number;
@@ -63,6 +67,30 @@ export async function ensureWallet(db: SupabaseClient, userId: string): Promise<
   });
 }
 
+// IST ki aaj ki tareekh (YYYY-MM-DD). Roz ka ref isi se banta hai, isliye ek din mein ek hi baar milta hai.
+export function istDay(now: Date = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(now);
+}
+
+// Free user ko aaj ke free credits. Sirf tab jab wallet ban chuka ho (naye user ko welcome credits milte hain).
+// Ref din ke hisaab se fixed hai: din mein kitni bhi baar chale, credits ek hi baar jaate hain.
+export async function grantDailyFree(db: SupabaseClient, userId: string, now: Date = new Date()): Promise<void> {
+  if (DAILY_FREE_CREDITS <= 0) return;
+  const balance = await getBalance(db, userId);
+  if (balance === null) return;
+  const need = DAILY_FREE_CREDITS - balance.plan;
+  if (need <= 0) return;
+  try {
+    await db.rpc<number>("grant_plan_credits", {
+      p_user: userId,
+      p_amount: need,
+      p_ref: `daily:${userId}:${istDay(now)}`,
+    });
+  } catch {
+    // Credits na mile to bhi kaam na rukey; agli baar phir koshish hogi.
+  }
+}
+
 // Kaam shuru karne se pehle. Do rasta:
 // 1) Kaafi credits hain (plan ya booster): credits se chalega; paid plan par 5 ghante ki seema bhi lagegi.
 // 2) Credits nahi: paid ko 'credits_exhausted'. Free ko credits nahi, balki free seema (5 ghante mein FREE_ANSWERS_PER_WINDOW jawab).
@@ -76,6 +104,10 @@ export async function assertCredits(
   // Naya free user (wallet hi nahi): welcome credits ek baar dein, phir balance padhein.
   if (balance === null && plan === null) {
     await ensureWallet(db, userId);
+    balance = await getBalance(db, userId);
+  }
+  if (plan === null && balance !== null && balance.total < needed) {
+    await grantDailyFree(db, userId);
     balance = await getBalance(db, userId);
   }
   if (balance !== null && balance.total >= needed) {
