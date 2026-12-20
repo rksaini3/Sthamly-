@@ -22,6 +22,12 @@
 .ap-link { display: inline-block; margin-top: 8px; color: #2e86de; }
 
 .ap-connected { padding: 6px 12px; border-radius: 8px; color: #2ecc71; font-weight: 600; white-space: nowrap; }
+.ap-connected-wrap { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ap-remove-link { background: none; border: 0; padding: 4px 6px; font-size: 13px; color: #e74c3c; cursor: pointer; }
+.ap-confirm { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 13px; }
+.ap-remove { padding: 6px 10px; border-radius: 8px; border: 0; background: #e74c3c; color: #fff; font-weight: 600; cursor: pointer; }
+.ap-cancel { padding: 6px 10px; border-radius: 8px; border: 1px solid currentColor; background: transparent; color: inherit; cursor: pointer; }
+.ap-remove:disabled, .ap-cancel:disabled { opacity: 0.6; cursor: default; }
 
 /* हमारे टूल्स: ऐप कार्ड के बगल में, उसी ग्रिड में */
 .ap-card--tool { padding: 0; }

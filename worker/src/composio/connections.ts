@@ -79,3 +79,47 @@ export async function executeComposioTool(
   }
   return { ok: true, data: body.data ?? null, error: null };
 }
+
+// Ek toolkit ka connection hatana (ChatGPT ki tarah "Uninstall/Disconnect"): user ke us toolkit ke
+// sabhi connected accounts Composio se delete. Ek bhi na mile to 0 (error nahi). Kitne hate, woh lautata hai.
+export async function disconnectToolkit(
+  userId: string,
+  toolkitSlug: string,
+  apiKey: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<number> {
+  const qs = new URLSearchParams();
+  qs.append("user_ids", userId);
+  let res: Response;
+  try {
+    res = await fetchImpl(`${COMPOSIO_BASE}/connected_accounts?${qs.toString()}`, {
+      method: "GET",
+      headers: { "x-api-key": apiKey },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+  } catch {
+    throw new ApiError("provider_unavailable");
+  }
+  if (!res.ok) throw new ApiError("provider_unavailable");
+  const body = (await res.json().catch(() => null)) as { items?: unknown } | null;
+  const items = Array.isArray(body?.items) ? (body?.items as unknown[]) : [];
+
+  let removed = 0;
+  for (const item of items) {
+    const acc = item as { id?: unknown; toolkit?: { slug?: unknown } } | null;
+    if (acc?.toolkit?.slug !== toolkitSlug || typeof acc.id !== "string") continue;
+    let del: Response;
+    try {
+      del = await fetchImpl(`${COMPOSIO_BASE}/connected_accounts/${encodeURIComponent(acc.id)}`, {
+        method: "DELETE",
+        headers: { "x-api-key": apiKey },
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      });
+    } catch {
+      throw new ApiError("provider_unavailable");
+    }
+    if (!del.ok && del.status !== 404) throw new ApiError("provider_unavailable");
+    removed += 1;
+  }
+  return removed;
+}

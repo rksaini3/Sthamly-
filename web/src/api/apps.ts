@@ -51,6 +51,16 @@ export interface ConnectedAppsResponse {
   configured: boolean;
 }
 
+export interface DisconnectResponse {
+  ok: boolean;
+  removed: number;
+}
+
+// App ka connection hatana (ChatGPT ki tarah "Uninstall"). Us app ke sabhi connected accounts hat jaate hain।
+export function disconnectApp(token: string, slug: string): Promise<DisconnectResponse> {
+  return requestJson<DisconnectResponse>("/api/apps/disconnect", { token, method: "POST", body: { slug } });
+}
+
 // Login user ke ACTIVE connected apps (toolkit slugs).
 export function listConnectedApps(token: string, signal?: AbortSignal): Promise<ConnectedAppsResponse> {
   return requestJson<ConnectedAppsResponse>("/api/apps/connected", { token, method: "GET", signal });

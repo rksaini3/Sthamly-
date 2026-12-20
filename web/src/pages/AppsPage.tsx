@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
-import { connectApp, listApps, listConnectedApps, type AppItem } from "../api/apps";
+import { connectApp, disconnectApp, listApps, listConnectedApps, type AppItem } from "../api/apps";
 import { ApiClientError } from "../api/client";
 import { readPrefs, type PickableRole } from "../lib/prefs";
 import { pluginsForRole, TOOLS_ENABLED } from "../lib/plugins";
@@ -39,6 +39,8 @@ export function AppsPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [busySlug, setBusySlug] = useState<string | null>(null);
   const [connected, setConnected] = useState<Set<string>>(new Set());
+  // Hatane se pehle pakka karwane ke liye: pehla tap "हटाएँ?" dikhata hai, dusra asli hatata hai।
+  const [confirmSlug, setConfirmSlug] = useState<string | null>(null);
   const reqId = useRef(0);
 
   // Jud chuke apps: page khulne par, aur connect window se wapas aane par (focus) dobara.
@@ -121,6 +123,27 @@ export function AppsPage() {
     [getAccessToken],
   );
 
+  const onDisconnect = useCallback(
+    async (slug: string) => {
+      setNotice(null);
+      setBusySlug(slug);
+      try {
+        const token = await getAccessToken();
+        if (!token) throw new Error("no-token");
+        await disconnectApp(token, slug);
+        setConfirmSlug(null);
+        setNotice("ऐप हटा दिया गया।");
+      } catch (err) {
+        const code = err instanceof ApiClientError ? err.code : "unknown";
+        setNotice(`ऐप नहीं हट पाया। (कोड: ${code})`);
+      } finally {
+        setBusySlug(null);
+        void loadConnected();
+      }
+    },
+    [getAccessToken, loadConnected],
+  );
+
   useEffect(() => {
     let alive = true;
     (async () => {
@@ -188,7 +211,29 @@ export function AppsPage() {
               {app.categories.length > 0 && <span className="ap-cat">{app.categories.join(" · ")}</span>}
             </div>
             {connected.has(app.slug) ? (
-              <span className="ap-connected" aria-label="जुड़ गया">✓ जुड़ा</span>
+              confirmSlug === app.slug ? (
+                <div className="ap-confirm">
+                  <span>हटाएँ?</span>
+                  <button
+                    type="button"
+                    className="ap-remove"
+                    onClick={() => onDisconnect(app.slug)}
+                    disabled={busySlug === app.slug}
+                  >
+                    {busySlug === app.slug ? "हट रहा है…" : "हाँ, हटाएँ"}
+                  </button>
+                  <button type="button" className="ap-cancel" onClick={() => setConfirmSlug(null)} disabled={busySlug === app.slug}>
+                    रद्द
+                  </button>
+                </div>
+              ) : (
+                <div className="ap-connected-wrap">
+                  <span className="ap-connected" aria-label="जुड़ गया">✓ जुड़ा</span>
+                  <button type="button" className="ap-remove-link" onClick={() => setConfirmSlug(app.slug)}>
+                    हटाएँ
+                  </button>
+                </div>
+              )
             ) : (
               <button
                 type="button"

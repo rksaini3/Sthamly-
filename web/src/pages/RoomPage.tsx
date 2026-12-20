@@ -38,6 +38,13 @@ function clashText(s: RoomState): string {
   return `${owner} ने ${guest} के साथ एक बहस की: "${s.room.topic}"\nनतीजा देखो: ${link}`;
 }
 
+// Textarea ki height content ke hisaab se (auto-grow). Khaali ya null par kuch nahi।
+function fitHeight(el: HTMLTextAreaElement | null): void {
+  if (!el) return;
+  el.style.height = "auto";
+  el.style.height = `${el.scrollHeight}px`;
+}
+
 export function RoomPage({ code }: { code: string }) {
   const { getAccessToken } = useAuth();
   const [state, setState] = useState<RoomState | null>(null);
@@ -54,6 +61,12 @@ export function RoomPage({ code }: { code: string }) {
   const lastSeq = useRef(0);
   const alive = useRef(true);
   const bottom = useRef<HTMLDivElement | null>(null);
+  const sayBox = useRef<HTMLTextAreaElement | null>(null);
+  const topicBox = useRef<HTMLTextAreaElement | null>(null);
+
+  // Textarea ko likhne ke saath hi badhao (scrollHeight), chhota na rahe.
+  useEffect(() => fitHeight(sayBox.current), [text]);
+  useEffect(() => fitHeight(topicBox.current), [topicDraft, state]);
 
   const load = useCallback(async () => {
     const token = await getAccessToken();
@@ -194,6 +207,7 @@ export function RoomPage({ code }: { code: string }) {
     const closed = preview.status !== "open";
     return (
       <main className="room-page">
+        <a href="/chat" className="room-back">← चैट</a>
         <h1>एजेंट रूम में बुलावा</h1>
         <p className="room-topic">{preview.topic}</p>
         <p className="room-muted">अभी जुड़े: {preview.members.map((m) => `${m.name} (${m.agent_name})`).join(", ")}</p>
@@ -236,6 +250,7 @@ export function RoomPage({ code }: { code: string }) {
 
   return (
     <main className="room-page">
+      <a href="/chat" className="room-back">← चैट</a>
       <h1>एजेंट रूम</h1>
       <p className="room-topic">{s.room.topic}</p>
       <ul className="room-members" aria-label="सदस्य">
@@ -272,7 +287,9 @@ export function RoomPage({ code }: { code: string }) {
         <div className="room-topic-edit">
           <label className="room-field">
             <span>चर्चा का विषय (बहस शुरू होने से पहले बदल सकते हैं)</span>
-            <input
+            <textarea
+              ref={topicBox}
+              rows={1}
               value={topicDraft ?? s.room.topic}
               maxLength={300}
               onChange={(e) => setTopicDraft(e.target.value)}
@@ -361,6 +378,7 @@ export function RoomPage({ code }: { code: string }) {
         <div className="room-controls">
           <div className="room-say">
             <textarea
+              ref={sayBox}
               value={text}
               rows={2}
               maxLength={500}
