@@ -89,3 +89,16 @@ html.chat-lock body {
 .chat-main:has(> .htp) > .chat-messages {
   overflow: clip;
 }
+
+/* Tap par turant response: double-tap zoom ka intezaar (~300ms) nahi, aur kaala flash nahi. */
+html {
+  touch-action: manipulation;
+}
+button,
+a,
+[role="button"],
+summary,
+label {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
