@@ -59,7 +59,7 @@ export function withProjectInstructions(messages: ChatMessage[], instructions: s
 
 export async function listProjects(db: SupabaseClient, userId: string): Promise<ProjectRow[]> {
   return db.select<ProjectRow>(
-    "projects",
+    "chat_projects",
     `user_id=eq.${userId}&select=id,name,instructions,created_at,updated_at&order=created_at.asc`,
   );
 }
@@ -69,7 +69,7 @@ export async function createProject(db: SupabaseClient, userId: string, name: st
   if (existing.length >= PROJECT_MAX_COUNT) {
     throw new ApiError("invalid_request", `आप ज़्यादा से ज़्यादा ${PROJECT_MAX_COUNT} प्रोजेक्ट बना सकते हैं।`);
   }
-  const rows = await db.insert<ProjectRow>("projects", { user_id: userId, name, instructions });
+  const rows = await db.insert<ProjectRow>("chat_projects", { user_id: userId, name, instructions });
   const row = rows[0];
   if (!row) throw new ApiError("internal");
   return row;
@@ -82,7 +82,7 @@ export async function updateProject(
   patch: { name?: string; instructions?: string },
 ): Promise<ProjectRow> {
   const rows = await db.update<ProjectRow>(
-    "projects",
+    "chat_projects",
     `id=eq.${id}&user_id=eq.${userId}&select=id,name,instructions,created_at,updated_at`,
     { ...patch, updated_at: new Date().toISOString() },
   );
@@ -93,7 +93,7 @@ export async function updateProject(
 
 // Project हटने पर उसकी chats हटती नहीं; project_id database में null हो जाता है (FK on delete set null).
 export async function deleteProject(db: SupabaseClient, userId: string, id: string): Promise<number> {
-  const rows = await db.delete<{ id: string }>("projects", `id=eq.${id}&user_id=eq.${userId}&select=id`);
+  const rows = await db.delete<{ id: string }>("chat_projects", `id=eq.${id}&user_id=eq.${userId}&select=id`);
   return rows.length;
 }
 
@@ -105,7 +105,7 @@ export async function assignConversationProject(
   projectId: string | null,
 ): Promise<void> {
   if (projectId !== null) {
-    const owned = await db.select<{ id: string }>("projects", `id=eq.${projectId}&user_id=eq.${userId}&select=id`);
+    const owned = await db.select<{ id: string }>("chat_projects", `id=eq.${projectId}&user_id=eq.${userId}&select=id`);
     if (owned.length === 0) throw new ApiError("invalid_request", "यह प्रोजेक्ट नहीं मिला।");
   }
   const rows = await db.update<{ id: string }>(
@@ -129,7 +129,7 @@ export async function loadConversationInstructions(
   const projectId = convs[0]?.project_id ?? null;
   if (projectId === null) return null;
   const projects = await db.select<{ instructions: string }>(
-    "projects",
+    "chat_projects",
     `id=eq.${projectId}&user_id=eq.${userId}&select=instructions`,
   );
   return projects[0]?.instructions ?? null;
