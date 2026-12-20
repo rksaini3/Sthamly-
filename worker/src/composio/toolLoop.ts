@@ -76,9 +76,9 @@ export function toFunctionDefs(tools: AppTool[]): unknown[] {
 // Chat message app ka kaam hai ya nahi: connected app ka naam ya kaam wale shabd.
 // Chhote naam bhi pakde jaayen: "calendar" = googlecalendar, "sheets" = googlesheets, etc.
 export const TOOLKIT_ALIASES: Record<string, string[]> = {
-  googlecalendar: ["calendar", "कैलेंडर", "कैलेन्डर", "meeting", "मीटिंग"],
+  googlecalendar: ["calendar", "calender", "calandar", "कैलेंडर", "कैलेन्डर", "meeting", "मीटिंग"],
   gmail: ["gmail", "जीमेल", "email", "ईमेल", "mail", "मेल", "inbox", "इनबॉक्स"],
-  googlesheets: ["sheets", "sheet", "शीट", "स्प्रेडशीट", "spreadsheet"],
+  googlesheets: ["sheets", "sheet", "sheats", "शीट", "स्प्रेडशीट", "spreadsheet"],
   googledrive: ["drive", "ड्राइव", "file", "फाइल"],
   googledocs: ["docs", "doc", "डॉक्स"],
   notion: ["notion", "नोशन", "page", "पेज"],
@@ -137,4 +137,57 @@ export async function takeAppAction(kv: KVNamespace, id: string, userId: string)
   } catch {
     return null;
   }
+}
+
+// "Gmail jud gaya hai ki nahi?": app chalana nahi, sirf jude hone ki jaankari chahiye.
+// Isme model ko nahi bulate: jude apps ki asli list se seedha jawab dete hain.
+const STATUS_ASK =
+  /(jud\s*(gya|gaya|gyi|gayi|chuka|chuke|ya|e)\b|juda\b|jude\b|जुड़\s*(गया|गयी|गए|चुका|चुके)|जुड़ा|जुड़े|जुडा|connected|connect\s*(ho\s*(gya|gaya|gyi|gayi)|hai|hua|h)\b|कनेक्ट\s*(हो|है|हुआ))/i;
+const DO_CONNECT = /(jod\s*(lo|do|de|o)\b|jodo|jod\s*kar|जोड़\s*(दो|दे|ो)|कर\s*दो|\bkaro\b|\bkro\b|connect\s*(karo|kro|kar\b|krdo|kardo))/i;
+
+export function isConnectionStatusAsk(message: string): boolean {
+  return message.length <= 200 && STATUS_ASK.test(message) && !DO_CONNECT.test(message);
+}
+
+const APP_TITLES: Record<string, string> = {
+  gmail: "Gmail",
+  googlecalendar: "Google Calendar",
+  googlesheets: "Google Sheets",
+  googledrive: "Google Drive",
+  googledocs: "Google Docs",
+  notion: "Notion",
+  github: "GitHub",
+};
+
+function appTitle(slug: string): string {
+  return APP_TITLES[slug] ?? slug.replace(/_/g, " ");
+}
+
+// asked = message mein jin apps ka naam hai (khaali ho to sabhi jude apps dikhate hain).
+export function connectionStatusText(asked: string[], connected: string[], lang: "hi" | "en"): string {
+  const hi = lang !== "en";
+  if (asked.length === 0) {
+    if (connected.length === 0) {
+      return hi
+        ? "अभी कोई ऐप जुड़ा नहीं है। \"हमारे ऐप्स\" पेज से ऐप जोड़ें।"
+        : "No app is connected yet. Add one from the Apps page.";
+    }
+    const names = connected.map(appTitle).join(", ");
+    return hi ? `ये ऐप जुड़े हुए हैं: ${names}।` : `Connected apps: ${names}.`;
+  }
+  const lines = asked.map((slug) => {
+    const ok = connected.includes(slug);
+    return hi
+      ? `${ok ? "✅" : "❌"} ${appTitle(slug)}: ${ok ? "जुड़ा हुआ है" : "जुड़ा नहीं है"}`
+      : `${ok ? "✅" : "❌"} ${appTitle(slug)}: ${ok ? "connected" : "not connected"}`;
+  });
+  const missing = asked.some((s) => !connected.includes(s));
+  const tail = missing
+    ? hi
+      ? "\nजो जुड़ा नहीं है उसे \"हमारे ऐप्स\" पेज से जोड़ें।"
+      : "\nConnect the missing ones from the Apps page."
+    : hi
+      ? "\nआप इनसे काम करवा सकते हैं।"
+      : "\nYou can use them now.";
+  return lines.join("\n") + tail;
 }
