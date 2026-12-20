@@ -3,8 +3,8 @@ import { cleanAgentName, customAgentLimit, isCustomAgentId } from "./customAgent
 
 describe("custom agents", () => {
   it("plan ke hisaab se limit", () => {
-    expect(customAgentLimit("free")).toBe(1);
-    expect(customAgentLimit("plus")).toBe(1);
+    expect(customAgentLimit("free")).toBe(2);
+    expect(customAgentLimit("plus")).toBe(2);
     expect(customAgentLimit("pro")).toBeNull();
     expect(customAgentLimit("super")).toBeNull();
   });

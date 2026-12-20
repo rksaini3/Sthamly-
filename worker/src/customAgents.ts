@@ -71,10 +71,11 @@ export function withAgentInstructions<T extends { role: string; content: string 
   return [...messages.slice(0, at + 1), block, ...messages.slice(at + 1)];
 }
 
-// Plan ke naam se kitne agent allowed hain. null = asimit.
+// Plan ke naam se kitne agent allowed hain. null = asimit. Shuruaati (free aur plus) user ko 2 agent free milte hain.
+export const FREE_CUSTOM_AGENTS = 2;
 export function customAgentLimit(plan: string): number | null {
   if (plan === "pro" || plan === "super") return null;
-  return 1;
+  return FREE_CUSTOM_AGENTS;
 }
 
 export function isCustomAgentId(value: string): boolean {
@@ -125,9 +126,7 @@ export async function createCustomAgent(
     if (existing.length >= limit) {
       throw new ApiError(
         "invalid_request",
-        limit === 1
-          ? "आपके प्लान में 1 कस्टम एजेंट मिलता है। और एजेंट के लिए Pro या Super प्लान लें।"
-          : `आप ज़्यादा से ज़्यादा ${limit} कस्टम एजेंट बना सकते हैं।`,
+        `आपके प्लान में ${limit} कस्टम एजेंट मिलते हैं। और एजेंट के लिए Pro या Super प्लान लें।`,
       );
     }
   }
