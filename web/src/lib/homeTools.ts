@@ -6,7 +6,7 @@ import type { SupportedLanguage } from "./languages";
 
 type Localized = Record<SupportedLanguage, string>;
 
-export type HomeCategoryId = "voice" | "seller" | "general" | "shop" | "creator" | "farmer" | "study" | "legal" | "govt" | "developer" | "research" | "writer" | "financial";
+export type HomeCategoryId = "voice" | "seller" | "general" | "shop" | "creator" | "farmer" | "study" | "tutor" | "legal" | "govt" | "developer" | "research" | "writer" | "financial";
 
 export interface HomeCategory {
   id: HomeCategoryId;
@@ -35,6 +35,7 @@ export const HOME_CATEGORIES: HomeCategory[] = [
   { id: "shop", label: { hi: "बिज़नेस", en: "Business" } },
   { id: "creator", label: { hi: "क्रिएटर", en: "Creator" } },
   { id: "study", label: { hi: "स्टूडेंट", en: "Student" } },
+  { id: "tutor", label: { hi: "कॉलेज ट्यूटर", en: "College tutor" } },
   { id: "legal", label: { hi: "कानूनी", en: "Legal" } },
   { id: "financial", label: { hi: "वित्त", en: "Financial" } },
   { id: "farmer", label: { hi: "किसान", en: "Farmer" } },
@@ -186,6 +187,28 @@ export const HOME_TOOLS: Record<HomeCategoryId, HomeTool[]> = {
       hint: { hi: "9:16 कवर तस्वीर", en: "9:16 cover image" },
       prompt: { hi: "Reel या Shorts का 9:16 कवर तस्वीर बनाओ, विषय: ", en: "Make a 9:16 reel or shorts cover image, topic: " },
       icon: "image",
+    },
+  ],
+  tutor: [
+    {
+      id: "tut_concept",
+      title: { hi: "कॉन्सेप्ट स्टेप-बाय-स्टेप", en: "Concept, step by step" },
+      hint: { hi: "एक कॉन्सेप्ट, एक मिलता-जुलता उदाहरण, फिर आपकी बारी", en: "One concept, one similar example, then your turn" },
+      prompt: {
+        hi: "यह कॉन्सेप्ट मुझे स्टेप-बाय-स्टेप समझाओ, एक मिलता-जुलता उदाहरण दो, और फिर अगला स्टेप मुझसे करवाओ। विषय: ",
+        en: "Explain this concept to me step by step, give one similar worked example, then have me do the next step. Topic: ",
+      },
+      icon: "chart",
+    },
+    {
+      id: "tut_practice",
+      title: { hi: "प्रैक्टिस सवाल (बिना जवाब)", en: "Practice questions (no answers)" },
+      hint: { hi: "5 सवाल, जवाब आप खुद दें, मैं जाँचूँगा", en: "5 questions, you answer, I check" },
+      prompt: {
+        hi: "इस टॉपिक पर 5 प्रैक्टिस सवाल पूछो, जवाब मत बताना। मेरे जवाब आने पर उन्हें जाँचो और गलती का कारण समझाओ। टॉपिक: ",
+        en: "Ask me 5 practice questions on this topic, do not give the answers. When I reply, check them and explain any mistake. Topic: ",
+      },
+      icon: "chart",
     },
   ],
   study: [
