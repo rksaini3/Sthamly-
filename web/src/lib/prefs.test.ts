@@ -68,7 +68,7 @@ describe("parsePrefs", () => {
     expect(parsePrefs(raw).roles).toEqual(["general"]);
   });
 
-  it("launch rol sirf general (सामान्य) hai", () => {
-    expect([...LAUNCH_ROLES]).toEqual(["general"]);
+  it("launch rol general (सामान्य) aur tutor (कॉलेज ट्यूटर) hain", () => {
+    expect([...LAUNCH_ROLES]).toEqual(["general", "tutor"]);
   });
 });
