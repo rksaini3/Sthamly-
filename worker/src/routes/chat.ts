@@ -1,4 +1,6 @@
 import { retrieveNews, withNewsContext } from "../news/retrieve";
+import { relativeDayNote } from "../relativeDay";
+import { needsWebSearch } from "../searchJudge";
 // Sthamly AI Worker: POST /api/ai/chat (Blueprint 3.0, section 6 aur 7, guest mode)
 // Do tarah ke caller:
 //  - Logged-in user (Authorization token): history DB mein, usage ek baar, quota aur budget.
@@ -172,10 +174,11 @@ interface ChatRun {
   // Live search: maanga gaya ho, mila ho, aur kaun se sources.
   live: { requested: boolean; found: boolean; sources: LiveSource[] };
   // Search wala kaam (live + khabar). Stream ke andar chalta hai, taaki user ko "खोज रहा है" dikhe।
-  prepare?: () => Promise<{
+  // notifySearching: search asli mein shuru hone par status bhejta hai (sirf tab, jab khoj chalegi).
+  prepare?: (notifySearching: () => Promise<void>) => Promise<{
     messages: ChatMessage[];
     inputEstimate: number;
-    live: { found: boolean; sources: LiveSource[] };
+    live: { requested: boolean; found: boolean; sources: LiveSource[] };
   }>;
 }
 
@@ -237,7 +240,9 @@ function buildMessages(
   message: string,
 ): ChatMessage[] {
   const hint = MODE_HINTS[mode];
-  const base = `${SYSTEM_PROMPTS[language]}\n\n${CAPABILITY_NOTE}\n\n${CREATE_NOW_NOTE}${ASK_LESS_NOTE}${FORM_NOTE}\n\n${ACTION_NOTE}\n\n${NO_FAKE_ACTION_NOTE}\n\n${CURRENT_INFO_NOTE}`;
+  // "कल / परसों / नरसों" wale sawal par din pehle se gin kar de dete hain (model khud galat ginta tha).
+  const dayNote = relativeDayNote(message);
+  const base = `${SYSTEM_PROMPTS[language]}\n\n${CAPABILITY_NOTE}\n\n${CREATE_NOW_NOTE}${ASK_LESS_NOTE}${FORM_NOTE}\n\n${ACTION_NOTE}\n\n${NO_FAKE_ACTION_NOTE}\n\n${CURRENT_INFO_NOTE}${dayNote ? `\n\n${dayNote}` : ""}`;
   const withMode = hint === null ? base : `${base}\n\n${hint}`;
   const system = `${withMode}\n\n${dateNote(language, new Date())}\n\n${LANGUAGE_RULES[language]}`;
   return [
@@ -545,8 +550,7 @@ async function runChat(run: ChatRun): Promise<Response> {
     let streamMessages = messages;
     let estimate = inputEstimate;
     if (run.prepare !== undefined) {
-      if (run.live.requested) await send({ event: "status", data: { stage: "searching" } });
-      const prepared = await run.prepare();
+      const prepared = await run.prepare(() => send({ event: "status", data: { stage: "searching" } }));
       streamMessages = prepared.messages;
       estimate = prepared.inputEstimate;
       Object.assign(run.live, prepared.live);
@@ -899,28 +903,35 @@ async function handleUserChat(
   }
   // Live search: taaza jaankari wale sawal (aaj ka bhaav, train, hotel, khabar) par apne-aap.
   // Bina koi button ke. Nateeja mile to hi ⚡ extra kategta hai. Ye kaam stream ke andar chalta hai (status dikhane ke liye).
-  const liveRequested = needsLiveInfo(body.message);
+  // Pehle keyword se pakda, warna model khud judge karta hai (stream ke andar, status dikhane ke liye).
+  const keywordLive = needsLiveInfo(body.message);
   const baseMessages = messages;
 
   // 4. Daily token quota (base estimate; live jawab ke baad estimate stream mein badal jaata hai)
   assertWithinDailyQuota(userCtx, estimateInput(baseMessages) + userCtx.plan.maxOutputTokens);
 
-  const prepare = liveRequested
-    ? async () => {
-        let msgs = baseMessages;
-        let live: { found: boolean; sources: LiveSource[] } = { found: false, sources: [] };
-        const answer = await optionalStep("live", traceId, () =>
-          fetchLiveAnswer(env, body.message, request.signal, "advanced"), null);
-        if (answer !== null) {
-          msgs = withLiveContext(msgs, answer, true);
-          live = { found: true, sources: answer.sources };
-        }
-        // Khabar RAG: taaza/yojana wale sawal par apni khabar-soochi se milti-julti khabren bhi.
-        const hits = await optionalStep("news", traceId, () => retrieveNews(env, db, body.message), []);
-        msgs = withNewsContext(msgs, hits, todayIst());
-        return { messages: msgs, inputEstimate: estimateInput(msgs), live };
-      }
-    : undefined;
+  const prepare = async (notifySearching: () => Promise<void>) => {
+    let msgs = baseMessages;
+    const live: { requested: boolean; found: boolean; sources: LiveSource[] } = { requested: false, found: false, sources: [] };
+    const wantsSearch = keywordLive || (await needsWebSearch(env, body.message, request.signal));
+    if (!wantsSearch) return { messages: msgs, inputEstimate: estimateInput(msgs), live };
+    // Khoj ka extra credit: credit na ho to khoj nahi, sirf saadha jawab.
+    const hasLiveCredit = await assertCredits(db, user.id, CREDITS_LIVE_EXTRA).then(() => true, () => false);
+    if (!hasLiveCredit) return { messages: msgs, inputEstimate: estimateInput(msgs), live };
+    live.requested = true;
+    await notifySearching();
+    const answer = await optionalStep("live", traceId, () =>
+      fetchLiveAnswer(env, body.message, request.signal, "advanced"), null);
+    if (answer !== null) {
+      msgs = withLiveContext(msgs, answer, true);
+      live.found = true;
+      live.sources = answer.sources;
+    }
+    // Khabar RAG: taaza/yojana wale sawal par apni khabar-soochi se milti-julti khabren bhi.
+    const hits = await optionalStep("news", traceId, () => retrieveNews(env, db, body.message), []);
+    msgs = withNewsContext(msgs, hits, todayIst());
+    return { messages: msgs, inputEstimate: estimateInput(msgs), live };
+  };
 
   return runChat({
     env,
@@ -937,7 +948,7 @@ async function handleUserChat(
     maxOutputTokens: userCtx.plan.maxOutputTokens,
     hindi: (body.language ?? userCtx.language) !== "en",
     isFreePlan: userCtx.plan.plan === "free",
-    live: { requested: liveRequested, found: false, sources: [] },
+    live: { requested: false, found: false, sources: [] },
     owner: {
       userId: user.id,
       usageRequestId,
