@@ -256,7 +256,7 @@ export function CustomAgentModal({ lang, agent: initialAgent, getToken, onClose,
                     : ""}
                   {en
                     ? "Your friend gets a copy of this saved agent (name, instructions, starters). Your apps and data are not shared."
-                    : "दोस्त को इस सेव किए एजेंट की कॉपी मिलेगी (नाम, निर्देश, स्टार्टर)। आपके ऐप्स और डेटा नहीं जाते।"}
+                    : "दोस्त को इस एजेंट का रीमिक्स मिलेगा (नाम, भूमिका और स्टार्टर वही, निर्देश नए सिरे से)। आपके ऐप्स और डेटा नहीं जाते।"}
                 </p>
                 <input className="custom-agent-shareurl" readOnly value={shareUrl} onFocus={(e) => e.currentTarget.select()} />
                 <a

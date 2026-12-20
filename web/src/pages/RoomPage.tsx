@@ -8,6 +8,7 @@ import {
   addGuestAgentApi,
   reopenRoomApi,
   roundRoomApi,
+  updateRoomTopicApi,
   sayRoomApi,
   verdictRoomApi,
   type CustomAgentItem,
@@ -36,8 +37,9 @@ export function RoomPage({ code }: { code: string }) {
   const [agents, setAgents] = useState<CustomAgentItem[]>([]);
   const [joinAgent, setJoinAgent] = useState("");
   const [text, setText] = useState("");
-  const [busy, setBusy] = useState<"" | "round" | "say" | "verdict" | "join" | "auto" | "guest">("");
+  const [busy, setBusy] = useState<"" | "round" | "say" | "verdict" | "join" | "auto" | "guest" | "topic">("");
   const [guestLink, setGuestLink] = useState("");
+  const [topicDraft, setTopicDraft] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const lastSeq = useRef(0);
@@ -103,7 +105,7 @@ export function RoomPage({ code }: { code: string }) {
     bottom.current?.scrollIntoView?.({ behavior: "smooth", block: "end" });
   }, [messages.length]);
 
-  async function act(kind: "round" | "say" | "verdict" | "join" | "auto" | "guest", fn: (token: string) => Promise<void>) {
+  async function act(kind: "round" | "say" | "verdict" | "join" | "auto" | "guest" | "topic", fn: (token: string) => Promise<void>) {
     if (busy) return;
     setBusy(kind);
     setError(null);
@@ -251,6 +253,31 @@ export function RoomPage({ code }: { code: string }) {
         </div>
       )}
 
+      {open && agentTurns === 0 && (
+        <div className="room-topic-edit">
+          <label className="room-field">
+            <span>चर्चा का विषय (बहस शुरू होने से पहले बदल सकते हैं)</span>
+            <input
+              value={topicDraft ?? s.room.topic}
+              maxLength={300}
+              onChange={(e) => setTopicDraft(e.target.value)}
+            />
+          </label>
+          <button
+            type="button"
+            disabled={busy !== "" || (topicDraft ?? s.room.topic).trim().length === 0 || (topicDraft ?? s.room.topic).trim() === s.room.topic}
+            onClick={() =>
+              void act("topic", async (t) => {
+                await updateRoomTopicApi(t, code, (topicDraft ?? s.room.topic).trim());
+                setTopicDraft(null);
+              })
+            }
+          >
+            विषय बदलें
+          </button>
+        </div>
+      )}
+
       {open && s.members.length < s.limits.max_members && (
         <div className="room-invite">
           <span>दोस्तों को बुलाएँ ({s.members.length}/{s.limits.max_members})</span>
@@ -296,7 +323,7 @@ export function RoomPage({ code }: { code: string }) {
                 })
               }
             >
-              {busy === "auto" ? "चर्चा चल रही है…" : `+${MORE_MESSAGES} मैसेज और चलाएँ (~${MORE_MESSAGES * s.limits.turn_credits + s.limits.verdict_credits} क्रेडिट)`}
+              {busy === "auto" ? "चर्चा चल रही है…" : s.free_debate ? `+${MORE_MESSAGES} मैसेज और चलाएँ (मुफ़्त)` : `+${MORE_MESSAGES} मैसेज और चलाएँ (~${MORE_MESSAGES * s.limits.turn_credits + s.limits.verdict_credits} क्रेडिट)`}
             </button>
           )}
         </section>
@@ -328,7 +355,7 @@ export function RoomPage({ code }: { code: string }) {
                 disabled={busy !== ""}
                 onClick={() => void act("auto", (t) => autoDebate(t, s.limits.auto_messages))}
               >
-                {busy === "auto" ? "चर्चा चल रही है…" : `शुरू करें (ऑटो, ~${s.limits.auto_messages * s.limits.turn_credits + s.limits.verdict_credits} क्रेडिट)`}
+                {busy === "auto" ? "चर्चा चल रही है…" : s.free_debate ? "शुरू करें (ऑटो, मुफ़्त)" : `शुरू करें (ऑटो, ~${s.limits.auto_messages * s.limits.turn_credits + s.limits.verdict_credits} क्रेडिट)`}
               </button>
             )}
             <button
@@ -350,7 +377,7 @@ export function RoomPage({ code }: { code: string }) {
               onClick={() => void act("verdict", async (t) => void (await verdictRoomApi(t, code)))}
               title={canVerdict ? "" : "पहले कम से कम एक बारी चलाएँ"}
             >
-              {busy === "verdict" ? "निष्कर्ष बन रहा है…" : `निष्कर्ष निकालें (${s.limits.verdict_credits} क्रेडिट)`}
+              {busy === "verdict" ? "निष्कर्ष बन रहा है…" : s.free_debate ? "निष्कर्ष निकालें (मुफ़्त)" : `निष्कर्ष निकालें (${s.limits.verdict_credits} क्रेडिट)`}
             </button>
           </div>
           <p className="room-muted">निष्कर्ष निकालने पर रूम बंद हो जाता है।</p>

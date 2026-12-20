@@ -33,6 +33,7 @@ import {
   AUTO_MESSAGES,
   istDayStartIso,
   reopenRoom,
+  updateRoomTopic,
   plainVerdict,
   publicState,
   runRound,
@@ -334,7 +335,8 @@ describe("room ka poora flow", () => {
     expect(VERDICT_SYSTEM).toContain("ठीक 3 पंक्तियों");
     expect(VERDICT_SYSTEM).toContain("पंक्ति 3");
   });
-});
+
+  });
 
   describe("dost ka agent (guest seat)", () => {
     it("malik dost ke share link se guest seat jodta hai; naam dikhta hai, nirdesh nahi", async () => {
@@ -365,6 +367,46 @@ describe("room ka poora flow", () => {
       await addGuestAgent(db, "u1", code, "a".repeat(24));
       await addUserMessage(db, "u1", code, "मेरी बात");
       expect(tables["agent_room_messages"]?.[0]?.member_id).toBe(tables["agent_room_members"]?.[0]?.id);
+    });
+  });
+
+  describe("muft room, vishay badalna", () => {
+    it("free plan: room ka malik apne muft room mein credit nahi katta", async () => {
+      const { db, env, code } = await setup();
+      await runRound(env, db, "u1", code, "free");
+      expect(spend).not.toHaveBeenCalled();
+    });
+    it("free plan: member (malik nahi) dabaye to credit katta hai", async () => {
+      const { db, env, code } = await setup();
+      await joinRoom(db, "u2", code, null);
+      spend.mockClear();
+      await runRound(env, db, "u2", code, "free");
+      expect(spend).toHaveBeenCalledTimes(2);
+    });
+    it("free room par sandesh ki seema 10, phir 'limit'", async () => {
+      const { db, tables, env, code } = await setup();
+      const roomId = tables["agent_rooms"]?.[0]?.id as string;
+      for (let i = 0; i < 10; i++) {
+        await db.insert("agent_room_messages", { room_id: roomId, role: "agent", speaker: "X", content: `m${i}` });
+      }
+      expect(await runRound(env, db, "u1", code, "free")).toMatchObject({ spoke: 0, stopped: "limit" });
+    });
+    it("paid plan: credit hi katta hai (purana vyavhaar)", async () => {
+      const { db, env, code } = await setup();
+      await runRound(env, db, "u1", code, "paid");
+      expect(spend).toHaveBeenCalledTimes(2);
+    });
+    it("vishay: charcha se pehle badal sakte hain", async () => {
+      const { db, tables, code } = await setup();
+      await joinRoom(db, "u2", code, null);
+      await updateRoomTopic(db, "u2", code, "नया विषय");
+      expect(tables["agent_rooms"]?.[0]?.topic).toBe("नया विषय");
+    });
+    it("vishay: charcha shuru hone ke baad nahi, aur non-member nahi", async () => {
+      const { db, env, code } = await setup();
+      await expect(updateRoomTopic(db, "stranger", code, "x")).rejects.toThrow();
+      await runRound(env, db, "u1", code);
+      await expect(updateRoomTopic(db, "u1", code, "x")).rejects.toThrow();
     });
   });
 });
