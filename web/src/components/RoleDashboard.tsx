@@ -71,6 +71,9 @@ interface RoleDashboardProps {
   onSendPrompt?: (text: string) => void;
 }
 
+// Decision Room ka home par बटन छिपा है (कोड और /room/:code वैसे ही चालू हैं)। वापस लाने के लिए true करें।
+export const SHOW_DECISION_ROOM = false;
+
 export function RoleDashboard({ active, onPickTool, onAskAboutNews, onOpenRoom, getToken, userId, onSendPrompt }: RoleDashboardProps) {
   const { lang } = useLang();
   const [customOpen, setCustomOpen] = useState(false);
@@ -167,7 +170,7 @@ export function RoleDashboard({ active, onPickTool, onAskAboutNews, onOpenRoom, 
         <button type="button" className="role-dash-tab role-dash-tab-add" onClick={() => setCustomOpen(true)}>
           {lang === "en" ? "+ My agent" : "+ मेरा एजेंट"}
         </button>
-        {onOpenRoom && (
+        {SHOW_DECISION_ROOM && onOpenRoom && (
           <button type="button" className="role-dash-tab role-dash-tab-add" onClick={() => setRoomOpen(true)}>
             {lang === "en" ? "🤝 Decision room" : "🤝 डिसीजन रूम"}
           </button>
@@ -247,7 +250,7 @@ export function RoleDashboard({ active, onPickTool, onAskAboutNews, onOpenRoom, 
           }}
         />
       )}
-      {roomOpen && onOpenRoom && (
+      {SHOW_DECISION_ROOM && roomOpen && onOpenRoom && (
         <CreateRoomModal
           agents={customAgents}
           getToken={getToken}
