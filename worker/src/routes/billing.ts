@@ -15,7 +15,7 @@ import type { Env } from "../env";
 import { ApiError, toErrorResponse } from "../errors";
 import { createSupabase, type SupabaseClient } from "../supabase";
 import { isPaidTier, PAID_TIERS, TIER_TO_DB_PLAN, type PaidTier } from "../tiers";
-import { chatWindowStatus, getBalance, getSpentTotal, grantPlanCredits, grantTopupCredits, monthlyCreditsFor } from "../credits";
+import { chatWindowStatus, getBalance, getSpentTotal, grantDailyFree, grantPlanCredits, grantTopupCredits, monthlyCreditsFor } from "../credits";
 import { isTopupId, TOPUP_PACKS, type TopupId } from "../topups";
 import { creditApiWallet } from "../api-wallet";
 import { checkCouponUsable, discountedPaise, findCoupon, normalizeCode, type Coupon } from "../coupons";
@@ -549,7 +549,7 @@ export async function handleWebhook(request: Request, env: Env): Promise<Respons
 }
 
 // Billing status: plan, subscription ki halat, credits ka balance, aur kya Quick Try pack milega.
-// Sirf padhna hai. Kuch likhta nahi, isliye client par kisi cheez ka bharosa nahi karna padta.
+// Free user ko roz ke free credits yahin jama hote hain (din mein ek hi baar, idempotent). Baaki sirf padhna hai.
 export async function handleStatus(request: Request, env: Env, user: AuthUser): Promise<Response> {
   const db = createSupabase(env);
   const rows = await db.select<SubscriptionRow>(
@@ -560,6 +560,7 @@ export async function handleStatus(request: Request, env: Env, user: AuthUser): 
   const live =
     row !== undefined &&
     (row.status === "active" || row.status === "past_due" || trialIsLive(row.status, row.current_period_end, new Date()));
+  if (!live) await grantDailyFree(db, user.id);
   const balance = await getBalance(db, user.id);
   const used = await getSpentTotal(db, user.id);
   const planName = live ? row.plan : "free";
