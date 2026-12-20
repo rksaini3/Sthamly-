@@ -1275,11 +1275,6 @@ export function ChatPage() {
                   onMicError={handleMicError}
                   voiceDisabled={!ready || sending}
                   showVoice={voiceOn}
-                  roles={prefs.roles}
-                  onSaveRoles={(roles) => {
-                    const next = settleRoles(roles, prefs.lastRole);
-                    setPrefs({ ...prefs, roles: next.roles, lastRole: next.lastRole });
-                  }}
                 />
                 {isGuest && (
                   <p className="small">{tx(`मेहमान के रूप में आज ${GUEST_MESSAGES_PER_DAY} संदेश मुफ़्त हैं।`, `As a guest you get ${GUEST_MESSAGES_PER_DAY} free messages today.`)}</p>

@@ -1,17 +1,14 @@
 // Sthamly AI web: khula home. Beech mein rol ke sujhaav 2 x 2 cards mein dikhte hain.
-// Composer ke ठीक ऊपर rol ke tabs: user ke chune hue rol + "+ रोल" (sheet khulti hai).
 // "बोलकर" tab sirf tab dikhta hai jab showVoice = true (flag "voice" chalu ho).
 // Legal tab par chhota disclaimer dikhta hai. Shabd bhasha ke hisaab se (useLang).
 
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { useAuth } from "../auth/AuthProvider";
 import { SmartPromptBar } from "./SmartPromptBar";
 const PushToTalkButton = lazy(() => import("../voice/PushToTalkButton").then((m) => ({ default: m.PushToTalkButton })));
 import { useLang } from "../lib/langContext";
 import { t } from "../lib/uiText";
 import { HOME_CATEGORIES, HOME_TOOLS, type HomeCategory, type HomeCategoryId, type HomeIconName, type HomeTool } from "../lib/homeTools";
-import type { PickableRole } from "../lib/prefs";
-import { RolePicker, pickableRoles } from "./RolePicker";
 import "./HomeWorkspace.css";
 import "./HomeToolPanel.css";
 import { TOOLS_ENABLED } from "../lib/plugins";
@@ -32,9 +29,6 @@ interface HomeToolPanelProps {
   voiceDisabled?: boolean;
   // "voice" flag chalu hai? Band ho to "बोलकर" tab nahi dikhega.
   showVoice?: boolean;
-  // User ke chune hue rol (tabs ka kram yahi hai).
-  roles: PickableRole[];
-  onSaveRoles: (roles: PickableRole[]) => void;
 }
 
 // Har sujhaav ke saath chhota credit. Abhi sab par 2 credit.
@@ -49,8 +43,6 @@ const GOVT_DISCLAIMER = {
   hi: "योजना और नियम बदलते रहते हैं। अंतिम जानकारी आधिकारिक सरकारी वेबसाइट पर जाँचें। Aadhaar, PAN, बैंक या OTP की जानकारी किसी को न दें।",
   en: "Schemes and rules change. Confirm the final details on the official government website. Never share Aadhaar, PAN, bank details or OTP.",
 } as const;
-
-const ADD_ROLE = { hi: "+ एजेंट", en: "+ Categories" } as const;
 
 function ToolIcon({ name }: { name: HomeIconName }) {
   const common = { width: 16, height: 16, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
@@ -79,7 +71,7 @@ function BoltIcon() {
 const HOME_TAGLINE = "Sthamly — AI for everyone. No prompts needed.";
 
 // Rol ka naam, bhasha ke hisaab se, tab par dikhne ke liye.
-function greeting(cat: HomeCategory | undefined, lang: keyof typeof ADD_ROLE): string {
+function greeting(cat: HomeCategory | undefined, lang: "hi" | "en"): string {
   if (!cat) return "";
   if (lang === "hi") return `${cat.label.hi} के लिए क्या करें?`;
   return `What to do for ${cat.label.en}?`;
@@ -94,15 +86,10 @@ export function HomeToolPanel({
   getToken,
   onMicError,
   voiceDisabled = false,
-  roles,
-  onSaveRoles,
   onSendPrompt,
 }: HomeToolPanelProps) {
   const { lang } = useLang();
   const { user } = useAuth();
-  const [pickerOpen, setPickerOpen] = useState(false);
-  // Onboarding ka popup ek hi rol chunne deta hai. "+ रोल" se 4 tak.
-  const [pickerSingle, setPickerSingle] = useState(false);
   const tools = HOME_TOOLS[active];
   // छिपाएँ: हर बार खुला शुरू हो, ताकि कार्ड कभी गायब न रहें।
   const [hidden, setHidden] = useState<boolean>(false);
@@ -110,35 +97,6 @@ export function HomeToolPanel({
     setHidden((h) => !h);
   }
 
-  // Har user ko pehli baar (login ya signup ke baad) rol chunne ka popup dikhta hai. Ek baar band ya save hone par dobara nahi.
-  const onboardKey = user ? `sthamly.rolesOnboarded.${user.id}` : null;
-  useEffect(() => {
-    if (onboardKey === null) return;
-    try {
-      if (localStorage.getItem(onboardKey) === null) {
-        // Sirf ek hi rol (jaise "सामान्य") ho to chunne ka popup nahi, seedha app khulta hai.
-        if (pickableRoles().length <= 1) {
-          localStorage.setItem(onboardKey, "1");
-          return;
-        }
-        setPickerSingle(true);
-        setPickerOpen(true);
-      }
-    } catch {
-      // Storage na mile to popup nahi dikhta, par app chalta rehta hai.
-    }
-  }, [onboardKey]);
-
-  function markOnboarded(): void {
-    if (onboardKey === null) return;
-    try {
-      localStorage.setItem(onboardKey, "1");
-    } catch {
-      // ignore
-    }
-  }
-
-  // Tabs ka kram: pehle "बोलकर" (agar chalu), phir user ke rol.
   return (
     <section className="htp hf" aria-label={t(lang, "toolsAria")}>
       {active === "voice" ? (
@@ -184,21 +142,6 @@ export function HomeToolPanel({
         </div>
       )}
 
-      {pickerOpen && (
-        <RolePicker
-          selected={pickerSingle ? [] : roles}
-          single={pickerSingle}
-          onClose={() => {
-            markOnboarded();
-            setPickerOpen(false);
-          }}
-          onSave={(next) => {
-            markOnboarded();
-            onSaveRoles(next);
-            setPickerOpen(false);
-          }}
-        />
-      )}
     </section>
   );
 }
