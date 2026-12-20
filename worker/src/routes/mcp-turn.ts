@@ -30,6 +30,7 @@ const SYSTEM =
   "तुम Sthamly के सहायक हो। user के app से जुड़े काम के लिए: पहले COMPOSIO_SEARCH_TOOLS से सही tool खोजो, " +
   "अगर किसी tool का पूरा schema न मिले तो COMPOSIO_GET_TOOL_SCHEMAS से लो, फिर COMPOSIO_MULTI_EXECUTE_TOOL से उसे चलाओ। अगर app जुड़ा नहीं है तो COMPOSIO_MANAGE_CONNECTIONS से connect link दो। " +
   "सामान्य सवाल पर कोई tool मत चुनो। " +
+  "जो ऐप user के जुड़े हुए ऐप की सूची में है, उसके लिए COMPOSIO_MANAGE_CONNECTIONS कभी मत चलाओ; सीधे काम करो। " +
   "अगर user गिनती या पूरी सूची माँगे (जैसे 'कितने email आए', 'मेरे events दिखाओ'), तो tool को सही filter दो, नतीजे पेज-दर-पेज लो जब तक सब न मिलें (या 100 तक), " +
   "फिर सही संख्या और साफ़ सूची दो। सिर्फ़ एक आइटम पर जवाब मत रोको। जब काम पूरा हो जाए तो tool मत चुनो, सीधे user की भाषा में जवाब दो। " +
   "पढ़ने, गिनने, देखने या ढूँढने के काम में सिर्फ़ read tools (GET/LIST/FETCH/SEARCH) चलाओ; कुछ भेजना, लिखना, बनाना या बदलना तभी जब user साफ़ कहे। 'क्या लिखा है' का मतलब पढ़ना है। " +
@@ -93,6 +94,11 @@ export function executeHasWrite(args: unknown): boolean {
 export function asksForIdentifier(text: string): boolean {
   return /(spreadsheet[\s_-]*id|sheet[\s_-]*id|file[\s_-]*id|document[\s_-]*id|\bID\b|\bURL\b|\bलिंक\b.*(दें|दे दें|चाहिए)|आईडी|आई-?डी|यूआरएल|यू\.?आर\.?एल)/i.test(text) &&
     /(चाहिए|दें|दे दें|भेजें|बताएं|बताइए|provide|share|send|give|need)/i.test(text);
+}
+
+// Message mein jin apps ka naam hai, wo sab pehle se jude hain?
+export function connectedAlready(mentioned: string[], connected: string[]): boolean {
+  return mentioned.length > 0 && mentioned.every((m) => connected.includes(m));
 }
 
 // App wala kaam shuru to hua par pakka nahi hua: normal chat ko nahi jaane dete (wo jhooth bol sakti hai).
@@ -168,6 +174,7 @@ export async function tryMcpTurn(
 
   let failures = 0;
   let nudged = false;
+  let connectNudged = false;
   let paidForExecute = false;
   let executedOk = false;
   let lastData: unknown = null;
@@ -214,6 +221,16 @@ export async function tryMcpTurn(
     if (name === CONNECT && mentionedToolkits(message, mentionable).length === 0) {
       // User ne kisi app ka naam nahi liya: "ऐप जोड़ो" ka link nahi dikhana, normal chat chalegi.
       return null;
+    }
+    // Model ne jude hue app ke liye "connect" chuna: link ka kaam nahi, app pehle se jud chuka hai. Wapas bhejo ki kaam kare.
+    if (name === CONNECT && connectedAlready(mentionedToolkits(message, mentionable), toolkits) && !connectNudged) {
+      connectNudged = true;
+      messages.push({ role: "assistant", content: `tool ${name} args: ${JSON.stringify(args).slice(0, 500)}` });
+      messages.push({
+        role: "user",
+        content: `ये ऐप पहले से जुड़े हैं (${mentionedToolkits(message, mentionable).join(", ")})। COMPOSIO_MANAGE_CONNECTIONS मत चलाओ। COMPOSIO_SEARCH_TOOLS के नतीजे से सही tool लेकर COMPOSIO_MULTI_EXECUTE_TOOL से काम करो।`,
+      });
+      continue;
     }
     if (name === CONNECT) {
       const res = await callMcpTool(session, name, args);
