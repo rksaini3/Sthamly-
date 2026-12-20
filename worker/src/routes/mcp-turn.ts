@@ -11,6 +11,8 @@ import { callMcpTool, listMcpTools, type McpTool } from "../composio/mcpClient";
 import {
   APP_CREDITS,
   TOOLKIT_ALIASES,
+  connectionStatusText,
+  isConnectionStatusAsk,
   isWriteTool,
   looksLikeAppTask,
   mentionedToolkits,
@@ -117,6 +119,11 @@ export async function tryMcpTurn(
   // Jude hue apps + sabhi jaane-pehchane app naam: taaki judaa na hua app (jaise Gmail) bhi pehchana jaaye.
   const mentionable = allowedApps !== null ? allowedApps : [...new Set([...toolkits, ...Object.keys(TOOLKIT_ALIASES)])];
   const matchNames = mentionable;
+  // "jud gaya hai ki nahi?": jude apps ki asli list se seedha jawab, model par nirbhar nahi.
+  if (isConnectionStatusAsk(message)) {
+    const asked = mentionedToolkits(message, mentionable);
+    return textReply(traceId, connectionStatusText(asked, toolkits, detectLang(message)));
+  }
   // Jude hue apps hain to model khud tay karta hai (shabdon ki list par nahi). Model na chale to shabd wali pehchan.
   // Instant apps (jo connect nahi hote) ke liye shabd wali pehchan hi rahegi.
   let isAppTask = looksLikeAppTask(message, matchNames);
@@ -183,6 +190,8 @@ export async function tryMcpTurn(
       if (step === 0) {
         // User ne kisi app ka naam hi nahi liya aur model ne tool nahi chuna: ye app ka kaam tha hi nahi, normal chat chale.
         if (mentionedToolkits(message, mentionable).length === 0) return null;
+        // Model ne tool nahi chuna par seedha jawab diya: wahi dikhao, error nahi.
+        if (decision.content) return textReply(traceId, decision.content);
         return appFailure(traceId, "model_no_tool");
       }
       if (decision.content) return textReply(traceId, decision.content);
