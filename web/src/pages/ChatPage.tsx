@@ -110,6 +110,13 @@ import {
 } from "../lib/chatUtils";
 export function ChatPage() {
   const { status, user, getAccessToken, signOut } = useAuth();
+
+  // Chat screen par poora page fix rahe (viewport.css ka html.chat-lock). Warna input par tap karte hi
+  // keyboard ke liye page khud scroll hota hai aur input jhatke se upar jaata hai (PWA mein dikhta hai).
+  useEffect(() => {
+    document.documentElement.classList.add("chat-lock");
+    return () => document.documentElement.classList.remove("chat-lock");
+  }, []);
   const navigate = useNavigate();
   const { conversationId: routeId } = useParams<{ conversationId: string }>();
   const activeId: string | null = routeId ?? null;
