@@ -5,6 +5,7 @@ import {
   getRoomApi,
   joinRoomApi,
   listCustomAgents,
+  reopenRoomApi,
   roundRoomApi,
   sayRoomApi,
   verdictRoomApi,
@@ -24,6 +25,7 @@ const STOP_TEXT: Record<string, string> = {
   limit: "इस रूम की सीमा पूरी हो गई। अब निष्कर्ष निकालें।",
   error: "एजेंट का जवाब नहीं आ पाया। क्रेडिट वापस जुड़ गए, फिर कोशिश करें।",
 };
+const MORE_MESSAGES = 4;
 
 export function RoomPage({ code }: { code: string }) {
   const { getAccessToken } = useAuth();
@@ -33,7 +35,7 @@ export function RoomPage({ code }: { code: string }) {
   const [agents, setAgents] = useState<CustomAgentItem[]>([]);
   const [joinAgent, setJoinAgent] = useState("");
   const [text, setText] = useState("");
-  const [busy, setBusy] = useState<"" | "round" | "say" | "verdict" | "join">("");
+  const [busy, setBusy] = useState<"" | "round" | "say" | "verdict" | "join" | "auto">("");
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const lastSeq = useRef(0);
@@ -99,7 +101,7 @@ export function RoomPage({ code }: { code: string }) {
     bottom.current?.scrollIntoView?.({ behavior: "smooth", block: "end" });
   }, [messages.length]);
 
-  async function act(kind: "round" | "say" | "verdict" | "join", fn: (token: string) => Promise<void>) {
+  async function act(kind: "round" | "say" | "verdict" | "join" | "auto", fn: (token: string) => Promise<void>) {
     if (busy) return;
     setBusy(kind);
     setError(null);
@@ -114,6 +116,26 @@ export function RoomPage({ code }: { code: string }) {
     } finally {
       if (alive.current) setBusy("");
     }
+  }
+
+  // Auto-debate: sandesh target tak agent bolte hain; sahmati ho to ruk jaate hain; phir apne-aap nishkarsh.
+  async function autoDebate(token: string, target: number) {
+    let total = agentTurns;
+    while (total < target) {
+      const res = await roundRoomApi(token, code);
+      total = res.agent_total;
+      await load();
+      if (res.stopped) {
+        setNotice(STOP_TEXT[res.stopped] ?? null);
+        return;
+      }
+      if (res.spoke === 0) return;
+      if (res.agreed) {
+        setNotice("एजेंट सहमत हो गए, अब निष्कर्ष बन रहा है।");
+        break;
+      }
+    }
+    if (total >= 2) await verdictRoomApi(token, code);
   }
 
   const link = `${window.location.origin}/room/${code}`;
@@ -132,6 +154,7 @@ export function RoomPage({ code }: { code: string }) {
       topic: state.room.topic,
       verdict: state.room.verdict,
       agents: state.members.map((m) => m.agent_name),
+      footer: window.location.host,
     });
     const caption = `${state.room.topic}\n\n${state.room.verdict}`;
     if (!blob || !(await shareVerdictCard(blob, caption))) await copy(caption, "निष्कर्ष कॉपी हो गया।");
@@ -238,6 +261,21 @@ export function RoomPage({ code }: { code: string }) {
             <button type="button" className="room-primary" onClick={() => void shareCard()}>शेयर करें</button>
             <button type="button" onClick={() => void copy(`${s.room.topic}\n\n${s.room.verdict}`, "निष्कर्ष कॉपी हो गया।")}>टेक्स्ट कॉपी करें</button>
           </div>
+          {agentTurns < s.limits.max_agent_messages && (
+            <button
+              type="button"
+              className="room-more"
+              disabled={busy !== ""}
+              onClick={() =>
+                void act("auto", async (t) => {
+                  await reopenRoomApi(t, code);
+                  await autoDebate(t, agentTurns + MORE_MESSAGES);
+                })
+              }
+            >
+              {busy === "auto" ? "चर्चा चल रही है…" : `+${MORE_MESSAGES} मैसेज और चलाएँ (~${MORE_MESSAGES * s.limits.turn_credits + s.limits.verdict_credits} क्रेडिट)`}
+            </button>
+          )}
         </section>
       )}
 
@@ -260,9 +298,19 @@ export function RoomPage({ code }: { code: string }) {
             </button>
           </div>
           <div className="room-row">
+            {agentTurns === 0 && (
+              <button
+                type="button"
+                className="room-primary"
+                disabled={busy !== ""}
+                onClick={() => void act("auto", (t) => autoDebate(t, s.limits.auto_messages))}
+              >
+                {busy === "auto" ? "चर्चा चल रही है…" : `शुरू करें (ऑटो, ~${s.limits.auto_messages * s.limits.turn_credits + s.limits.verdict_credits} क्रेडिट)`}
+              </button>
+            )}
             <button
               type="button"
-              className="room-primary"
+              className={agentTurns === 0 ? undefined : "room-primary"}
               disabled={busy !== ""}
               onClick={() =>
                 void act("round", async (t) => {

@@ -26,6 +26,7 @@ import {
   listMembers,
   listRoomMessages,
   makeVerdict,
+  reopenRoom,
   publicState,
   runRound,
   ROOM_MAX_MEMBERS,
@@ -593,7 +594,7 @@ export async function handleUser(request: Request, env: Env): Promise<Response> 
     if (pathname === "/api/user/rooms") {
       if (method !== "POST") throw invalid();
       const body = await readJsonBody(request);
-      const code = await createRoom(db, ctx.userId, cleanTopic(body.topic), body.agent_id);
+      const code = await createRoom(db, ctx.userId, cleanTopic(body.topic), body.agent_id, ctx.plan.plan);
       return json({ code, url: `/room/${code}` });
     }
     if (pathname.startsWith("/api/user/rooms/")) {
@@ -630,6 +631,10 @@ export async function handleUser(request: Request, env: Env): Promise<Response> 
         return json({ ok: true });
       }
       if (action === "round") return json(await runRound(env, db, ctx.userId, code));
+      if (action === "reopen") {
+        await reopenRoom(db, ctx.userId, code);
+        return json({ ok: true });
+      }
       if (action === "verdict") return json({ verdict: await makeVerdict(env, db, ctx.userId, code) });
       throw invalid();
     }

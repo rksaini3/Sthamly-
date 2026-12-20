@@ -37,55 +37,76 @@ export interface CardInput {
   topic: string;
   verdict: string;
   agents: string[];
+  // App ka pata (jaise sthamly.app): Story/WhatsApp par dekhne wala seedha app khol sake.
+  footer?: string;
 }
 
 const FONT = "'Noto Sans Devanagari', 'Noto Sans', system-ui, sans-serif";
+// Instagram Story / WhatsApp Status ka 9:16 aakar.
+const CARD_W = 1080;
+const CARD_H = 1920;
+const CARD_PAD = 80;
+const MAX_VERDICT_LINES = 16;
 
 export async function drawVerdictCard(input: CardInput): Promise<Blob | null> {
-  const W = 1080;
-  const PAD = 64;
   const canvas = document.createElement("canvas");
-  const probe = canvas.getContext("2d");
-  if (!probe) return null;
-  probe.font = `500 38px ${FONT}`;
-  const inner = W - PAD * 2;
-  const topicLines = wrapLines((s) => probe.measureText(s).width, input.topic, inner);
-  const verdictLines = wrapLines((s) => probe.measureText(s).width, input.verdict, inner);
-  const LH = 56;
-  const H = PAD + 70 + topicLines.length * LH + 40 + 56 + verdictLines.length * LH + 40 + 60 + PAD;
-  canvas.width = W;
-  canvas.height = H;
+  canvas.width = CARD_W;
+  canvas.height = CARD_H;
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
+  const inner = CARD_W - CARD_PAD * 2;
+  ctx.font = `500 46px ${FONT}`;
+  const measure = (t: string) => ctx.measureText(t).width;
+  const topicLines = wrapLines(measure, input.topic, inner).slice(0, 5);
+  ctx.font = `500 44px ${FONT}`;
+  let verdictLines = wrapLines(measure, input.verdict, inner);
+  if (verdictLines.length > MAX_VERDICT_LINES) {
+    verdictLines = verdictLines.slice(0, MAX_VERDICT_LINES);
+    verdictLines[MAX_VERDICT_LINES - 1] = `${verdictLines[MAX_VERDICT_LINES - 1]}…`;
+  }
+
+  // Do solid patti wala background (bina library ke).
   ctx.fillStyle = "#0f172a";
-  ctx.fillRect(0, 0, W, H);
+  ctx.fillRect(0, 0, CARD_W, CARD_H);
+  ctx.fillStyle = "#1e293b";
+  ctx.fillRect(0, CARD_H * 0.62, CARD_W, CARD_H * 0.38);
+
   ctx.textBaseline = "top";
-  let y = PAD;
+  let y = 260;
   ctx.fillStyle = "#4ade80";
-  ctx.font = `700 34px ${FONT}`;
-  ctx.fillText("Sthamly · एजेंट रूम", PAD, y);
-  y += 70;
-  ctx.fillStyle = "#f8fafc";
   ctx.font = `700 40px ${FONT}`;
-  for (const l of topicLines) {
-    ctx.fillText(l, PAD, y);
-    y += LH;
-  }
-  y += 40;
-  ctx.fillStyle = "#4ade80";
-  ctx.font = `700 34px ${FONT}`;
-  ctx.fillText("निष्कर्ष", PAD, y);
-  y += 56;
-  ctx.fillStyle = "#e2e8f0";
-  ctx.font = `500 38px ${FONT}`;
-  for (const l of verdictLines) {
-    ctx.fillText(l, PAD, y);
-    y += LH;
-  }
-  y += 40;
+  ctx.fillText("Sthamly · डिसीजन रूम", CARD_PAD, y);
+  y += 110;
   ctx.fillStyle = "#94a3b8";
-  ctx.font = `500 30px ${FONT}`;
-  ctx.fillText(input.agents.join(" · "), PAD, y);
+  ctx.font = `600 38px ${FONT}`;
+  ctx.fillText("सवाल", CARD_PAD, y);
+  y += 60;
+  ctx.fillStyle = "#f8fafc";
+  ctx.font = `500 46px ${FONT}`;
+  for (const l of topicLines) {
+    ctx.fillText(l, CARD_PAD, y);
+    y += 62;
+  }
+  y += 90;
+  ctx.fillStyle = "#4ade80";
+  ctx.font = `700 40px ${FONT}`;
+  ctx.fillText("अंतिम निष्कर्ष", CARD_PAD, y);
+  y += 70;
+  ctx.fillStyle = "#e2e8f0";
+  ctx.font = `500 44px ${FONT}`;
+  for (const l of verdictLines) {
+    ctx.fillText(l, CARD_PAD, y);
+    y += 60;
+  }
+
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = `500 34px ${FONT}`;
+  ctx.fillText(input.agents.join(" · ").slice(0, 80), CARD_PAD, CARD_H - 260);
+  if (input.footer) {
+    ctx.fillStyle = "#4ade80";
+    ctx.font = `700 40px ${FONT}`;
+    ctx.fillText(input.footer, CARD_PAD, CARD_H - 170);
+  }
   return new Promise((resolve) => canvas.toBlob((b) => resolve(b), "image/png"));
 }
 

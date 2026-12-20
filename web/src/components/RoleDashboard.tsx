@@ -188,7 +188,7 @@ export function RoleDashboard({ active, roles, onChangeCategory, onPickTool, onA
         </button>
         {onOpenRoom && (
           <button type="button" className="role-dash-tab role-dash-tab-add" onClick={() => setRoomOpen(true)}>
-            {lang === "en" ? "+ Agent room" : "+ एजेंट रूम"}
+            {lang === "en" ? "🤝 Decision room" : "🤝 डिसीजन रूम"}
           </button>
         )}
       </div>
