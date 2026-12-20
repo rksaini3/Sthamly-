@@ -66,7 +66,20 @@ export async function createAgentShare(
   userId: string,
   agent: CustomAgentRow,
 ): Promise<string> {
-  // Ek agent ka ek hi active link: purana band, naya snapshot.
+  // Jo link abhi chal raha hai (band nahi, expire nahi) wahi rehta hai: dost jo link le chuke hain woh na tootein.
+  // Sirf snapshot naya hota hai (agent badla ho to).
+  const now = Date.now();
+  const live = (
+    await db.select<{ token: string; expires_at: string }>(
+      "agent_shares",
+      `user_id=eq.${userId}&agent_id=eq.${agent.id}&revoked_at=is.null&select=token,expires_at`,
+    )
+  ).find((r) => new Date(r.expires_at).getTime() > now);
+  if (live) {
+    await db.update("agent_shares", `token=eq.${live.token}`, { snapshot: snapshotOf(agent) });
+    return live.token;
+  }
+  // Koi chalu link nahi (ya expire ho gaya): purane ko band karke naya link.
   await db.update("agent_shares", `user_id=eq.${userId}&agent_id=eq.${agent.id}&revoked_at=is.null`, {
     revoked_at: new Date().toISOString(),
   });
