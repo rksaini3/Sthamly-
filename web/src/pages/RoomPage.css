@@ -159,6 +159,23 @@
   margin-top: 12px;
 }
 
+.room-back {
+  display: inline-block;
+  margin-bottom: 8px;
+  font-size: 14px;
+  color: inherit;
+  text-decoration: none;
+  opacity: 0.8;
+}
+
+.room-say textarea,
+.room-topic-edit textarea {
+  resize: none;
+  overflow: hidden;
+  min-height: 2.5em;
+  line-height: 1.4;
+}
+
 .room-say {
   display: flex;
   gap: 8px;

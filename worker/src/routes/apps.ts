@@ -11,7 +11,7 @@ import { isToolkitSlug } from "../composio/managedAuth";
 import { getMcpSession, getMcpSessionDetailed } from "../composio/mcpSession";
 import { callMcpTool } from "../composio/mcpClient";
 import { parseConnectResult } from "../composio/connectViaMcp";
-import { listActiveToolkits } from "../composio/connections";
+import { disconnectToolkit, listActiveToolkits } from "../composio/connections";
 import { handleActions } from "./gmail-turn";
 import { createSupabase } from "../supabase";
 
@@ -50,6 +50,20 @@ export async function handleApps(request: Request, env: Env): Promise<Response> 
     if (!env.COMPOSIO_API_KEY) return json({ toolkits: [], configured: false });
     const toolkits = await listActiveToolkits(user.id, env.COMPOSIO_API_KEY);
     return json({ toolkits, configured: true });
+  }
+
+  if (url.pathname === "/api/apps/disconnect") {
+    if (request.method !== "POST") throw new ApiError("invalid_request");
+    const body = (await request.json().catch(() => null)) as { slug?: unknown } | null;
+    const slug = typeof body?.slug === "string" ? body.slug : "";
+    if (!isToolkitSlug(slug)) throw new ApiError("invalid_request");
+    if (!env.COMPOSIO_API_KEY) return json({ ok: false, removed: 0 });
+    const removed = await disconnectToolkit(user.id, slug, env.COMPOSIO_API_KEY);
+    // Cached MCP session hata do, taaki agli baar tools nayi (bina is app ki) list se bane.
+    // Cache key mein scope bhi hota hai, isliye us user ke sabhi mcp_session keys hatate hain.
+    const cached = await env.STATE.list({ prefix: `mcp_session:${user.id}` }).catch(() => null);
+    for (const k of cached?.keys ?? []) await env.STATE.delete(k.name).catch(() => undefined);
+    return json({ ok: true, removed });
   }
 
   if (url.pathname === "/api/apps/connect") {
