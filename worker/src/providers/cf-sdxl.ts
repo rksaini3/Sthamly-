@@ -120,7 +120,7 @@ export async function englishImagePrompt(env: Env, request: string, signal: Abor
 }
 
 // Har image model ko angrezi prompt hi jaata hai (Hindi ya Roman Hindi ho to bhi badalta hai).
-// Do baar koshish, phir bhi na bane to provider_unavailable (galat prompt model ko nahi jaata).
+// Do baar koshish, phir bhi na bane: Latin prompt asli hi jaata hai, Devanagari par provider_unavailable (galat prompt model ko nahi jaata).
 // Anuvad Gemini (prompt ka kaam) se; wo fail ho to Cloudflare ka free text model backup.
 // Pehle Cloudflare ka free text model (Llama) se angrezi prompt. Gemini sirf aakhri sahara hai.
 export async function promptForImageModel(env: Env, text: string, signal: AbortSignal): Promise<string> {
@@ -136,6 +136,13 @@ export async function promptForImageModel(env: Env, text: string, signal: AbortS
     signal,
   });
   if (viaGemini !== null && viaGemini.length <= MAX_PROMPT_CHARS) return viaGemini;
+  // Anuvad na ho paya. Devanagari (ya koi aur non-Latin) prompt par image model garbage banata hai, isliye wahan pehle ki tarah rukte hain.
+  // Par Latin akshar wala prompt (English ya Roman Hindi: "ek chalti hui train bnao") mein mukhya shabd model samajh leta hai:
+  // translator band hone se poori request na roko, asli prompt hi bhejo.
+  if (/^[\x00-\x7F]+$/.test(text)) {
+    console.error(JSON.stringify({ event: "image_prompt_translate_failed_using_original" }));
+    return text.slice(0, MAX_PROMPT_CHARS);
+  }
   throw new ApiError("provider_unavailable");
 }
 
