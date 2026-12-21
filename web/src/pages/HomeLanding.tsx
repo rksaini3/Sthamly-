@@ -211,6 +211,9 @@ export function HomeLanding({ lang = "hi" }: { lang?: Lang }) {
             <div>
               <h4>{lang === "en" ? "Product" : "प्रोडक्ट"}</h4>
               <Link to="/chat">{lang === "en" ? "Agents" : "एजेंट"}</Link>
+              <Link to="/en/create-ai-agent">Create AI Agent</Link>
+              <Link to="/en/explore-ai-agents">Explore AI Agents</Link>
+              <Link to="/en/how-it-works">How Sthamly Works</Link>
               <Link to="/plans">{t.navPlans}</Link>
               <Link to={t.faqPath}>{t.navFaq}</Link>
             </div>
@@ -227,6 +230,9 @@ export function HomeLanding({ lang = "hi" }: { lang?: Lang }) {
             </div>
             <div>
               <h4>{lang === "en" ? "Company" : "कंपनी"}</h4>
+              <Link to="/en/about">About Sthamly</Link>
+              <Link to="/en/ai-agents-for-business">AI Agents for Business</Link>
+              <Link to="/en/pricing">Pricing & Plans</Link>
               <Link to="/contact">{t.footer.contact}</Link>
               <Link to="/contact">{lang === "en" ? "Sales" : "सेल्स"}</Link>
             </div>

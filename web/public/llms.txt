@@ -49,6 +49,12 @@ Sthamly के मुख्य काम:
 
 - [Home (English)](https://www.sthamly.com/en): Sthamly in English: what it does and how to start
 - [FAQ (English)](https://www.sthamly.com/en/faq): answers about the app, payments, refunds and data
+- [Create AI Agent](https://www.sthamly.com/en/create-ai-agent): name, instructions, tools, apps and starter prompts
+- [Explore AI Agents](https://www.sthamly.com/en/explore-ai-agents): the General agent, your own agents and agents that use your apps
+- [How Sthamly Works](https://www.sthamly.com/en/how-it-works): sign in, ask or create an agent, connect apps, credits
+- [AI Agents for Business](https://www.sthamly.com/en/ai-agents-for-business): listings, ads, reminders, content and Team plans
+- [Pricing & Plans](https://www.sthamly.com/en/pricing): Free, Basic, Pro, Super and Team options
+- [About Sthamly](https://www.sthamly.com/en/about): what Sthamly is and how to contact us
 - [Product listing in English](https://www.sthamly.com/en/tools/product-listing): title, description and keywords
 - [Product title generator in English](https://www.sthamly.com/en/tools/product-title-generator): clear product titles
 - [White background for product photos](https://www.sthamly.com/en/tools/product-photo-white-background): photo tips and background clean-up

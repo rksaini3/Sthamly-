@@ -2,15 +2,26 @@
 // Koi company ka naam nahi. Title aur description lib/seo.ts ke PAGES_EN mein hain.
 
 import { useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { PolicyLinks } from "../components/PolicyLinks";
 import "./PolicyPage.css";
 
 export interface SitelinkContent {
   h1: string;
   intro: string;
-  sections: Array<{ h2: string; p: string; to: string; linkText: string }>;
+  // list: chhoti bullet list (optional). to/linkText: section ke neeche link (optional).
+  sections: Array<{ h2: string; p: string; list?: string[]; to?: string; linkText?: string }>;
 }
+
+// Dusre public pages ke links, har page ke neeche (internal linking aur Google sitelinks ke liye).
+export const SITE_PAGES: ReadonlyArray<{ to: string; label: string }> = [
+  { to: "/en/create-ai-agent", label: "Create AI Agent" },
+  { to: "/en/explore-ai-agents", label: "Explore AI Agents" },
+  { to: "/en/how-it-works", label: "How Sthamly Works" },
+  { to: "/en/ai-agents-for-business", label: "AI Agents for Business" },
+  { to: "/en/pricing", label: "Pricing & Plans" },
+  { to: "/en/about", label: "About Sthamly" },
+];
 
 export const WORK_EN: SitelinkContent = {
   h1: "The AI Agent for Work",
@@ -34,6 +45,8 @@ export const STUDIO_EN: SitelinkContent = {
 };
 
 export function SitelinkPage({ content }: { content: SitelinkContent }) {
+  const { pathname } = useLocation();
+  const others = SITE_PAGES.filter((x) => x.to !== pathname.replace(/\/+$/, ""));
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
@@ -49,9 +62,18 @@ export function SitelinkPage({ content }: { content: SitelinkContent }) {
         <section key={s.h2}>
           <h2>{s.h2}</h2>
           <p>{s.p}</p>
-          <p>
-            <Link to={s.to}>{s.linkText}</Link>
-          </p>
+          {s.list && (
+            <ul>
+              {s.list.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          )}
+          {s.to && s.linkText && (
+            <p>
+              <Link to={s.to}>{s.linkText}</Link>
+            </p>
+          )}
         </section>
       ))}
       <section>
@@ -59,6 +81,16 @@ export function SitelinkPage({ content }: { content: SitelinkContent }) {
           <Link to="/chat">Start a chat with Sthamly</Link>
         </p>
       </section>
+      <nav aria-label="More about Sthamly">
+        <h2>More about Sthamly</h2>
+        <ul>
+          {others.map((x) => (
+            <li key={x.to}>
+              <Link to={x.to}>{x.label}</Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
       <PolicyLinks lang="en" />
     </main>
   );
