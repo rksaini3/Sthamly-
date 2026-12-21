@@ -19,7 +19,14 @@ describe("parsePrefs", () => {
       roles: DEFAULT_ROLES,
       lastRole: null,
       tutorMode: false,
+      showNews: true,
     });
+  });
+
+  it("showNews: false tabhi jab saaf false likha ho", () => {
+    expect(parsePrefs(JSON.stringify({ showNews: false })).showNews).toBe(false);
+    expect(parsePrefs(JSON.stringify({})).showNews).toBe(true);
+    expect(parsePrefs(JSON.stringify({ showNews: "no" })).showNews).toBe(true);
   });
 
   it("anjaani value user aur normal banti hai", () => {

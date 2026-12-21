@@ -31,10 +31,12 @@ export interface Prefs {
   lastRole: PickableRole | null;
   // Tutor mode (settings ka mode, dark/light jaisa): on ho to chat college tutor ki tarah chalti hai।
   tutorMode: boolean;
+  // Home par khabren dikhani hain ya nahi (default: dikhao).
+  showNews: boolean;
 }
 
 export const PREFS_KEY = "sthamly_prefs_v1";
-export const DEFAULT_PREFS: Prefs = { role: "user", textSize: "normal", theme: "dark", roles: [...DEFAULT_ROLES], lastRole: null, tutorMode: false };
+export const DEFAULT_PREFS: Prefs = { role: "user", textSize: "normal", theme: "dark", roles: [...DEFAULT_ROLES], lastRole: null, tutorMode: false, showNews: true };
 
 function isTheme(value: unknown): value is ThemeChoice {
   return value === "dark" || value === "light" || value === "system" || value === "eye_care";
@@ -65,6 +67,7 @@ export function parsePrefs(raw: string | null): Prefs {
       roles: parseRoles(v.roles),
       lastRole: isPickable(last) ? last : null,
       tutorMode: v.tutorMode === true,
+      showNews: v.showNews !== false,
     };
   } catch {
     return { ...DEFAULT_PREFS, roles: [...DEFAULT_ROLES] };

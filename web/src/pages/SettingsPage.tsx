@@ -362,6 +362,18 @@ export function SettingsPage() {
             <label className="toggle">
               <input
                 type="checkbox"
+                checked={prefs.showNews}
+                onChange={(e) => changePrefs({ ...prefs, showNews: e.target.checked })}
+              />
+              <span>
+                {tx("होम पर खबरें दिखाएँ", "Show news on home")}
+                <span className="muted small"> · {tx("बंद करने पर होम स्क्रीन पर खबरें नहीं आएँगी।", "Turn off to hide news on the home screen.")}</span>
+              </span>
+            </label>
+
+            <label className="toggle">
+              <input
+                type="checkbox"
                 checked={prefs.tutorMode}
                 onChange={(e) => changePrefs({ ...prefs, tutorMode: e.target.checked })}
               />

@@ -1,4 +1,4 @@
-// Sthamly AI Worker: GET /api/news?topic=general|seller|farmer|financial
+// Sthamly AI Worker: GET /api/news?topic=general|seller|farmer|financial&lang=hi|en
 // Khula (login zaroori nahi). Topic allowlist se, user ka URL kabhi nahi chalta. 30 min KV cache.
 // Kisan aur seller ki khabren BBC Hindi ki isi feed se keyword filter karke aati hain (Google News Cloudflare se nahi chalta).
 import type { Env } from "../env";
@@ -26,6 +26,20 @@ const BT_BAZAAR = "https://bazaar.businesstoday.in/rssfeeds?id=home";
 const MERI_KHETI = "https://www.merikheti.com/feed";
 const CAREER_BHASKAR = "https://www.careerbhaskar.com/feed/";
 
+// English feeds (jab app English mein ho). Hindi feeds ke saath cron mein nahi jaati, sirf home ke liye.
+const HINDU_NATIONAL = "https://www.thehindu.com/news/national/feeder/default.rss";
+const HINDU_HOME = "https://www.thehindu.com/feeder/default.rss";
+const HINDU_BUSINESS = "https://www.thehindu.com/business/feeder/default.rss";
+const HINDU_MARKETS = "https://www.thehindu.com/business/markets/feeder/default.rss";
+const HINDU_INDUSTRY = "https://www.thehindu.com/business/Industry/feeder/default.rss";
+const HINDU_AGRI = "https://www.thehindu.com/business/agri-business/feeder/default.rss";
+const HINDU_AGRICULTURE = "https://www.thehindu.com/sci-tech/agriculture/feeder/default.rss";
+const HINDU_EDUCATION = "https://www.thehindu.com/education/feeder/default.rss";
+const IE_INDIA = "https://indianexpress.com/section/india/feed/";
+const IE_BUSINESS = "https://indianexpress.com/section/business/feed/";
+const IE_EDUCATION = "https://indianexpress.com/section/education/feed/";
+const MINT_MARKETS = "https://www.livemint.com/rss/markets";
+
 // Cron (khabar RAG) bhi isi list se feed bharta hai.
 export const RSS_FEED_URLS: string[] = [
   AMAR_UJALA, NEWS18_NATION, TV9_HINDI, AAJ_TAK, NBT, BHASKAR_NATIONAL, VR_FIN, BT_BAZAAR, MERI_KHETI, CAREER_BHASKAR,
@@ -37,6 +51,13 @@ const LEGAL_RE = /कानून|अदालत|सुप्रीम को�
 const FIN_RE = /शेयर|सेंसेक्स|निफ़्टी|निफ्टी|निवेश|म्यूचुअल फंड|म्यूचुअल फ़ंड|बैंक|ब्याज|महंगाई|रुपय|डॉलर|रिज़र्व बैंक|रिजर्व बैंक|आरबीआई|बजट|अर्थव्यवस्था|जीडीपी|आयकर|बीमा|सोना|चांदी|\bGDP\b|\bRBI\b|\bIPO\b|\bGST\b/;
 const SELLER_RE = /व्यापार|बाज़ार|बाजार|कारोबार|ई-कॉमर्स|ई कॉमर्स|उद्योग|निर्यात|GST|जीएसटी|महंगाई|बिक्री|दुकान|उपभोक्ता|कंपनी|कंपनियों|व्यवसाय|आयात|शेयर|निवेश/i;
 const CRIME_POLITICS_RE = /अपराध|हत्या|चोरी|लूट|बलात्कार|गिरफ़्तार|गिरफ्तार|पुलिस|आतंक|दंगा|धमाका|मारपीट|हमला|चुनाव|नेता|मंत्री|विधायक|सांसद|प्रधानमंत्री|मुख्यमंत्री|राजनीति|राजनीतिक|कांग्रेस|भाजपा|बीजेपी|सपा|बसपा|आम आदमी पार्टी/;
+
+const FARM_EN = /farm|crop|kisan|mandi|monsoon|rain|seed|fertili[sz]er|agricultur|harvest|wheat|rice|paddy|onion|potato|milk|irrigation|MSP/i;
+const STUDY_EN = /exam|school|college|student|universit|NEET|JEE|CUET|scholarship|board|admission|education|UGC|CBSE/i;
+const LEGAL_EN = /court|law|bill|verdict|judge|bail|tribunal|petition|supreme|high court|legislation|act\b|sentenc|warrant/i;
+const FIN_EN = /share|sensex|nifty|invest|mutual fund|bank|interest|inflation|rupee|dollar|RBI|budget|economy|GDP|tax|insurance|gold|silver|IPO|GST/i;
+const SELLER_EN = /trade|market|business|e-?commerce|industry|export|import|GST|inflation|retail|consumer|compan|MSME|startup|sales/i;
+const CRIME_POLITICS_EN = /murder|killed|rape|theft|robbery|arrest|police|terror|riot|blast|assault|attack|election|poll\b|minister|MLA|\bMP\b|Lok Sabha|Rajya Sabha|BJP|Congress|\bAAP\b|party|campaign|Modi|Rahul/i;
 
 // Topic -> feeds. Pehli feed jisme relevant khabar ho, wahi chalegi. Koi aam fallback nahi.
 const FEEDS: Record<string, Feed[]> = {
@@ -76,6 +97,41 @@ const FEEDS: Record<string, Feed[]> = {
   ],
 };
 
+// English app ke liye: wahi topic, English newsrooms ki feeds.
+const FEEDS_EN: Record<string, Feed[]> = {
+  general: [
+    { url: HINDU_NATIONAL, label: "The Hindu", drop: CRIME_POLITICS_EN },
+    { url: IE_INDIA, label: "The Indian Express", drop: CRIME_POLITICS_EN },
+    { url: HINDU_HOME, label: "The Hindu", drop: CRIME_POLITICS_EN },
+  ],
+  financial: [
+    { url: HINDU_MARKETS, label: "The Hindu" },
+    { url: MINT_MARKETS, label: "Mint" },
+    { url: HINDU_BUSINESS, label: "The Hindu", keep: FIN_EN },
+    { url: IE_BUSINESS, label: "The Indian Express", keep: FIN_EN },
+  ],
+  seller: [
+    { url: HINDU_INDUSTRY, label: "The Hindu", drop: CRIME_POLITICS_EN },
+    { url: HINDU_BUSINESS, label: "The Hindu", keep: SELLER_EN, drop: CRIME_POLITICS_EN },
+    { url: IE_BUSINESS, label: "The Indian Express", keep: SELLER_EN, drop: CRIME_POLITICS_EN },
+  ],
+  farmer: [
+    { url: HINDU_AGRI, label: "The Hindu" },
+    { url: HINDU_AGRICULTURE, label: "The Hindu" },
+    { url: HINDU_NATIONAL, label: "The Hindu", keep: FARM_EN },
+  ],
+  study: [
+    { url: HINDU_EDUCATION, label: "The Hindu" },
+    { url: IE_EDUCATION, label: "The Indian Express" },
+    { url: HINDU_NATIONAL, label: "The Hindu", keep: STUDY_EN },
+  ],
+  legal: [
+    { url: HINDU_NATIONAL, label: "The Hindu", keep: LEGAL_EN },
+    { url: IE_INDIA, label: "The Indian Express", keep: LEGAL_EN },
+    { url: HINDU_HOME, label: "The Hindu", keep: LEGAL_EN },
+  ],
+};
+
 const TTL_SECONDS = 30 * 60;
 const TIMEOUT_MS = 4000;
 
@@ -109,15 +165,15 @@ async function fetchFeed(feed: Feed): Promise<Fetched | Attempt> {
   return { label, filtered, all };
 }
 
-async function loadTopic(env: Env, topic: string): Promise<Loaded> {
-  const key = `news:v8:${topic}`;
+async function loadTopic(env: Env, topic: string, lang: "hi" | "en"): Promise<Loaded> {
+  const key = lang === "en" ? `news:v9:en:${topic}` : `news:v8:${topic}`;
   try {
     const hit = await env.STATE.get(key, "json");
     if (hit !== null) return hit as Loaded;
   } catch {
     // Cache na pade to seedha feed.
   }
-  const feeds = FEEDS[topic];
+  const feeds = (lang === "en" ? FEEDS_EN : FEEDS)[topic];
   if (!feeds) throw new ApiError("invalid_request", "यह विषय नहीं है।");
 
   // Sab feeds ek saath: total wait = sabse dheemi feed (TIMEOUT_MS), feeds ka jod nahi.
@@ -162,8 +218,10 @@ export async function handleNews(request: Request, env: Env): Promise<Response> 
     if (request.method !== "GET") throw new ApiError("invalid_request", "सिर्फ़ GET चलता है।");
     const topic = new URL(request.url).searchParams.get("topic") ?? "general";
     if (!Object.prototype.hasOwnProperty.call(FEEDS, topic)) throw new ApiError("invalid_request", "यह विषय नहीं है।");
-    const { items, fetched_at, source } = await loadTopic(env, topic);
-    return json({ ok: true, topic, items, source, fetched_at });
+    // lang=en: English khabren. Kuch aur (ya na ho) to Hindi.
+    const lang = new URL(request.url).searchParams.get("lang") === "en" ? "en" : "hi";
+    const { items, fetched_at, source } = await loadTopic(env, topic, lang);
+    return json({ ok: true, topic, lang, items, source, fetched_at });
   } catch (err) {
     if (err instanceof NewsUnavailable) {
       // Kaaran sirf host aur gadbad ka prakaar: koi secret ya poora URL nahi.

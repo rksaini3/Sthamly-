@@ -7,7 +7,7 @@ import { useLang } from "../lib/langContext";
 import { fetchNews, type NewsState } from "../api/news";
 import { newsTopicFor } from "../lib/newsTopic";
 import { HOME_CATEGORIES, HOME_TOOLS, type HomeCategoryId, type HomeTool } from "../lib/homeTools";
-import type { PickableRole } from "../lib/prefs";
+import { readPrefs, writePrefs, type PickableRole } from "../lib/prefs";
 import { FarmerLive } from "./FarmerLive";
 import { SmartPromptBar } from "./SmartPromptBar";
 import "./RoleDashboard.css";
@@ -99,19 +99,25 @@ export function RoleDashboard({ active, onPickTool, onAskAboutNews, onOpenRoom, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId]);
   const [newsLoading, setNewsLoading] = useState(false);
+  // Khabren band karne ka option: prefs mein save, Settings aur agent ke edit se bhi badalta hai.
+  const [showNews, setShowNews] = useState(() => readPrefs().showNews);
+  function hideNews() {
+    writePrefs({ ...readPrefs(), showNews: false });
+    setShowNews(false);
+  }
   const [news, setNews] = useState<NewsState>({ status: "empty" });
 
   // Custom agent ho to uske naam aur nirdesh se khabar ka vishay; warna active category se.
   const newsTopic: HomeCategoryId = selectedAgent ? (newsTopicFor(`${selectedAgent.name} ${selectedAgent.instructions}`) as HomeCategoryId) : active;
 
   useEffect(() => {
-    if (!isDashboardRole(newsTopic) || !NEWS_TITLE[newsTopic]) return;
+    if (!showNews || !isDashboardRole(newsTopic) || !NEWS_TITLE[newsTopic]) return;
     const ctrl = new AbortController();
     setNews({ status: "empty" });
     setNewsLoading(true);
     // Khabron ka fetch pehli screen (chat, greeting) ke baad. Ye network ki lambi chain mein LCP ko nahi rokta.
     const timer = window.setTimeout(() => {
-      void fetchNews(newsTopic, ctrl.signal).then((state) => {
+      void fetchNews(newsTopic, lang, ctrl.signal).then((state) => {
         if (ctrl.signal.aborted) return;
         setNewsLoading(false);
         setNews(state.status === "ok" ? { status: "ok", items: state.items.slice(0, NEWS_SHOWN) } : state);
@@ -121,7 +127,7 @@ export function RoleDashboard({ active, onPickTool, onAskAboutNews, onOpenRoom, 
       window.clearTimeout(timer);
       ctrl.abort();
     };
-  }, [newsTopic]);
+  }, [newsTopic, lang, showNews]);
 
   if (!isDashboardRole(active)) return null;
 
@@ -210,16 +216,25 @@ export function RoleDashboard({ active, onPickTool, onAskAboutNews, onOpenRoom, 
           )}
 
           {/* Khabar tabhi dikhe jab asli khabren aayen: loading, khaali ya error par section chhupa rahe. */}
-          {NEWS_TITLE[newsTopic] && !newsLoading && news.status === "ok" && news.items.length > 0 && (
+          {showNews && NEWS_TITLE[newsTopic] && !newsLoading && news.status === "ok" && news.items.length > 0 && (
           <div className="role-dash-news" aria-label={NEWS_TITLE[newsTopic]?.[lang]}>
-            <span className="role-dash-news-head">{NEWS_TITLE[newsTopic]?.[lang]}</span>
+            <div className="role-dash-news-top">
+              <span className="role-dash-news-head">{NEWS_TITLE[newsTopic]?.[lang]}</span>
+              <button type="button" className="role-dash-news-hide" onClick={hideNews}>
+                {lang === "en" ? "Hide news" : "खबरें छिपाएँ"}
+              </button>
+            </div>
             {news.items.map((item) => (
                 <button
                   key={item.link}
                   type="button"
                   className="role-dash-news-item"
                   onClick={() => {
-                    onAskAboutNews(`इस खबर का आसान भाषा में छोटा सार दो: "${item.title}"। फिर बताओ कि इसका असर किन लोगों और किन कामों पर पड़ सकता है। मेरा काम तुम्हें नहीं पता, इसलिए मेरे काम के बारे में अंदाज़ा मत लगाना; सिर्फ़ खबर से जुड़ा असर बताओ।`);
+                    onAskAboutNews(
+                      lang === "en"
+                        ? `Give me a short, simple summary of this news: "${item.title}". Then tell me which people and kinds of work it could affect. You don't know my work, so don't guess about it; only describe the impact that follows from the news itself.`
+                        : `इस खबर का आसान भाषा में छोटा सार दो: "${item.title}"। फिर बताओ कि इसका असर किन लोगों और किन कामों पर पड़ सकता है। मेरा काम तुम्हें नहीं पता, इसलिए मेरे काम के बारे में अंदाज़ा मत लगाना; सिर्फ़ खबर से जुड़ा असर बताओ।`,
+                    );
                   }}
                 >
                   <span className="role-dash-news-title">{item.title}</span>
@@ -238,10 +253,12 @@ export function RoleDashboard({ active, onPickTool, onAskAboutNews, onOpenRoom, 
           getToken={getToken}
           onClose={() => {
             setEditingAgent(null);
+            setShowNews(readPrefs().showNews);
             void reloadAgents();
           }}
           onSaved={() => {
             setEditingAgent(null);
+            setShowNews(readPrefs().showNews);
             void reloadAgents();
           }}
           onDeleted={(id) => {

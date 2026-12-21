@@ -13,9 +13,9 @@ export type NewsState =
   | { status: "empty" }
   | { status: "error"; code: string };
 
-export async function fetchNews(topic: string, signal?: AbortSignal): Promise<NewsState> {
+export async function fetchNews(topic: string, lang: "hi" | "en", signal?: AbortSignal): Promise<NewsState> {
   try {
-    const res = await fetch(`${API_BASE}/api/news?topic=${encodeURIComponent(topic)}`, { signal });
+    const res = await fetch(`${API_BASE}/api/news?topic=${encodeURIComponent(topic)}&lang=${lang}`, { signal });
     if (!res.ok) return { status: "error", code: `http_${res.status}` };
     const body = (await res.json()) as { items?: NewsItem[] };
     const items = Array.isArray(body.items) ? body.items : [];
