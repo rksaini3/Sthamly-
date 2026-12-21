@@ -524,22 +524,6 @@ export function ChatSidebar(p: ChatSidebarProps) {
                   </Link>
                 )}
 
-                <Link
-                  to="/partner"
-                  role="menuitem"
-                  className="cs-menu-item"
-                  onClick={() => {
-                    closeMenu();
-                    onClose();
-                  }}
-                >
-                  <Icon>
-                    <circle cx="12" cy="8" r="4" />
-                    <path d="M4 21c1-4 4-6 8-6s7 2 8 6" />
-                  </Icon>
-                  <span className="cs-menu-label">{lang === "en" ? "Become a Sthamly Partner (join as expert)" : "Sthamly Partner बनें (Join as Expert)"}</span>
-                </Link>
-
                 {(() => {
                   const help = supportHref();
                   return help === null ? (

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import "./CustomAgentModal.css";
 import { createCustomAgentApi, deleteCustomAgentApi, shareCustomAgentApi, updateCustomAgentApi, type AgentTools, type CustomAgentItem } from "../api/client";
 import { listConnectedApps } from "../api/apps";
+import { readPrefs, writePrefs } from "../lib/prefs";
 
 type Lang = "hi" | "en";
 type Props = {
@@ -43,6 +44,8 @@ export function CustomAgentModal({ lang, agent: initialAgent, getToken, onClose,
   // Agent ke chune apps. Sirf wahi apps dikhte hain jo user ne (Apps page par) juda rakhe hain.
   const [apps, setApps] = useState<string[]>(initialAgent?.apps ?? []);
   const [connectedApps, setConnectedApps] = useState<string[] | null>(null);
+  // Home ki khabren on/off (poore app ke liye, turant save).
+  const [showNews, setShowNews] = useState(() => readPrefs().showNews);
 
   useEffect(() => {
     let alive = true;
@@ -182,6 +185,18 @@ export function CustomAgentModal({ lang, agent: initialAgent, getToken, onClose,
 
         {agent && editOpen && (
           <>
+            <label className="custom-agent-news-toggle">
+              <input
+                type="checkbox"
+                checked={showNews}
+                onChange={(e) => {
+                  setShowNews(e.target.checked);
+                  writePrefs({ ...readPrefs(), showNews: e.target.checked });
+                }}
+              />
+              <span>{en ? "Show news on home" : "होम पर खबरें दिखाएँ"}</span>
+            </label>
+
             <label className="custom-agent-field">
               <span>{en ? "Instructions (editable)" : "निर्देश (आप बदल सकते हैं)"}</span>
               <textarea
