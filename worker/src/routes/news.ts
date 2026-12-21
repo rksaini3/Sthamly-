@@ -132,6 +132,9 @@ const FEEDS_EN: Record<string, Feed[]> = {
   ],
 };
 
+// Rashifal jaisi khabren kisi bhi topic mein nahi chahiye (legal ya study ke naam par bhi nahi).
+const NOISE_RE = /राशिफल|भविष्यफल|राशि वालों|horoscope|zodiac|astrolog/i;
+
 const TTL_SECONDS = 30 * 60;
 const TIMEOUT_MS = 4000;
 
@@ -160,13 +163,13 @@ async function fetchFeed(feed: Feed): Promise<Fetched | Attempt> {
   const label = feed.label;
   const all = parsed.map((i) => ({ ...i, source: i.source ?? label }));
   const filtered = parsed
-    .filter((i) => (!feed.keep || feed.keep.test(i.title)) && !(feed.drop && feed.drop.test(i.title)))
+    .filter((i) => !NOISE_RE.test(i.title) && (!feed.keep || feed.keep.test(i.title)) && !(feed.drop && feed.drop.test(i.title)))
     .map((i) => ({ ...i, source: i.source ?? label }));
   return { label, filtered, all };
 }
 
 async function loadTopic(env: Env, topic: string, lang: "hi" | "en"): Promise<Loaded> {
-  const key = lang === "en" ? `news:v9:en:${topic}` : `news:v8:${topic}`;
+  const key = lang === "en" ? `news:v10:en:${topic}` : `news:v10:${topic}`;
   try {
     const hit = await env.STATE.get(key, "json");
     if (hit !== null) return hit as Loaded;
