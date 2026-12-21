@@ -720,13 +720,28 @@ async function readyFiles(env: Env, outcomes: readonly StepOutcome[]): Promise<R
   return files;
 }
 
+// Code (provider_unavailable) user ko nahi dikhate: saaf wajah aur kya karein.
+export function failureReason(code: string | null | undefined): string {
+  switch (code) {
+    case "provider_unavailable":
+      return "नहीं बन सका। बनाने वाली सेवा अभी व्यस्त है, थोड़ी देर बाद फिर कोशिश करें।";
+    case "invalid_request":
+      return "नहीं बन सका। विवरण थोड़ा बदलकर फिर लिखें।";
+    case "insufficient_credits":
+    case "credits_exhausted":
+      return "नहीं बन सका। क्रेडिट कम हैं।";
+    default:
+      return "नहीं बन सका। फिर से कोशिश करें।";
+  }
+}
+
 // Saved jawab mein link nahi jaate (link 1 ghante mein expire hote hain). Sirf kaam ka saar.
 function summaryText(outcomes: readonly StepOutcome[], allDone: boolean): string {
   const header = allDone ? "आपका काम तैयार है:" : "काम पूरा नहीं हो सका। जितना बना, वो नीचे है:";
   const lines = outcomes.map((o) =>
     o.status === "ready"
       ? `✅ ${KIND_LABEL[o.kind]}: ${o.title}`
-      : `❌ ${KIND_LABEL[o.kind]}: नहीं बन सका (${o.errorCode ?? "त्रुटि"})`,
+      : `❌ ${KIND_LABEL[o.kind]}: ${failureReason(o.errorCode)}`,
   );
   return [header, ...lines].join("\n");
 }
