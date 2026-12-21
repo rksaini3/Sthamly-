@@ -141,3 +141,27 @@ describe("hreflang pairs", () => {
     }
   });
 });
+
+describe("marketing pages", () => {
+  const paths = [
+    "/en/create-ai-agent",
+    "/en/explore-ai-agents",
+    "/en/how-it-works",
+    "/en/ai-agents-for-business",
+    "/en/pricing",
+    "/en/about",
+  ];
+  it("har page ka apna meta hai, indexable, sitemap aur llms.txt mein", () => {
+    const sitemap = readFileSync(new URL("../../public/sitemap.xml", import.meta.url), "utf8");
+    const llms = readFileSync(new URL("../../public/llms.txt", import.meta.url), "utf8");
+    for (const path of paths) {
+      const page = pageForPath(path);
+      expect(page.path).toBe(path);
+      expect(page.indexable).toBe(true);
+      expect(page.lang).toBe("en");
+      expect(sitemap).toContain(`<loc>https://www.sthamly.com${path}</loc>`);
+      expect(llms).toContain(`https://www.sthamly.com${path}`);
+    }
+    expect(new Set(paths.map((p) => pageForPath(p).title)).size).toBe(paths.length);
+  });
+});

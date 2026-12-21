@@ -8,6 +8,7 @@ import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { AuthProvider, useAuth } from "./auth/AuthProvider";
 import { ChatPage } from "./pages/ChatPage";
 import { SitelinkPage, WORK_EN, STUDIO_EN } from "./pages/SitelinkPage";
+import { ABOUT_EN, BUSINESS_EN, CREATE_AGENT_EN, EXPLORE_AGENTS_EN, HOW_IT_WORKS_EN, PRICING_EN } from "./pages/marketingContent";
 import { ExtensionAuthPage } from "./pages/ExtensionAuthPage";
 
 // Home (chat) ke alawa sab pages lazy load hote hain, taaki pehla download halka rahe
@@ -185,6 +186,12 @@ function AppRoutes() {
       <Route path="/en/work" element={<SitelinkPage content={WORK_EN} />} />
       <Route path="/extension-auth" element={<ExtensionAuthPage />} />
       <Route path="/en/studio" element={<SitelinkPage content={STUDIO_EN} />} />
+      <Route path="/en/create-ai-agent" element={<SitelinkPage content={CREATE_AGENT_EN} />} />
+      <Route path="/en/explore-ai-agents" element={<SitelinkPage content={EXPLORE_AGENTS_EN} />} />
+      <Route path="/en/how-it-works" element={<SitelinkPage content={HOW_IT_WORKS_EN} />} />
+      <Route path="/en/ai-agents-for-business" element={<SitelinkPage content={BUSINESS_EN} />} />
+      <Route path="/en/pricing" element={<SitelinkPage content={PRICING_EN} />} />
+      <Route path="/en/about" element={<SitelinkPage content={ABOUT_EN} />} />
       <Route path="/en/tools/:slug" element={<ToolPage lang="en" />} />
       <Route path="/product-title-generator" element={<ToolPage slug="product-title-generator" />} />
       <Route path="/product-photo-white-background" element={<ToolPage slug="product-photo-white-background" />} />

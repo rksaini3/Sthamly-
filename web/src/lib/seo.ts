@@ -134,6 +134,54 @@ export const PAGES_EN = {
     path: "/en/studio",
     lang: "en",
   },
+  createAgent: {
+    title: "Create Your Own AI Agent · Sthamly",
+    description:
+      "Create an AI agent with Sthamly: name it, give it instructions, pick the apps it can use and chat in Hindi, Hinglish or English.",
+    indexable: true,
+    path: "/en/create-ai-agent",
+    lang: "en",
+  },
+  explore: {
+    title: "Explore AI Agents · Sthamly",
+    description:
+      "Start with the Sthamly General agent, connect your apps and create your own AI agents for the work you repeat.",
+    indexable: true,
+    path: "/en/explore-ai-agents",
+    lang: "en",
+  },
+  howItWorks: {
+    title: "How Sthamly Works · AI Agents Made Simple",
+    description:
+      "Sign in, ask in your own words, create your agent and connect apps like Gmail and Google Calendar. See how Sthamly works step by step.",
+    indexable: true,
+    path: "/en/how-it-works",
+    lang: "en",
+  },
+  business: {
+    title: "AI Agents for Business · Sthamly",
+    description:
+      "Product listings, shop ads, payment reminders, content and your own AI agents for shops, startups and teams. In Hindi, Hinglish or English.",
+    indexable: true,
+    path: "/en/ai-agents-for-business",
+    lang: "en",
+  },
+  pricing: {
+    title: "Pricing & Plans · Sthamly",
+    description:
+      "Start free, then pick Basic at ₹299, Pro at ₹499 or Super at ₹1,499 a month. See credits per plan and Team and Enterprise options.",
+    indexable: true,
+    path: "/en/pricing",
+    lang: "en",
+  },
+  about: {
+    title: "About Sthamly · AI Agent Creation Platform",
+    description:
+      "Sthamly is an AI agent creation platform for people and businesses in India. Create agents, connect apps and work in Hindi, Hinglish or English.",
+    indexable: true,
+    path: "/en/about",
+    lang: "en",
+  },
   faq: {
     title: "Frequently asked questions · Sthamly",
     description:
@@ -167,6 +215,12 @@ export function pageForPath(pathname: string): PageDef {
   if (p === "/en/faq") return PAGES_EN.faq;
   if (p === "/en/work") return PAGES_EN.work;
   if (p === "/en/studio") return PAGES_EN.studio;
+  if (p === "/en/create-ai-agent") return PAGES_EN.createAgent;
+  if (p === "/en/explore-ai-agents") return PAGES_EN.explore;
+  if (p === "/en/how-it-works") return PAGES_EN.howItWorks;
+  if (p === "/en/ai-agents-for-business") return PAGES_EN.business;
+  if (p === "/en/pricing") return PAGES_EN.pricing;
+  if (p === "/en/about") return PAGES_EN.about;
   if (p === "/api-docs") return { title: "Sthamly Platform · Sthamly", description: "Build with the Sthamly API and add role-based Hindi and English AI agents to your own apps.", indexable: true, path: "/api-docs" };
   if (p.startsWith("/en/")) {
     const tool = TOOL_META_EN.find((t) => t.path === p);
