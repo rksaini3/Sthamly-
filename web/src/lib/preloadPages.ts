@@ -16,8 +16,19 @@ const LOADERS: Array<() => Promise<unknown>> = [
 
 let started = false;
 
+// Sirf logged-in user ke liye: guest homepage par chat ke pages download nahi hone chahiye.
+function hasSavedLogin(): boolean {
+  try {
+    const stores = [window.localStorage, window.sessionStorage];
+    return stores.some((st) => Object.keys(st).some((k) => k.startsWith("sb-") && k.endsWith("-auth-token")));
+  } catch {
+    return false;
+  }
+}
+
 export function preloadPages(): void {
   if (started || typeof window === "undefined") return;
+  if (!hasSavedLogin()) return;
   started = true;
   // Dheema internet ya Data Saver par bandwidth na khaayein.
   const conn = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
