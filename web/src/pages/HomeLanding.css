@@ -614,3 +614,5 @@
   color: var(--bg);
   border-color: var(--accent);
 }
+
+.home a.home-switch-lang { color: var(--home-ink); }

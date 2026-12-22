@@ -247,7 +247,7 @@ export function HomeLanding({ lang = "hi" }: { lang?: Lang }) {
           </div>
         </div>
         <div className="home-foot-bottom">
-          <Link to={t.switchPath}>{t.switchTo}</Link>
+          <Link to={t.switchPath} className="home-switch-lang">{t.switchTo}</Link>
         </div>
       </footer>
     </div>
