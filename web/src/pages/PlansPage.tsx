@@ -184,12 +184,14 @@ export function PlansPage() {
     setNotice(null);
     setActionError(null);
     setBusy(key);
+    track("plan_select", { item: key });
     try {
       const token = await getAccessToken();
       if (!token) {
         setActionError(T("needLogin"));
         return;
       }
+      track("payment_start", { item: key });
       const result = await run(token);
       if (result === "paid") {
         // Razorpay ne payment poori batayi (credits webhook ke baad aate hain). Plan ka naam GA mein nahi jaata.
