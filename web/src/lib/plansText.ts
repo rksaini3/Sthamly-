@@ -50,6 +50,8 @@ const S = {
   retry: { hi: "फिर से कोशिश करें", en: "Try again" },
   monthlyTitle: { hi: "मासिक प्लान", en: "Monthly plans" },
   monthlyIntro: { hi: "हर महीने अपने-आप नवीनीकरण। कभी भी रद्द करें।", en: "Renews automatically every month. Cancel anytime." },
+  yearlyTitle: { hi: "सालाना प्लान", en: "Yearly plans" },
+  yearlyIntro: { hi: "साल में एक बार नवीनीकरण (2 महीने मुफ़्त)।", en: "Renews once a year (2 months free)." },
   billingAria: { hi: "बिलिंग का तरीका", en: "Billing period" },
   monthly: { hi: "मासिक", en: "Monthly" },
   yearly: { hi: "सालाना (2 महीने फ्री)", en: "Yearly (2 months free)" },
@@ -119,6 +121,11 @@ export function plansText(lang: SupportedLanguage): PlansText {
 }
 
 // Plan ke English naam, features (Hindi wale plans.ts mein hain).
+export const RENEW_EN: Record<"monthly" | "yearly", string> = {
+  monthly: "Renews automatically every month, cancel anytime",
+  yearly: "Renews once a year, cancel anytime",
+};
+
 export const PLAN_COPY = {
   free: {
     title: "Free",
@@ -126,32 +133,29 @@ export const PLAN_COPY = {
   },
   basic: {
     title: "Basic",
+    daily: { monthly: "Under ₹10 a day", yearly: "Under ₹9 a day (about ₹8.19/day)" },
+    agentLine: "Create your own custom agents, share them, and join others' agents (up to 2 agents)",
     benefits: [
-      "Under ₹10 a day",
       "1,000 credits every month (about 33 images)",
       "Each image costs about ₹10 or less",
-      "All chat modes: shop, study, legal, creator",
-      "Renews automatically every month, cancel anytime",
     ],
   },
   pro: {
     title: "Pro",
+    daily: { monthly: "Under ₹17 a day, most popular", yearly: "Under ₹14 a day (about ₹13.67/day), most popular" },
+    agentLine: "Create your own custom agents, share them, and join others' agents (unlimited)",
     benefits: [
-      "Under ₹17 a day, most popular",
       "3,000 credits every month (about 100 images)",
       "Each image costs about ₹5 or less",
-      "All chat modes: shop, study, legal, creator",
-      "Renews automatically every month, cancel anytime",
     ],
   },
   super: {
     title: "Super",
+    daily: { monthly: "Under ₹50 a day", yearly: "Under ₹42 a day (about ₹41.07/day)" },
+    agentLine: "Create your own custom agents, share them, and join others' agents (unlimited)",
     benefits: [
-      "Under ₹50 a day",
       "12,000 credits every month (about 400 images)",
       "Each image costs about ₹4 or less",
-      "All chat modes: shop, study, legal, creator",
-      "Renews automatically every month, cancel anytime",
     ],
   },
 };
