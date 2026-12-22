@@ -35,7 +35,7 @@ describe("news lang", () => {
     expect(body.lang).toBe("en");
     expect(body.items.map((i) => i.title)).toEqual(["Monsoon rains lift crop sowing across India"]);
     expect(urls.every((u) => /thehindu\.com|indianexpress\.com/.test(u))).toBe(true);
-    expect([...store.keys()]).toEqual(["news:v9:en:general"]);
+    expect([...store.keys()]).toEqual(["news:v10:en:general"]);
   });
 
   it("lang na ho to Hindi feeds, purani cache key", async () => {
@@ -50,11 +50,22 @@ describe("news lang", () => {
     expect(body.lang).toBe("hi");
     expect(body.items[0]?.title).toBe("मंडी में आलू का भाव बढ़ा");
     expect(urls.some((u) => /thehindu\.com/.test(u))).toBe(false);
-    expect([...store.keys()]).toEqual(["news:v8:general"]);
+    expect([...store.keys()]).toEqual(["news:v10:general"]);
+  });
+
+  it("rashifal wali khabar kisi topic mein nahi aati", async () => {
+    const rss = `<rss><channel>
+<item><title>आज का राशिफल 21 दिसंबर 2026: इन चार राशि वालों का चमकेगा भाग्य, कोर्ट में फैसला</title><link>https://hi.example/h</link></item>
+<item><title>सुप्रीम कोर्ट ने जमानत पर फैसला सुनाया</title><link>https://hi.example/l</link></item>
+</channel></rss>`;
+    vi.stubGlobal("fetch", async () => new Response(rss, { status: 200 }));
+    const res = await handleNews(new Request("https://x.test/api/news?topic=legal"), fakeEnv(new Map()));
+    const body = (await res.json()) as { items: { link: string }[] };
+    expect(body.items.map((i) => i.link)).toEqual(["https://hi.example/l"]);
   });
 
   it("Hindi aur English ka cache alag", async () => {
-    const store = new Map<string, string>([["news:v8:farmer", JSON.stringify({ items: [{ title: "हिंदी", link: "https://h", source: null, published_at: null }], fetched_at: "x", source: "s" })]]);
+    const store = new Map<string, string>([["news:v10:farmer", JSON.stringify({ items: [{ title: "हिंदी", link: "https://h", source: null, published_at: null }], fetched_at: "x", source: "s" })]]);
     vi.stubGlobal("fetch", async () => new Response(RSS_EN, { status: 200 }));
     const res = await handleNews(new Request("https://x.test/api/news?topic=farmer&lang=en"), fakeEnv(store));
     const body = (await res.json()) as { items: { title: string }[] };
