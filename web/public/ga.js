@@ -6,6 +6,10 @@
   function gtag() { window.dataLayer.push(arguments); }
   window.gtag = gtag;
   gtag("js", new Date());
+  // Google Consent Mode: pehle sab "denied". Pehle "all" chuna ho to hi analytics granted (localStorage: sth_cookie_consent).
+  var saved = null;
+  try { saved = window.localStorage.getItem("sth_cookie_consent"); } catch (e) { saved = null; }
+  gtag("consent", "default", { analytics_storage: saved === "all" ? "granted" : "denied", ad_storage: "denied", ad_user_data: "denied", ad_personalization: "denied" });
   gtag("config", ID, { anonymize_ip: true });
   // gtag.js page load ke turant baad lade (async). Pehle ise user ki pehli harkat ya 8 second tak roka jaata tha,
   // jisse jaldi chale jaane wale visitor GA mein dikhte hi nahi the. Queue (dataLayer) pehle se bhar chuka hai, to page view kho nahi jaata.
