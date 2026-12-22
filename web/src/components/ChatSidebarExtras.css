@@ -186,8 +186,9 @@
 .crm-pop {
   position: absolute; right: 0; top: calc(100% + 4px); z-index: 30;
   min-width: 200px; padding: 6px; border-radius: 12px;
-  background: var(--bg, #fff); color: var(--fg, #111);
-  border: 1px solid rgba(127, 127, 127, 0.22);
+  /* App ke tokens: --surface (background) aur --text (rang). Dark aur light dono mein sahi. */
+  background: var(--surface, #ffffff); color: var(--text, #141413);
+  border: 1px solid var(--border, rgba(127, 127, 127, 0.22));
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.14);
 }
 .crm-item {
