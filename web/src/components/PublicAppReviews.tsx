@@ -7,11 +7,17 @@ export function PublicAppReviews({ lang }: { lang: SupportedLanguage }) {
   const [data, setData] = useState<Data | null>(null);
 
   useEffect(() => {
+    // Ye summary neeche hai, to pehla screen load hone ke baad hi mangte hain (render ki chain mein nahi).
     const ctrl = new AbortController();
-    getPublicAppReviews(ctrl.signal)
-      .then(setData)
-      .catch(() => setData(null));
-    return () => ctrl.abort();
+    const timer = window.setTimeout(() => {
+      getPublicAppReviews(ctrl.signal)
+        .then(setData)
+        .catch(() => setData(null));
+    }, 2500);
+    return () => {
+      window.clearTimeout(timer);
+      ctrl.abort();
+    };
   }, []);
 
   if (!data || data.count === 0 || data.average === null) return null;

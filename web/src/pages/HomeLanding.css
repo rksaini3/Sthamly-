@@ -615,4 +615,4 @@
   border-color: var(--accent);
 }
 
-.home a.home-switch-lang { color: var(--home-ink); }
+.home a.home-switch-lang { color: var(--home-ink); background: var(--home-bg); padding: 2px 6px; border-radius: 6px; }
