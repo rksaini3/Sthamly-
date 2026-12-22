@@ -14,6 +14,11 @@ import {
 import { cleanLanguage, cleanStarters, cleanTools, type AgentLanguage, type AgentTools } from "./customAgentDraft";
 import type { Env } from "./env";
 import { askGroqText } from "./providers/groq-text";
+import { grantTopupCredits } from "./credits";
+
+// Dost ka bheja agent pehli baar jodne par ek-baar ka chhota trial (live search / app action ke liye).
+// Ref user ke hisaab se fixed hai, isliye ye ek user ko sirf ek baar milta hai.
+export const AGENT_SHARE_TRIAL_CREDITS = 3;
 
 const REMIX_MODEL = "openai/gpt-oss-120b";
 export const REMIX_MAX_CHARS = 1500;
@@ -161,5 +166,7 @@ export async function acceptAgentShare(
     apps: [],
   });
   await db.update("agent_shares", `id=eq.${row.id}`, { accepted_count: row.accepted_count + 1 });
+  // Trial credit galti se accept ko na roke: fail hone par sirf log hota hai.
+  await grantTopupCredits(db, userId, AGENT_SHARE_TRIAL_CREDITS, `agent_share_trial:${userId}`).catch(() => undefined);
   return agent;
 }
