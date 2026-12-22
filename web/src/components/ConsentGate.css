@@ -1,38 +1,69 @@
-/* Chhota bottom card, halka parda. Claude ki tarah: bhari overlay nahi, sirf zaroori baat. */
+/* Ek hi sheet: DPDP sahmati aur cookies ki pasand. Neeche se khulti hai, halka parda, saaf card. */
 .consent-overlay {
   position: fixed;
   inset: 0;
   z-index: 1000;
-  background: rgba(0, 0, 0, 0.25);
+  background: rgba(10, 10, 10, 0.4);
   display: flex;
   align-items: flex-end;
   justify-content: center;
   padding: 0 max(12px, env(safe-area-inset-right, 0px)) max(12px, env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px));
 }
 .consent-sheet {
-  background: var(--bg, #fff);
-  color: var(--text, #111);
-  border: 1px solid var(--border, #ddd);
-  border-radius: 16px;
-  padding: 16px 18px 14px;
-  max-width: 420px;
+  background: var(--surface, #ffffff);
+  color: var(--text, #141413);
+  border: 1px solid var(--border, #e4e1d8);
+  border-radius: 20px;
+  padding: 20px 20px 16px;
+  max-width: 440px;
   width: 100%;
   box-sizing: border-box;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.22);
+  max-height: 88vh;
+  overflow-y: auto;
 }
-.consent-title { margin: 0 0 6px; font-size: 1rem; font-weight: 600; }
-.consent-body { margin: 0 0 12px; line-height: 1.5; font-size: 0.875rem; opacity: 0.85; }
+.consent-title { margin: 0 0 8px; font-size: 1.15rem; font-weight: 700; line-height: 1.3; }
+.consent-body { margin: 0 0 14px; line-height: 1.55; font-size: 0.9rem; opacity: 0.85; }
+.consent-options {
+  border: 0;
+  margin: 0 0 14px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.consent-legend { padding: 0; margin: 0 0 8px; font-size: 0.85rem; font-weight: 600; opacity: 0.8; }
+.consent-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 13px 14px;
+  border: 1.5px solid var(--border, #e4e1d8);
+  border-radius: 14px;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.consent-option[data-checked="true"] {
+  border-color: var(--accent, #b4532a);
+  background: color-mix(in srgb, var(--accent, #b4532a) 8%, transparent);
+}
+.consent-option input { margin: 3px 0 0; width: 18px; height: 18px; accent-color: var(--accent, #b4532a); flex-shrink: 0; }
+.consent-option-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.consent-option-title { font-weight: 600; font-size: 0.95rem; }
+.consent-option-sub { font-size: 0.8rem; line-height: 1.45; opacity: 0.75; }
 .consent-error { color: #b42318; font-size: 0.85rem; margin: 0 0 10px; }
 .consent-primary {
   display: block;
   width: 100%;
-  min-height: 42px;
+  min-height: 50px;
   border: 0;
-  border-radius: 10px;
-  background: var(--text, #111);
-  color: var(--bg, #fff);
+  border-radius: 14px;
+  background: var(--accent, #b4532a);
+  color: #ffffff;
   font: inherit;
-  font-weight: 500;
+  font-size: 0.98rem;
+  font-weight: 600;
   cursor: pointer;
 }
 .consent-primary:disabled { opacity: 0.6; cursor: default; }
@@ -41,7 +72,7 @@
   justify-content: center;
   align-items: center;
   gap: 8px;
-  margin-top: 10px;
+  margin-top: 12px;
   font-size: 0.8rem;
   opacity: 0.8;
 }
