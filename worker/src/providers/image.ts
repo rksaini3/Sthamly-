@@ -163,7 +163,9 @@ async function generateWithFlux(
       IMAGE_TIMEOUT_MS,
       opts.signal,
     );
-  } catch {
+  } catch (err) {
+    // Asli wajah (Workers AI ka message, jaise quota ya timeout) log mein jaati hai, user ko sirf clean message.
+    console.error(JSON.stringify({ event: "image_flux_run_error", detail: errorDetailOf(err) }));
     throw new ApiError("provider_unavailable");
   }
 
