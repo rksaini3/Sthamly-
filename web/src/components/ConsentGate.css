@@ -59,7 +59,7 @@
   min-height: 50px;
   border: 0;
   border-radius: 14px;
-  background: var(--accent, #b4532a);
+  background: #b4532a;
   color: #ffffff;
   font: inherit;
   font-size: 0.98rem;
