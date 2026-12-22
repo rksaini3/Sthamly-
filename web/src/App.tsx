@@ -6,7 +6,7 @@
 import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { AuthProvider, useAuth } from "./auth/AuthProvider";
-import { ChatPage } from "./pages/ChatPage";
+const ChatPage = lazy(() => import("./pages/ChatPage").then((m) => ({ default: m.ChatPage })));
 import { SitelinkPage, WORK_EN, STUDIO_EN } from "./pages/SitelinkPage";
 import { ABOUT_EN, BUSINESS_EN, CREATE_AGENT_EN, EXPLORE_AGENTS_EN, HOW_IT_WORKS_EN, PRICING_EN } from "./pages/marketingContent";
 import { ExtensionAuthPage } from "./pages/ExtensionAuthPage";
