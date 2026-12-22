@@ -118,10 +118,17 @@ export interface PublicReviewsPayload {
 
 // Sirf admin ki manzoor ki hui, aur comment wali samiksha (naam ya ID nahi).
 async function handlePublic(db: SupabaseClient): Promise<Response> {
-  const rows = await db.select<{ rating: number; comment: string | null; updated_at: string }>(
-    "app_reviews",
-    "is_public=eq.true&select=rating,comment,updated_at&order=updated_at.desc&limit=200",
-  );
+  // Public read homepage par chalti hai. DB ki koi error (jaise grant ki kami) homepage ko 500 na de:
+  // khali list bhejo aur log karo.
+  let rows: { rating: number; comment: string | null; updated_at: string }[] = [];
+  try {
+    rows = await db.select<{ rating: number; comment: string | null; updated_at: string }>(
+      "app_reviews",
+      "is_public=eq.true&select=rating,comment,updated_at&order=updated_at.desc&limit=200",
+    );
+  } catch (err) {
+    console.error("app_review_public_failed", err instanceof Error ? err.message : String(err));
+  }
   const count = rows.length;
   const average = count > 0 ? Math.round((rows.reduce((a, r) => a + r.rating, 0) / count) * 10) / 10 : null;
   const reviews = rows

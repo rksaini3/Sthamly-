@@ -490,7 +490,7 @@
 
 /* Clean footer: teen columns, bada gap nahi. */
 .home-footer-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; max-width: 960px; margin: 0 auto 24px; padding: 0 16px; }
-.home-footer-cols h4 { margin: 0 0 10px; font-size: 13px; font-weight: 600; opacity: 0.7; }
+.home-footer-cols h4, .home-footer-h { margin: 0 0 10px; font-size: 13px; font-weight: 600; }
 .home-footer-cols a { display: block; margin-bottom: 8px; font-size: 14px; }
 @media (max-width: 520px) { .home-footer-cols { grid-template-columns: 1fr 1fr; } }
 
@@ -542,7 +542,7 @@
 .home-login-or { font-size: 12px; opacity: 0.6; margin: 12px 0; }
 .home-section { padding: 40px 0 8px; }
 .home-section-title { font-size: 22px; margin: 0 0 8px; text-align: center; font-weight: 600; }
-.home-section-lead { font-size: 14px; opacity: 0.75; text-align: center; margin: 0 auto 20px; max-width: 560px; line-height: 1.6; }
+.home-section-lead { font-size: 14px; text-align: center; margin: 0 auto 20px; max-width: 560px; line-height: 1.6; }
 .home-agent-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); margin-top: 16px; }
 .home-agent-card { padding: 16px; border-radius: 14px; border: 1px solid rgba(127,127,127,0.25); min-width: 0; }
 .home-agent-card h3 { font-size: 16px; margin: 0 0 6px; }

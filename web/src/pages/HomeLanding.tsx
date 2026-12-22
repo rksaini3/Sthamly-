@@ -55,7 +55,7 @@ const T = {
     navPlans: "Plans",
     navFaq: "FAQ",
     h1: "Your AI Agent. Your Work. Made Simple.",
-    lead: "Sthamly is an AI agent platform for everyday work. Just say what you need, in Hindi, Hinglish or English.",
+    lead: "Sthamly is an AI agent platform for everyday work. Users can create their own agent and use it in Hindi, Hinglish or English.",
     cardTitle: "Get started",
     google: "Continue with Google",
     email: "Continue with email",
@@ -77,7 +77,9 @@ const T = {
     enterprise: { t: "Team & Enterprise", d: "For teams or large businesses. Talk to us directly.", cta: "Contact sales" },
     faqH2: "Frequently asked questions",
     faq: [
-      { q: "How does it work without prompts?", a: "Just type your question or task the way you would say it in your shop. Sthamly picks the right agent and tool for you." },
+      { q: "What is Sthamly?", a: "Sthamly is an AI agent platform for everyday work. You can create your own agent and use it in Hindi, Hinglish or English." },
+      { q: "What is an AI agent?", a: "An AI agent is an AI assistant built for a specific task. On Sthamly you can create your own agent for your work." },
+      { q: "Can beginners use Sthamly?", a: "Yes. Write what you need in simple words, the way you would tell a shopkeeper. You don't need coding skills." },
       { q: "Does it work in Hindi?", a: "Yes, in Hindi, Hinglish and English. Switching the language changes the whole page too." },
       { q: "Can I use it without logging in?", a: "Some features work without logging in. Once you create an account, your chats and credits stay with you." },
       { q: "How do payments work?", a: "Payments on the Plans page are made by UPI or card. Credit details are shown there." },
@@ -209,7 +211,7 @@ export function HomeLanding({ lang = "hi" }: { lang?: Lang }) {
           </div>
           <div className="home-foot-grid">
             <div>
-              <h4>{lang === "en" ? "Product" : "प्रोडक्ट"}</h4>
+              <p className="home-footer-h">{lang === "en" ? "Product" : "प्रोडक्ट"}</p>
               <Link to="/chat">{lang === "en" ? "Agents" : "एजेंट"}</Link>
               <Link to="/en/create-ai-agent">Create AI Agent</Link>
               <Link to="/en/explore-ai-agents">Explore AI Agents</Link>
@@ -218,18 +220,18 @@ export function HomeLanding({ lang = "hi" }: { lang?: Lang }) {
               <Link to={t.faqPath}>{t.navFaq}</Link>
             </div>
             <div>
-              <h4>{lang === "en" ? "Agents" : "एजेंट"}</h4>
+              <p className="home-footer-h">{lang === "en" ? "Agents" : "एजेंट"}</p>
               {t.agents.map((ag) => (
                 <Link key={ag.t} to="/chat">{ag.t}</Link>
               ))}
             </div>
             <div>
-              <h4>{lang === "en" ? "Resources" : "संसाधन"}</h4>
+              <p className="home-footer-h">{lang === "en" ? "Resources" : "संसाधन"}</p>
               <Link to="/blog">{t.footer.blog}</Link>
               <a href={COMMUNITY_URL} target="_blank" rel="noopener">{t.footer.community}</a>
             </div>
             <div>
-              <h4>{lang === "en" ? "Company" : "कंपनी"}</h4>
+              <p className="home-footer-h">{lang === "en" ? "Company" : "कंपनी"}</p>
               <Link to="/en/about">About Sthamly</Link>
               <Link to="/en/ai-agents-for-business">AI Agents for Business</Link>
               <Link to="/en/pricing">Pricing & Plans</Link>
@@ -237,7 +239,7 @@ export function HomeLanding({ lang = "hi" }: { lang?: Lang }) {
               <Link to="/contact">{lang === "en" ? "Sales" : "सेल्स"}</Link>
             </div>
             <div>
-              <h4>{lang === "en" ? "Terms and policies" : "शर्तें और नीतियाँ"}</h4>
+              <p className="home-footer-h">{lang === "en" ? "Terms and policies" : "शर्तें और नीतियाँ"}</p>
               <Link to="/privacy">{t.footer.privacy}</Link>
               <Link to="/terms">{t.footer.terms}</Link>
               <Link to="/refund">{t.footer.refund}</Link>
