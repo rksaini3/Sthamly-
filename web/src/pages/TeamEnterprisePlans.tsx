@@ -77,7 +77,7 @@ export function TeamEnterprisePlans({ lang: langProp }: { lang?: "hi" | "en" } =
       <div className="pp-team-grid">
         <article className="pp-team-card">
           <h3>Team</h3>
-          <p className="pp-team-tag">{en ? "Predictable usage for growing teams · 2–150 seats" : "बढ़ती टीमों के लिए तय उपयोग · 2–150 सीट"}</p>
+          <p className="pp-team-tag">{en ? "Predictable usage for growing teams · 5–150 seats" : "बढ़ती टीमों के लिए तय उपयोग · 5–150 सीट"}</p>
           <p className="pp-team-price">
             <strong>{annual ? "₹299" : "₹349"}</strong> {en ? "/ seat / month" : "/ सीट / महीना"}
           </p>
