@@ -747,6 +747,19 @@ function summaryText(outcomes: readonly StepOutcome[], allDone: boolean): string
 }
 
 // Orchestrator ka rasta: kaam chalao, file banao, aur chat mein saar aur download link do.
+// Image/banane wale route ke liye conversation. Client ki bheji ID sirf tab, jab wo isi user ki ho;
+// warna (purani ya delete ho chuki chat) naya conversation, taaki jawab sidebar mein save ho.
+async function conversationForCreate(db: SupabaseClient, userId: string, body: ChatBody): Promise<string> {
+  if (body.conversationId !== null) {
+    const rows = await db.select<{ id: string }>(
+      "conversations",
+      `id=eq.${body.conversationId}&user_id=eq.${userId}&select=id`,
+    );
+    if (rows.length > 0) return body.conversationId;
+  }
+  return createConversation(db, userId, body.message);
+}
+
 async function handleCreateRoute(
   request: Request,
   env: Env,
@@ -761,7 +774,7 @@ async function handleCreateRoute(
 ): Promise<Response> {
   // Conversation: history on ho to naya ya wahi jo user ne bheja (ownership pehle check ho chuki hai).
   const conversationId = userCtx.historyEnabled
-    ? (body.conversationId ?? (await createConversation(db, user.id, body.message)))
+    ? await conversationForCreate(db, user.id, body)
     : null;
 
   const response = createSseResponse(async (send) => {
