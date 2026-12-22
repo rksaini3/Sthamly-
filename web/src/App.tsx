@@ -111,6 +111,19 @@ function HomeGate() {
   return <HomeLanding />;
 }
 
+// "/en" : English homepage. Login user seedha chat par, jaise "/".
+function HomeGateEn() {
+  const { status } = useAuth();
+
+  if (status === "loading") {
+    return <BootScreen />;
+  }
+  if (status === "signed_in") {
+    return <Navigate to="/chat" replace />;
+  }
+  return <HomeLanding lang="en" />;
+}
+
 // Feature band hai to seedha chat par. Chalu hai to bachcha page dikhta hai. Jaankari aane tak loading.
 function FeatureGate({ name, children }: { name: FeatureName; children: React.ReactNode }) {
   const state = useFeatureState(name);
@@ -181,7 +194,7 @@ function AppRoutes() {
       <Route path="/tools/:slug" element={<ToolPage />} />
 
       {/* English public pages (/en...). Hindi-English ke jode seo.ts ke PAGE_PAIRS mein hain (hreflang). */}
-      <Route path="/en" element={<Navigate to="/" replace />} />
+      <Route path="/en" element={<HomeGateEn />} />
       <Route path="/en/faq" element={<FaqPage lang="en" />} />
       <Route path="/en/work" element={<SitelinkPage content={WORK_EN} />} />
       <Route path="/extension-auth" element={<ExtensionAuthPage />} />
