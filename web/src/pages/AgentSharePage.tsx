@@ -15,6 +15,8 @@ export function AgentSharePage() {
   const [preview, setPreview] = useState<Preview | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [added, setAdded] = useState(false);
+  const [bonus, setBonus] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -35,17 +37,24 @@ export function AgentSharePage() {
   }, [token]);
 
   async function add() {
-    if (busy) return;
+    if (busy || added) return;
     setBusy(true);
     setError(null);
     try {
       const access = await getAccessToken();
       if (!access) throw new Error("पहले लॉग-इन करें।");
-      await acceptSharedAgentApi(access, token);
+      const res = await acceptSharedAgentApi(access, token);
+      if (res.trial_credits > 0) {
+        // Bonus ki line dikhane ke liye thoda ruk kar chat par jaate hain.
+        setBonus(res.trial_credits);
+        setAdded(true);
+        window.setTimeout(() => navigate("/chat", { replace: true }), 1800);
+        return;
+      }
+      setAdded(true);
       navigate("/chat", { replace: true });
     } catch (err) {
       setError(err instanceof Error && err.message ? err.message : "एजेंट जोड़ा नहीं जा सका।");
-    } finally {
       setBusy(false);
     }
   }
@@ -65,7 +74,8 @@ export function AgentSharePage() {
           </ul>
           <p>इसे जोड़ने पर आपके खाते में इसका अपना रीमिक्स बनेगा: वही नाम और भूमिका, नए साफ़ निर्देशों के साथ।</p>
           <p>यह एजेंट आपके अपने खाते और क्रेडिट का इस्तेमाल करेगा। भेजने वाले की निजी चैट या ईमेल इससे साझा नहीं होंगे।</p>
-          <button type="button" onClick={() => void add()} disabled={busy}>
+          {bonus > 0 && <p role="status">पहली बार एजेंट जोड़ने पर {bonus} बोनस क्रेडिट जोड़े गए।</p>}
+          <button type="button" onClick={() => void add()} disabled={busy || added}>
             {busy ? "जोड़ा जा रहा है…" : "मेरे एजेंट्स में जोड़ें"}
           </button>
         </>
