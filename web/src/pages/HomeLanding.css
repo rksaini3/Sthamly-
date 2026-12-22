@@ -616,3 +616,9 @@
 }
 
 .home a.home-switch-lang { color: var(--home-ink); background: var(--home-bg); padding: 2px 6px; border-radius: 6px; }
+
+/* Minimal homepage: ek slim plans line aur simple footer links. */
+.home-plans-slim { text-align: center; display: grid; gap: 12px; justify-items: center; }
+.home-plans-slim .home-plan-btn { display: inline-block; width: auto; padding: 10px 20px; }
+.home-foot-links { display: flex; flex-wrap: wrap; gap: 8px 18px; justify-content: center; margin: 12px 0; font-size: 14px; }
+.home-foot-links a { color: inherit; opacity: 0.85; }
