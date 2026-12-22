@@ -211,7 +211,7 @@ export function HomeLanding({ lang = "hi" }: { lang?: Lang }) {
           </div>
           <div className="home-foot-grid">
             <div>
-              <h4>{lang === "en" ? "Product" : "प्रोडक्ट"}</h4>
+              <p className="home-footer-h">{lang === "en" ? "Product" : "प्रोडक्ट"}</p>
               <Link to="/chat">{lang === "en" ? "Agents" : "एजेंट"}</Link>
               <Link to="/en/create-ai-agent">Create AI Agent</Link>
               <Link to="/en/explore-ai-agents">Explore AI Agents</Link>
@@ -220,18 +220,18 @@ export function HomeLanding({ lang = "hi" }: { lang?: Lang }) {
               <Link to={t.faqPath}>{t.navFaq}</Link>
             </div>
             <div>
-              <h4>{lang === "en" ? "Agents" : "एजेंट"}</h4>
+              <p className="home-footer-h">{lang === "en" ? "Agents" : "एजेंट"}</p>
               {t.agents.map((ag) => (
                 <Link key={ag.t} to="/chat">{ag.t}</Link>
               ))}
             </div>
             <div>
-              <h4>{lang === "en" ? "Resources" : "संसाधन"}</h4>
+              <p className="home-footer-h">{lang === "en" ? "Resources" : "संसाधन"}</p>
               <Link to="/blog">{t.footer.blog}</Link>
               <a href={COMMUNITY_URL} target="_blank" rel="noopener">{t.footer.community}</a>
             </div>
             <div>
-              <h4>{lang === "en" ? "Company" : "कंपनी"}</h4>
+              <p className="home-footer-h">{lang === "en" ? "Company" : "कंपनी"}</p>
               <Link to="/en/about">About Sthamly</Link>
               <Link to="/en/ai-agents-for-business">AI Agents for Business</Link>
               <Link to="/en/pricing">Pricing & Plans</Link>
@@ -239,7 +239,7 @@ export function HomeLanding({ lang = "hi" }: { lang?: Lang }) {
               <Link to="/contact">{lang === "en" ? "Sales" : "सेल्स"}</Link>
             </div>
             <div>
-              <h4>{lang === "en" ? "Terms and policies" : "शर्तें और नीतियाँ"}</h4>
+              <p className="home-footer-h">{lang === "en" ? "Terms and policies" : "शर्तें और नीतियाँ"}</p>
               <Link to="/privacy">{t.footer.privacy}</Link>
               <Link to="/terms">{t.footer.terms}</Link>
               <Link to="/refund">{t.footer.refund}</Link>
