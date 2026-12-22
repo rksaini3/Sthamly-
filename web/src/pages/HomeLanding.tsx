@@ -2,9 +2,9 @@
 // Layout: hero, login card, kaam ke agent, plans (Team/Enterprise par "Contact sales"), FAQ, footer. Sthamly ka apna brand.
 
 import { PublicAppReviews } from "../components/PublicAppReviews";
-import { useState } from "react";
+import { Suspense, lazy, useState } from "react";
 import { Link } from "react-router-dom";
-import { TeamEnterprisePlans } from "./TeamEnterprisePlans";
+const TeamEnterprisePlans = lazy(() => import("./TeamEnterprisePlans").then((m) => ({ default: m.TeamEnterprisePlans })));
 import type { Lang } from "../lib/seo";
 import "./HomeLanding.css";
 
@@ -157,7 +157,9 @@ export function HomeLanding({ lang = "hi" }: { lang?: Lang }) {
             </button>
           </div>
           {planTab === "team" ? (
-            <TeamEnterprisePlans lang={lang} />
+            <Suspense fallback={null}>
+              <TeamEnterprisePlans lang={lang} />
+            </Suspense>
           ) : (
           <div className="home-plan-grid">
             <div className="home-plan-card">
