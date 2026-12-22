@@ -226,7 +226,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Pehle listener, taaki koi change miss na ho (token refresh, Google redirect, doosre tab se logout).
     authEventHandler = (event, session) => {
       if (!active) return;
-      if (event === "SIGNED_IN") track("login", { method: session?.user?.app_metadata?.provider ?? "email" });
+      if (event === "SIGNED_IN") {
+        const method = session?.user?.app_metadata?.provider ?? "email";
+        track("login", { method });
+        track("auth_success", { method });
+      }
       if (event === "PASSWORD_RECOVERY" && !suppressRecovery.current) setRecovering(true);
       apply(session);
     };
@@ -368,30 +372,47 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Google se login. Browser Google par jaata hai, wapas aane par Supabase session bana deta hai.
   // Ye page ko redirect karta hai, isliye successful hone par ye function kuch return nahi karta.
   const signInWithGoogle = useCallback(async (): Promise<void> => {
+    track("auth_start", { method: "google" });
     const { error } = await (await loadAuth()).signInWithOAuth({
       provider: "google",
       options: {
         redirectTo: `${window.location.origin}/chat`,
       },
     });
-    if (error) throw friendlyError(error, "Google से लॉग-इन नहीं हो सका। दोबारा कोशिश करें।");
+    if (error) {
+      track("auth_error", { method: "google", stage: "start" });
+      throw friendlyError(error, "Google से लॉग-इन नहीं हो सका। दोबारा कोशिश करें।");
+    }
   }, []);
 
   const signInWithEmailOtp = useCallback(async (email: string): Promise<void> => {
     const clean = email.trim();
-    if (!clean.includes("@")) throw new Error("सही ईमेल पता डालें।");
+    track("auth_start", { method: "email" });
+    if (!clean.includes("@")) {
+      track("auth_error", { method: "email", stage: "start" });
+      throw new Error("सही ईमेल पता डालें।");
+    }
     const { error } = await (await loadAuth()).signInWithOtp({
       email: clean,
       options: { shouldCreateUser: true },
     });
-    if (error) throw friendlyError(error, "कोड नहीं भेजा जा सका। थोड़ी देर बाद कोशिश करें।");
+    if (error) {
+      track("auth_error", { method: "email", stage: "start" });
+      throw friendlyError(error, "कोड नहीं भेजा जा सका। थोड़ी देर बाद कोशिश करें।");
+    }
   }, []);
 
   const verifyEmailOtp = useCallback(async (email: string, token: string): Promise<void> => {
     const clean = token.replace(/\D/g, "");
-    if (clean.length < 4) throw new Error("कोड सही नहीं है।");
+    if (clean.length < 4) {
+      track("auth_error", { method: "email", stage: "verify" });
+      throw new Error("कोड सही नहीं है।");
+    }
     const { error } = await (await loadAuth()).verifyOtp({ email: email.trim(), token: clean, type: "email" });
-    if (error) throw friendlyError(error, "कोड सही नहीं है या समय खत्म हो गया।");
+    if (error) {
+      track("auth_error", { method: "email", stage: "verify" });
+      throw friendlyError(error, "कोड सही नहीं है या समय खत्म हो गया।");
+    }
   }, []);
 
   // Login ke baad phone: Supabase naye number par OTP bhejta hai (phone_change).

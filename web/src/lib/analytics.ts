@@ -3,10 +3,20 @@
 
 type Params = Record<string, string | number | boolean>;
 
+// PWA ya browser: installed app (standalone) mein chal raha hai ya normal browser tab mein.
+export function displayMode(): "standalone" | "browser" {
+  try {
+    return window.matchMedia("(display-mode: standalone)").matches ? "standalone" : "browser";
+  } catch {
+    return "browser";
+  }
+}
+
+// Har event ke saath display_mode jaata hai, taaki browser aur installed PWA ka fark GA mein dikhe.
 export function track(name: string, params: Params = {}): void {
   try {
     const w = window as unknown as { gtag?: (...args: unknown[]) => void };
-    w.gtag?.("event", name, params);
+    w.gtag?.("event", name, { display_mode: displayMode(), ...params });
   } catch {
     // Analytics ki wajah se app kabhi nahi ruka.
   }
