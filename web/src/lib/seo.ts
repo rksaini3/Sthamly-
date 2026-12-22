@@ -117,7 +117,7 @@ export const PAGES_EN = {
   home: {
     title: "Sthamly – AI Agent Creation Platform | AI Agents for Everyone",
     description:
-      "Create your own AI agents with Sthamly. Name your agent, give it a job, connect your apps and chat in Hindi, Hinglish or English.",
+      "What is Sthamly? It is an AI agent platform. Create your own AI agent, connect your apps and chat in Hindi, Hinglish or English.",
     indexable: true,
     path: "/en",
     lang: "en",
