@@ -264,6 +264,14 @@ export function ChatPage() {
 
   const guestLeft = Math.max(0, GUEST_MESSAGES_PER_DAY - guestUsed);
   const guestBlocked = isGuest && guestLeft === 0;
+  // Funnel: guest ki din ki seema kab puri hui (har mount mein ek baar).
+  const guestLimitTracked = useRef(false);
+  useEffect(() => {
+    if (guestBlocked && !guestLimitTracked.current) {
+      guestLimitTracked.current = true;
+      track("guest_limit_reached", { limit: GUEST_MESSAGES_PER_DAY });
+    }
+  }, [guestBlocked]);
   // Guest aur login user, dono turant bhej sakte hain. Profile ka intezaar nahi: server user ka context khud padhta hai.
   const ready = isGuest || isMember;
   // Login user ki profile aate hi outbox ka pehla sandesh (agar pehle se pada hai).
@@ -1460,6 +1468,7 @@ export function ChatPage() {
               to="/login"
               className="btn-primary"
               style={{ textDecoration: "none", alignSelf: "flex-start" }}
+              onClick={() => track("guest_login_click")}
             >
               {tx("लॉग-इन करें", "Log in")}
             </Link>
