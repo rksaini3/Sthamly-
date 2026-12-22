@@ -21,6 +21,8 @@ export interface PageDef {
   path: string;
   // Page ki bhasha. Na ho to hindi maani jaati hai.
   lang?: Lang;
+  // noindex page par bhi canonical rakhna ho to true (jaise /login: ?ref= wale URL ek hi page par jayein).
+  keepCanonical?: boolean;
 }
 
 export const PAGES = {
@@ -55,7 +57,9 @@ export const PAGES = {
   login: {
     title: "Log in · Sthamly",
     description: "Sign in to your AI workspace, saved notebooks and role-based agents.",
-    indexable: true,
+    // Search se bahar: login page search mein nahi aana chahiye. Canonical /login hi rahe.
+    indexable: false,
+    keepCanonical: true,
     path: "/login",
   },
   private: {
@@ -304,7 +308,7 @@ function setAlternates(list: Alternate[] | null): void {
 
 // Page ke tags lagata hai. Browser ke DOM mein, React render ke baad.
 export function applyPageMeta(page: PageDef): void {
-  const url = page.indexable ? `${SITE_URL}${page.path}` : null;
+  const url = page.indexable || page.keepCanonical ? `${SITE_URL}${page.path}` : null;
   const lang = page.lang ?? "hi";
 
   document.documentElement.lang = lang;

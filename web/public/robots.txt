@@ -21,7 +21,7 @@ Allow: /product-photo-white-background
 Allow: /dukan-offer-poster-maker
 Allow: /whatsapp-payment-reminder
 Disallow: /chat/
-Disallow: /login
+# /login ko Disallow nahi kiya: crawler noindex dekh sake. Search se bahar rakhne ke liye noindex hai.
 Disallow: /usage
 Disallow: /settings
 Disallow: /gallery
