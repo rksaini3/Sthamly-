@@ -21,8 +21,8 @@ import {
 } from "../api/billing";
 import { PolicyLinks } from "../components/PolicyLinks";
 import { useLang } from "../lib/langContext";
-import { BOOSTER_COPY, PLAN_COPY, plansText } from "../lib/plansText";
-import { FREE_PLAN, PAID_PLANS, TOPUP_PACKS, type BillingCycle, type PaidPlan, type TopupPack } from "../lib/plans";
+import { BOOSTER_COPY, PLAN_COPY, RENEW_EN, plansText } from "../lib/plansText";
+import { FREE_PLAN, PAID_PLANS, RENEW_HI, TOPUP_PACKS, type BillingCycle, type PaidPlan, type TopupPack } from "../lib/plans";
 import { TeamEnterprisePlans } from "./TeamEnterprisePlans";
 import "./PlansPage.css";
 
@@ -54,8 +54,20 @@ export function PlansPage() {
   const tx = plansText(lang);
   const T = tx.t;
   const freeCopy = lang === "en" ? PLAN_COPY.free : { title: FREE_PLAN.title, benefits: FREE_PLAN.benefits };
-  const planCopy = (plan: PaidPlan) =>
-    lang === "en" ? PLAN_COPY[plan.id] : { title: plan.title, benefits: plan.benefits };
+  // Card ki lines: rozana kharch aur renewal cycle ke hisaab se badalti hain (monthly / yearly).
+  const planCopy = (plan: PaidPlan, cycle: BillingCycle) => {
+    if (lang === "en") {
+      const c = PLAN_COPY[plan.id];
+      return {
+        title: c.title,
+        lines: [c.daily[cycle], ...c.benefits, c.agentLine, RENEW_EN[cycle]],
+      };
+    }
+    return {
+      title: plan.title,
+      lines: [plan.daily[cycle], ...plan.benefits, plan.agentLine, RENEW_HI[cycle]],
+    };
+  };
 
   const [billing, setBilling] = useState<BillingStatus | null>(null);
   const [loadState, setLoadState] = useState<LoadState>("idle");
@@ -404,8 +416,8 @@ export function PlansPage() {
 
       <section className="pp-section" aria-labelledby="pp-plans-title">
         <div className="pp-section-head">
-          <h2 id="pp-plans-title">{T("monthlyTitle")}</h2>
-          <p>{T("monthlyIntro")}</p>
+          <h2 id="pp-plans-title">{T(cycle === "yearly" ? "yearlyTitle" : "monthlyTitle")}</h2>
+          <p>{T(cycle === "yearly" ? "yearlyIntro" : "monthlyIntro")}</p>
         </div>
           <div className="pp-cycle" role="group" aria-label={T("billingAria")}>
             <button
@@ -448,7 +460,7 @@ export function PlansPage() {
           {PAID_PLANS.map((plan) => (
             <article key={plan.id} className={plan.featured ? "pp-card pp-card-featured" : "pp-card"}>
               {plan.featured && <span className="pp-badge">{T("popular")}</span>}
-              <h3>{planCopy(plan).title}</h3>
+              <h3>{planCopy(plan, cycle).title}</h3>
               <p className="pp-price">
                 {cycle === "yearly" ? (
                   <>
@@ -462,7 +474,7 @@ export function PlansPage() {
               </p>
               <p className="pp-credits">{tx.creditsPerMonth(inr(plan.monthlyCredits))}</p>
               <ul className="pp-list">
-                {planCopy(plan).benefits.map((b) => (
+                {planCopy(plan, cycle).lines.map((b) => (
                   <li key={b}>{b}</li>
                 ))}
               </ul>

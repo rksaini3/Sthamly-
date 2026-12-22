@@ -2,7 +2,13 @@
 // Koi company, saal, founder ya marketplace ka daava nahi. Title aur description lib/seo.ts ke PAGES_EN mein hain.
 
 import type { SitelinkContent } from "./SitelinkPage";
-import { BOOSTER_COPY, PLAN_COPY } from "../lib/plansText";
+import { BOOSTER_COPY, PLAN_COPY, RENEW_EN } from "../lib/plansText";
+
+// Pricing page ki monthly lines: rozana kharch, credits, tasveer, agent, renewal.
+function monthlyLines(id: "basic" | "pro" | "super"): string[] {
+  const c = PLAN_COPY[id];
+  return [c.daily.monthly, ...c.benefits, c.agentLine, RENEW_EN.monthly];
+}
 
 export const CREATE_AGENT_EN: SitelinkContent = {
   h1: "Create Your Own AI Agent",
@@ -134,9 +140,9 @@ export const PRICING_EN: SitelinkContent = {
     "Start free. Move to a paid plan when you need more credits. Payments on the Plans page are made by UPI or card.",
   sections: [
     { h2: "Free · ₹0", p: "To get started.", list: PLAN_COPY.free.benefits },
-    { h2: "Basic · ₹299 a month", p: "Everyday small tasks.", list: PLAN_COPY.basic.benefits },
-    { h2: "Pro · ₹499 a month", p: "Most popular, for daily work.", list: PLAN_COPY.pro.benefits },
-    { h2: "Super · ₹1,499 a month", p: "More work, more credits.", list: PLAN_COPY.super.benefits },
+    { h2: "Basic · ₹299 a month", p: "Everyday small tasks.", list: monthlyLines('basic') },
+    { h2: "Pro · ₹499 a month", p: "Most popular, for daily work.", list: monthlyLines('pro') },
+    { h2: "Super · ₹1,499 a month", p: "More work, more credits.", list: monthlyLines('super') },
     { h2: BOOSTER_COPY.title, p: `${BOOSTER_COPY.note}.` },
     {
       h2: "Team and Enterprise",
