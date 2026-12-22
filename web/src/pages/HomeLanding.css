@@ -539,6 +539,7 @@
 .home-login-card { max-width: 360px; margin: 0 auto; padding: 20px; border-radius: 16px; border: 1px solid rgba(127,127,127,0.3); }
 .home-login-btn { display: block; padding: 12px 16px; border-radius: 10px; text-align: center; font-size: 15px; text-decoration: none; color: inherit; border: 1px solid rgba(127,127,127,0.35); }
 .home-login-email { color: #fff; background: #14162e; border-color: #14162e; }
+.home a.home-login-email { color: #fff; }
 .home-login-or { font-size: 12px; opacity: 0.6; margin: 12px 0; }
 .home-section { padding: 40px 0 8px; }
 .home-section-title { font-size: 22px; margin: 0 0 8px; text-align: center; font-weight: 600; }
