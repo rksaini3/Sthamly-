@@ -605,7 +605,7 @@ export function previewSharedAgentApi(
   return requestJson(`/api/user/agent-share/${encodeURIComponent(shareToken)}`, { token, method: "GET" });
 }
 
-export function acceptSharedAgentApi(token: string, shareToken: string): Promise<{ agent: CustomAgentItem }> {
+export function acceptSharedAgentApi(token: string, shareToken: string): Promise<{ agent: CustomAgentItem; trial_credits: number }> {
   return requestJson(`/api/user/agent-share/${encodeURIComponent(shareToken)}/accept`, { token, method: "POST" });
 }
 

@@ -154,7 +154,7 @@ export async function acceptAgentShare(
   userId: string,
   plan: string,
   token: string,
-): Promise<CustomAgentRow> {
+): Promise<{ agent: CustomAgentRow; trialCredits: number }> {
   const row = await readLiveShare(db, token);
   const snap = cleanSnapshot(row.snapshot);
   const instructions = await remixInstructions(env, snap);
@@ -166,7 +166,21 @@ export async function acceptAgentShare(
     apps: [],
   });
   await db.update("agent_shares", `id=eq.${row.id}`, { accepted_count: row.accepted_count + 1 });
-  // Trial credit galti se accept ko na roke: fail hone par sirf log hota hai.
-  await grantTopupCredits(db, userId, AGENT_SHARE_TRIAL_CREDITS, `agent_share_trial:${userId}`).catch(() => undefined);
-  return agent;
+  const trialCredits = await grantAgentShareTrial(db, userId, row.user_id);
+  return { agent, trialCredits };
+}
+
+// Pehli baar ka trial. Apna hi link khud khole to nahi milta. Pehle se mila ho to nahi milta (credit ref dobara nahi ginta).
+// Grant fail ho to accept nahi rukta, bas 0 lautata hai.
+export async function grantAgentShareTrial(db: SupabaseClient, userId: string, senderId: string): Promise<number> {
+  if (senderId === userId) return 0;
+  const ref = `agent_share_trial:${userId}`;
+  try {
+    const prior = await db.select<{ id: string }>("credit_events", `ref=eq.${ref}&select=id&limit=1`);
+    if (prior.length > 0) return 0;
+    await grantTopupCredits(db, userId, AGENT_SHARE_TRIAL_CREDITS, ref);
+    return AGENT_SHARE_TRIAL_CREDITS;
+  } catch {
+    return 0;
+  }
 }
