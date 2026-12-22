@@ -58,6 +58,7 @@ import "../styles/roleTheme.css";
 import { MessageActions } from "../components/MessageActions";
 import { UserMessageMenu } from "../components/UserMessageMenu";
 import { Markdown } from "../components/Markdown";
+import { LongAnswerCard, isLongAnswer } from "../components/LongAnswerCard";
 import { FormSubmitContext } from "../components/InlineForm";
 import { ActionSendContext } from "../components/ActionButton";
 import "../components/HomeCalm.css";
@@ -1302,11 +1303,21 @@ export function ChatPage() {
               ) : (
                 <div className={m.role === "assistant" ? "bubble-text bubble-md" : "bubble-text"}>
                   {m.role === "assistant" ? (
-                    <FormSubmitContext.Provider value={(t: string) => void handleSend({ text: t, base: messages, formSubmit: true })}>
-                      <ActionSendContext.Provider value={(t: string) => void handleSend({ text: t, base: messages })}>
-                        <Markdown text={m.content} onImageOpen={openImage} />
-                      </ActionSendContext.Provider>
-                    </FormSubmitContext.Provider>
+                    (() => {
+                      const md = (
+                        <FormSubmitContext.Provider value={(t: string) => void handleSend({ text: t, base: messages, formSubmit: true })}>
+                          <ActionSendContext.Provider value={(t: string) => void handleSend({ text: t, base: messages })}>
+                            <Markdown text={m.content} onImageOpen={openImage} />
+                          </ActionSendContext.Provider>
+                        </FormSubmitContext.Provider>
+                      );
+                      // Lamba jawab box mein, copy/share ke saath. Chhota jawab jaisa tha vaisa.
+                      return !m.pending && isLongAnswer(m.content) ? (
+                        <LongAnswerCard text={m.content}>{md}</LongAnswerCard>
+                      ) : (
+                        md
+                      );
+                    })()
                   ) : m.content}
                   {m.pending && (
                     <span className="cursor" aria-hidden="true">
