@@ -21,7 +21,8 @@ export const WELCOME_CREDITS = 25;
 
 // Roz ke free credits: free user ka plan-balance har din (IST) kam se kam itna ho jaata hai. Jama nahi hote:
 // 10 se zyada balance ho to kuch nahi milta. Paid plan par lagu nahi.
-export const DAILY_FREE_CREDITS = 10;
+// Har IST din sabko itne credit tak bharte hain (bachche hue credit kam hon to hi). Pehle 10 tha.
+export const DAILY_FREE_CREDITS = 30;
 
 export interface Balance {
   plan: number;

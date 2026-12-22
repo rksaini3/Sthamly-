@@ -132,7 +132,7 @@ export const RENEW_EN: Record<"monthly" | "yearly", string> = {
 export const PLAN_COPY = {
   free: {
     title: "Free",
-    benefits: ["Limited daily chat and creation", "Basic features"],
+    benefits: ["30 free credits every day", "Limited daily chat and creation", "Basic features"],
   },
   basic: {
     title: "Basic",
