@@ -20,6 +20,10 @@ import { grantTopupCredits } from "./credits";
 // Ref user ke hisaab se fixed hai, isliye ye ek user ko sirf ek baar milta hai.
 export const AGENT_SHARE_TRIAL_CREDITS = 3;
 
+// Spam se bachav (soft limit). Ek user roz zyada naye link nahi banata; ek link par ek minute mein zyada join nahi.
+export const MAX_NEW_SHARE_LINKS_PER_DAY = 20;
+export const MAX_ACCEPTS_PER_LINK_PER_MINUTE = 30;
+
 const REMIX_MODEL = "openai/gpt-oss-120b";
 export const REMIX_MAX_CHARS = 1500;
 
@@ -84,7 +88,15 @@ export async function createAgentShare(
     await db.update("agent_shares", `token=eq.${live.token}`, { snapshot: snapshotOf(agent) });
     return live.token;
   }
-  // Koi chalu link nahi (ya expire ho gaya): purane ko band karke naya link.
+  // Koi chalu link nahi (ya expire ho gaya): naya link. Roz ki seema: spam se bachne ke liye.
+  const since = new Date(now - 24 * 60 * 60 * 1000).toISOString();
+  const today = await db.select<{ id: string }>(
+    "agent_shares",
+    `user_id=eq.${userId}&created_at=gte.${since}&select=id`,
+  );
+  if (today.length >= MAX_NEW_SHARE_LINKS_PER_DAY) {
+    throw new ApiError("rate_limited", "आज के नए शेयर लिंक की सीमा पूरी हो गई। कल फिर कोशिश करें।");
+  }
   await db.update("agent_shares", `user_id=eq.${userId}&agent_id=eq.${agent.id}&revoked_at=is.null`, {
     revoked_at: new Date().toISOString(),
   });
@@ -148,6 +160,22 @@ export async function remixInstructions(env: Env, snap: AgentSnapshot): Promise<
   }
 }
 
+// Ek link par ek minute mein join ki seema (KV par minute-wise counter). KV ka count thoda dheela ho sakta hai,
+// isliye ye soft limit hai. KV na chale to join nahi rokte.
+async function assertAcceptRate(env: Env, token: string): Promise<void> {
+  const minute = Math.floor(Date.now() / 60_000);
+  const key = `agentshare:accept:${token}:${minute}`;
+  try {
+    const used = Number((await env.STATE.get(key)) ?? "0");
+    if (used >= MAX_ACCEPTS_PER_LINK_PER_MINUTE) {
+      throw new ApiError("rate_limited", "इस लिंक पर अभी बहुत लोग जुड़ रहे हैं। एक मिनट बाद फिर कोशिश करें।");
+    }
+    await env.STATE.put(key, String(used + 1), { expirationTtl: 120 });
+  } catch (err) {
+    if (err instanceof ApiError) throw err;
+  }
+}
+
 export async function acceptAgentShare(
   env: Env,
   db: SupabaseClient,
@@ -156,6 +184,7 @@ export async function acceptAgentShare(
   token: string,
 ): Promise<{ agent: CustomAgentRow; trialCredits: number }> {
   const row = await readLiveShare(db, token);
+  await assertAcceptRate(env, token);
   const snap = cleanSnapshot(row.snapshot);
   const instructions = await remixInstructions(env, snap);
   // apps: [] — dost ke apps nahi jude; wo khud jode. Plan ki agent-seema createCustomAgent lagata hai.
