@@ -176,9 +176,9 @@ export const TOOL_PAGES_EN: ToolPageDef[] = [
   {
     slug: "instagram-caption",
     path: "/en/tools/instagram-caption",
-    title: "AI Agent for Creators · Sthamly",
+    title: "Instagram caption in Hindi and English · Sthamly",
     description:
-      "Write Instagram captions and hashtags for your shop or product in English, Hindi or Hinglish. Simple steps and examples. Try Sthamly free.",
+      "Write Instagram captions in Hindi, English or Hinglish, with hashtags for your shop or product. Get 2 or 3 options. Free on Sthamly.",
     h1: "How to write Instagram captions for your shop",
     intro:
       "A good caption tells the viewer what they are looking at and why it matters. Sthamly writes captions and hashtags in English, Hindi or Hinglish, based on your product and your shop.",
