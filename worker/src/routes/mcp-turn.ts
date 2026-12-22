@@ -169,7 +169,8 @@ export async function tryMcpTurn(
   const session = await getMcpSession(env.STATE, userId, apiKey, fetch, allowedApps ?? undefined);
   if (!session) {
     // App jude hain aur user ne unka naam liya: chup chaap normal chat na jaaye (wo "access nahi" bolti hai).
-    if (toolkits.length > 0 && mentionedToolkits(message, toolkits).length > 0) {
+    // App ka naam (Sheets, Gmail...) liya hai to document wala raasta nahi, saaf jawab. Naam na ho to normal chat.
+    if (mentionedToolkits(message, mentionable).length > 0) {
       return textReply(traceId, "जुड़े हुए ऐप से अभी संपर्क नहीं हो पाया। थोड़ी देर बाद फिर से लिखें।");
     }
     return null;

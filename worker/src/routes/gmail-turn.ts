@@ -78,6 +78,9 @@ export async function handleActions(
   if (!/^[0-9a-f-]{36}$/i.test(id)) throw new ApiError("invalid_request");
 
   if (new URL(request.url).pathname.endsWith("/cancel")) {
+    // Connected app ka kaam ho to uska draft hatao; warna email ka. Sahi message dono ke liye.
+    const appDraft = await takeAppAction(env.STATE, id, userId);
+    if (appDraft) return json({ ok: true, message: "काम रद्द कर दिया गया।" });
     await takePending(env.STATE, id, userId);
     return json({ ok: true, message: "ईमेल रद्द कर दिया गया।" });
   }
