@@ -541,6 +541,13 @@ export function PlansPage() {
           </li>
           <li className="pp-row">
             <div className="pp-row-main">
+              <strong>{T("liveSearch")}</strong>
+              <span>{T("liveSearchNote")}</span>
+            </div>
+            <span className="pp-row-price">{T("liveSearchPrice")}</span>
+          </li>
+          <li className="pp-row">
+            <div className="pp-row-main">
               <strong>{T("imageMake")}</strong>
               <span>{T("perImage")}</span>
             </div>
