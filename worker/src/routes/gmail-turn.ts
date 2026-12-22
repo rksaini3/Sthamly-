@@ -30,6 +30,17 @@ import { callMcpTool } from "../composio/mcpClient";
 const SYSTEM =
   "तुम Sthamly के सहायक हो। अगर user ईमेल भेजने या अपना Gmail पढ़ने को कहे, तभी tool चुनो। बाकी सवालों पर कोई tool मत चुनो।";
 
+// MCP result ke content (text blocks) se app ka chhota message. Nahi mile to khaali.
+export function toolMessage(data: unknown): string {
+  const content = (data as { content?: unknown } | null)?.content ?? data;
+  const parts = Array.isArray(content) ? content : [content];
+  const texts = parts
+    .map((p) => (p && typeof p === "object" && typeof (p as { text?: unknown }).text === "string" ? (p as { text: string }).text : ""))
+    .filter((t) => t.length > 0);
+  const joined = texts.join(" ").replace(/\s+/g, " ").trim();
+  return Array.from(joined).slice(0, 160).join("");
+}
+
 function doneMeta(traceId: string) {
   return {
     request_id: traceId,
@@ -82,7 +93,14 @@ export async function handleActions(
       : { ok: false, data: null, error: "no_session" };
     if (!runApp.ok) {
       await grantTopupCredits(db, userId, APP_CREDITS, `app_refund:${id}`);
-      return json({ ok: false, message: "काम नहीं हो सका। क्रेडिट वापस जोड़ दिए गए हैं।" });
+      // App ka apna message (jaise "title missing") log mein aur user ko, chhota karke. Token ya data nahi.
+      const reason = toolMessage(runApp.data);
+      console.error(JSON.stringify({ event: "app_action_failed", tool: generic.tool, error: runApp.error, detail: reason.slice(0, 200) }));
+      return json({
+        ok: false,
+        message:
+          "काम नहीं हो सका। क्रेडिट वापस जोड़ दिए गए हैं।" + (reason ? ` (${reason})` : ""),
+      });
     }
     return json({ ok: true, message: "काम पूरा हो गया।" });
   }
