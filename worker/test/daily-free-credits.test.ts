@@ -43,9 +43,9 @@ describe("daily free credits", () => {
   });
 
   it("jama nahi hote: balance zyada ho to kuch nahi", async () => {
-    const f = fakeDb(25);
+    const f = fakeDb(DAILY_FREE_CREDITS + 5);
     await grantDailyFree(f.db, "u1", day1);
-    expect(f.get()).toBe(25);
+    expect(f.get()).toBe(DAILY_FREE_CREDITS + 5);
   });
 
   it("aadhe bache hon to sirf kami poori hoti hai", async () => {
