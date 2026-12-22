@@ -1,0 +1,48 @@
+/* Lamba jawab ka box. Rang theme ke tokens se, dark aur light dono mein. */
+.long-answer {
+  border: 1px solid var(--border, rgba(127, 127, 127, 0.3));
+  border-radius: 14px;
+  background: var(--surface, rgba(127, 127, 127, 0.06));
+  overflow: hidden;
+  margin: 4px 0 8px;
+}
+.long-answer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border, rgba(127, 127, 127, 0.2));
+  font-size: 0.85rem;
+  opacity: 0.85;
+}
+.long-answer-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.long-answer-tools {
+  display: inline-flex;
+  gap: 4px;
+}
+.long-answer-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.long-answer-btn:hover,
+.long-answer-btn:focus-visible {
+  background: rgba(127, 127, 127, 0.15);
+}
+.long-answer-body {
+  padding: 12px 14px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
