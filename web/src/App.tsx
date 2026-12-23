@@ -48,7 +48,6 @@ import { OnboardingGate } from "./components/OnboardingGate";
 import { OnboardingPage } from "./pages/OnboardingPage";
 import { BootScreen } from "./components/BootScreen";
 import { ConsentGate } from "./components/ConsentGate";
-import "./components/ConsentGate.css";
 
 // Login zaroori routes ke liye. Session load hone tak kuch nahi dikhata.
 function RequireAuth({ children }: { children: React.ReactNode }) {
