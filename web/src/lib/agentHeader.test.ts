@@ -21,6 +21,11 @@ describe("replyLanguageFor", () => {
     expect(replyLanguageFor("What is the DPDP Act?", "hi")).toBe("en");
     expect(replyLanguageFor("DPDP कानून क्या है", "en")).toBe("hi");
   });
+  it("sawal mein maangi bhasha jeetti hai", () => {
+    expect(replyLanguageFor("DPDP Act English me batao", "hi")).toBe("en");
+    expect(replyLanguageFor("Explain this in Hindi", "en")).toBe("hi");
+    expect(replyLanguageFor("भारत का DPDP कानून हिंग्लिश में समझाओ", "hi")).toBe("hinglish");
+  });
   it("pehchan na ho to app ki bhasha", () => {
     expect(replyLanguageFor("ok", "en")).toBe("en");
   });

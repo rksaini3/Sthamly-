@@ -78,6 +78,9 @@ function askedLanguage(text: string): SupportedLanguage | "hinglish" | null {
 // AI ke jawab ki bhasha hamesha sawal se tay hoti hai (sidebar ka chunav sirf app ki bhasha hai):
 // Devanagari -> hi, Roman Hinglish -> hinglish, English -> en. Pehchan na ho (jaise "ok") to app ki bhasha.
 export function replyLanguageFor(text: string, uiLang: SupportedLanguage): SupportedLanguage | "hinglish" {
+  // Sawal mein maangi gayi bhasha sabse pehle.
+  const asked = askedLanguage(text);
+  if (asked !== null) return asked;
   const detected = detectLanguage(text);
   if (detected === null) return uiLang;
   if (detected === "hi" && !/[\u0900-\u097F]/.test(text)) return "hinglish";
