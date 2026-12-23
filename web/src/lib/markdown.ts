@@ -73,6 +73,11 @@ const PATTERNS: Pattern[] = [
   },
 ];
 
+// Bachha hua ** (jo kisi jodi se na mile) text mein nahi dikhta: wo sirf formatting ka nishan tha.
+function plain(v: string): string {
+  return v.replace(/\*\*/g, "");
+}
+
 export function parseInline(text: string): Inline[] {
   const out: Inline[] = [];
   let rest = text;
@@ -90,10 +95,10 @@ export function parseInline(text: string): Inline[] {
     }
 
     if (best === null) {
-      out.push({ t: "text", v: rest });
+      out.push({ t: "text", v: plain(rest) });
       break;
     }
-    if (best.index > 0) out.push({ t: "text", v: rest.slice(0, best.index) });
+    if (best.index > 0) out.push({ t: "text", v: plain(rest.slice(0, best.index)) });
     out.push(best.node);
     rest = rest.slice(best.index + best.length);
   }
