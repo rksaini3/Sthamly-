@@ -15,6 +15,7 @@ Sthamly के मुख्य काम:
 
 ## ब्लॉग
 
+- [DPDP Act 2023 और DPDP Rules 2025: कानूनी रिसर्च गाइड](https://www.sthamly.com/blog/dpdp-rules-2025-legal-research): धाराएँ, तारीखें, penalty और आधिकारिक स्रोत
 - [Sthamly क्या है?](https://www.sthamly.com/blog/sthamly-kya-hai): बिना प्रॉम्प्ट का AI, हिंदी और हिंग्लिश में
 - [छोटे दुकानदार के लिए AI](https://www.sthamly.com/blog/ai-chhote-dukandar): WhatsApp ऑफ़र, प्रोडक्ट लिस्टिंग और पेमेंट रिमाइंडर
 
