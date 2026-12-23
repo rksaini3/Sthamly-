@@ -1414,15 +1414,7 @@ export function ChatPage() {
                 />
               )}
               {m.role === "assistant" && !m.pending && m.content.length > 0 && (
-                <VerdictBadge
-                  ticket={verificationFor(m.content)}
-                  getAccessToken={getAccessToken}
-                  onRated={(ticketId, rating) =>
-                    setVerifications((list) =>
-                      list.map((t) => (t.id === ticketId ? { ...t, user_rating: rating } : t)),
-                    )
-                  }
-                />
+                <VerdictBadge ticket={verificationFor(m.content)} />
               )}
             </article>
           ))}
