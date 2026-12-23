@@ -1,5 +1,57 @@
 // Sthamly AI web: chat ko file ya print mein badalne ke helpers. Sab kuch browser mein hota hai, server nahi.
 
+import { parseMarkdown, safeHref, type Block, type Inline } from "./markdown";
+
+// Print ke liye: jawab ka markdown (**bold**, list, table, code) HTML bankar dikhe, kachcha text nahi.
+function inlineToHtml(nodes: Inline[]): string {
+  return nodes
+    .map((n) => {
+      switch (n.t) {
+        case "text":
+          return escapeHtml(n.v);
+        case "b":
+          return `<strong>${inlineToHtml(n.c)}</strong>`;
+        case "i":
+          return `<em>${inlineToHtml(n.c)}</em>`;
+        case "code":
+          return `<code>${escapeHtml(n.v)}</code>`;
+        case "math":
+          return `<code>${escapeHtml(n.v)}</code>`;
+        case "a": {
+          const href = safeHref(n.href);
+          return href !== null ? `<a href="${escapeHtml(href)}">${inlineToHtml(n.c)}</a>` : inlineToHtml(n.c);
+        }
+      }
+    })
+    .join("");
+}
+
+function blockToHtml(b: Block): string {
+  switch (b.t) {
+    case "p":
+      return `<p>${inlineToHtml(b.c)}</p>`;
+    case "h":
+      return `<p class="h${b.level}"><strong>${inlineToHtml(b.c)}</strong></p>`;
+    case "ul":
+      return `<ul>${b.items.map((it) => `<li>${inlineToHtml(it)}</li>`).join("")}</ul>`;
+    case "ol":
+      return `<ol>${b.items.map((it) => `<li>${inlineToHtml(it)}</li>`).join("")}</ol>`;
+    case "table":
+      return `<table><thead><tr>${b.head.map((c) => `<th>${inlineToHtml(c)}</th>`).join("")}</tr></thead><tbody>${b.rows
+        .map((r) => `<tr>${r.map((c) => `<td>${inlineToHtml(c)}</td>`).join("")}</tr>`)
+        .join("")}</tbody></table>`;
+    case "code":
+      return `<pre><code>${escapeHtml(b.v)}</code></pre>`;
+    case "img":
+      return `<p>[तस्वीर]</p>`;
+  }
+}
+
+// Jawab ka markdown -> print-safe HTML. Sab text escape hota hai.
+export function markdownToPrintHtml(text: string): string {
+  return parseMarkdown(text).map(blockToHtml).join("");
+}
+
 export interface ExportMessage {
   role: "user" | "assistant";
   content: string;
@@ -52,7 +104,11 @@ export function chatToPrintHtml(title: string, messages: ExportMessage[]): strin
       const body = m.content.trim();
       const extra = m.image ? "[तस्वीर]" : m.attachment ? "[फ़ाइल]" : "";
       const text = [body, extra].filter((x) => x.length > 0).join("\n");
-      return `<section class="msg ${m.role}"><div class="who">${escapeHtml(label)}</div><div class="txt">${escapeHtml(text)}</div></section>`;
+      const body2 =
+        m.role === "assistant" && body.length > 0
+          ? markdownToPrintHtml(body) + (extra ? `<p>${escapeHtml(extra)}</p>` : "")
+          : `<div class="plain">${escapeHtml(text)}</div>`;
+      return `<section class="msg ${m.role}"><div class="who">${escapeHtml(label)}</div><div class="txt">${body2}</div></section>`;
     })
     .join("\n");
   const safeTitle = escapeHtml(title.trim() || "Sthamly चैट");
@@ -62,7 +118,17 @@ export function chatToPrintHtml(title: string, messages: ExportMessage[]): strin
   h1 { font-size: 18pt; margin: 0 0 16px; font-weight: 600; }
   .msg { margin: 0 0 14px; break-inside: avoid; }
   .who { font-size: 10pt; color: #5e5d59; margin-bottom: 2px; }
-  .txt { white-space: pre-wrap; }
+  .plain { white-space: pre-wrap; }
+  .txt p { margin: 0 0 8px; }
+  .txt ul, .txt ol { margin: 0 0 8px; padding-left: 22px; }
+  .txt .h1, .txt .h2, .txt .h3 { font-size: 14pt; margin: 10px 0 4px; }
+  .txt pre { white-space: pre-wrap; background: #f5f4ef; padding: 8px; border-radius: 6px; font-size: 11pt; }
+  .txt code { font-family: ui-monospace, monospace; font-size: 11pt; }
+  .txt table { width: 100%; border-collapse: collapse; margin: 6px 0 10px; table-layout: fixed; font-size: 11.5pt; }
+  .txt th, .txt td { border: 1px solid #c9c6bb; padding: 5px 7px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+  .txt th { background: #f0eee6; font-weight: 600; }
+  .txt thead { display: table-header-group; }
+  .txt tr { break-inside: avoid; }
   .user .txt { background: #f0eee6; padding: 8px 10px; border-radius: 8px; }
 </style></head><body><h1>${safeTitle}</h1>${blocks}</body></html>`;
 }

@@ -17,26 +17,26 @@ const base: VerificationTicket = {
   created_at: "2026-12-10T09:00:00Z",
   expert: { name: "Asha", rating: 4.9 },
 };
-const noop = async () => null;
 
 describe("VerdictBadge", () => {
   it("awaiting_payment par kuch nahi dikhata", () => {
-    const { container } = render(<VerdictBadge ticket={{ ...base, status: "awaiting_payment" }} getAccessToken={noop} onRated={() => {}} />);
+    const { container } = render(<VerdictBadge ticket={{ ...base, status: "awaiting_payment" }} />);
     expect(container.textContent).toBe("");
   });
-  it("answered par expert ka naam, rating aur rating ke star", () => {
-    const { container } = render(<VerdictBadge ticket={base} getAccessToken={noop} onRated={() => {}} />);
-    expect(container.textContent).toMatch(/Verified by Asha ⭐ 4\.9 ✅/);
-    expect(container.querySelectorAll(".verdict-star").length).toBe(5);
+  it("answered par sirf expert ka naam aur verified ka nishan, koi star nahi", () => {
+    const { container } = render(<VerdictBadge ticket={base} />);
+    expect(container.textContent).toMatch(/Verified by Asha ✅/);
+    expect(container.querySelectorAll(".verdict-star").length).toBe(0);
+    expect(container.textContent).not.toContain("⭐");
   });
   it("corrected par sudhaar ka note dikhta hai", () => {
     const { container } = render(
-      <VerdictBadge ticket={{ ...base, verdict: "corrected", expert_note: "धारा 138 की समय-सीमा 30 दिन है" }} getAccessToken={noop} onRated={() => {}} />,
+      <VerdictBadge ticket={{ ...base, verdict: "corrected", expert_note: "धारा 138 की समय-सीमा 30 दिन है" }} />,
     );
     expect(container.textContent).toMatch(/सुधार: धारा 138/);
   });
   it("refunded par wapas ka message", () => {
-    const { container } = render(<VerdictBadge ticket={{ ...base, status: "refunded" }} getAccessToken={noop} onRated={() => {}} />);
+    const { container } = render(<VerdictBadge ticket={{ ...base, status: "refunded" }} />);
     expect(container.textContent).toMatch(/₹49 वापस/);
   });
 });

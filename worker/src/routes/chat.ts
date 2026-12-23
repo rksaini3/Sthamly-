@@ -893,7 +893,8 @@ async function handleUserChat(
   }
 
   // Orchestrator: planner tay karta hai ki ye baatcheet hai ya kuch banana hai.
-  const plan: Plan = body.skipPlan
+  // Agent chuna ho to hamesha agent ke saath baatcheet: project/doc ka planner agent ke nirdesh nahi leta.
+  const plan: Plan = body.skipPlan || body.agentId !== null
     ? { route: "chat", role: "general", steps: [] }
     : pdfIntentPlan(body.message, priorMessages) ??
       (await planOrChat(env, body.message, priorMessages, request.signal, traceId));
