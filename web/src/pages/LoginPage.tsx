@@ -8,6 +8,7 @@ import { EmailOtpLogin } from "../components/EmailOtpLogin";
 import { NeuronHero } from "../components/NeuronHero";
 import { saveRefCode } from "../api/billing";
 import { PolicyLinks } from "../components/PolicyLinks";
+import { Link } from "react-router-dom";
 import "../styles/login-method.css";
 import "../styles/login-claude.css";
 
@@ -109,6 +110,11 @@ export function LoginPage() {
         )}
 
         <div className="lg-legal">
+          <p>
+            {tx("जारी रखकर आप हमारी", "By continuing, you agree to our")} <Link to="/terms">{tx("शर्तें", "Terms")}</Link>{" "}
+            {tx("और", "and")} <Link to="/privacy">{tx("गोपनीयता नीति", "Privacy Policy")}</Link>
+            {tx(" से सहमत होते हैं।", ".")}
+          </p>
           <PolicyLinks />
         </div>
       </section>

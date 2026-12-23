@@ -2,8 +2,9 @@
 // पीले [ ] वाले हिस्से व्यवसाय की असली जानकारी हैं (कानूनी नाम, पता, समय-सीमा, शिकायत अधिकारी)।
 // ये भरे बिना पेज को सार्वजनिक (merge) न करें, क्योंकि Razorpay की स्वीकृति इन्हीं पर निर्भर है।
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
+import { applyAnalyticsConsent, readCookieChoice, writeCookieChoice } from "../lib/cookieConsent";
 import { PolicyLinks } from "../components/PolicyLinks";
 import { FEEDBACK_EMAIL, SUPPORT_WHATSAPP, feedbackHref, supportHref } from "../lib/support";
 import "./PolicyPage.css";
@@ -128,7 +129,13 @@ function PrivacyBody() {
         ],
         [
           "Cookies और स्थानीय संग्रह",
-          "Login session आपके browser के localStorage में रहता है, cookie में नहीं। Google Analytics (GA4) अपनी cookies (जैसे _ga) तभी लगाता है जब आप analytics के लिए हाँ कहें। कुकी बैनर पर आप \"सिर्फ़ ज़रूरी\" चुनें तो analytics बंद रहता है। आपका चुनाव localStorage में रहता है, और आप इसे ब्राउज़र की साइट सेटिंग से भी साफ़ कर सकते हैं। पेमेंट के समय Razorpay अपनी तकनीकी cookies लगा सकता है, जो उसकी नीति के अनुसार चलती हैं।",
+          <>
+            Login session आपके browser के localStorage में रहता है, cookie में नहीं। पेज देखे जाने की गिनती के लिए Google Analytics (GA4)
+            अपनी cookies (जैसे _ga) लगाता है; विज्ञापन के लिए कोई डेटा नहीं जाता। आप इसे नीचे के बटन से बंद कर सकते हैं। पेमेंट के समय
+            Razorpay अपनी तकनीकी cookies लगा सकता है, जो उसकी नीति के अनुसार चलती हैं।
+            <br />
+            <AnalyticsToggle />
+          </>,
         ],
         ["बच्चे", "यह सेवा 18 साल से कम उम्र के लोगों के लिए नहीं है।"],
         [
@@ -139,6 +146,23 @@ function PrivacyBody() {
         ],
       ]}
     />
+  );
+}
+
+function AnalyticsToggle() {
+  const [off, setOff] = useState(() => readCookieChoice() === "essential");
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        const choice = off ? "all" : "essential";
+        writeCookieChoice(choice);
+        applyAnalyticsConsent(choice);
+        setOff(!off);
+      }}
+    >
+      {off ? "Analytics चालू करें" : "Analytics बंद करें"}
+    </button>
   );
 }
 
