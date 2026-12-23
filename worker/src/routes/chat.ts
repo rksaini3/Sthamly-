@@ -29,7 +29,7 @@ import { isTutorAgentName } from "../tutorAgent";
 import { createSseResponse } from "../sse";
 import { signedDownloadUrl } from "../storage";
 import { createSupabase, type SupabaseClient } from "../supabase";
-import { assertChatAllowance, assertCredits, CREDITS_LIVE_EXTRA, spendCredits } from "../credits";
+import { assertChatAllowance } from "../credits";
 import { tryMcpTurn } from "./mcp-turn";
 
 // ---- Limits ----
@@ -530,11 +530,8 @@ async function runChat(run: ChatRun): Promise<Response> {
   // Nayi conversation: provider call se pehle bana do, taaki reply ka sahi id mile.
   const conversationId = owner ? await owner.resolveConversation() : null;
 
-  // 4b. Chat ki 5 ghante ki seema (plan ke hisaab se) + daily token seema (assertWithinDailyQuota). Credit sirf live search ke extra par.
+  // 4b. Chat ki 5 ghante ki seema (plan ke hisaab se) + daily token seema (assertWithinDailyQuota). Chat aur live search dono mufat hain.
   if (owner) await assertChatAllowance(db, owner.userId);
-  if (owner && run.live.requested) {
-    await assertCredits(db, owner.userId, CREDITS_LIVE_EXTRA);
-  }
 
   // 5. Model chunav. Yahin provider ka pehla chunk tak wait hota hai.
   // Search wala raasta model search khatam hone ke baad chunta hai (stream ke andar); baaki pehle wala tareeka.
@@ -620,19 +617,8 @@ async function runChat(run: ChatRun): Promise<Response> {
             }).catch(logFailure("save_turn_failed", traceId))
           : Promise.resolve();
 
-      // Chat ke liye credit nahi katta. Sirf live search ka extra credit tab katta hai jab live result mila ho.
-      const liveCredit = run.live.requested && run.live.found ? CREDITS_LIVE_EXTRA : 0;
-      const creditWrite = saveable && owner && liveCredit > 0
-        ? spendCredits(db, owner.userId, liveCredit, `chat_live:${traceId}`)
-            .then((ok) => {
-              if (!ok) {
-                console.error(JSON.stringify({ event: "credit_spend_short", request_id: traceId }));
-              }
-            })
-            .catch(logFailure("credit_spend_failed", traceId))
-        : Promise.resolve();
-
-      execCtx.waitUntil(Promise.all([usageWrite, saveWrite, creditWrite]));
+      // Chat aur live search ka koi credit nahi katta (product faisla).
+      execCtx.waitUntil(Promise.all([usageWrite, saveWrite]));
     }
 
     if (aborted) return;
@@ -955,9 +941,6 @@ async function handleUserChat(
     const live: { requested: boolean; found: boolean; sources: LiveSource[] } = { requested: false, found: false, sources: [] };
     const wantsSearch = keywordLive || (await needsWebSearch(env, body.message, request.signal));
     if (!wantsSearch) return { messages: msgs, inputEstimate: estimateInput(msgs), live };
-    // Khoj ka extra credit: credit na ho to khoj nahi, sirf saadha jawab.
-    const hasLiveCredit = await assertCredits(db, user.id, CREDITS_LIVE_EXTRA).then(() => true, () => false);
-    if (!hasLiveCredit) return { messages: msgs, inputEstimate: estimateInput(msgs), live };
     live.requested = true;
     await notifySearching();
     const answer = await optionalStep("live", traceId, () =>
