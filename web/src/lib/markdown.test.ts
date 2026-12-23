@@ -9,8 +9,14 @@ describe("parseInline", () => {
     expect(out[1]).toEqual({ t: "text", v: " Ek fixed time par" });
   });
 
-  it("adhoora ** (stream ke beech) seedha text rehta hai", () => {
-    expect(parseInline("**adhoora")).toEqual([{ t: "text", v: "**adhoora" }]);
+  it("adhoora ** (stream ke beech) bina ** ke text rehta hai", () => {
+    expect(parseInline("**adhoora")).toEqual([{ t: "text", v: "adhoora" }]);
+  });
+
+  it("galat jodi wala ** (model ki adhoori bold line) text mein nahi dikhta", () => {
+    const out = parseInline("**भारत में तहत **डेटा फ्युडिशरी (Data Fiduciary)** के रूप में।**");
+    const text = out.map((n) => ("v" in n ? n.v : "")).join("") + out.map((n) => ("c" in n ? JSON.stringify(n.c) : "")).join("");
+    expect(text).not.toContain("**");
   });
 
   it("*italic* aur `code` sambhalta hai", () => {
