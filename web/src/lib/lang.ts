@@ -65,10 +65,22 @@ export function detectLanguage(text: string): SupportedLanguage | null {
   return hasRomanHindi ? "hi" : "en";
 }
 
-// AI ke jawab ki bhasha. Pakka chunav (hi/en) hamesha jeetta hai. Auto mein user ke likhne ka tareeka:
-// Devanagari -> hi, Roman Hinglish -> hinglish, sirf English -> en.
-export function replyLanguageFor(text: string, choice: LangChoice, uiLang: SupportedLanguage): SupportedLanguage | "hinglish" {
-  if (choice !== "auto") return choice;
+// User ne sawal mein hi bhasha maangi ho ("English me batao"). Do bhasha ka naam ho to kuch tay nahi karte.
+function askedLanguage(text: string): SupportedLanguage | "hinglish" | null {
+  const t = text.toLowerCase();
+  const asked: (SupportedLanguage | "hinglish")[] = [];
+  if (/\bin english\b|\b(english|angrezi) (me|mein|mai)\b|(अंग्रेज़ी|अंग्रेजी|इंग्लिश) में/.test(t)) asked.push("en");
+  if (/\bin hinglish\b|\bhinglish (me|mein|mai)\b|हिंग्लिश में/.test(t)) asked.push("hinglish");
+  if (/\bin hindi\b|\bhindi (me|mein|mai)\b|(हिंदी|हिन्दी) में/.test(t)) asked.push("hi");
+  return asked.length === 1 ? asked[0]! : null;
+}
+
+// AI ke jawab ki bhasha hamesha sawal se tay hoti hai (sidebar ka chunav sirf app ki bhasha hai):
+// Devanagari -> hi, Roman Hinglish -> hinglish, English -> en. Pehchan na ho (jaise "ok") to app ki bhasha.
+export function replyLanguageFor(text: string, uiLang: SupportedLanguage): SupportedLanguage | "hinglish" {
+  // Sawal mein maangi gayi bhasha sabse pehle.
+  const asked = askedLanguage(text);
+  if (asked !== null) return asked;
   const detected = detectLanguage(text);
   if (detected === null) return uiLang;
   if (detected === "hi" && !/[\u0900-\u097F]/.test(text)) return "hinglish";
