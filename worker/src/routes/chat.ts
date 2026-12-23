@@ -30,6 +30,7 @@ import { createSseResponse } from "../sse";
 import { signedDownloadUrl } from "../storage";
 import { createSupabase, type SupabaseClient } from "../supabase";
 import { assertChatAllowance } from "../credits";
+import { detectReplyLanguage } from "../replyLanguage";
 import { tryMcpTurn } from "./mcp-turn";
 
 // ---- Limits ----
@@ -177,6 +178,8 @@ interface ChatRun {
   planName: string;
   maxOutputTokens: number;
   hindi: boolean;
+  // Agent ka naam (agar agent chuna ho): jawab ke upar dikhta hai.
+  agentLabel: string | null;
   isFreePlan: boolean;
   owner: OwnerContext | null;
   // Live search: maanga gaya ho, mila ho, aur kaun se sources.
@@ -565,6 +568,12 @@ async function runChat(run: ChatRun): Promise<Response> {
     }
     const routed = early ?? (await routeNow(streamMessages));
     let reply = "";
+    // Agent ka naam jawab ke upar (saved jawab mein bhi rahe, history reload par bhi dikhe).
+    if (run.agentLabel !== null) {
+      const head = `🤖 ${run.agentLabel}\n\n`;
+      reply += head;
+      await send({ event: "delta", data: { text: head } });
+    }
     let finishReason: "stop" | "length" | "error" = "stop";
     let providerInput = 0;
     let providerOutput = 0;
@@ -891,6 +900,7 @@ async function handleUserChat(
 
   // Agent chuna ho to uske nirdesh aur uske chune apps. Agent na mile to koi app nahi (surakshit taraf).
   let agentInstructions: string | null = null;
+  let agentLabel: string | null = null;
   let allowedApps: string[] | null = null;
   let tutorAgent = false;
   if (body.agentId !== null) {
@@ -899,6 +909,7 @@ async function handleUserChat(
     allowedApps = agent?.apps ?? [];
     agentInstructions = agent?.instructions ?? null;
     tutorAgent = isTutorAgentName(agent?.name);
+    agentLabel = agent?.name ?? null;
   }
 
   // Gmail jude ho to email ka kaam pehle (tool call). Tool na chune to normal chat chalti hai.
@@ -912,7 +923,9 @@ async function handleUserChat(
   // Mode "general" (default) ho to planner ka role lete hain. Chip se chuna role wahi rehta hai.
   // Tutor naam wale agent par हमेशा कॉलेज ट्यूटर वाले नियम (और खबर बंद), चाहे chip कुछ भी हो।
   const mode: ChatMode = tutorAgent ? "tutor" : body.mode === "general" ? plan.role : body.mode;
-  let messages = buildMessages(body.language ?? userCtx.language, mode, priorMessages, body.message);
+  // Jawab ki bhasha: user ke message ki bhasha pehle (English likha to English), warna settings wali.
+  const replyLang = detectReplyLanguage(body.message) ?? body.language ?? userCtx.language;
+  let messages = buildMessages(replyLang, mode, priorMessages, body.message);
   if (agentInstructions !== null) messages = withAgentInstructions(messages, agentInstructions);
   // Memory on ho to सहेजी बातें system message में जाती हैं। बंद हो तो कुछ नहीं जाता।
   if (userCtx.memoryEnabled) {
@@ -971,7 +984,8 @@ async function handleUserChat(
     prepare,
     planName: userCtx.plan.plan,
     maxOutputTokens: userCtx.plan.maxOutputTokens,
-    hindi: (body.language ?? userCtx.language) !== "en",
+    hindi: replyLang !== "en",
+    agentLabel,
     isFreePlan: userCtx.plan.plan === "free",
     live: { requested: false, found: false, sources: [] },
     owner: {
@@ -1024,6 +1038,7 @@ async function handleGuestChat(
     planName: GUEST_PLAN,
     maxOutputTokens: GUEST_MAX_OUTPUT_TOKENS,
     hindi: true,
+    agentLabel: null,
     isFreePlan: true,
     owner: null,
   });
