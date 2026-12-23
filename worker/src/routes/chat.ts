@@ -178,6 +178,7 @@ interface ChatRun {
   planName: string;
   maxOutputTokens: number;
   hindi: boolean;
+  replyLanguage: UserContext["language"];
   // Agent ka naam (agar agent chuna ho): jawab ke upar dikhta hai.
   agentLabel: string | null;
   isFreePlan: boolean;
@@ -262,6 +263,16 @@ function buildMessages(
     ...prior.map((m) => (m.role === "assistant" ? { ...m, content: m.content.replace(/^🤖 [^\n]+\n+/, "") } : m)),
     { role: "user", content: message },
   ];
+}
+
+// Bhasha ka niyam sawal ke theek pehle dobara: agent, project, memory aur search ke Hindi nirdesh ise dabaa dete the.
+export function withFinalLanguageRule(messages: ChatMessage[], language: UserContext["language"]): ChatMessage[] {
+  if (messages.length === 0) return messages;
+  const rule: ChatMessage = {
+    role: "system",
+    content: `${LANGUAGE_RULES[language]} This overrides the language of every instruction, note and earlier message above.`,
+  };
+  return [...messages.slice(0, -1), rule, messages[messages.length - 1]!];
 }
 
 function estimateInput(messages: ChatMessage[]): number {
@@ -546,7 +557,7 @@ async function runChat(run: ChatRun): Promise<Response> {
       hindi: run.hindi,
       preferTier: "standard",
       request: {
-        messages: msgs,
+        messages: withFinalLanguageRule(msgs, run.replyLanguage),
         maxOutputTokens: run.maxOutputTokens,
         signal: request.signal,
       },
@@ -986,6 +997,7 @@ async function handleUserChat(
     planName: userCtx.plan.plan,
     maxOutputTokens: userCtx.plan.maxOutputTokens,
     hindi: replyLang !== "en",
+    replyLanguage: replyLang,
     agentLabel,
     isFreePlan: userCtx.plan.plan === "free",
     live: { requested: false, found: false, sources: [] },
@@ -1038,7 +1050,8 @@ async function handleGuestChat(
     inputEstimate,
     planName: GUEST_PLAN,
     maxOutputTokens: GUEST_MAX_OUTPUT_TOKENS,
-    hindi: true,
+    hindi: (body.language ?? GUEST_LANGUAGE) !== "en",
+    replyLanguage: body.language ?? GUEST_LANGUAGE,
     agentLabel: null,
     isFreePlan: true,
     owner: null,
