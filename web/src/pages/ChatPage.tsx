@@ -953,7 +953,7 @@ export function ChatPage() {
           history: sendHistory ? priorTurns : undefined,
           idempotencyKey: crypto.randomUUID(),
           mode,
-          language: replyLanguageFor(text, langChoice, observe(text)),
+          language: replyLanguageFor(text, observe(text)),
           skipPlan: override?.formSubmit === true,
           agentId: override?.agentId ?? agentId,
         },

@@ -13,15 +13,15 @@ describe("splitAgentName", () => {
 
 describe("replyLanguageFor", () => {
   const q = "India mein AI Platforms ke liye DPDP Act, 2023 ke under Legal Compliance.";
-  it("auto mein Roman Hinglish -> hinglish", () => {
-    expect(replyLanguageFor(q, "auto", "hi")).toBe("hinglish");
+  it("Roman Hinglish sawal -> hinglish, app ki bhasha jo bhi ho", () => {
+    expect(replyLanguageFor(q, "hi")).toBe("hinglish");
+    expect(replyLanguageFor(q, "en")).toBe("hinglish");
   });
-  it("auto mein English -> en, Devanagari -> hi", () => {
-    expect(replyLanguageFor("What is the DPDP Act?", "auto", "hi")).toBe("en");
-    expect(replyLanguageFor("DPDP कानून क्या है", "auto", "en")).toBe("hi");
+  it("English -> en, Hindi -> hi", () => {
+    expect(replyLanguageFor("What is the DPDP Act?", "hi")).toBe("en");
+    expect(replyLanguageFor("DPDP कानून क्या है", "en")).toBe("hi");
   });
-  it("pakka chunav message se nahi badalta", () => {
-    expect(replyLanguageFor(q, "en", "en")).toBe("en");
-    expect(replyLanguageFor("What is the DPDP Act?", "hi", "hi")).toBe("hi");
+  it("pehchan na ho to app ki bhasha", () => {
+    expect(replyLanguageFor("ok", "en")).toBe("en");
   });
 });
