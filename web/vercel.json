@@ -10,6 +10,10 @@
       "destination": "/blog/index.html"
     },
     {
+      "source": "/blog/dpdp-rules-2025-legal-research",
+      "destination": "/blog/dpdp-rules-2025-legal-research.html"
+    },
+    {
       "source": "/blog/dpdp-act-2023",
       "destination": "/blog/dpdp-act-2023.html"
     },
