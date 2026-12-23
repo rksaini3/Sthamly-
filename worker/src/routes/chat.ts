@@ -258,7 +258,8 @@ function buildMessages(
   const system = `${withMode}\n\n${dateNote(language, new Date())}\n\n${LANGUAGE_RULES[language]}`;
   return [
     { role: "system", content: system },
-    ...prior,
+    // Purane jawab se "🤖 <agent>" wali line hatao, warna model use khud bhi likhne lagta hai.
+    ...prior.map((m) => (m.role === "assistant" ? { ...m, content: m.content.replace(/^🤖 [^\n]+\n+/, "") } : m)),
     { role: "user", content: message },
   ];
 }
@@ -923,8 +924,8 @@ async function handleUserChat(
   // Mode "general" (default) ho to planner ka role lete hain. Chip se chuna role wahi rehta hai.
   // Tutor naam wale agent par हमेशा कॉलेज ट्यूटर वाले नियम (और खबर बंद), चाहे chip कुछ भी हो।
   const mode: ChatMode = tutorAgent ? "tutor" : body.mode === "general" ? plan.role : body.mode;
-  // Jawab ki bhasha: user ke message ki bhasha pehle (English likha to English), warna settings wali.
-  const replyLang = detectReplyLanguage(body.message) ?? body.language ?? userCtx.language;
+  // Jawab ki bhasha: web jo bheje (user ka pakka chunav ya auto pehchan) wahi; na bheje to message se, warna settings.
+  const replyLang = body.language ?? detectReplyLanguage(body.message) ?? userCtx.language;
   let messages = buildMessages(replyLang, mode, priorMessages, body.message);
   if (agentInstructions !== null) messages = withAgentInstructions(messages, agentInstructions);
   // Memory on ho to सहेजी बातें system message में जाती हैं। बंद हो तो कुछ नहीं जाता।

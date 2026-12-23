@@ -34,9 +34,11 @@ function Icon({ children }: { children: ReactNode }) {
 interface LongAnswerCardProps {
   text: string;
   children: ReactNode;
+  // Card ke upar ka naam: agent ka naam, warna "जवाब".
+  title?: string | null;
 }
 
-export function LongAnswerCard({ text, children }: LongAnswerCardProps) {
+export function LongAnswerCard({ text, children, title }: LongAnswerCardProps) {
   const [copied, setCopied] = useState(false);
   const [shared, setShared] = useState(false);
   const canShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
@@ -74,7 +76,7 @@ export function LongAnswerCard({ text, children }: LongAnswerCardProps) {
             <path d="M14 3v6h6" />
             <path d="M8 13h8M8 17h5" />
           </Icon>
-          <span>जवाब</span>
+          <span>{title ?? "जवाब"}</span>
         </span>
         <div className="long-answer-tools">
           <button
