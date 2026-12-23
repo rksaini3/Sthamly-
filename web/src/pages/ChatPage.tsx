@@ -26,7 +26,7 @@ import {
   type ConversationSummary,
   type ProfileResponse,
   type ProfileView,
-
+  listCustomAgents,
 } from "../api/client";
 // Ye tab hi load hote hain jab zaroorat ho, taaki chat ka pehla bundle chhota rahe.
 import { ErrorPanel } from "../components/ErrorPanel";
@@ -183,6 +183,29 @@ export function ChatPage() {
   const [errorInfo, setErrorInfo] = useState<FriendlyError | null>(null);
   // Custom agent (agar chuna ho): is baatcheet ke sandeshon par uske nirdesh aur apps lagte hain.
   const [agentId, setAgentId] = useState<string | null>(null);
+  // Agent ka naam: jawab ke upar dikhane ke liye (agent chuna ho tab).
+  const [agentName, setAgentName] = useState<string | null>(null);
+  useEffect(() => {
+    if (agentId === null) {
+      setAgentName(null);
+      return;
+    }
+    let cancelled = false;
+    void (async () => {
+      try {
+        const token = await getAccessToken();
+        if (!token) return;
+        const res = await listCustomAgents(token);
+        const found = res.agents.find((a) => a.id === agentId);
+        if (!cancelled) setAgentName(found?.name ?? null);
+      } catch {
+        // Naam na mile to bina naam ke jawab dikhta hai.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [agentId, getAccessToken]);
   const [error, setErrorRaw] = useState<string | null>(null);
   function setError(value: string | null): void {
     setErrorInfo(null);
@@ -1305,6 +1328,9 @@ export function ChatPage() {
                   onEdit={(src) => void pickForEdit(src)}
                   onRemoveBackground={(src) => void removeBackgroundFrom(src)}
                 />
+              )}
+              {m.role === "assistant" && agentId !== null && agentName !== null && !m.pending && m.content.length > 0 && (
+                <p className="bubble-agent-name muted small">🤖 {agentName}</p>
               )}
               {m.pending && m.status !== undefined ? (
                 <GenProgress status={m.status} startedAt={m.startedAt} estimateMs={m.estimateMs} />
