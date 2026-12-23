@@ -47,3 +47,17 @@ describe("chatToPrintHtml", () => {
     expect(html).toContain("&lt;img src=x onerror=alert(1)&gt;");
   });
 });
+
+describe("chatToPrintHtml markdown", () => {
+  it("assistant ka ** bold aur table HTML bante hain, kachcha markdown nahi", () => {
+    const html = chatToPrintHtml("T", [
+      { role: "assistant", content: "**डेटा फ्युडिशरी**\n\n| पहलू | विवरण |\n| --- | --- |\n| सहमति | <b>हाँ</b> |" },
+    ]);
+    expect(html).toContain("<strong>डेटा फ्युडिशरी</strong>");
+    expect(html).toContain("<table>");
+    expect(html).toContain("<th>पहलू</th>");
+    expect(html).not.toContain("**");
+    expect(html).not.toContain("| पहलू |");
+    expect(html).toContain("&lt;b&gt;हाँ&lt;/b&gt;");
+  });
+});
