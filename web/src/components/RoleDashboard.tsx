@@ -69,12 +69,14 @@ interface RoleDashboardProps {
   getToken: () => Promise<string | null>;
   userId?: string;
   onSendPrompt?: (text: string) => void;
+  // Chuna hua agent chat ko batate hain, taaki khud likhe sawal par bhi wahi agent jawab de.
+  onSelectAgent?: (agentId: string | null) => void;
 }
 
 // Decision Room ka home par बटन छिपा है (कोड और /room/:code वैसे ही चालू हैं)। वापस लाने के लिए true करें।
 export const SHOW_DECISION_ROOM = false;
 
-export function RoleDashboard({ active, onPickTool, onAskAboutNews, onOpenRoom, getToken, userId, onSendPrompt }: RoleDashboardProps) {
+export function RoleDashboard({ active, onPickTool, onAskAboutNews, onOpenRoom, getToken, userId, onSendPrompt, onSelectAgent }: RoleDashboardProps) {
   const { lang } = useLang();
   const [customOpen, setCustomOpen] = useState(false);
   const [roomOpen, setRoomOpen] = useState(false);
@@ -82,6 +84,10 @@ export function RoleDashboard({ active, onPickTool, onAskAboutNews, onOpenRoom, 
   const [activeCustom, setActiveCustom] = useState<string | null>(null);
   const [editingAgent, setEditingAgent] = useState<CustomAgentItem | null>(null);
   const selectedAgent = customAgents.find((a) => a.id === activeCustom) ?? null;
+
+  useEffect(() => {
+    onSelectAgent?.(activeCustom);
+  }, [activeCustom, onSelectAgent]);
 
   // Apne bane agent load karo, aur har badlav ke baad taaza list lo.
   async function reloadAgents() {

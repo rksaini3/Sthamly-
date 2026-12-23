@@ -245,7 +245,7 @@ export interface StreamChatInput {
   // Role mode. Na ho to server 'general' maanta hai.
   mode?: "general" | "shop" | "study" | "legal" | "creator" | "farmer" | "govt" | "tutor";
   // Bhasha: auto ya chuni hui. Server is hisaab se jawab deta hai.
-  language?: "hi" | "en";
+  language?: "hi" | "hinglish" | "en";
   // Custom agent ki ID: uske nirdesh aur uske chune apps hi is sandesh par lagen.
   agentId?: string | null;
 }

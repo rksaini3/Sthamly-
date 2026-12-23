@@ -58,6 +58,8 @@ import { MessageActions } from "../components/MessageActions";
 import { UserMessageMenu } from "../components/UserMessageMenu";
 import { Markdown } from "../components/Markdown";
 import { LongAnswerCard, isLongAnswer } from "../components/LongAnswerCard";
+import { splitAgentName } from "../lib/agentHeader";
+import { replyLanguageFor } from "../lib/lang";
 import { FormSubmitContext } from "../components/InlineForm";
 import { ActionSendContext } from "../components/ActionButton";
 import "../components/HomeCalm.css";
@@ -483,6 +485,7 @@ export function ChatPage() {
 
   function openConversation(id: string): void {
     setError(null);
+    setAgentId(null);
     setSidebarOpen(false);
     navigate(`/chat/${id}`);
   }
@@ -950,7 +953,7 @@ export function ChatPage() {
           history: sendHistory ? priorTurns : undefined,
           idempotencyKey: crypto.randomUUID(),
           mode,
-          language: observe(text),
+          language: replyLanguageFor(text, langChoice, observe(text)),
           skipPlan: override?.formSubmit === true,
           agentId: override?.agentId ?? agentId,
         },
@@ -1241,6 +1244,7 @@ export function ChatPage() {
             userId={user?.id}
             onOpenRoom={(code) => navigate(`/room/${code}`)}
             onSendPrompt={(t) => void handleSend({ text: t, base: messages })}
+            onSelectAgent={setAgentId}
             onAskAboutNews={(text, aid) => {
               if (aid) setAgentId(aid);
               void handleSend({ text, base: messages, agentId: aid ?? agentId });
@@ -1311,16 +1315,18 @@ export function ChatPage() {
                 <div className={m.role === "assistant" ? "bubble-text bubble-md" : "bubble-text"}>
                   {m.role === "assistant" ? (
                     (() => {
+                      const { name: agentName, body } = splitAgentName(m.content);
                       const md = (
                         <FormSubmitContext.Provider value={(t: string) => void handleSend({ text: t, base: messages, formSubmit: true })}>
                           <ActionSendContext.Provider value={(t: string) => void handleSend({ text: t, base: messages })}>
-                            <Markdown text={m.content} onImageOpen={openImage} />
+                            <Markdown text={body} onImageOpen={openImage} />
                           </ActionSendContext.Provider>
                         </FormSubmitContext.Provider>
                       );
                       // Lamba jawab box mein, copy/share ke saath. Chhota jawab jaisa tha vaisa.
-                      return !m.pending && isLongAnswer(m.content) ? (
-                        <LongAnswerCard text={m.content}>{md}</LongAnswerCard>
+                      // Agent ka jawab hamesha card mein, taaki upar uska naam dikhe.
+                      return agentName !== null || (!m.pending && isLongAnswer(body)) ? (
+                        <LongAnswerCard text={body} title={agentName}>{md}</LongAnswerCard>
                       ) : (
                         md
                       );
@@ -1396,7 +1402,7 @@ export function ChatPage() {
               {m.stopped && <p className="muted small">जवाब बीच में रोका गया।</p>}
               {m.role === "assistant" && !m.pending && m.content.length > 0 && (
                 <MessageActions
-                  text={m.content}
+                  text={splitAgentName(m.content).body}
                   onRegenerate={
                     canRegenerate && m.key === lastAssistantKey ? handleRegenerate : undefined
                   }

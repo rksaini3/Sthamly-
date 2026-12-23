@@ -46,6 +46,7 @@ const ROMAN_HINDI_WORDS = new Set([
   "karo", "kar", "karna", "kare", "bhai", "batao", "bata", "bhejo", "likho", "samjhao",
   "chahiye", "ka", "ki", "ke", "se", "ko", "aur", "yeh", "ye", "woh", "wo", "dukan", "paisa",
   "sahi", "theek", "accha", "achha", "dijiye", "bolo",
+  "mein", "liye", "kro", "btao", "bnao", "nhi", "rha", "hu",
 ]);
 
 // Message ki bhasha pehchanta hai. Bahut chhota ya samajh na aaye to null (pichhli bhasha chalegi).
@@ -62,4 +63,14 @@ export function detectLanguage(text: string): SupportedLanguage | null {
 
   const hasRomanHindi = latinWords.some((w) => ROMAN_HINDI_WORDS.has(w.toLowerCase()));
   return hasRomanHindi ? "hi" : "en";
+}
+
+// AI ke jawab ki bhasha. Pakka chunav (hi/en) hamesha jeetta hai. Auto mein user ke likhne ka tareeka:
+// Devanagari -> hi, Roman Hinglish -> hinglish, sirf English -> en.
+export function replyLanguageFor(text: string, choice: LangChoice, uiLang: SupportedLanguage): SupportedLanguage | "hinglish" {
+  if (choice !== "auto") return choice;
+  const detected = detectLanguage(text);
+  if (detected === null) return uiLang;
+  if (detected === "hi" && !/[\u0900-\u097F]/.test(text)) return "hinglish";
+  return detected;
 }
