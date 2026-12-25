@@ -149,14 +149,16 @@ export function RoleDashboard({ active, onPickTool, onAskAboutNews, onOpenRoom, 
               <span className="role-dash-name">{`${selectedAgent.name} ${lang === "en" ? "agent" : "एजेंट"}`}</span>
               <span className="role-dash-tag">{agentTagline(selectedAgent, lang)}</span>
             </div>
-            <button
-              type="button"
-              className="role-dash-agent-more"
-              aria-label={lang === "en" ? "Agent options" : "एजेंट के विकल्प"}
-              onClick={() => setEditingAgent(selectedAgent)}
-            >
-              ⋯
-            </button>
+            {!selectedAgent.shared && (
+              <button
+                type="button"
+                className="role-dash-agent-more"
+                aria-label={lang === "en" ? "Agent options" : "एजेंट के विकल्प"}
+                onClick={() => setEditingAgent(selectedAgent)}
+              >
+                ⋯
+              </button>
+            )}
           </>
         ) : (
           <div className="role-dash-title">

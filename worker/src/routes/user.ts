@@ -15,7 +15,14 @@ import { ApiError, toErrorResponse } from "../errors";
 import { loadUserContext, type UserContext } from "../plan";
 import { addMemory, deleteMemory, loadMemories, MEMORY_MAX_ITEMS, normalizeMemory, MEMORY_MAX_CHARS, type MemoryRow } from "../memory";
 import { createShare, getActiveShare, isUuid, revokeShare } from "../share";
-import { acceptAgentShare, createAgentShare, previewAgentShare } from "../agentShare";
+import {
+  acceptAgentShare,
+  createAgentShare,
+  getLiveAgentShare,
+  listLiveAgentsForUser,
+  previewAgentShare,
+  revokeLiveAgentShare,
+} from "../agentShare";
 import { chunkText, MAX_FILES_PER_AGENT, parseKnowledgeUpload } from "../knowledge";
 import {
   addUserMessage,
@@ -561,7 +568,10 @@ export async function handleUser(request: Request, env: Env): Promise<Response> 
 
     if (pathname === "/api/user/custom-agents") {
       if (method === "GET") {
-        return json({ agents: await listCustomAgents(db, ctx.userId), plan: ctx.plan.plan });
+        // Apne agents ke saath dost ke live agents (shared: true; ye badle nahi ja sakte).
+        const own = (await listCustomAgents(db, ctx.userId)).map((a) => ({ ...a, shared: false }));
+        const shared = (await listLiveAgentsForUser(db, ctx.userId)).map((a) => ({ ...a, shared: true }));
+        return json({ agents: [...own, ...shared], plan: ctx.plan.plan });
       }
       if (method === "POST") {
         const body = await readJsonBody(request);
@@ -664,11 +674,30 @@ export async function handleUser(request: Request, env: Env): Promise<Response> 
       const rest = pathname.slice("/api/user/agent-share/".length);
       if (rest.endsWith("/accept")) {
         if (method !== "POST") throw invalid();
-        const { agent, trialCredits } = await acceptAgentShare(env, db, ctx.userId, ctx.plan.plan, rest.slice(0, -"/accept".length));
-        return json({ agent, trial_credits: trialCredits });
+        const { agent, liveAgentId, trialCredits } = await acceptAgentShare(env, db, ctx.userId, ctx.plan.plan, rest.slice(0, -"/accept".length));
+        return json({ agent, live_agent_id: liveAgentId, trial_credits: trialCredits });
       }
       if (method !== "GET") throw invalid();
       return json(await previewAgentShare(db, rest));
+    }
+
+    // Apne agent ka LIVE link: GET (status aur kitne log jude), POST (banao), DELETE (band karo).
+    const liveShareMatch = pathname.match(/^\/api\/user\/custom-agents\/([^/]+)\/live-share$/);
+    if (liveShareMatch) {
+      const id = liveShareMatch[1] ?? "";
+      if (!isCustomAgentId(id)) throw invalid("एजेंट की ID सही नहीं है।");
+      const agent = (await listCustomAgents(db, ctx.userId)).find((a) => a.id === id);
+      if (!agent) throw invalid("यह एजेंट नहीं मिला।");
+      if (method === "GET") return json({ share: await getLiveAgentShare(db, ctx.userId, id) });
+      if (method === "POST") {
+        const token = await createAgentShare(db, ctx.userId, agent, true);
+        return json({ token, url: `/agent/${token}` });
+      }
+      if (method === "DELETE") {
+        await revokeLiveAgentShare(db, ctx.userId, id);
+        return json({ ok: true });
+      }
+      throw invalid();
     }
 
     // Apne agent ka share link: POST /api/user/custom-agents/<id>/share
