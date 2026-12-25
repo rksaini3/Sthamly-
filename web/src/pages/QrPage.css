@@ -154,3 +154,15 @@
   font-size: 14px;
   color: var(--muted);
 }
+
+/* Agent chunne ka dropdown: input jaisa hi dikhe. */
+.qr-select {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font: inherit;
+  background: var(--bg);
+  color: var(--text);
+}

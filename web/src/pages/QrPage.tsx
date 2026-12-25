@@ -1,12 +1,18 @@
-// Sthamly AI web: "मेरा QR और रेफरल" page.
-// Har user ka apna QR, jo uske रेफरल लिंक par jaata hai. QR download hota hai, aur WhatsApp par share hota hai.
-// Abhi ye sirf link aur QR banata hai. Rewards aur kaun kiske link se aaya, ye baad mein server par jude ga.
-// Code user id se banta hai (stable), isliye page ko koi server call nahi chahiye.
+// Sthamly AI web: "मेरा QR और एजेंट लिंक" page.
+// Aap apna agent chunte hain; uska live link QR ban jaata hai. Jo scan kare wo isi agent se chat karega.
+// Referral aur reward ki baat nahi hai. Dukaan ka WhatsApp QR waisa hi hai.
 
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { Link } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
+import {
+  createLiveShareApi,
+  getLiveShareApi,
+  listCustomAgents,
+  type CustomAgentItem,
+  type LiveShareInfo,
+} from "../api/client";
 import { normalizeIndianMobile, shopWhatsappLink } from "../lib/shopWhatsappQr";
 import "./QrPage.css";
 
@@ -29,17 +35,13 @@ function saveShopNumber(value: string): void {
   }
 }
 
-// User id ke pehle 8 akshar (dash hataakar): chhota, yaad rakhne layak, aur har user ke liye alag.
-export function referralCodeFor(userId: string): string {
-  return userId.replace(/-/g, "").slice(0, 8).toUpperCase();
-}
-
-export function referralLinkFor(origin: string, code: string): string {
-  return `${origin}/?ref=${code}`;
-}
-
 export function QrPage() {
-  const { user } = useAuth();
+  const { user, getAccessToken } = useAuth();
+  const [agents, setAgents] = useState<CustomAgentItem[] | null>(null);
+  const [agentId, setAgentId] = useState<string>("");
+  const [live, setLive] = useState<LiveShareInfo | null>(null);
+  const [liveBusy, setLiveBusy] = useState(false);
+  const [liveError, setLiveError] = useState("");
   const [dataUrl, setDataUrl] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [shopInput, setShopInput] = useState<string>(readShopNumber);
@@ -49,11 +51,58 @@ export function QrPage() {
   const shopDigits = normalizeIndianMobile(shopInput);
   const shopLink = shopDigits !== null ? shopWhatsappLink(shopDigits, shopMsg) : "";
 
-  const code = user ? referralCodeFor(user.id) : "";
-  const link = user ? referralLinkFor(window.location.origin, code) : "";
+  const selected = agents?.find((a) => a.id === agentId) ?? null;
+  const link = live ? `${window.location.origin}${live.url}` : "";
+
+  // Apne (owner ke) agents ki list. Dost ke live agent yahan nahi aate.
+  useEffect(() => {
+    if (!user) return;
+    let alive = true;
+    void (async () => {
+      try {
+        const token = await getAccessToken();
+        if (!token) return;
+        const res = await listCustomAgents(token);
+        if (!alive) return;
+        const own = res.agents.filter((a) => !a.shared);
+        setAgents(own);
+        setAgentId((cur) => cur || own[0]?.id || "");
+      } catch {
+        if (alive) setAgents([]);
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [user, getAccessToken]);
+
+  // Chune hue agent ka chalu live link (agar hai).
+  useEffect(() => {
+    if (!agentId) {
+      setLive(null);
+      return;
+    }
+    let alive = true;
+    void (async () => {
+      try {
+        const token = await getAccessToken();
+        if (!token) return;
+        const res = await getLiveShareApi(token, agentId);
+        if (alive) setLive(res.share);
+      } catch {
+        if (alive) setLive(null);
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [agentId, getAccessToken]);
 
   useEffect(() => {
-    if (!link) return;
+    if (!link) {
+      setDataUrl(null);
+      return;
+    }
     let cancelled = false;
     QRCode.toDataURL(link, { width: 320, margin: 2, color: { dark: "#000000", light: "#ffffff" } })
       .then((url) => {
@@ -85,6 +134,24 @@ export function QrPage() {
     };
   }, [shopLink]);
 
+  // Live link nahi hai to banata hai (pehle se hai to wahi dikhta hai).
+  async function makeLive(): Promise<void> {
+    if (!agentId) return;
+    setLiveBusy(true);
+    setLiveError("");
+    try {
+      const token = await getAccessToken();
+      if (!token) throw new Error("login");
+      await createLiveShareApi(token, agentId);
+      const res = await getLiveShareApi(token, agentId);
+      setLive(res.share);
+    } catch {
+      setLiveError("लाइव लिंक नहीं बन पाया। दोबारा कोशिश करें।");
+    } finally {
+      setLiveBusy(false);
+    }
+  }
+
   async function copyLink(): Promise<void> {
     try {
       await navigator.clipboard.writeText(link);
@@ -97,7 +164,7 @@ export function QrPage() {
 
   if (!user) return null;
 
-  const shareText = `Sthamly पर आइए। मेरा लिंक: ${link}`;
+  const shareText = `${selected?.name ?? "Sthamly"} एजेंट, Sthamly पर: ${link}`;
   const whatsappHref = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
 
   return (
@@ -106,38 +173,68 @@ export function QrPage() {
         <Link to="/chat" className="qr-back" aria-label="वापस चैट पर">
           ←
         </Link>
-        <h1>मेरा QR और रेफरल</h1>
+        <h1>मेरा QR और एजेंट लिंक</h1>
       </header>
 
       <main className="qr-body">
-        <div className="qr-card">
-          {dataUrl ? (
-            <img className="qr-img" src={dataUrl} alt="आपका रेफरल QR कोड" width={260} height={260} />
-          ) : (
-            <div className="qr-img qr-img-placeholder" role="status">
-              QR बन रहा है…
+        {agents === null ? (
+          <p className="qr-note" role="status">एजेंट लोड हो रहे हैं…</p>
+        ) : agents.length === 0 ? (
+          <p className="qr-note">
+            अभी आपका कोई एजेंट नहीं है। पहले <Link to="/chat">चैट</Link> में एजेंट बनाएँ।
+          </p>
+        ) : (
+          <label className="qr-shop-field">
+            एजेंट चुनें
+            <select className="qr-select" value={agentId} onChange={(e) => setAgentId(e.target.value)}>
+              {agents.map((a) => (
+                <option key={a.id} value={a.id}>{a.name}</option>
+              ))}
+            </select>
+          </label>
+        )}
+
+        {selected !== null && live === null && (
+          <div className="qr-actions">
+            <button type="button" className="qr-btn qr-btn-primary" onClick={() => void makeLive()} disabled={liveBusy}>
+              {liveBusy ? "लिंक बन रहा है…" : "लाइव लिंक बनाएँ"}
+            </button>
+          </div>
+        )}
+        {liveError !== "" && <p className="qr-note" role="alert">{liveError}</p>}
+
+        {link !== "" && (
+          <>
+            <div className="qr-card">
+              {dataUrl ? (
+                <img className="qr-img" src={dataUrl} alt={`${selected?.name ?? "एजेंट"} का QR कोड`} width={260} height={260} />
+              ) : (
+                <div className="qr-img qr-img-placeholder" role="status">
+                  QR बन रहा है…
+                </div>
+              )}
+              {live && <p className="qr-code-label">अब तक जुड़े: <strong>{live.member_count}</strong></p>}
             </div>
-          )}
-          <p className="qr-code-label">आपका कोड: <strong>{code}</strong></p>
-        </div>
 
-        <div className="qr-link-row">
-          <input className="qr-link" value={link} readOnly aria-label="रेफरल लिंक" onFocus={(e) => e.currentTarget.select()} />
-          <button type="button" className="qr-btn" onClick={() => void copyLink()}>
-            {copied ? "कॉपी हो गया" : "कॉपी करें"}
-          </button>
-        </div>
+            <div className="qr-link-row">
+              <input className="qr-link" value={link} readOnly aria-label="एजेंट लिंक" onFocus={(e) => e.currentTarget.select()} />
+              <button type="button" className="qr-btn" onClick={() => void copyLink()}>
+                {copied ? "कॉपी हो गया" : "कॉपी करें"}
+              </button>
+            </div>
 
-        <div className="qr-actions">
-          {dataUrl && (
-            <a className="qr-btn qr-btn-primary" href={dataUrl} download="sthamly-qr.png">
-              QR डाउनलोड करें
-            </a>
-          )}
-          <a className="qr-btn" href={whatsappHref} target="_blank" rel="noopener noreferrer">
-            WhatsApp पर शेयर करें
-          </a>
-        </div>
+            <div className="qr-actions">
+              {dataUrl && (
+                <a className="qr-btn qr-btn-primary" href={dataUrl} download="sthamly-agent-qr.png">
+                  QR डाउनलोड करें
+                </a>
+              )}
+              <a className="qr-btn" href={whatsappHref} target="_blank" rel="noopener noreferrer">
+                WhatsApp पर शेयर करें
+              </a>
+            </div>
+          </>
+        )}
 
         <section className="qr-card qr-shop" aria-labelledby="qr-shop-title">
           <h2 id="qr-shop-title" className="qr-shop-title">दुकान का WhatsApp QR (पोस्टर के लिए)</h2>
@@ -182,7 +279,7 @@ export function QrPage() {
         </section>
 
         <p className="qr-note">
-          जो लोग इस QR से या लिंक से आएँगे, उनका हिसाब बाद में जुड़ेगा। अभी QR और लिंक सिर्फ़ शेयर के लिए है।
+          इस QR से आने वाले लोग इसी एजेंट से चैट करेंगे। आपकी फ़ाइलें आपके पास रहेंगी।
         </p>
       </main>
     </div>
