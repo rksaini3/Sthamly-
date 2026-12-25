@@ -70,6 +70,8 @@ import {
 import { CONSENT_VERSION, hasCurrentConsent, isValidConsentSubmission } from "../consent";
 
 const MAX_BODY_BYTES = 4 * 1024;
+// Knowledge file ka text (PDF/TXT/MD) bhejne ke liye: 300k akshar tak, Hindi (3 bytes) samet.
+const KNOWLEDGE_BODY_BYTES = 1024 * 1024;
 const MAX_DISPLAY_NAME_CHARS = 60;
 const USAGE_WINDOW_DAYS = 30;
 const USAGE_ROW_LIMIT = 5000;
@@ -164,12 +166,12 @@ function json(body: unknown, status = 200, extraHeaders?: Record<string, string>
 }
 
 // JSON body padhta hai. Size, content type aur shape check karta hai.
-async function readJsonBody(request: Request): Promise<Record<string, unknown>> {
+async function readJsonBody(request: Request, maxBytes = MAX_BODY_BYTES): Promise<Record<string, unknown>> {
   const contentType = request.headers.get("Content-Type") ?? "";
   if (!contentType.toLowerCase().startsWith("application/json")) throw invalid();
 
   const raw = await request.text();
-  if (new TextEncoder().encode(raw).byteLength > MAX_BODY_BYTES) {
+  if (new TextEncoder().encode(raw).byteLength > maxBytes) {
     throw invalid("अनुरोध बहुत बड़ा है।");
   }
 
@@ -697,7 +699,7 @@ export async function handleUser(request: Request, env: Env): Promise<Response> 
         return json({ files });
       }
       if (method === "POST" && fileId === undefined) {
-        const upload = parseKnowledgeUpload(await readJsonBody(request));
+        const upload = parseKnowledgeUpload(await readJsonBody(request, KNOWLEDGE_BODY_BYTES));
         const existing = await db.select<{ id: string }>(
           "agent_knowledge_files",
           `agent_id=eq.${agentId}&select=id&limit=${MAX_FILES_PER_AGENT}`,
