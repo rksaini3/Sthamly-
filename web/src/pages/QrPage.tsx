@@ -16,6 +16,9 @@ import {
 import { normalizeIndianMobile, shopWhatsappLink } from "../lib/shopWhatsappQr";
 import "./QrPage.css";
 
+// दुकान का WhatsApp QR अभी page par nahi dikhta. Code rakha hai; wapas dikhana ho to true karein.
+const SHOW_SHOP_QR = false;
+
 // दुकान का नंबर: सिर्फ़ इसी उपकरण पर याद रहता है (सुविधा के लिए), सर्वर पर नहीं जाता।
 const SHOP_KEY = "sthamly.shopWhatsapp";
 
@@ -236,6 +239,7 @@ export function QrPage() {
           </>
         )}
 
+        {SHOW_SHOP_QR && (
         <section className="qr-card qr-shop" aria-labelledby="qr-shop-title">
           <h2 id="qr-shop-title" className="qr-shop-title">दुकान का WhatsApp QR (पोस्टर के लिए)</h2>
           <p className="qr-note">स्कैन करते ही ग्राहक की WhatsApp चैट आपके नंबर पर खुलती है।</p>
@@ -277,6 +281,7 @@ export function QrPage() {
             </>
           )}
         </section>
+        )}
 
         <p className="qr-note">
           इस QR से आने वाले लोग इसी एजेंट से चैट करेंगे। आपकी फ़ाइलें आपके पास रहेंगी।
