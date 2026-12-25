@@ -1,9 +1,8 @@
-// Home par ab sirf apne agents: chunna, naya banana, edit aur share. Saath mein WhatsApp payment reminder ka card.
+// Home par ab sirf apne agents: chunna, naya banana, edit aur share. Saath mein khabren.
 
 import { useEffect, useState } from "react";
 import { useLang } from "../lib/langContext";
 import { listCustomAgents, type CustomAgentItem } from "../api/client";
-import { WHATSAPP_REMINDER_TOOL, type HomeTool } from "../lib/homeTools";
 import { fetchNews, type NewsState } from "../api/news";
 import { newsTopicFor } from "../lib/newsTopic";
 import { readPrefs, writePrefs } from "../lib/prefs";
@@ -17,13 +16,12 @@ interface AgentHomeProps {
   onAskAgent: (text: string, agentId?: string) => void;
   // Chuna hua agent chat ko batate hain, taaki khud likhe sawal par bhi wahi agent jawab de.
   onSelectAgent?: (agentId: string | null) => void;
-  onPickTool: (tool: HomeTool) => void;
 }
 
 const NEWS_SHOWN = 3;
 const NEWS_DELAY_MS = 1500;
 
-export function AgentHome({ getToken, userId, onAskAgent, onSelectAgent, onPickTool }: AgentHomeProps) {
+export function AgentHome({ getToken, userId, onAskAgent, onSelectAgent }: AgentHomeProps) {
   const { lang } = useLang();
   const [customOpen, setCustomOpen] = useState(false);
   const [customAgents, setCustomAgents] = useState<CustomAgentItem[]>([]);
@@ -137,13 +135,6 @@ export function AgentHome({ getToken, userId, onAskAgent, onSelectAgent, onPickT
             ))}
           </div>
         )}
-
-        <div className="role-dash-actions">
-          <button type="button" className="role-dash-action" onClick={() => onPickTool(WHATSAPP_REMINDER_TOOL)}>
-            <span className="role-dash-action-title">{WHATSAPP_REMINDER_TOOL.title[lang]}</span>
-            <span className="role-dash-action-hint">{WHATSAPP_REMINDER_TOOL.hint[lang]}</span>
-          </button>
-        </div>
 
         {/* Khabar tabhi dikhe jab asli khabren aayen: loading, khaali ya error par section chhupa rahe. */}
         {showNews && !newsLoading && news.status === "ok" && news.items.length > 0 && (

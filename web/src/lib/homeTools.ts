@@ -1,4 +1,4 @@
-// Sthamly AI web: home par ab sirf WhatsApp payment reminder ka card hai. Baaki categories aur tools hata diye gaye.
+// Sthamly AI web: home ke category types. Tools/cards hata diye gaye.
 // Har shabd dono bhashaon mein: hi (Hindi), en (English).
 
 import type { SupportedLanguage } from "./languages";
@@ -21,12 +21,3 @@ export interface HomeTool {
   // Ye card chat ki jagah is app-path par le jaata hai.
   route?: string;
 }
-
-export const WHATSAPP_REMINDER_TOOL: HomeTool = {
-  id: "whatsapp_payment_reminder",
-  title: { hi: "WhatsApp पेमेंट रिमाइंडर", en: "WhatsApp payment reminder" },
-  hint: { hi: "बकाया पेमेंट की याद दिलाने वाला मैसेज", en: "A polite message for pending payment" },
-  prompt: { hi: "", en: "" },
-  icon: "doc",
-  route: "/whatsapp-payment-reminder",
-};
