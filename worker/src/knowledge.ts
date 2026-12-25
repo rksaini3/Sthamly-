@@ -6,7 +6,8 @@ import type { SupabaseClient } from "./supabase";
 
 export const CHUNK_CHARS = 1000;
 export const CHUNK_OVERLAP = 120;
-export const MAX_FILE_CHARS = 300_000;
+// 10 MB ka UTF-8 text (Hindi mein ~3 bytes/akshar) lagbhag 3.3 lakh se 30 lakh akshar tak; 30 lakh ki seema.
+export const MAX_FILE_CHARS = 3_000_000;
 export const MAX_FILES_PER_ORG = 50;
 export const MAX_NAME_CHARS = 200;
 export const KNOWLEDGE_CONTEXT_CHUNKS = 4;

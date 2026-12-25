@@ -70,8 +70,8 @@ import {
 import { CONSENT_VERSION, hasCurrentConsent, isValidConsentSubmission } from "../consent";
 
 const MAX_BODY_BYTES = 4 * 1024;
-// Knowledge file ka text (PDF/TXT/MD) bhejne ke liye: 300k akshar tak, Hindi (3 bytes) samet.
-const KNOWLEDGE_BODY_BYTES = 1024 * 1024;
+// Knowledge file ka text (PDF/TXT/MD) bhejne ke liye: 10 MB tak (Hindi ke 3 bytes wale akshar samet).
+const KNOWLEDGE_BODY_BYTES = 10 * 1024 * 1024;
 const MAX_DISPLAY_NAME_CHARS = 60;
 const USAGE_WINDOW_DAYS = 30;
 const USAGE_ROW_LIMIT = 5000;
