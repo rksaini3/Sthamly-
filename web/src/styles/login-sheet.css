@@ -1,0 +1,71 @@
+/* Login: bada sheet-jaisa card, upar bada brand logo. Purane .lg-* rules ke upar, isliye yahan override hain. */
+
+.lg-page {
+  justify-content: center;
+  padding-block: max(32px, env(safe-area-inset-top, 0px)) 40px;
+}
+
+.lg-brand {
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
+  gap: 12px;
+}
+
+.lg-brand-logo {
+  width: 72px;
+  height: 72px;
+  border-radius: 20px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+
+.lg-brand-name {
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.lg-card {
+  margin-top: 20px;
+  padding: 28px 22px 22px;
+  border-radius: 28px;
+  background: var(--panel, #1e1e1e);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+  gap: 22px;
+}
+
+.lg-head {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: center;
+}
+
+.lg-title {
+  font-size: clamp(24px, 7vw, 28px);
+  line-height: 1.2;
+  font-weight: 600;
+}
+
+.lg-sub {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.45;
+  opacity: 0.75;
+}
+
+.lg-card .lg-btn {
+  min-height: 58px;
+  border-radius: 16px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.lg-card .lg-or {
+  margin: 0;
+}
+
+.lg-legal {
+  text-align: center;
+  font-size: 13px;
+  opacity: 0.8;
+}
