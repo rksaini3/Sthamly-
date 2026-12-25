@@ -197,7 +197,7 @@ export function QrPage() {
         {selected !== null && live === null && (
           <div className="qr-actions">
             <button type="button" className="qr-btn qr-btn-primary" onClick={() => void makeLive()} disabled={liveBusy}>
-              {liveBusy ? "लिंक बन रहा है…" : "लाइव लिंक बनाएँ"}
+              {liveBusy ? "लिंक चालू हो रहा है…" : "लाइव लिंक चालू करें"}
             </button>
           </div>
         )}
