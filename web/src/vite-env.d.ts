@@ -12,6 +12,9 @@ interface ImportMetaEnv {
   // Worker API ka base URL. Khaali ho to same origin par /api jaata hai (dev proxy ke saath).
   readonly VITE_API_BASE?: string;
 
+  // Google Web Client ID (public). Khaali ho to login seedha Google ke redirect wale raaste se chalega.
+  readonly VITE_GOOGLE_CLIENT_ID?: string;
+
   // Sirf dev mein: vite.config.ts ka proxy kis Worker par jaaye
   readonly VITE_WORKER_DEV_URL?: string;
 }
