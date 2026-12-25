@@ -7,6 +7,7 @@ import { useLang } from "../lib/langContext";
 import { EmailOtpLogin } from "../components/EmailOtpLogin";
 import { saveRefCode } from "../api/billing";
 import { PolicyLinks } from "../components/PolicyLinks";
+import { NeuronHero } from "../components/NeuronHero";
 import { Link } from "react-router-dom";
 import "../styles/login-method.css";
 import "../styles/login-claude.css";
@@ -68,12 +69,8 @@ export function LoginPage() {
 
   return (
     <main className="lg-page">
-      <header className="lg-brand">
-        <img className="lg-brand-logo" src="/brand-logo.png" alt="" width="72" height="72" />
-        <span className="lg-brand-name">Sthamly</span>
-      </header>
-
       <section className="lg-card" aria-labelledby="auth-title">
+        <NeuronHero />
         <div className="lg-head">
           <h1 id="auth-title" className="lg-title">
             {tx("Sthamly में लॉग-इन करें", "Sign in to Sthamly")}
@@ -90,16 +87,16 @@ export function LoginPage() {
               onClick={() => void handleGoogle()}
               disabled={busy}
               className="lg-btn lg-btn-google"
-              aria-label="Continue with Google"
+              aria-label={tx("Google से जारी रखें", "Continue with Google")}
             >
               <GoogleIcon />
-              <span>Continue with Google</span>
+              <span>{tx("Google से जारी रखें", "Continue with Google")}</span>
             </button>
             <div className="lg-or" aria-hidden="true">
-              <span>OR</span>
+              <span>{tx("या", "OR")}</span>
             </div>
             <button type="button" className="lg-btn lg-btn-email" onClick={() => setView("email")} disabled={busy}>
-              <span>Continue with Email</span>
+              <span>{tx("ईमेल से जारी रखें", "Continue with Email")}</span>
             </button>
             {error && (
               <p className="lg-error" role="alert">

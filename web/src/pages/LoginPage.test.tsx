@@ -19,7 +19,8 @@ describe("LoginPage", () => {
       </LangProvider>,
     );
     const buttons = Array.from(container.querySelectorAll("button")).map((b) => b.textContent?.trim());
-    expect(buttons).toEqual(["Continue with Google", "Continue with Email"]);
+    expect(buttons).toEqual(["Google से जारी रखें", "ईमेल से जारी रखें"]);
     expect(container.textContent).not.toMatch(/पासवर्ड|WhatsApp/);
+    expect(container.querySelector(".nh-wrap")).not.toBeNull();
   });
 });
