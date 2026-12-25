@@ -10,27 +10,11 @@ import { listCustomTools, type CustomTool } from "../api/customTools";
 import "./AppsPage.css";
 import { AppLogo } from "../components/AppLogo";
 
-const ROLE_LABEL: Record<PickableRole, string> = {
-  writer: "राइटर",
-  general: "सामान्य",
-  seller: "बिज़नेस",
-  shop: "दुकान",
-  creator: "क्रिएटर",
-  financial: "वित्त",
-  study: "स्टूडेंट",
-  tutor: "कॉलेज ट्यूटर",
-  legal: "कानूनी",
-  govt: "सरकारी काम",
-  developer: "डेवलपर",
-  research: "रिसर्च",
-};
-
-const ROLES = Object.keys(ROLE_LABEL) as PickableRole[];
-
 export function AppsPage() {
   const { getAccessToken } = useAuth();
   const [customTools, setCustomTools] = useState<CustomTool[]>([]);
-  const [role, setRole] = useState<PickableRole>(() => readPrefs().roles[0] ?? "general");
+  // Category ka filter hata diya: role sirf server ki query ke liye ek default rakha hai.
+  const [role] = useState<PickableRole>(() => readPrefs().roles[0] ?? "general");
   const [search, setSearch] = useState("");
   const [items, setItems] = useState<AppItem[]>([]);
   const [configured, setConfigured] = useState(true);
@@ -163,7 +147,7 @@ export function AppsPage() {
 
   const q = search.trim();
   const customItems = customTools.filter((t) => !q || t.name.includes(q));
-  const toolItems = pluginsForRole(role).filter((p) => !search.trim() || p.title.includes(search.trim()));
+  const toolItems = pluginsForRole("all").filter((p) => !search.trim() || p.title.includes(search.trim()));
   return (
     <main className="ap">
       <header className="ap-head">
@@ -173,14 +157,6 @@ export function AppsPage() {
       <p className="ap-sub">आपके एजेंट के जरूरी ऐप्स ऊपर हैं। बाकी ऐप्स खोजें।</p>
 
       <div className="ap-controls">
-        <label className="ap-role">
-          <span>एजेंट</span>
-          <select value={role} onChange={(e) => setRole(e.target.value as PickableRole)}>
-            {ROLES.map((r) => (
-              <option key={r} value={r}>{ROLE_LABEL[r]}</option>
-            ))}
-          </select>
-        </label>
         <input
           type="search"
           className="ap-search"
