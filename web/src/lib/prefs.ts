@@ -11,7 +11,7 @@ export type ThemeChoice = "dark" | "light" | "system" | "eye_care";
 
 // User jo rol (tab) chun sakta hai. "voice" yahan nahi, wo flag se chalta hai.
 // developer aur research abhi picker mein hain, default mein nahi. API baad mein jodenge.
-export const PICKABLE_ROLES = ["seller", "financial", "general", "shop", "creator", "farmer", "study", "tutor", "legal", "govt", "developer", "research", "writer"] as const;
+export const PICKABLE_ROLES = ["seller", "financial", "general", "shop", "creator", "study", "tutor", "legal", "govt", "developer", "research", "writer"] as const;
 export type PickableRole = (typeof PICKABLE_ROLES)[number];
 // Launch ke liye abhi ye rol onboarding aur "+ रोल" mein nahi dikhte. Code mein hain; wapas kholne ke liye yahan se hatao.
 // Launch scope: बिज़नेस (seller), वित्त (financial), पढ़ाई (study), क्रिएटर (creator). Baaki chhupe hain.

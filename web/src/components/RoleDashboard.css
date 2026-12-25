@@ -67,13 +67,6 @@
   -webkit-overflow-scrolling: touch;
   margin-top: 6px;
 }
-.role-dash-farmer { margin-bottom: 8px; }
-.role-dash-farmer > summary {
-  cursor: pointer; font-weight: 600; font-size: 0.9rem; padding: 6px 2px; list-style: none;
-}
-.role-dash-farmer > summary::-webkit-details-marker { display: none; }
-.role-dash-farmer > summary::before { content: "▸ "; }
-.role-dash-farmer[open] > summary::before { content: "▾ "; }
 /* Kaam ke shortcut: ek line mein, side se scroll. */
 .chat-main > .role-dash .role-dash-actions {
   display: flex;
