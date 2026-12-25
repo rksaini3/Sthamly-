@@ -33,7 +33,6 @@ import {
 import { useFeatureOn } from "../lib/features";
 import { RouteTool, KnapsackTool, ScheduleTool } from "../components/OptimizerTools";
 import { ForecastTool } from "../components/ForecastTool";
-import { readPrefs, type PickableRole } from "../lib/prefs";
 import {
   PLUGINS,
   calcDiscount,
@@ -745,29 +744,11 @@ function ReminderTool() {
   );
 }
 
-const ROLE_LABEL: Record<PickableRole, string> = {
-  writer: "राइटर",
-  general: "सामान्य",
-  seller: "बिज़नेस",
-  shop: "दुकान",
-  creator: "क्रिएटर",
-  financial: "वित्त",
-  study: "स्टूडेंट",
-  tutor: "कॉलेज ट्यूटर",
-  legal: "कानूनी",
-  govt: "सरकारी काम",
-  developer: "डेवलपर",
-  research: "रिसर्चर",
-};
-
 // Tool cards is page par nahi dikhte. Code rehta hai, bas list mein nahi aata.
 const SHOW_TOOLS = false;
 
 export function PluginsPage() {
   const scheduleOn = useFeatureOn("schedule");
-  // Users ke chune hue rol (settings/home se). Inhi ke chip dikhte hain.
-  const [picked] = useState<PickableRole[]>(() => readPrefs().roles);
-  const [role, setRole] = useState<PickableRole | "all">("all");
   const [enabled, setEnabled] = useState<Record<PluginId, boolean>>(() => readEnabled());
   // ?tool=<id> se seedha ek tool khulta hai (Apps page ke "हमारे टूल्स" se).
   const [params] = useSearchParams();
@@ -804,17 +785,9 @@ export function PluginsPage() {
         onChange={(e) => setQ(e.target.value)}
       />
 
-      <div className="pl-seg pl-roles" role="group" aria-label="श्रेणी के हिसाब से टूल">
-        <button type="button" aria-pressed={role === "all"} className={role === "all" ? "on" : ""} onClick={() => setRole("all")}>सभी</button>
-        {picked.map((r) => (
-          <button key={r} type="button" aria-pressed={role === r} className={role === r ? "on" : ""} onClick={() => setRole(r)}>
-            {ROLE_LABEL[r]}
-          </button>
-        ))}
-      </div>
 
       <ul className="pl-list">
-        {pluginsForRole(role).filter((p) => (onlyPlugin ? p.id === onlyPlugin.id : SHOW_TOOLS) && matches(p.title, p.hint)).map((p) => {
+        {pluginsForRole("all").filter((p) => (onlyPlugin ? p.id === onlyPlugin.id : SHOW_TOOLS) && matches(p.title, p.hint)).map((p) => {
           const on = enabled[p.id];
           const isOpen = open === p.id;
           const hidden = p.id === "reminder" && !scheduleOn;
