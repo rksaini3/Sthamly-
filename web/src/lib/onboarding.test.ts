@@ -44,7 +44,7 @@ describe("mergeServerChoices", () => {
 
   it("galat server role ya bhasha par kuch nahi badalta", () => {
     const out = mergeServerChoices(
-      { onboarded: true, role: "farmer", lang_choice: "xx" },
+      { onboarded: true, role: "govt", lang_choice: "xx" },
       { prefs: base, hasLangChoice: false },
     );
     expect(out.prefs).toBeNull();

@@ -11,7 +11,6 @@ const LOADERS: Array<() => Promise<unknown>> = [
   () => import("../pages/NotebookPage"),
   () => import("../pages/TeamPage"),
   () => import("../pages/AgentSharePage"),
-  () => import("../pages/RoomRoute"),
 ];
 
 let started = false;

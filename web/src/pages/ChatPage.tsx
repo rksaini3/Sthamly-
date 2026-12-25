@@ -37,7 +37,7 @@ import { isLangChoice } from "../lib/lang";
 import { buildSendText, isOnboardDone, markOnboardDone } from "../lib/memoryOnboard";
 import { t } from "../lib/uiText";
 import { isDesktopLayout, readSidebarCollapsed, writeSidebarCollapsed } from "../lib/sidebarPref";
-import type { HomeCategoryId, HomeTool } from "../lib/homeTools";
+import type { HomeCategoryId } from "../lib/homeTools";
 import { useFeatureOn } from "../lib/features";
 import {
   autoRetryDelay,
@@ -540,40 +540,6 @@ export function ChatPage() {
   function handlePartnerAction(_action: PartnerAction, prefill: string): void {
     if (prefill.length > 0) setInput(prefill);
     textareaRef.current?.focus();
-  }
-
-  // Mic se mila text input mein jaata hai, user dekh kar bheje.
-  // Card dabane par uska shuruaati text input mein aata hai (bhasha ke hisaab se), user use badal sakta hai.
-  function handlePickTool(tool: HomeTool): void {
-    if (tool.route) {
-      navigate(tool.route);
-      return;
-    }
-    const text = (tool.prompt[uiLang] ?? "").trim();
-    // Tasveer wala card: seedha gallery khulti hai. Photo chunte hi chat apne-aap shuru hoti hai.
-    if (tool.photo && isMember) {
-      autoSendAfterPhotoRef.current = true;
-      composerPlusRef.current?.openPhoto();
-      return;
-    }
-    // Prompt ":" par khatam ho (topic ya sawal bharna baaki): input box mein rakho, user apna topic jodkar bheje.
-    // Poora prompt ho to seedha chat mein bhejo.
-    if (text.length > 0 && /[:：]\s*$/.test(text)) {
-      setInput(text.endsWith(" ") ? text : `${text} `);
-      requestAnimationFrame(() => {
-        const el = textareaRef.current;
-        if (!el) return;
-        el.focus();
-        const end = el.value.length;
-        el.setSelectionRange(end, end);
-      });
-      return;
-    }
-    if (text.length > 0) {
-      void handleSend({ text, base: messages });
-      return;
-    }
-    requestAnimationFrame(() => textareaRef.current?.focus());
   }
 
   // Photo card se aayi photo chuni gayi: prompt ke saath apne-aap bhejo (state taaza ho, isliye effect mein).
@@ -1240,7 +1206,6 @@ export function ChatPage() {
               void handleSend({ text, base: messages, agentId: aid ?? agentId });
             }}
             onSelectAgent={setAgentId}
-            onPickTool={handlePickTool}
           />
         )}
 
