@@ -3,11 +3,10 @@
 
 import { useEffect, useState } from "react";
 import { useAuth } from "../auth/AuthProvider";
-import { useLang } from "../lib/langContext";
 import { EmailOtpLogin } from "../components/EmailOtpLogin";
 import { saveRefCode } from "../api/billing";
 import { PolicyLinks } from "../components/PolicyLinks";
-import { NeuronHero } from "../components/NeuronHero";
+import { NeuronSim } from "../components/NeuronSim";
 import { Link } from "react-router-dom";
 import "../styles/login-method.css";
 import "../styles/login-claude.css";
@@ -38,8 +37,6 @@ function GoogleIcon() {
 }
 
 export function LoginPage() {
-  const { lang: uiLang } = useLang();
-  const tx = (hi: string, en: string): string => (uiLang === "en" ? en : hi);
   const { signInWithGoogle } = useAuth();
 
   const [view, setView] = useState<"choose" | "email">("choose");
@@ -62,7 +59,7 @@ export function LoginPage() {
       // Redirect par busy rehne do. Session bana ya user ne band kiya to button wapas chalu.
       if (outcome !== "redirect") setBusy(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : tx("Google से लॉग-इन नहीं हो सका।", "Could not log in with Google."));
+      setError(err instanceof Error ? err.message : "Could not sign in with Google. Please try again.");
       setBusy(false);
     }
   }
@@ -70,13 +67,13 @@ export function LoginPage() {
   return (
     <main className="lg-page">
       <section className="lg-card" aria-labelledby="auth-title">
-        <NeuronHero />
+        <NeuronSim />
         <div className="lg-head">
           <h1 id="auth-title" className="lg-title">
-            {tx("Sthamly में लॉग-इन करें", "Sign in to Sthamly")}
+            Sign in to Sthamly
           </h1>
           <p className="lg-sub">
-            {tx("AI सबके लिए। बिना प्रॉम्प्ट के। जारी रखने के लिए एक तरीका चुनें।", "AI for everyone. No prompts needed. Choose a way to continue.")}
+            Choose a way to continue.
           </p>
         </div>
 
@@ -87,16 +84,16 @@ export function LoginPage() {
               onClick={() => void handleGoogle()}
               disabled={busy}
               className="lg-btn lg-btn-google"
-              aria-label={tx("Google से जारी रखें", "Continue with Google")}
+              aria-label="Continue with Google"
             >
               <GoogleIcon />
-              <span>{tx("Google से जारी रखें", "Continue with Google")}</span>
+              <span>Continue with Google</span>
             </button>
             <div className="lg-or" aria-hidden="true">
-              <span>{tx("या", "OR")}</span>
+              <span>OR</span>
             </div>
             <button type="button" className="lg-btn lg-btn-email" onClick={() => setView("email")} disabled={busy}>
-              <span>{tx("ईमेल से जारी रखें", "Continue with Email")}</span>
+              <span>Continue with Email</span>
             </button>
             {error && (
               <p className="lg-error" role="alert">
@@ -112,11 +109,9 @@ export function LoginPage() {
 
         <div className="lg-legal">
           <p>
-            {tx("जारी रखकर आप हमारी", "By continuing, you agree to our")} <Link to="/terms">{tx("शर्तें", "Terms")}</Link>{" "}
-            {tx("और", "and")} <Link to="/privacy">{tx("गोपनीयता नीति", "Privacy Policy")}</Link>
-            {tx(" से सहमत होते हैं।", ".")}
+            By continuing, you agree to our <Link to="/terms">Terms</Link> and <Link to="/privacy">Privacy Policy</Link>.
           </p>
-          <PolicyLinks />
+          <PolicyLinks lang="en" />
         </div>
       </section>
     </main>
