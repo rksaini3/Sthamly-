@@ -970,3 +970,24 @@ export function adminSetAppReviewPublic(
 ): Promise<{ id: string; is_public: boolean }> {
   return requestJson("/api/app-review/admin", { token, method: "PATCH", body: { id, is_public: isPublic } });
 }
+
+// Agent ki apni Knowledge Files: upload ka text server chunks mein todta hai.
+export interface AgentFile {
+  id: string;
+  name: string;
+  char_count: number;
+  chunk_count: number;
+  created_at: string;
+}
+
+export function listAgentFiles(token: string, agentId: string): Promise<{ files: AgentFile[] }> {
+  return requestJson(`/api/user/custom-agents/${encodeURIComponent(agentId)}/knowledge`, { token, method: "GET" });
+}
+
+export function addAgentFile(token: string, agentId: string, name: string, text: string): Promise<{ id: string; chunk_count: number }> {
+  return requestJson(`/api/user/custom-agents/${encodeURIComponent(agentId)}/knowledge`, { token, method: "POST", body: { name, text } });
+}
+
+export function deleteAgentFile(token: string, agentId: string, fileId: string): Promise<{ ok: boolean }> {
+  return requestJson(`/api/user/custom-agents/${encodeURIComponent(agentId)}/knowledge/${encodeURIComponent(fileId)}`, { token, method: "DELETE" });
+}

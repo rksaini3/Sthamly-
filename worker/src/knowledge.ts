@@ -101,3 +101,20 @@ export function withKnowledgeContext<M extends { role: string; content: string }
   if (at === -1) return [block, ...messages];
   return [...messages.slice(0, at + 1), block, ...messages.slice(at + 1)];
 }
+
+export const MAX_FILES_PER_AGENT = 20;
+
+// Agent ki apni fileon mein se sawal ke milte hisse.
+export async function searchAgentKnowledge(
+  db: SupabaseClient,
+  agentId: string,
+  query: string,
+): Promise<{ file_name: string; content: string }[]> {
+  const q = query.trim().slice(0, 500);
+  if (q.length === 0) return [];
+  return db.rpc<{ file_name: string; content: string }[]>("search_agent_knowledge", {
+    p_agent: agentId,
+    p_query: q,
+    p_limit: KNOWLEDGE_CONTEXT_CHUNKS,
+  });
+}

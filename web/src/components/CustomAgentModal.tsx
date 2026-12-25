@@ -1,8 +1,20 @@
 import { useEffect, useState } from "react";
 import "./CustomAgentModal.css";
-import { createCustomAgentApi, deleteCustomAgentApi, shareCustomAgentApi, updateCustomAgentApi, type AgentTools, type CustomAgentItem } from "../api/client";
+import {
+  addAgentFile,
+  createCustomAgentApi,
+  deleteAgentFile,
+  deleteCustomAgentApi,
+  listAgentFiles,
+  shareCustomAgentApi,
+  updateCustomAgentApi,
+  type AgentFile,
+  type AgentTools,
+  type CustomAgentItem,
+} from "../api/client";
 import { listConnectedApps } from "../api/apps";
 import { readPrefs, writePrefs } from "../lib/prefs";
+import { extractPdfText } from "../lib/pdfText";
 
 type Lang = "hi" | "en";
 type Props = {
@@ -25,6 +37,113 @@ const TOOL_LABELS: Record<keyof AgentTools, { hi: string; en: string }> = {
 };
 
 // Step 1: sirf naam. Step 2: server ka bhara setup (instructions, tools, bhasha, starter prompts), sab badla ja sakta hai.
+// Is agent ki apni fileen. Upload ka text server chunks mein todta hai; chat mein sirf sawal se milte hisse jaate hain.
+function AgentFiles({ agentId, getToken, en }: { agentId: string; getToken: () => Promise<string | null>; en: boolean }) {
+  const [files, setFiles] = useState<AgentFile[]>([]);
+  const [note, setNote] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    void (async () => {
+      try {
+        const token = await getToken();
+        if (!token) return;
+        const res = await listAgentFiles(token, agentId);
+        if (alive) setFiles(res.files);
+      } catch {
+        // list na aaye to khali dikhega.
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [agentId, getToken]);
+
+  async function onPick(file: File): Promise<void> {
+    setBusy(true);
+    setError(null);
+    setNote(en ? "Reading file…" : "फ़ाइल पढ़ी जा रही है…");
+    try {
+      const token = await getToken();
+      if (!token) throw new Error(en ? "Please log in first." : "पहले लॉग-इन करें।");
+      let text: string;
+      if (/\.pdf$/i.test(file.name) || file.type === "application/pdf") {
+        const result = await extractPdfText(file);
+        if (result.scanned) {
+          throw new Error(en ? "This is a scanned PDF. Upload a text PDF, TXT or MD file." : "यह स्कैन की गई PDF है; अभी text वाली PDF, TXT या MD फ़ाइल अपलोड करें।");
+        }
+        text = result.text;
+      } else {
+        text = await file.text();
+      }
+      await addAgentFile(token, agentId, file.name, text);
+      const res = await listAgentFiles(token, agentId);
+      setFiles(res.files);
+      setNote(en ? `"${file.name}" added.` : `"${file.name}" जुड़ गई।`);
+    } catch (err) {
+      setNote(null);
+      setError(err instanceof Error ? err.message : en ? "Something went wrong." : "कुछ गड़बड़ हो गई।");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function onDelete(fileId: string): Promise<void> {
+    if (!window.confirm(en ? "Remove this file from the agent?" : "यह फ़ाइल इस एजेंट से हटाएँ?")) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const token = await getToken();
+      if (!token) throw new Error(en ? "Please log in first." : "पहले लॉग-इन करें।");
+      await deleteAgentFile(token, agentId, fileId);
+      const res = await listAgentFiles(token, agentId);
+      setFiles(res.files);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : en ? "Something went wrong." : "कुछ गड़बड़ हो गई।");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="custom-agent-field">
+      <span>{en ? "Agent files" : "एजेंट की फ़ाइलें"}</span>
+      <p className="custom-agent-hint">
+        {en
+          ? "PDF, TXT or MD. Only the parts that match a question are sent to the AI."
+          : "PDF, TXT या MD फ़ाइलें। सवाल से मिलते हिस्से ही AI को जाते हैं।"}
+      </p>
+      <input
+        type="file"
+        aria-label={en ? "Choose file" : "फ़ाइल चुनें"}
+        accept=".pdf,.txt,.md,application/pdf,text/plain,text/markdown"
+        disabled={busy}
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (file) void onPick(file);
+        }}
+      />
+      {note ? <p className="custom-agent-hint" role="status">{note}</p> : null}
+      {error ? <p className="custom-agent-hint" role="alert">{error}</p> : null}
+      {files.length > 0 ? (
+        <ul>
+          {files.map((f) => (
+            <li key={f.id}>
+              <span>{f.name}</span> <span className="custom-agent-hint">{f.chunk_count} {en ? "parts" : "हिस्से"}</span>{" "}
+              <button type="button" disabled={busy} onClick={() => void onDelete(f.id)}>
+                {en ? "Remove" : "हटाएँ"}
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </section>
+  );
+}
+
 export function CustomAgentModal({ lang, agent: initialAgent, getToken, onClose, onSaved, onDeleted }: Props) {
   const en = lang === "en";
   const [name, setName] = useState(initialAgent?.name ?? "");
@@ -302,6 +421,8 @@ export function CustomAgentModal({ lang, agent: initialAgent, getToken, onClose,
             )}
           </div>
         )}
+
+        {agent && editOpen && <AgentFiles agentId={agent.id} getToken={getToken} en={en} />}
 
         {agent && onDeleted && (
           <div className="custom-agent-danger">
