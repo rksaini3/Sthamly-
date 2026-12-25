@@ -1,3 +1,5 @@
+import { fixLegacyHindi } from "./legacyHindi";
+
 // PDF se text browser mein nikalta hai (server par koi PDF parser nahi chalta).
 // Scan ki gayi PDF mein text nahi hota; wahan kam akshar nikalte hain, use pehchaan kar saaf sandesh dete hain.
 
@@ -20,8 +22,9 @@ export async function extractPdfText(file: File): Promise<PdfTextResult> {
   for (let i = 1; i <= doc.numPages; i++) {
     const page = await doc.getPage(i);
     const content = await page.getTextContent();
-    const str = content.items.map((item) => ("str" in item ? item.str : "")).join(" ");
-    letters += str.replace(/\s/g, "").length;
+    const raw = content.items.map((item) => ("str" in item ? item.str : "")).join(" ");
+    const str = fixLegacyHindi(raw);
+    letters += raw.replace(/\s/g, "").length;
     pages.push(str);
   }
   const avg = doc.numPages > 0 ? letters / doc.numPages : 0;
