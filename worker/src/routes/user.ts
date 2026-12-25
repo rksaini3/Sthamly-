@@ -16,6 +16,7 @@ import { loadUserContext, type UserContext } from "../plan";
 import { addMemory, deleteMemory, loadMemories, MEMORY_MAX_ITEMS, normalizeMemory, MEMORY_MAX_CHARS, type MemoryRow } from "../memory";
 import { createShare, getActiveShare, isUuid, revokeShare } from "../share";
 import { acceptAgentShare, createAgentShare, previewAgentShare } from "../agentShare";
+import { chunkText, MAX_FILES_PER_AGENT, parseKnowledgeUpload } from "../knowledge";
 import {
   addUserMessage,
   cleanSay,
@@ -677,6 +678,61 @@ export async function handleUser(request: Request, env: Env): Promise<Response> 
       if (!agent) throw invalid("यह एजेंट नहीं मिला।");
       const token = await createAgentShare(db, ctx.userId, agent);
       return json({ token, url: `/agent/${token}` });
+    }
+
+    // Agent ki Knowledge Files: GET/POST /api/user/custom-agents/<id>/knowledge, DELETE .../knowledge/<fileId>
+    const knowledgeMatch = pathname.match(/^\/api\/user\/custom-agents\/([^/]+)\/knowledge(?:\/([^/]+))?$/);
+    if (knowledgeMatch) {
+      const agentId = knowledgeMatch[1] ?? "";
+      const fileId = knowledgeMatch[2];
+      if (!isCustomAgentId(agentId)) throw invalid("एजेंट की ID सही नहीं है।");
+      const owned = (await listCustomAgents(db, ctx.userId)).find((a) => a.id === agentId);
+      if (!owned) throw invalid("यह एजेंट नहीं मिला।");
+
+      if (method === "GET" && fileId === undefined) {
+        const files = await db.select<{ id: string; name: string; char_count: number; chunk_count: number; created_at: string }>(
+          "agent_knowledge_files",
+          `agent_id=eq.${agentId}&select=id,name,char_count,chunk_count,created_at&order=created_at.desc&limit=${MAX_FILES_PER_AGENT}`,
+        );
+        return json({ files });
+      }
+      if (method === "POST" && fileId === undefined) {
+        const upload = parseKnowledgeUpload(await readJsonBody(request));
+        const existing = await db.select<{ id: string }>(
+          "agent_knowledge_files",
+          `agent_id=eq.${agentId}&select=id&limit=${MAX_FILES_PER_AGENT}`,
+        );
+        if (existing.length >= MAX_FILES_PER_AGENT) {
+          throw invalid(`एक एजेंट में ज़्यादा से ज़्यादा ${MAX_FILES_PER_AGENT} फ़ाइलें हो सकती हैं।`);
+        }
+        const chunks = chunkText(upload.text);
+        if (chunks.length === 0) throw invalid("फ़ाइल में पढ़ने लायक text नहीं है।");
+        const inserted = await db.insert<{ id: string }>("agent_knowledge_files", {
+          agent_id: agentId,
+          user_id: ctx.userId,
+          name: upload.name,
+          char_count: upload.text.length,
+          chunk_count: chunks.length,
+        });
+        const file = inserted[0];
+        if (!file) throw invalid("फ़ाइल सेव नहीं हो सकी।");
+        try {
+          await db.insert(
+            "agent_knowledge_chunks",
+            chunks.map((content, i) => ({ file_id: file.id, agent_id: agentId, chunk_index: i, content })),
+          );
+        } catch (err) {
+          await db.delete("agent_knowledge_files", `id=eq.${file.id}`);
+          throw err;
+        }
+        return json({ id: file.id, chunk_count: chunks.length }, 201);
+      }
+      if (method === "DELETE" && fileId !== undefined) {
+        if (!isUuid(fileId)) throw invalid("फ़ाइल की ID सही नहीं है।");
+        await db.delete("agent_knowledge_files", `id=eq.${fileId}&agent_id=eq.${agentId}`);
+        return json({ ok: true });
+      }
+      throw invalid();
     }
 
     if (pathname.startsWith("/api/user/custom-agents/")) {

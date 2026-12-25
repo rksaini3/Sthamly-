@@ -22,7 +22,7 @@ import { runProjectNow, type StepOutcome } from "./project";
 import { CREATE_TEXT_MODEL, type CreateKind } from "../creators";
 import { routeChat } from "../providers/router";
 import { estimateCostInr, type ChatMessage } from "../providers/types";
-import { loadOrgIdForUser, searchOrgKnowledge, withKnowledgeContext } from "../knowledge";
+import { loadOrgIdForUser, searchAgentKnowledge, searchOrgKnowledge, withKnowledgeContext } from "../knowledge";
 import { addMemory, loadMemories, MEMORY_CONTEXT_ITEMS, MEMORY_MAX_ITEMS, parseRememberCommand, withMemoryContext } from "../memory";
 import { loadConversationInstructions, withProjectInstructions } from "../projects";
 import { isCustomAgentId, listCustomAgents, withAgentInstructions } from "../customAgents";
@@ -916,9 +916,11 @@ async function handleUserChat(
   let agentLabel: string | null = null;
   let allowedApps: string[] | null = null;
   let tutorAgent = false;
+  let ownedAgentId: string | null = null;
   if (body.agentId !== null) {
     const agents = await listCustomAgents(db, user.id);
     const agent = agents.find((a) => a.id === body.agentId) ?? null;
+    ownedAgentId = agent?.id ?? null;
     allowedApps = agent?.apps ?? [];
     agentInstructions = agent?.instructions ?? null;
     tutorAgent = isTutorAgentName(agent?.name);
@@ -945,6 +947,11 @@ async function handleUserChat(
     const memories = await optionalStep("memory", traceId, () =>
       loadMemories(db, user.id, MEMORY_CONTEXT_ITEMS), []);
     messages = withMemoryContext(messages, memories);
+  }
+  // Agent ki apni fileon se sawal ke milte hisse (sirf wahi agent jo is user ka hai).
+  if (ownedAgentId !== null) {
+    const agentKnowledge = await optionalStep("agent_knowledge", traceId, () => searchAgentKnowledge(db, ownedAgentId!, body.message), []);
+    messages = withKnowledgeContext(messages, agentKnowledge);
   }
   // Team mein ho to sangathan ki saajhi fileon se sirf sawal se milte hisse (chunks).
   const teamOrgId = await optionalStep("org", traceId, () => loadOrgIdForUser(db, user.id), null);
