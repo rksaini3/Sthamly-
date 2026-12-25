@@ -216,6 +216,17 @@ export function CustomAgentModal({ lang, agent: initialAgent, getToken, onClose,
     };
   }, [agent?.id, agent?.shared, getToken]);
 
+  // Kisi bhi link ko clipboard par copy karta hai. Copy na ho to link ka box chuna jaata hai, user khud copy kar le.
+  const [copiedUrl, setCopiedUrl] = useState<string | null>(null);
+  async function copyLink(url: string, input: HTMLInputElement | null) {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedUrl(url);
+    } catch {
+      input?.select();
+    }
+  }
+
   // Live link banata hai: dost is agent se chat karenge, files aapke paas rahengi.
   async function makeLive() {
     if (!agent) return;
@@ -476,7 +487,19 @@ export function CustomAgentModal({ lang, agent: initialAgent, getToken, onClose,
                   readOnly
                   value={`${window.location.origin}${live.url}`}
                   onFocus={(e) => e.currentTarget.select()}
+                  id="live-share-url"
                 />
+                <button
+                  type="button"
+                  className="custom-agent-share"
+                  onClick={() =>
+                    void copyLink(`${window.location.origin}${live.url}`, document.getElementById("live-share-url") as HTMLInputElement | null)
+                  }
+                >
+                  {copiedUrl === `${window.location.origin}${live.url}`
+                    ? en ? "Copied" : "कॉपी हो गया"
+                    : en ? "Copy link" : "लिंक कॉपी करें"}
+                </button>
                 <button type="button" className="custom-agent-share" onClick={() => void stopLive()} disabled={liveBusy}>
                   {en ? "Stop live link" : "लाइव लिंक बंद करें"}
                 </button>
@@ -504,7 +527,14 @@ export function CustomAgentModal({ lang, agent: initialAgent, getToken, onClose,
                     ? "Your friend gets a copy of this saved agent (name, instructions, starters). Your apps and data are not shared."
                     : "दोस्त को इस एजेंट का रीमिक्स मिलेगा (नाम, भूमिका और स्टार्टर वही, निर्देश नए सिरे से)। आपके ऐप्स और डेटा नहीं जाते।"}
                 </p>
-                <input className="custom-agent-shareurl" readOnly value={shareUrl} onFocus={(e) => e.currentTarget.select()} />
+                <input className="custom-agent-shareurl" readOnly value={shareUrl} onFocus={(e) => e.currentTarget.select()} id="agent-share-url" />
+                <button
+                  type="button"
+                  className="custom-agent-share"
+                  onClick={() => void copyLink(shareUrl, document.getElementById("agent-share-url") as HTMLInputElement | null)}
+                >
+                  {copiedUrl === shareUrl ? (en ? "Copied" : "कॉपी हो गया") : en ? "Copy link" : "लिंक कॉपी करें"}
+                </button>
                 <a
                   className="custom-agent-whatsapp"
                   href={`https://wa.me/?text=${encodeURIComponent(`${agent.name} ${en ? "agent on Sthamly" : "एजेंट, Sthamly पर"}: ${shareUrl}`)}`}
