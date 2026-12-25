@@ -34,7 +34,7 @@ import { HomeTopBar } from "../components/HomeTopBar";
 import { AgentHome } from "../components/AgentHome";
 import { useLang } from "../lib/langContext";
 import { isLangChoice } from "../lib/lang";
-import { buildSendText, isOnboardDone, markOnboardDone } from "../lib/memoryOnboard";
+import { buildSendText, isOnboardDone, markOnboardDone, shouldAskOnboard, snoozeOnboard, touchOnboardFirstSeen } from "../lib/memoryOnboard";
 import { t } from "../lib/uiText";
 import { isDesktopLayout, readSidebarCollapsed, writeSidebarCollapsed } from "../lib/sidebarPref";
 import type { HomeCategoryId } from "../lib/homeTools";
@@ -285,6 +285,8 @@ export function ChatPage() {
       setMemOnboard("off");
       return;
     }
+    // Pehli baar chat khuli to samay note karo: sawal kuch din Sthamly chalaane ke baad hi aayega.
+    touchOnboardFirstSeen();
     const ctrl = new AbortController();
     void (async () => {
       try {
@@ -292,7 +294,7 @@ export function ChatPage() {
         if (!token || ctrl.signal.aborted) return;
         const res = await listMemories(token);
         if (ctrl.signal.aborted) return;
-        if (res.memories.length === 0 && !isOnboardDone()) setMemOnboard("ask");
+        if (res.memories.length === 0 && shouldAskOnboard()) setMemOnboard("ask");
       } catch {
         // Yaadein nahi mili to sawal nahi dikhana, chat chalti rahe.
       }
@@ -1416,7 +1418,8 @@ export function ChatPage() {
               type="button"
               className="mem-onboard-skip"
               onClick={() => {
-                markOnboardDone();
+                // Abhi nahi: kuch din chup, phir dobara poochha jaayega.
+                snoozeOnboard();
                 setMemOnboard("off");
               }}
             >
