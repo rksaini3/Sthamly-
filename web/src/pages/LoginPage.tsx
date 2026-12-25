@@ -1,12 +1,13 @@
 // Sthamly AI web: login. Sirf do raaste: Google, aur email par code. Password ka raasta nahi hai.
 // Naye user ka khata login ke waqt apne-aap banta hai. Phone ka kadam login ke baad alag screen par hai.
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAuth } from "../auth/AuthProvider";
 import { EmailOtpLogin } from "../components/EmailOtpLogin";
 import { saveRefCode } from "../api/billing";
 import { PolicyLinks } from "../components/PolicyLinks";
 import { NeuronSim } from "../components/NeuronSim";
+import { googleOneTapEnabled, renderGoogleButton } from "../lib/googleOneTap";
 import { Link } from "react-router-dom";
 import "../styles/login-method.css";
 import "../styles/login-claude.css";
@@ -37,11 +38,30 @@ function GoogleIcon() {
 }
 
 export function LoginPage() {
-  const { signInWithGoogle } = useAuth();
+  const { signInWithGoogle, signInWithGoogleCredential } = useAuth();
+  const gbtnRef = useRef<HTMLDivElement>(null);
+  const useGisButton = googleOneTapEnabled();
 
   const [view, setView] = useState<"choose" | "email">("choose");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Client ID ho to Google ka official button banta hai (popup chooser). Na ho to hamara button redirect karta hai.
+  useEffect(() => {
+    const el = gbtnRef.current;
+    if (view !== "choose" || !useGisButton || !el) return;
+    const width = Math.min(el.clientWidth || 360, 400);
+    void renderGoogleButton(el, width, (credential, nonce) => {
+      setBusy(true);
+      setError(null);
+      signInWithGoogleCredential(credential, nonce).catch((err: unknown) => {
+        setError(err instanceof Error ? err.message : "Could not sign in with Google. Please try again.");
+        setBusy(false);
+      });
+    }).catch(() => {
+      // Button na bane to neeche wala redirect raasta chalega.
+    });
+  }, [view, useGisButton, signInWithGoogleCredential]);
 
   // Invite link (?ref=CODE) ko yaad rakhte hain. Phone pakka hone par inaam claim hota hai.
   useEffect(() => {
@@ -79,16 +99,20 @@ export function LoginPage() {
 
         {view === "choose" ? (
           <div className="lg-actions">
-            <button
-              type="button"
-              onClick={() => void handleGoogle()}
-              disabled={busy}
-              className="lg-btn lg-btn-google"
-              aria-label="Continue with Google"
-            >
-              <GoogleIcon />
-              <span>Continue with Google</span>
-            </button>
+            {useGisButton ? (
+              <div ref={gbtnRef} className="lg-gbtn-wrap" aria-label="Continue with Google" />
+            ) : (
+              <button
+                type="button"
+                onClick={() => void handleGoogle()}
+                disabled={busy}
+                className="lg-btn lg-btn-google"
+                aria-label="Continue with Google"
+              >
+                <GoogleIcon />
+                <span>Continue with Google</span>
+              </button>
+            )}
             <div className="lg-or" aria-hidden="true">
               <span>OR</span>
             </div>

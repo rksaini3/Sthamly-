@@ -24,6 +24,7 @@ interface GsiIdApi {
     cancel_on_tap_outside?: boolean;
   }): void;
   prompt(listener?: (notification: PromptNotification) => void): void;
+  renderButton(parent: HTMLElement, options: Record<string, string | number>): void;
 }
 
 declare global {
@@ -100,5 +101,36 @@ export async function chooseGoogleAccount(): Promise<GoogleChoice> {
       if (notification.isNotDisplayed()) resolve("unavailable");
       else if (notification.isSkippedMoment() || notification.isDismissedMoment()) resolve("cancelled");
     });
+  });
+}
+
+// Google ka official "Continue with Google" button page par banata hai. Click par Google ka chooser popup khulta hai.
+// Token milne par onCredential ko ID token aur raw nonce milte hain. Chooser ka vyavhaar Google aur browser tay karte hain.
+export async function renderGoogleButton(
+  parent: HTMLElement,
+  width: number,
+  onCredential: (credential: string, nonce: string) => void,
+): Promise<void> {
+  const api = await loadGsi();
+  const nonce = randomNonce();
+  const hashed = await sha256Hex(nonce);
+  api.initialize({
+    client_id: GOOGLE_CLIENT_ID,
+    nonce: hashed,
+    use_fedcm_for_prompt: false,
+    auto_select: false,
+    callback: (response) => {
+      if (response.credential) onCredential(response.credential, nonce);
+    },
+  });
+  parent.innerHTML = "";
+  api.renderButton(parent, {
+    type: "standard",
+    theme: "filled_black",
+    size: "large",
+    text: "continue_with",
+    shape: "pill",
+    width,
+    logo_alignment: "left",
   });
 }
