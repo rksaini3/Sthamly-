@@ -22,7 +22,14 @@ import { runProjectNow, type StepOutcome } from "./project";
 import { CREATE_TEXT_MODEL, type CreateKind } from "../creators";
 import { routeChat } from "../providers/router";
 import { estimateCostInr, type ChatMessage } from "../providers/types";
-import { loadOrgIdForUser, searchAgentKnowledge, searchOrgKnowledge, withKnowledgeContext } from "../knowledge";
+import {
+  loadAgentIndexChunks,
+  loadOrgIdForUser,
+  mergeKnowledgeChunks,
+  searchAgentKnowledge,
+  searchOrgKnowledge,
+  withKnowledgeContext,
+} from "../knowledge";
 import { addMemory, loadMemories, MEMORY_CONTEXT_ITEMS, MEMORY_MAX_ITEMS, parseRememberCommand, withMemoryContext } from "../memory";
 import { loadConversationInstructions, withProjectInstructions } from "../projects";
 import { isCustomAgentId, listCustomAgents, withAgentInstructions } from "../customAgents";
@@ -950,8 +957,9 @@ async function handleUserChat(
   }
   // Agent ki apni fileon se sawal ke milte hisse (sirf wahi agent jo is user ka hai).
   if (ownedAgentId !== null) {
+    const agentIndex = await optionalStep("agent_index", traceId, () => loadAgentIndexChunks(db, ownedAgentId!), []);
     const agentKnowledge = await optionalStep("agent_knowledge", traceId, () => searchAgentKnowledge(db, ownedAgentId!, body.message), []);
-    messages = withKnowledgeContext(messages, agentKnowledge);
+    messages = withKnowledgeContext(messages, mergeKnowledgeChunks(agentIndex, agentKnowledge));
   }
   // Team mein ho to sangathan ki saajhi fileon se sirf sawal se milte hisse (chunks).
   const teamOrgId = await optionalStep("org", traceId, () => loadOrgIdForUser(db, user.id), null);

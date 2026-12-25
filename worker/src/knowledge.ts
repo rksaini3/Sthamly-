@@ -88,7 +88,6 @@ export function withKnowledgeContext<M extends { role: string; content: string }
 ): M[] {
   if (chunks.length === 0) return messages;
   const lines = chunks
-    .slice(0, KNOWLEDGE_CONTEXT_CHUNKS)
     .map((c) => `[${c.file_name}]\n${c.content}`)
     .join("\n\n");
   const block = {
@@ -118,4 +117,52 @@ export async function searchAgentKnowledge(
     p_query: q,
     p_limit: KNOWLEDGE_CONTEXT_CHUNKS,
   });
+}
+
+// Agent ki har file ke shuruaati hisse (jahan paper/vishay ki soochi hoti hai) hamesha context mein jaate hain,
+// taaki AI puri file ka dhaancha jaane bhale sawal ka sirf ek hissa na dekhe.
+export const AGENT_INDEX_CHUNKS_PER_FILE = 4;
+export const AGENT_INDEX_CHUNKS_MAX = 8;
+
+export interface KnowledgeChunk {
+  file_name: string;
+  content: string;
+}
+
+// File-wise shuruaati hisse. Sabse nayi file pehle; har file ke hisse chunk_index ke kram mein.
+export async function loadAgentIndexChunks(db: SupabaseClient, agentId: string): Promise<KnowledgeChunk[]> {
+  const files = await db.select<{ id: string; name: string }>(
+    "agent_knowledge_files",
+    `agent_id=eq.${agentId}&select=id,name&order=created_at.desc&limit=${MAX_FILES_PER_AGENT}`,
+  );
+  if (files.length === 0) return [];
+  const chunks = await db.select<{ file_id: string; chunk_index: number; content: string }>(
+    "agent_knowledge_chunks",
+    `agent_id=eq.${agentId}&chunk_index=lt.${AGENT_INDEX_CHUNKS_PER_FILE}&select=file_id,chunk_index,content` +
+      `&limit=${MAX_FILES_PER_AGENT * AGENT_INDEX_CHUNKS_PER_FILE}`,
+  );
+  const out: KnowledgeChunk[] = [];
+  for (const file of files) {
+    const mine = chunks
+      .filter((c) => c.file_id === file.id)
+      .sort((a, b) => a.chunk_index - b.chunk_index);
+    for (const c of mine) {
+      if (out.length >= AGENT_INDEX_CHUNKS_MAX) return out;
+      out.push({ file_name: file.name, content: c.content });
+    }
+  }
+  return out;
+}
+
+// Index ke hisse pehle, phir sawal se mile hisse; ek hi hisse do baar na jaaye.
+export function mergeKnowledgeChunks(index: KnowledgeChunk[], searched: KnowledgeChunk[]): KnowledgeChunk[] {
+  const seen = new Set<string>();
+  const out: KnowledgeChunk[] = [];
+  for (const c of [...index, ...searched]) {
+    const key = `${c.file_name}\u0000${c.content}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(c);
+  }
+  return out;
 }
