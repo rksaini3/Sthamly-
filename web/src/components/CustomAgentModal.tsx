@@ -119,25 +119,43 @@ function AgentFiles({ agentId, getToken, en }: { agentId: string; getToken: () =
           ? "PDF, TXT or MD. Only the parts that match a question are sent to the AI."
           : "PDF, TXT या MD फ़ाइलें। सवाल से मिलते हिस्से ही AI को जाते हैं।"}
       </p>
-      <input
-        type="file"
-        aria-label={en ? "Choose file" : "फ़ाइल चुनें"}
-        accept=".pdf,.txt,.md,application/pdf,text/plain,text/markdown"
-        disabled={busy}
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          e.target.value = "";
-          if (file) void onPick(file);
-        }}
-      />
+      <label className={`custom-agent-drop${busy ? " is-busy" : ""}`}>
+        <input
+          type="file"
+          className="custom-agent-file-input"
+          accept=".pdf,.txt,.md,application/pdf,text/plain,text/markdown"
+          disabled={busy}
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = "";
+            if (file) void onPick(file);
+          }}
+        />
+        <span className="custom-agent-drop-icon" aria-hidden="true">+</span>
+        <span className="custom-agent-drop-title">
+          {busy ? (en ? "Uploading…" : "फ़ाइल जुड़ रही है…") : en ? "Tap to choose a PDF, TXT or MD" : "PDF, TXT या MD चुनने के लिए दबाएँ"}
+        </span>
+      </label>
       {note ? <p className="custom-agent-hint" role="status">{note}</p> : null}
       {error ? <p className="custom-agent-hint" role="alert">{error}</p> : null}
       {files.length > 0 ? (
-        <ul>
+        <ul className="custom-agent-files">
           {files.map((f) => (
-            <li key={f.id}>
-              <span>{f.name}</span> <span className="custom-agent-hint">{f.chunk_count} {en ? "parts" : "हिस्से"}</span>{" "}
-              <button type="button" disabled={busy} onClick={() => void onDelete(f.id)}>
+            <li key={f.id} className="custom-agent-file">
+              <span className="custom-agent-file-icon" aria-hidden="true">📄</span>
+              <span className="custom-agent-file-meta">
+                <span className="custom-agent-file-name">{f.name}</span>
+                <span className="custom-agent-hint">
+                  {f.chunk_count} {en ? "parts" : "हिस्से"}
+                </span>
+              </span>
+              <button
+                type="button"
+                className="custom-agent-file-remove"
+                disabled={busy}
+                aria-label={en ? `Remove ${f.name}` : `${f.name} हटाएँ`}
+                onClick={() => void onDelete(f.id)}
+              >
                 {en ? "Remove" : "हटाएँ"}
               </button>
             </li>

@@ -195,3 +195,113 @@
 
 .custom-agent-news-toggle { display: flex; align-items: center; gap: 10px; padding: 6px 0; font-size: 0.92rem; cursor: pointer; }
 .custom-agent-news-toggle input { width: 18px; height: 18px; }
+
+/* Agent files: bada dashed box jise dabakar PDF chuna jaaye, aur jude hue files ki saaf list. */
+.custom-agent-drop {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin: 8px 0 12px;
+  padding: 22px 16px;
+  border: 1.5px dashed var(--border);
+  border-radius: 14px;
+  background: transparent;
+  color: var(--text);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.custom-agent-drop:hover,
+.custom-agent-drop:focus-within {
+  border-color: #16a34a;
+  background: rgba(22, 163, 74, 0.08);
+}
+
+.custom-agent-drop.is-busy {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+/* Input dikhta nahi, par label dabane par file picker khulta hai aur keyboard se bhi focus hota hai. */
+.custom-agent-file-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.custom-agent-drop-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #16a34a;
+  color: #fff;
+  font-size: 1.6rem;
+  line-height: 1;
+}
+
+.custom-agent-drop-title {
+  font-weight: 600;
+}
+
+.custom-agent-files {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.custom-agent-file {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.custom-agent-file-icon {
+  font-size: 1.25rem;
+}
+
+.custom-agent-file-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.custom-agent-file-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.custom-agent-file-remove {
+  border: 0;
+  background: transparent;
+  color: #ef4444;
+  font-weight: 600;
+  padding: 6px 8px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.custom-agent-file-remove:hover {
+  background: rgba(239, 68, 68, 0.1);
+}
+
+.custom-agent-file-remove:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
