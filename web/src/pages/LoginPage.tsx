@@ -57,7 +57,9 @@ export function LoginPage() {
     setError(null);
     try {
       // Safal hone par browser Google par redirect hota hai, isliye busy reset nahi karte.
-      await signInWithGoogle();
+      const outcome = await signInWithGoogle();
+      // Redirect par busy rehne do. Session bana ya user ne band kiya to button wapas chalu.
+      if (outcome !== "redirect") setBusy(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : tx("Google से लॉग-इन नहीं हो सका।", "Could not log in with Google."));
       setBusy(false);

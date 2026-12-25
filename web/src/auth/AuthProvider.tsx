@@ -8,6 +8,7 @@ import { track } from "../lib/analytics";
 import type { GoTrueClient } from "@supabase/auth-js";
 import type { AuthError, Session, User } from "@supabase/supabase-js";
 import { hasAuthParamsIn, hasStoredSessionIn } from "./session-hints";
+import { chooseGoogleAccount, googleOneTapEnabled } from "../lib/googleOneTap";
 import {
   createContext,
   useCallback,
@@ -113,7 +114,8 @@ interface AuthContextValue {
   resetPasswordWithCode: (email: string, code: string, password: string) => Promise<void>;
   // Reset link se aaye user ka flag: true ho to app use naya password set karne wale page par hi rakhta hai.
   recovering: boolean;
-  signInWithGoogle: () => Promise<void>;
+  // "redirect": browser Google par gaya. "done": session ban gaya. "cancelled": user ne chooser band kiya.
+  signInWithGoogle: () => Promise<"redirect" | "done" | "cancelled">;
   // Email par 6 ankon ka code bhejta hai (password nahi). Code se verify karne par session ban jaata hai.
   signInWithEmailOtp: (email: string) => Promise<void>;
   verifyEmailOtp: (email: string, token: string) => Promise<void>;
@@ -371,8 +373,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Google se login. Browser Google par jaata hai, wapas aane par Supabase session bana deta hai.
   // Ye page ko redirect karta hai, isliye successful hone par ye function kuch return nahi karta.
-  const signInWithGoogle = useCallback(async (): Promise<void> => {
+  const signInWithGoogle = useCallback(async (): Promise<"redirect" | "done" | "cancelled"> => {
     track("auth_start", { method: "google" });
+    // App ke andar Google chooser (One Tap / FedCM). Client ID ho to pehle yahi; na dikhe to redirect.
+    if (googleOneTapEnabled()) {
+      try {
+        const choice = await chooseGoogleAccount();
+        if (choice === "cancelled") return "cancelled";
+        if (choice !== "unavailable") {
+          const { error } = await (await loadAuth()).signInWithIdToken({
+            provider: "google",
+            token: choice.credential,
+            nonce: choice.nonce,
+          });
+          if (error) throw error;
+          return "done";
+        }
+      } catch {
+        // Chooser ya token mein gadbad: neeche wala redirect raasta chalega.
+      }
+    }
     const { error } = await (await loadAuth()).signInWithOAuth({
       provider: "google",
       options: {
@@ -383,6 +403,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       track("auth_error", { method: "google", stage: "start" });
       throw friendlyError(error, "Google से लॉग-इन नहीं हो सका। दोबारा कोशिश करें।");
     }
+    return "redirect";
   }, []);
 
   const signInWithEmailOtp = useCallback(async (email: string): Promise<void> => {
