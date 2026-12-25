@@ -564,7 +564,7 @@ export interface CustomAgentItem {
   name: string;
   instructions: string;
   tools: AgentTools;
-  language: "hi" | "hinglish" | "en";
+  language: "auto" | "hi" | "hinglish" | "en";
   starters: string[];
   // Connected apps (toolkit slugs) jo is agent ko chalane hain. Khaali = koi app nahi.
   apps: string[];
@@ -622,7 +622,7 @@ export function shareCustomAgentApi(token: string, id: string): Promise<{ token:
 export function previewSharedAgentApi(
   token: string,
   shareToken: string,
-): Promise<{ name: string; starters: string[]; language: "hi" | "hinglish" | "en" }> {
+): Promise<{ name: string; starters: string[]; language: "auto" | "hi" | "hinglish" | "en" }> {
   return requestJson(`/api/user/agent-share/${encodeURIComponent(shareToken)}`, { token, method: "GET" });
 }
 

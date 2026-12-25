@@ -34,11 +34,28 @@ type Props = {
 const NAME_MAX = 60;
 const INSTRUCTIONS_MAX = 2000;
 const TOOL_LABELS: Record<keyof AgentTools, { hi: string; en: string }> = {
-  web_search: { hi: "वेब सर्च", en: "Web search" },
-  citations: { hi: "स्रोत (साइटेशन)", en: "Citations" },
-  style_check: { hi: "स्टाइल और टोन जाँच", en: "Style and tone check" },
+  web_search: { hi: "वेब खोज", en: "Web search" },
+  citations: { hi: "स्रोत (उद्धरण)", en: "Citations" },
+  style_check: { hi: "शैली और लहजा जाँच", en: "Style and tone check" },
   code_format: { hi: "कोड फ़ॉर्मेटिंग", en: "Code formatting" },
 };
+
+// ऐप के नाम: असली नाम जैसे लिखे जाते हैं, दोनों भाषाओं में एक जैसे।
+const APP_LABELS: Record<string, string> = {
+  gmail: "Gmail",
+  googlecalendar: "Google Calendar",
+  googlesheets: "Google Sheets",
+  github: "GitHub",
+  supabase: "Supabase",
+  vercel: "Vercel",
+  slack: "Slack",
+};
+
+function appLabel(slug: string): string {
+  return APP_LABELS[slug] ?? slug;
+}
+
+type AgentLang = "auto" | "hi" | "hinglish" | "en";
 
 // Step 1: sirf naam. Step 2: server ka bhara setup (instructions, tools, bhasha, starter prompts), sab badla ja sakta hai.
 // Is agent ki apni fileen. Upload ka text server chunks mein todta hai; chat mein sirf sawal se milte hisse jaate hain.
@@ -186,7 +203,7 @@ export function CustomAgentModal({ lang, agent: initialAgent, getToken, onClose,
   const [tools, setTools] = useState<AgentTools>(
     initialAgent?.tools ?? { web_search: false, citations: false, style_check: false, code_format: false },
   );
-  const [language, setLanguage] = useState<"hi" | "hinglish" | "en">(initialAgent?.language ?? "hi");
+  const [language, setLanguage] = useState<AgentLang>(initialAgent?.language ?? "auto");
   // Agent ke chune apps. Sirf wahi apps dikhte hain jo user ne (Apps page par) juda rakhe hain.
   const [apps, setApps] = useState<string[]>(initialAgent?.apps ?? []);
   const [connectedApps, setConnectedApps] = useState<string[] | null>(null);
@@ -375,8 +392,8 @@ export function CustomAgentModal({ lang, agent: initialAgent, getToken, onClose,
         {!agent && (
           <p className="custom-agent-hint">
             {en
-              ? "Just write a name and tap Create. Instructions, tools and starter prompts will be filled automatically."
-              : "सिर्फ़ नाम लिखें और \"बनाएँ\" दबाएँ। निर्देश, टूल और starter prompts अपने-आप भर जाएँगे।"}
+              ? "Just write a name and tap Create. Instructions, tools and suggested questions will be filled automatically."
+              : "सिर्फ़ नाम लिखें और \"बनाएँ\" दबाएँ। निर्देश, टूल और सुझाए गए सवाल अपने-आप भर जाएँगे।"}
           </p>
         )}
 
@@ -425,7 +442,7 @@ export function CustomAgentModal({ lang, agent: initialAgent, getToken, onClose,
             </label>
 
             <fieldset className="custom-agent-field custom-agent-tools">
-              <legend>{en ? "Tools" : "टूल"}</legend>
+              <legend>{en ? "Tools" : "टूल्स"}</legend>
               {(Object.keys(TOOL_LABELS) as (keyof AgentTools)[]).map((key) => (
                 <label key={key} className="custom-agent-check">
                   <input
@@ -439,7 +456,7 @@ export function CustomAgentModal({ lang, agent: initialAgent, getToken, onClose,
             </fieldset>
 
             <fieldset className="custom-agent-field custom-agent-tools">
-              <legend>{en ? "Apps (only these will be used by this agent)" : "ऐप्स (सिर्फ़ यही ऐप इस एजेंट के लिए चलेंगे)"}</legend>
+              <legend>{en ? "Apps (only these are used by this agent)" : "ऐप्स (इस एजेंट में सिर्फ़ ये ऐप इस्तेमाल होंगे)"}</legend>
               {connectedApps === null ? null : connectedApps.length === 0 && apps.length === 0 ? (
                 <small>
                   {en
@@ -456,30 +473,40 @@ export function CustomAgentModal({ lang, agent: initialAgent, getToken, onClose,
                         setApps(e.target.checked ? [...apps, slug] : apps.filter((a) => a !== slug))
                       }
                     />
-                    <span>{slug}</span>
+                    <span>{appLabel(slug)}</span>
                   </label>
                 ))
               )}
             </fieldset>
 
             <label className="custom-agent-field">
-              <span>{en ? "Language" : "भाषा"}</span>
-              <select value={language} onChange={(e) => setLanguage(e.target.value as "hi" | "hinglish" | "en")}>
+              <span>{en ? "Reply language" : "जवाब की भाषा"}</span>
+              <select value={language} onChange={(e) => setLanguage(e.target.value as AgentLang)}>
+                <option value="auto">{en ? "Auto (same as the question)" : "अपने-आप (सवाल जिस भाषा में हो)"}</option>
                 <option value="hi">{en ? "Hindi" : "हिंदी"}</option>
-                <option value="hinglish">Hinglish</option>
+                <option value="hinglish">{en ? "Hinglish (Hindi + English)" : "हिंग्लिश (हिंदी + English)"}</option>
                 <option value="en">English</option>
               </select>
+              <small>
+                {language === "auto"
+                  ? en
+                    ? "AI replies in the language you write in."
+                    : "AI उसी भाषा में जवाब देगा जिसमें आप लिखेंगे।"
+                  : en
+                    ? "The agent always replies in this language."
+                    : "एजेंट हमेशा इसी भाषा में जवाब देगा।"}
+              </small>
             </label>
 
             <fieldset className="custom-agent-field">
-              <legend>{en ? "Starter prompts (shown in chat)" : "Starter prompts (चैट में दिखेंगे)"}</legend>
+              <legend>{en ? "Suggested questions (shown in chat)" : "सुझाए गए सवाल (चैट में दिखेंगे)"}</legend>
               {starters.map((s, i) => (
                 <input
                   key={i}
                   value={s}
                   maxLength={120}
                   onChange={(e) => setStarters(starters.map((x, j) => (j === i ? e.target.value : x)))}
-                  placeholder={en ? `Prompt ${i + 1}` : `Prompt ${i + 1}`}
+                  placeholder={en ? `Question ${i + 1}` : `सवाल ${i + 1}`}
                 />
               ))}
             </fieldset>
@@ -542,8 +569,8 @@ export function CustomAgentModal({ lang, agent: initialAgent, getToken, onClose,
                     ? en ? "Link copied. " : "लिंक कॉपी हो गया। "
                     : ""}
                   {en
-                    ? "Your friend gets a copy of this saved agent (name, instructions, starters). Your apps and data are not shared."
-                    : "दोस्त को इस एजेंट का रीमिक्स मिलेगा (नाम, भूमिका और स्टार्टर वही, निर्देश नए सिरे से)। आपके ऐप्स और डेटा नहीं जाते।"}
+                    ? "Your friend gets a copy of this saved agent (name, instructions, suggested questions). Your apps and data are not shared."
+                    : "दोस्त को इस एजेंट का रीमिक्स मिलेगा (नाम, भूमिका और सुझाए गए सवाल वही, निर्देश नए सिरे से)। आपके ऐप्स और डेटा नहीं जाते।"}
                 </p>
                 <input className="custom-agent-shareurl" readOnly value={shareUrl} onFocus={(e) => e.currentTarget.select()} id="agent-share-url" />
                 <button
