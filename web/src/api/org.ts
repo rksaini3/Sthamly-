@@ -161,3 +161,24 @@ export interface AuditEntry {
 export function getOrgAudit(token: string): Promise<{ entries: AuditEntry[] }> {
   return request<{ entries: AuditEntry[] }>(token, "GET", "/audit");
 }
+
+// Team ki Knowledge Files (saajhi fileen). Sab sadasya list dekh sakte hain; jodna aur hatana owner/admin.
+export interface KnowledgeFile {
+  id: string;
+  name: string;
+  char_count: number;
+  chunk_count: number;
+  created_at: string;
+}
+
+export async function listKnowledgeFiles(token: string): Promise<{ files: KnowledgeFile[]; can_manage: boolean }> {
+  return request(token, "GET", "/knowledge");
+}
+
+export async function addKnowledgeFile(token: string, name: string, text: string): Promise<{ id: string; chunk_count: number }> {
+  return request(token, "POST", "/knowledge", { name, text });
+}
+
+export async function deleteKnowledgeFile(token: string, id: string): Promise<{ ok: boolean }> {
+  return request(token, "DELETE", `/knowledge/${id}`);
+}

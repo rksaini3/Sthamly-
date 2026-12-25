@@ -25,7 +25,12 @@ import {
   type OrgRole,
   type OrgState,
   type SeatType,
+  listKnowledgeFiles,
+  addKnowledgeFile,
+  deleteKnowledgeFile,
+  type KnowledgeFile,
 } from "../api/org";
+import { extractPdfText } from "../lib/pdfText";
 import { useAuth } from "../auth/AuthProvider";
 import "./TeamPage.css";
 
@@ -130,6 +135,9 @@ export function TeamPage() {
   const [inviteLink, setInviteLink] = useState<string | null>(null);
   const [usage, setUsage] = useState<MemberUsage[]>([]);
   const [audit, setAudit] = useState<AuditEntry[]>([]);
+  const [knowledge, setKnowledge] = useState<KnowledgeFile[]>([]);
+  const [knowledgeCanManage, setKnowledgeCanManage] = useState(false);
+  const [knowledgeNote, setKnowledgeNote] = useState<string | null>(null);
 
   async function run(action: (token: string) => Promise<OrgState>): Promise<void> {
     setBusy(true);
@@ -149,6 +157,69 @@ export function TeamPage() {
     void run((token) => getOrg(token));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    if (!state?.org) return;
+    void (async () => {
+      try {
+        const token = await getAccessToken();
+        if (!token) return;
+        const res = await listKnowledgeFiles(token);
+        setKnowledge(res.files);
+        setKnowledgeCanManage(res.can_manage);
+      } catch {
+        // list na aaye to khali dikhega; upar ka error banner nahi badlega.
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state?.org?.id]);
+
+  async function onKnowledgeFile(file: File): Promise<void> {
+    setBusy(true);
+    setError(null);
+    setKnowledgeNote("फ़ाइल पढ़ी जा रही है…");
+    try {
+      const token = await getAccessToken();
+      if (!token) throw new OrgError(401, "पहले लॉग-इन करें।");
+      let text: string;
+      if (/\.pdf$/i.test(file.name) || file.type === "application/pdf") {
+        const result = await extractPdfText(file);
+        if (result.scanned) {
+          throw new OrgError(400, "यह स्कैन की गई PDF है; अभी text वाली PDF, TXT या MD फ़ाइल अपलोड करें।");
+        }
+        text = result.text;
+      } else {
+        text = await file.text();
+      }
+      await addKnowledgeFile(token, file.name, text);
+      const res = await listKnowledgeFiles(token);
+      setKnowledge(res.files);
+      setKnowledgeCanManage(res.can_manage);
+      setKnowledgeNote(`"${file.name}" जुड़ गई।`);
+    } catch (err) {
+      setKnowledgeNote(null);
+      setError(err instanceof Error ? err.message : "कुछ गड़बड़ हो गई।");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function onDeleteKnowledge(id: string): Promise<void> {
+    if (!window.confirm("यह फ़ाइल संगठन से हटाएँ?")) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const token = await getAccessToken();
+      if (!token) throw new OrgError(401, "पहले लॉग-इन करें।");
+      await deleteKnowledgeFile(token, id);
+      const res = await listKnowledgeFiles(token);
+      setKnowledge(res.files);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "कुछ गड़बड़ हो गई।");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   const canInvite = state?.my_role === "owner" || state?.my_role === "admin";
   useEffect(() => {
@@ -428,6 +499,44 @@ export function TeamPage() {
           ) : null}
         </section>
       ) : null}
+
+      <section className="team-card">
+        <h2>टीम की फ़ाइलें</h2>
+        <p className="team-muted">
+          ब्रांड गाइड, नोट्स या कीमतों की PDF, TXT या MD फ़ाइलें एक बार जोड़ें। सदस्य के सवाल पर सिर्फ़ मिलते-जुलते हिस्से AI को जाते हैं।
+        </p>
+        {knowledgeCanManage ? (
+          <input
+            type="file"
+            aria-label="फ़ाइल चुनें"
+            accept=".pdf,.txt,.md,application/pdf,text/plain,text/markdown"
+            disabled={busy}
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = "";
+              if (file) void onKnowledgeFile(file);
+            }}
+          />
+        ) : null}
+        {knowledgeNote ? <p className="team-muted" role="status">{knowledgeNote}</p> : null}
+        {knowledge.length > 0 ? (
+          <ul className="team-members">
+            {knowledge.map((f) => (
+              <li key={f.id} className="team-member">
+                <span>{f.name}</span>
+                <span className="team-muted">{f.chunk_count} हिस्से</span>
+                {knowledgeCanManage ? (
+                  <button type="button" className="team-remove" disabled={busy} onClick={() => void onDeleteKnowledge(f.id)}>
+                    हटाएँ
+                  </button>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="team-muted">अभी कोई फ़ाइल नहीं है।</p>
+        )}
+      </section>
 
       {assignableRoles(myRole).length > 0 ? (
         <form className="team-card" onSubmit={onAdd}>

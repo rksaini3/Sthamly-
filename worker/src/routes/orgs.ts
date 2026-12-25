@@ -11,6 +11,7 @@ import { ApiError } from "../errors";
 import { sha256Hex } from "../optimizer/keys";
 import { orgMonthlyUsage } from "../org-usage";
 import { parseCap } from "../spend-cap";
+import { chunkText, MAX_FILES_PER_ORG, parseKnowledgeUpload } from "../knowledge";
 import { listAudit, recordAudit } from "../org-audit";
 import {
   addMember,
@@ -101,6 +102,67 @@ function requireUuid(value: unknown): string {
   return value;
 }
 
+// Team ki Knowledge Files. Sab sadasya list dekh sakte hain; jodna aur hatana sirf owner/admin.
+async function handleOrgKnowledge(request: Request, db: SupabaseClient, userId: string): Promise<Response> {
+  const url = new URL(request.url);
+  const me = await myMembership(db, userId);
+  if (!me) throw new ApiError("invalid_request", "पहले किसी संगठन में जुड़ें।");
+  const canWrite = me.role === "owner" || me.role === "admin";
+  const deleteMatch = url.pathname.match(/^\/api\/org\/knowledge\/([^/]+)$/);
+
+  if (request.method === "GET" && url.pathname === "/api/org/knowledge") {
+    const files = await db.select<{ id: string; name: string; char_count: number; chunk_count: number; created_at: string }>(
+      "org_knowledge_files",
+      `org_id=eq.${me.org_id}&select=id,name,char_count,chunk_count,created_at&order=created_at.desc&limit=${MAX_FILES_PER_ORG}`,
+    );
+    return json(200, { files, can_manage: canWrite });
+  }
+
+  if (request.method === "POST" && url.pathname === "/api/org/knowledge") {
+    if (!canWrite) throw new ApiError("invalid_request", "फ़ाइलें सिर्फ़ मालिक या एडमिन जोड़ सकते हैं।");
+    const upload = parseKnowledgeUpload(await readJson(request));
+    const existing = await db.select<{ id: string }>(
+      "org_knowledge_files",
+      `org_id=eq.${me.org_id}&select=id&limit=${MAX_FILES_PER_ORG}`,
+    );
+    if (existing.length >= MAX_FILES_PER_ORG) {
+      throw new ApiError("invalid_request", `एक संगठन में ज़्यादा से ज़्यादा ${MAX_FILES_PER_ORG} फ़ाइलें हो सकती हैं।`);
+    }
+    const chunks = chunkText(upload.text);
+    if (chunks.length === 0) throw new ApiError("invalid_request", "फ़ाइल में पढ़ने लायक text नहीं है।");
+
+    const inserted = await db.insert<{ id: string }>("org_knowledge_files", {
+      org_id: me.org_id,
+      name: upload.name,
+      char_count: upload.text.length,
+      chunk_count: chunks.length,
+      created_by: userId,
+    });
+    const file = inserted[0];
+    if (!file) throw new ApiError("internal");
+    try {
+      await db.insert(
+        "org_knowledge_chunks",
+        chunks.map((content, i) => ({ file_id: file.id, org_id: me.org_id, chunk_index: i, content })),
+      );
+    } catch (err) {
+      // Chunks adhure rahe to file bhi hata do, taaki adhoori file list mein na dikhe.
+      await db.delete("org_knowledge_files", `id=eq.${file.id}`);
+      throw err;
+    }
+    return json(201, { id: file.id, chunk_count: chunks.length });
+  }
+
+  if (request.method === "DELETE" && deleteMatch) {
+    if (!canWrite) throw new ApiError("invalid_request", "फ़ाइलें सिर्फ़ मालिक या एडमिन हटा सकते हैं।");
+    const id = requireUuid(deleteMatch[1]);
+    await db.delete("org_knowledge_files", `id=eq.${id}&org_id=eq.${me.org_id}`);
+    return json(200, { ok: true });
+  }
+
+  return json(405, { error: { code: "method_not_allowed", message: "Ye method allowed nahi hai।" } });
+}
+
 export async function handleOrgs(request: Request, env: Env): Promise<Response> {
   let user: AuthUser;
   try {
@@ -112,6 +174,9 @@ export async function handleOrgs(request: Request, env: Env): Promise<Response> 
   const url = new URL(request.url);
   const memberMatch = url.pathname.match(/^\/api\/org\/members\/([^/]+)$/);
   const invitesMatch = url.pathname.match(/^\/api\/org\/invites\/([^/]+)$/);
+  if (url.pathname === "/api/org/knowledge" || url.pathname.startsWith("/api/org/knowledge/")) {
+    return handleOrgKnowledge(request, db, user.id);
+  }
 
   if (request.method === "GET" && url.pathname === "/api/org") {
     const me = await myMembership(db, user.id);
