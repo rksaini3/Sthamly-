@@ -69,7 +69,7 @@ const UI = {
   settings: { hi: "सेटिंग्स", en: "Settings" },
   help: { hi: "सहायता", en: "Help" },
   feedback: { hi: "फ़ीडबैक", en: "Feedback" },
-  qrReferral: { hi: "मेरा QR और रेफरल", en: "My QR & referral" },
+  qrReferral: { hi: "मेरा QR और एजेंट लिंक", en: "My QR & agent link" },
   logout: { hi: "लॉग-आउट", en: "Log out" },
   login: { hi: "लॉग-इन करें", en: "Log in" },
   guest: { hi: "मेहमान", en: "Guest" },
