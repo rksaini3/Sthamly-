@@ -157,6 +157,9 @@ export function CustomAgentModal({ lang, agent: initialAgent, getToken, onClose,
   // Live link (owner ka agent, files owner ke paas). null = koi chalu live link nahi.
   const [live, setLive] = useState<LiveShareInfo | null>(null);
   const [busy, setBusy] = useState(false);
+  // Share aur live link ke apne alag flag: inke chalne par Save wale buttons nahi rukte.
+  const [shareBusy, setShareBusy] = useState(false);
+  const [liveBusy, setLiveBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Edit wala hissa default mein band rehta hai. Sirf khola jaane par dikhta hai.
   const [editOpen, setEditOpen] = useState(false);
@@ -216,7 +219,7 @@ export function CustomAgentModal({ lang, agent: initialAgent, getToken, onClose,
   // Live link banata hai: dost is agent se chat karenge, files aapke paas rahengi.
   async function makeLive() {
     if (!agent) return;
-    await run(async (token) => {
+    await runIsolated(liveBusy, setLiveBusy, async (token) => {
       await createLiveShareApi(token, agent.id);
       const res = await getLiveShareApi(token, agent.id);
       setLive(res.share);
@@ -226,7 +229,7 @@ export function CustomAgentModal({ lang, agent: initialAgent, getToken, onClose,
   // Live link band: us agent ka sabka access turant band.
   async function stopLive() {
     if (!agent) return;
-    await run(async (token) => {
+    await runIsolated(liveBusy, setLiveBusy, async (token) => {
       await revokeLiveShareApi(token, agent.id);
       setLive(null);
     });
@@ -235,7 +238,7 @@ export function CustomAgentModal({ lang, agent: initialAgent, getToken, onClose,
   // Saved agent ka link banata hai (snapshot: naam, nirdesh, bhasha, tools, starters; apps nahi).
   async function share() {
     if (!agent) return;
-    await run(async (token) => {
+    await runIsolated(shareBusy, setShareBusy, async (token) => {
       const res = await shareCustomAgentApi(token, agent.id);
       const url = `${window.location.origin}${res.url}`;
       // Phone ka share menu (WhatsApp, Instagram, Gmail, Telegram... jo bhi app ho) seedha khulta hai.
@@ -263,6 +266,25 @@ export function CustomAgentModal({ lang, agent: initialAgent, getToken, onClose,
         // copy na ho to link neeche dikhta hi hai
       }
     });
+  }
+
+  // Alag flag wala runner (share / live link ke liye). Flag ko caller set karta hai.
+  async function runIsolated(flag: boolean, setFlag: (v: boolean) => void, fn: (token: string) => Promise<void>) {
+    if (flag) return;
+    setFlag(true);
+    setError(null);
+    try {
+      const token = await getToken();
+      if (!token) {
+        setError(en ? "Please log in first." : "पहले लॉगिन करें।");
+        return;
+      }
+      await fn(token);
+    } catch (err) {
+      setError(err instanceof Error && err.message ? err.message : en ? "Could not save the agent." : "एजेंट सेव नहीं हो पाया।");
+    } finally {
+      setFlag(false);
+    }
   }
 
   async function run(fn: (token: string) => Promise<void>) {
@@ -455,12 +477,12 @@ export function CustomAgentModal({ lang, agent: initialAgent, getToken, onClose,
                   value={`${window.location.origin}${live.url}`}
                   onFocus={(e) => e.currentTarget.select()}
                 />
-                <button type="button" className="custom-agent-share" onClick={() => void stopLive()} disabled={busy}>
+                <button type="button" className="custom-agent-share" onClick={() => void stopLive()} disabled={liveBusy}>
                   {en ? "Stop live link" : "लाइव लिंक बंद करें"}
                 </button>
               </>
             ) : (
-              <button type="button" className="custom-agent-share" onClick={() => void makeLive()} disabled={busy}>
+              <button type="button" className="custom-agent-share" onClick={() => void makeLive()} disabled={liveBusy}>
                 {en ? "Create live link" : "लाइव लिंक बनाएँ"}
               </button>
             )}
@@ -469,7 +491,7 @@ export function CustomAgentModal({ lang, agent: initialAgent, getToken, onClose,
 
         {agent && !agent.shared && (
           <div className="custom-agent-sharebox">
-            <button type="button" className="custom-agent-share" onClick={() => void share()} disabled={busy}>
+            <button type="button" className="custom-agent-share" onClick={() => void share()} disabled={shareBusy}>
               {en ? "Share agent link" : "एजेंट लिंक शेयर करें"}
             </button>
             {shareUrl && (
