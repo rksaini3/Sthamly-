@@ -5,12 +5,12 @@ import { useEffect, useState } from "react";
 import { useAuth } from "../auth/AuthProvider";
 import { useLang } from "../lib/langContext";
 import { EmailOtpLogin } from "../components/EmailOtpLogin";
-import { NeuronHero } from "../components/NeuronHero";
 import { saveRefCode } from "../api/billing";
 import { PolicyLinks } from "../components/PolicyLinks";
 import { Link } from "react-router-dom";
 import "../styles/login-method.css";
 import "../styles/login-claude.css";
+import "../styles/login-sheet.css";
 
 // Google ka official "G" logo (inline SVG, koi external image nahi).
 function GoogleIcon() {
@@ -67,17 +67,19 @@ export function LoginPage() {
   return (
     <main className="lg-page">
       <header className="lg-brand">
-        <img src="/brand-logo.png" alt="" width="28" height="28" />
-        <span>Sthamly</span>
+        <img className="lg-brand-logo" src="/brand-logo.png" alt="" width="72" height="72" />
+        <span className="lg-brand-name">Sthamly</span>
       </header>
 
       <section className="lg-card" aria-labelledby="auth-title">
-        <NeuronHero />
-        <h1 id="auth-title" className="lg-title">
-          Sthamly — AI for everyone.
-          <br />
-          No prompts needed.
-        </h1>
+        <div className="lg-head">
+          <h1 id="auth-title" className="lg-title">
+            {tx("Sthamly में लॉग-इन करें", "Sign in to Sthamly")}
+          </h1>
+          <p className="lg-sub">
+            {tx("AI सबके लिए। बिना प्रॉम्प्ट के। जारी रखने के लिए एक तरीका चुनें।", "AI for everyone. No prompts needed. Choose a way to continue.")}
+          </p>
+        </div>
 
         {view === "choose" ? (
           <div className="lg-actions">
