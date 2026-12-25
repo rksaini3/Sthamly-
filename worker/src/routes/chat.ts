@@ -22,6 +22,7 @@ import { runProjectNow, type StepOutcome } from "./project";
 import { CREATE_TEXT_MODEL, type CreateKind } from "../creators";
 import { routeChat } from "../providers/router";
 import { estimateCostInr, type ChatMessage } from "../providers/types";
+import { loadOrgIdForUser, searchOrgKnowledge, withKnowledgeContext } from "../knowledge";
 import { addMemory, loadMemories, MEMORY_CONTEXT_ITEMS, MEMORY_MAX_ITEMS, parseRememberCommand, withMemoryContext } from "../memory";
 import { loadConversationInstructions, withProjectInstructions } from "../projects";
 import { isCustomAgentId, listCustomAgents, withAgentInstructions } from "../customAgents";
@@ -944,6 +945,12 @@ async function handleUserChat(
     const memories = await optionalStep("memory", traceId, () =>
       loadMemories(db, user.id, MEMORY_CONTEXT_ITEMS), []);
     messages = withMemoryContext(messages, memories);
+  }
+  // Team mein ho to sangathan ki saajhi fileon se sirf sawal se milte hisse (chunks).
+  const teamOrgId = await optionalStep("org", traceId, () => loadOrgIdForUser(db, user.id), null);
+  if (teamOrgId !== null) {
+    const knowledge = await optionalStep("knowledge", traceId, () => searchOrgKnowledge(db, teamOrgId, body.message), []);
+    messages = withKnowledgeContext(messages, knowledge);
   }
   // Chat kisi project mein ho to us project ke nirdesh.
   if (userCtx.historyEnabled && body.conversationId !== null) {
