@@ -116,8 +116,6 @@ interface AuthContextValue {
   recovering: boolean;
   // "redirect": browser Google par gaya. "done": session ban gaya. "cancelled": user ne chooser band kiya.
   signInWithGoogle: () => Promise<"redirect" | "done" | "cancelled">;
-  // Google ka button chooser se mila ID token + raw nonce Supabase session mein badalta hai.
-  signInWithGoogleCredential: (credential: string, nonce: string) => Promise<void>;
   // Email par 6 ankon ka code bhejta hai (password nahi). Code se verify karne par session ban jaata hai.
   signInWithEmailOtp: (email: string) => Promise<void>;
   verifyEmailOtp: (email: string, token: string) => Promise<void>;
@@ -408,15 +406,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return "redirect";
   }, []);
 
-  const signInWithGoogleCredential = useCallback(async (credential: string, nonce: string): Promise<void> => {
-    track("auth_start", { method: "google" });
-    const { error } = await (await loadAuth()).signInWithIdToken({ provider: "google", token: credential, nonce });
-    if (error) {
-      track("auth_error", { method: "google", stage: "start" });
-      throw friendlyError(error, "Google से लॉग-इन नहीं हो सका। दोबारा कोशिश करें।");
-    }
-  }, []);
-
   const signInWithEmailOtp = useCallback(async (email: string): Promise<void> => {
     const clean = email.trim();
     track("auth_start", { method: "email" });
@@ -522,7 +511,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       resetPasswordWithCode,
       recovering,
       signInWithGoogle,
-      signInWithGoogleCredential,
       signInWithEmailOtp,
       verifyEmailOtp,
       linkPhone,
@@ -544,7 +532,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       resetPasswordWithCode,
       recovering,
       signInWithGoogle,
-      signInWithGoogleCredential,
       signInWithEmailOtp,
       verifyEmailOtp,
       linkPhone,
