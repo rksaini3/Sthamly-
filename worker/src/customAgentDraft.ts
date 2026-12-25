@@ -3,7 +3,12 @@
 import type { Env } from "./env";
 import { askGroqText } from "./providers/groq-text";
 
-export type AgentLanguage = "hi" | "hinglish" | "en";
+// "auto": jawab har sawal ki apni bhasha mein. Baaki teen: agent hamesha wahi bhasha bolega.
+export type AgentLanguage = "auto" | "hi" | "hinglish" | "en";
+
+export function isAgentLanguage(v: unknown): v is AgentLanguage {
+  return v === "auto" || v === "hi" || v === "hinglish" || v === "en";
+}
 
 export interface AgentTools {
   web_search: boolean;
@@ -26,7 +31,7 @@ const INSTRUCTIONS_MAX = 2000;
 const DRAFT_SYSTEM = `आप Sthamly के लिए AI एजेंट का सेटअप बनाते हैं। सिर्फ़ वैध JSON लौटाएँ, कोई और टेक्स्ट नहीं। स्कीमा:
 {"instructions": "एजेंट का रोल, काम करने का तरीका, स्टेप-बाय-स्टेप फ़ॉर्मेट और क्या नहीं करना है (हिंदी में, 150-300 शब्द)",
  "tools": {"web_search": bool, "citations": bool, "style_check": bool, "code_format": bool},
- "language": "hi" | "hinglish" | "en",
+ "language": "auto" | "hi" | "hinglish" | "en",
  "starters": ["सवाल 1", "सवाल 2", "सवाल 3"]}
 नियम: नाम से इरादा समझें। Research हो तो web_search और citations true। Writer/लेखन हो तो style_check true। Developer/कोड हो तो code_format true। starters छोटे, असली उदाहरण सवाल हों। अगर starters में साल या तारीख आए तो उपयोगकर्ता संदेश में दी गई आज की तारीख का साल ही लिखें; पुराना साल कभी नहीं।`;
 
@@ -71,7 +76,7 @@ export function parseDraft(raw: string, name: string): AgentDraft {
     code_format: t.code_format === true,
   };
   const lang = obj.language;
-  const language: AgentLanguage = lang === "hinglish" || lang === "en" ? lang : "hi";
+  const language: AgentLanguage = isAgentLanguage(lang) ? lang : "hi";
   const starters = Array.isArray(obj.starters)
     ? obj.starters.map((s) => clampStr(s, 120)).filter((s): s is string => s !== null).slice(0, 3)
     : [];
@@ -114,7 +119,7 @@ export function cleanTools(v: unknown): AgentTools {
 }
 
 export function cleanLanguage(v: unknown): AgentLanguage {
-  return v === "hinglish" || v === "en" ? v : "hi";
+  return isAgentLanguage(v) ? v : "hi";
 }
 
 export function cleanStarters(v: unknown): string[] {

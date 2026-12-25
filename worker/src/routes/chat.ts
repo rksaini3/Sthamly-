@@ -926,6 +926,8 @@ async function handleUserChat(
   let tutorAgent = false;
   // Files ka istemaal us agent ki id se: apna agent, ya dost ko mila live agent (owner ki files).
   let knowledgeAgentId: string | null = null;
+  // Agent ki pakki bhasha (auto nahi ho to). Auto par null: web ki bheji ya message se pehchaan chalegi.
+  let agentFixedLang: "hi" | "hinglish" | "en" | null = null;
   if (body.agentId !== null) {
     const agents = await listCustomAgents(db, user.id);
     const agent = agents.find((a) => a.id === body.agentId) ?? null;
@@ -934,6 +936,7 @@ async function handleUserChat(
       ? await optionalStep("live_agent", traceId, () => loadLiveAgentForUser(db, user.id, body.agentId!), null)
       : null;
     const source = agent ?? liveOwner;
+    agentFixedLang = source && source.language !== "auto" ? source.language : null;
     knowledgeAgentId = source?.id ?? null;
     allowedApps = agent?.apps ?? [];
     agentInstructions = source?.instructions ?? null;
@@ -953,7 +956,8 @@ async function handleUserChat(
   // Tutor naam wale agent par हमेशा कॉलेज ट्यूटर वाले नियम (और खबर बंद), चाहे chip कुछ भी हो।
   const mode: ChatMode = tutorAgent ? "tutor" : body.mode === "general" ? plan.role : body.mode;
   // Jawab ki bhasha: web jo bheje (user ka pakka chunav ya auto pehchan) wahi; na bheje to message se, warna settings.
-  const replyLang = body.language ?? detectReplyLanguage(body.message) ?? userCtx.language;
+  // Agent ki bhasha pakki ho (hi / hinglish / en) to wahi; "auto" ho to web ki bheji bhasha, phir message se pehchaan.
+  const replyLang = agentFixedLang ?? body.language ?? detectReplyLanguage(body.message) ?? userCtx.language;
   let messages = buildMessages(replyLang, mode, priorMessages, body.message);
   if (agentInstructions !== null) messages = withAgentInstructions(messages, agentInstructions);
   // Memory on ho to सहेजी बातें system message में जाती हैं। बंद हो तो कुछ नहीं जाता।

@@ -305,3 +305,39 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+/* Checkbox ki line: box chhota aur bayein, naam uske theek baad. (Field ka input width 100% checkbox ko bhi khinch leta tha.) */
+.custom-agent-field input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  flex: none;
+  padding: 0;
+  accent-color: #16a34a;
+  cursor: pointer;
+}
+
+.custom-agent-check {
+  justify-content: flex-start;
+  text-align: left;
+  min-height: 32px;
+  cursor: pointer;
+}
+
+.custom-agent-check span {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.custom-agent-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* Bhasha ke chune hue hisse ka chhota note: bayein, poori chaudai mein. */
+label.custom-agent-field > small {
+  align-self: stretch;
+  text-align: left;
+}
