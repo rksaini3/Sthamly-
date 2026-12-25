@@ -101,7 +101,7 @@ export function cleanAgentInstructions(value: unknown): string {
   return text;
 }
 
-const COLUMNS = "id,name,instructions,tools,language,starters,apps,created_at,updated_at";
+export const COLUMNS = "id,name,instructions,tools,language,starters,apps,created_at,updated_at";
 
 export async function listCustomAgents(db: SupabaseClient, userId: string): Promise<CustomAgentRow[]> {
   const rows = await db.select<CustomAgentRow>(

@@ -4,10 +4,11 @@
 
 import type { SupabaseClient } from "./supabase";
 import { ApiError } from "./errors";
-import { newShareToken, isShareToken } from "./share";
+import { newShareToken, isShareToken, isUuid } from "./share";
 import {
   cleanAgentInstructions,
   cleanAgentName,
+  COLUMNS as AGENT_COLUMNS,
   createCustomAgent,
   type CustomAgentRow,
 } from "./customAgents";
@@ -43,6 +44,7 @@ interface ShareRow {
   expires_at: string;
   revoked_at: string | null;
   accepted_count: number;
+  live: boolean;
 }
 
 const GONE = "यह लिंक बंद है, पुराना है या मौजूद नहीं।";
@@ -74,19 +76,21 @@ export async function createAgentShare(
   db: SupabaseClient,
   userId: string,
   agent: CustomAgentRow,
+  liveMode = false,
 ): Promise<string> {
   // Jo link abhi chal raha hai (band nahi, expire nahi) wahi rehta hai: dost jo link le chuke hain woh na tootein.
-  // Sirf snapshot naya hota hai (agent badla ho to).
+  // Sirf snapshot naya hota hai (agent badla ho to). Copy aur live link alag-alag chalte hain.
   const now = Date.now();
-  const live = (
+  const mode = `live=is.${liveMode}`;
+  const current = (
     await db.select<{ token: string; expires_at: string }>(
       "agent_shares",
-      `user_id=eq.${userId}&agent_id=eq.${agent.id}&revoked_at=is.null&select=token,expires_at`,
+      `user_id=eq.${userId}&agent_id=eq.${agent.id}&${mode}&revoked_at=is.null&select=token,expires_at`,
     )
   ).find((r) => new Date(r.expires_at).getTime() > now);
-  if (live) {
-    await db.update("agent_shares", `token=eq.${live.token}`, { snapshot: snapshotOf(agent) });
-    return live.token;
+  if (current) {
+    await db.update("agent_shares", `token=eq.${current.token}`, { snapshot: snapshotOf(agent) });
+    return current.token;
   }
   // Koi chalu link nahi (ya expire ho gaya): naya link. Roz ki seema: spam se bachne ke liye.
   const since = new Date(now - 24 * 60 * 60 * 1000).toISOString();
@@ -97,7 +101,7 @@ export async function createAgentShare(
   if (today.length >= MAX_NEW_SHARE_LINKS_PER_DAY) {
     throw new ApiError("rate_limited", "आज के नए शेयर लिंक की सीमा पूरी हो गई। कल फिर कोशिश करें।");
   }
-  await db.update("agent_shares", `user_id=eq.${userId}&agent_id=eq.${agent.id}&revoked_at=is.null`, {
+  await db.update("agent_shares", `user_id=eq.${userId}&agent_id=eq.${agent.id}&${mode}&revoked_at=is.null`, {
     revoked_at: new Date().toISOString(),
   });
   const token = newShareToken();
@@ -106,15 +110,92 @@ export async function createAgentShare(
     agent_id: agent.id,
     token,
     snapshot: snapshotOf(agent),
+    live: liveMode,
   });
   return token;
+}
+
+export interface LiveShareInfo {
+  token: string;
+  url: string;
+  expires_at: string;
+  member_count: number;
+}
+
+// Live link usable hai ya nahi: band na ho aur expire na hua ho.
+export function isLiveShareUsable(row: { revoked_at: string | null; expires_at: string }, now = Date.now()): boolean {
+  return row.revoked_at === null && new Date(row.expires_at).getTime() > now;
+}
+
+// Owner ka chalu live link aur kitne log jude hain.
+export async function getLiveAgentShare(db: SupabaseClient, userId: string, agentId: string): Promise<LiveShareInfo | null> {
+  const rows = await db.select<{ id: string; token: string; expires_at: string; revoked_at: string | null }>(
+    "agent_shares",
+    `user_id=eq.${userId}&agent_id=eq.${agentId}&live=is.true&revoked_at=is.null&select=id,token,expires_at,revoked_at`,
+  );
+  const row = rows.find((r) => isLiveShareUsable(r));
+  if (!row) return null;
+  const members = await db.select<{ id: string }>("agent_share_members", `share_id=eq.${row.id}&select=id`);
+  return { token: row.token, url: `/agent/${row.token}`, expires_at: row.expires_at, member_count: members.length };
+}
+
+// Owner live link band karta hai: us agent ke sabhi live access turant band.
+export async function revokeLiveAgentShare(db: SupabaseClient, userId: string, agentId: string): Promise<void> {
+  await db.update("agent_shares", `user_id=eq.${userId}&agent_id=eq.${agentId}&live=is.true&revoked_at=is.null`, {
+    revoked_at: new Date().toISOString(),
+  });
+}
+
+// Chat ke liye: kya ye user owner ke live-shared agent ka member hai? Haan to owner ka agent (sirf zaroori column).
+// Owner ki instructions/files ka istemaal sirf server par hota hai; user ko raw nirdesh nahi lautaate.
+export async function loadLiveAgentForUser(db: SupabaseClient, userId: string, agentId: string): Promise<CustomAgentRow | null> {
+  if (!isUuid(agentId)) return null;
+  const shares = await db.select<{ id: string; expires_at: string; revoked_at: string | null }>(
+    "agent_shares",
+    `agent_id=eq.${agentId}&live=is.true&revoked_at=is.null&select=id,expires_at,revoked_at`,
+  );
+  const usable = shares.filter((s) => isLiveShareUsable(s));
+  if (usable.length === 0) return null;
+  const members = await db.select<{ share_id: string }>(
+    "agent_share_members",
+    `user_id=eq.${userId}&share_id=in.(${usable.map((s) => s.id).join(",")})&select=share_id&limit=1`,
+  );
+  if (members.length === 0) return null;
+  const owner = await db.select<CustomAgentRow>("custom_agents", `id=eq.${agentId}&select=${AGENT_COLUMNS}&limit=1`);
+  return owner[0] ?? null;
+}
+
+// User ki list mein dost ke live agents (sirf naam, bhasha, starters; nirdesh aur apps nahi).
+export async function listLiveAgentsForUser(db: SupabaseClient, userId: string): Promise<CustomAgentRow[]> {
+  const members = await db.select<{ share_id: string }>("agent_share_members", `user_id=eq.${userId}&select=share_id&limit=100`);
+  if (members.length === 0) return [];
+  const shares = await db.select<{ agent_id: string; expires_at: string; revoked_at: string | null }>(
+    "agent_shares",
+    `id=in.(${members.map((m) => m.share_id).join(",")})&live=is.true&revoked_at=is.null&select=agent_id,expires_at,revoked_at`,
+  );
+  const agentIds = [...new Set(shares.filter((s) => isLiveShareUsable(s)).map((s) => s.agent_id))];
+  if (agentIds.length === 0) return [];
+  const owners = await db.select<CustomAgentRow>(
+    "custom_agents",
+    `id=in.(${agentIds.join(",")})&select=${AGENT_COLUMNS}`,
+  );
+  return owners.map((o) => ({ ...o, instructions: "", apps: [] }));
+}
+
+// Live link par join: members mein ek hi baar jodta hai. Owner apne hi link par ho to kuch nahi.
+async function addLiveMember(db: SupabaseClient, shareId: string, userId: string): Promise<void> {
+  const existing = await db.select<{ id: string }>(
+    "agent_share_members",
+    `share_id=eq.${shareId}&user_id=eq.${userId}&select=id&limit=1`,
+  );
+  if (existing.length === 0) await db.insert("agent_share_members", { share_id: shareId, user_id: userId });
 }
 
 async function readLiveShare(db: SupabaseClient, token: string): Promise<ShareRow> {
   if (!isShareToken(token)) throw new ApiError("invalid_request", GONE);
   const rows = await db.select<ShareRow>(
     "agent_shares",
-    `token=eq.${token}&revoked_at=is.null&select=id,user_id,agent_id,snapshot,expires_at,revoked_at,accepted_count`,
+    `token=eq.${token}&revoked_at=is.null&select=id,user_id,agent_id,snapshot,expires_at,revoked_at,accepted_count,live`,
   );
   const row = rows[0];
   if (!row || new Date(row.expires_at).getTime() < Date.now()) throw new ApiError("invalid_request", GONE);
@@ -125,6 +206,8 @@ async function readLiveShare(db: SupabaseClient, token: string): Promise<ShareRo
 // Room mein guest seat ke liye: naam, nirdesh aur bhasha (sirf snapshot se, kisi ka user data nahi).
 export async function snapshotForRoom(db: SupabaseClient, token: string): Promise<{ name: string; instructions: string; language: AgentLanguage }> {
   const row = await readLiveShare(db, token);
+  // Live link owner ke agent se chalta hai: uske nirdesh room ke mehmaano ko nahi dikhne chahiye.
+  if (row.live) throw new ApiError("invalid_request", GONE);
   const snap = cleanSnapshot(row.snapshot);
   return { name: snap.name, instructions: snap.instructions, language: snap.language };
 }
@@ -182,9 +265,16 @@ export async function acceptAgentShare(
   userId: string,
   plan: string,
   token: string,
-): Promise<{ agent: CustomAgentRow; trialCredits: number }> {
+): Promise<{ agent: CustomAgentRow | null; liveAgentId: string | null; trialCredits: number }> {
   const row = await readLiveShare(db, token);
   await assertAcceptRate(env, token);
+  if (row.live) {
+    // Live link: copy nahi banti. Dost owner ke agent ka member banta hai.
+    if (row.user_id !== userId) await addLiveMember(db, row.id, userId);
+    await db.update("agent_shares", `id=eq.${row.id}`, { accepted_count: row.accepted_count + 1 });
+    const trialCredits = await grantAgentShareTrial(db, userId, row.user_id);
+    return { agent: null, liveAgentId: row.agent_id, trialCredits };
+  }
   const snap = cleanSnapshot(row.snapshot);
   const instructions = await remixInstructions(env, snap);
   // apps: [] — dost ke apps nahi jude; wo khud jode. Plan ki agent-seema createCustomAgent lagata hai.
@@ -196,7 +286,7 @@ export async function acceptAgentShare(
   });
   await db.update("agent_shares", `id=eq.${row.id}`, { accepted_count: row.accepted_count + 1 });
   const trialCredits = await grantAgentShareTrial(db, userId, row.user_id);
-  return { agent, trialCredits };
+  return { agent, liveAgentId: null, trialCredits };
 }
 
 // Pehli baar ka trial. Apna hi link khud khole to nahi milta. Pehle se mila ho to nahi milta (credit ref dobara nahi ginta).

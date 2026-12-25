@@ -40,6 +40,7 @@ import { createSupabase, type SupabaseClient } from "../supabase";
 import { assertChatAllowance } from "../credits";
 import { detectReplyLanguage } from "../replyLanguage";
 import { tryMcpTurn } from "./mcp-turn";
+import { loadLiveAgentForUser } from "../agentShare";
 
 // ---- Limits ----
 const MAX_BODY_BYTES = 32 * 1024;
@@ -923,15 +924,21 @@ async function handleUserChat(
   let agentLabel: string | null = null;
   let allowedApps: string[] | null = null;
   let tutorAgent = false;
-  let ownedAgentId: string | null = null;
+  // Files ka istemaal us agent ki id se: apna agent, ya dost ko mila live agent (owner ki files).
+  let knowledgeAgentId: string | null = null;
   if (body.agentId !== null) {
     const agents = await listCustomAgents(db, user.id);
     const agent = agents.find((a) => a.id === body.agentId) ?? null;
-    ownedAgentId = agent?.id ?? null;
+    // Apna nahi to live-shared agent dekho (sirf jab user us link ka member ho). Apps kabhi nahi milte.
+    const liveOwner = agent === null
+      ? await optionalStep("live_agent", traceId, () => loadLiveAgentForUser(db, user.id, body.agentId!), null)
+      : null;
+    const source = agent ?? liveOwner;
+    knowledgeAgentId = source?.id ?? null;
     allowedApps = agent?.apps ?? [];
-    agentInstructions = agent?.instructions ?? null;
-    tutorAgent = isTutorAgentName(agent?.name);
-    agentLabel = agent?.name ?? null;
+    agentInstructions = source?.instructions ?? null;
+    tutorAgent = isTutorAgentName(source?.name);
+    agentLabel = source?.name ?? null;
   }
 
   // Gmail jude ho to email ka kaam pehle (tool call). Tool na chune to normal chat chalti hai.
@@ -956,9 +963,9 @@ async function handleUserChat(
     messages = withMemoryContext(messages, memories);
   }
   // Agent ki apni fileon se sawal ke milte hisse (sirf wahi agent jo is user ka hai).
-  if (ownedAgentId !== null) {
-    const agentIndex = await optionalStep("agent_index", traceId, () => loadAgentIndexChunks(db, ownedAgentId!), []);
-    const agentKnowledge = await optionalStep("agent_knowledge", traceId, () => searchAgentKnowledge(db, ownedAgentId!, body.message), []);
+  if (knowledgeAgentId !== null) {
+    const agentIndex = await optionalStep("agent_index", traceId, () => loadAgentIndexChunks(db, knowledgeAgentId!), []);
+    const agentKnowledge = await optionalStep("agent_knowledge", traceId, () => searchAgentKnowledge(db, knowledgeAgentId!, body.message), []);
     messages = withKnowledgeContext(messages, mergeKnowledgeChunks(agentIndex, agentKnowledge));
   }
   // Team mein ho to sangathan ki saajhi fileon se sirf sawal se milte hisse (chunks).

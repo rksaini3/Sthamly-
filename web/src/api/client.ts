@@ -570,6 +570,27 @@ export interface CustomAgentItem {
   apps: string[];
   created_at: string;
   updated_at: string;
+  // Dost ka live-shared agent (owner ka hai, ye badla nahi ja sakta). Apni list mein false.
+  shared?: boolean;
+}
+
+export interface LiveShareInfo {
+  token: string;
+  url: string;
+  expires_at: string;
+  member_count: number;
+}
+
+export function getLiveShareApi(token: string, id: string): Promise<{ share: LiveShareInfo | null }> {
+  return requestJson(`/api/user/custom-agents/${encodeURIComponent(id)}/live-share`, { token, method: "GET" });
+}
+
+export function createLiveShareApi(token: string, id: string): Promise<{ token: string; url: string }> {
+  return requestJson(`/api/user/custom-agents/${encodeURIComponent(id)}/live-share`, { token, method: "POST" });
+}
+
+export function revokeLiveShareApi(token: string, id: string): Promise<{ ok: boolean }> {
+  return requestJson(`/api/user/custom-agents/${encodeURIComponent(id)}/live-share`, { token, method: "DELETE" });
 }
 
 export function listCustomAgents(token: string): Promise<{ agents: CustomAgentItem[]; plan: string }> {
@@ -605,7 +626,10 @@ export function previewSharedAgentApi(
   return requestJson(`/api/user/agent-share/${encodeURIComponent(shareToken)}`, { token, method: "GET" });
 }
 
-export function acceptSharedAgentApi(token: string, shareToken: string): Promise<{ agent: CustomAgentItem; trial_credits: number }> {
+export function acceptSharedAgentApi(
+  token: string,
+  shareToken: string,
+): Promise<{ agent: CustomAgentItem | null; live_agent_id: string | null; trial_credits: number }> {
   return requestJson(`/api/user/agent-share/${encodeURIComponent(shareToken)}/accept`, { token, method: "POST" });
 }
 
