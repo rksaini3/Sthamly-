@@ -69,6 +69,3 @@
   font-size: 13px;
   opacity: 0.8;
 }
-
-/* Google ka official button: poori chaudai mein, bich mein. */
-.lg-gbtn-wrap { display: flex; justify-content: center; min-height: 58px; width: 100%; }
