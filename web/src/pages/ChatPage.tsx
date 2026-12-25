@@ -31,8 +31,7 @@ import {
 import { ErrorPanel } from "../components/ErrorPanel";
 import { PartnerHome, type PartnerAction } from "../components/PartnerHome";
 import { HomeTopBar } from "../components/HomeTopBar";
-import { HomeToolPanel } from "../components/HomeToolPanel";
-import { isDashboardRole, RoleDashboard } from "../components/RoleDashboard";
+import { AgentHome } from "../components/AgentHome";
 import { useLang } from "../lib/langContext";
 import { isLangChoice } from "../lib/lang";
 import { buildSendText, isOnboardDone, markOnboardDone } from "../lib/memoryOnboard";
@@ -48,7 +47,7 @@ import {
   type FriendlyError,
 } from "../lib/friendlyError";
 import { enqueue, readOutbox, removeFromOutbox } from "../lib/outbox";
-import { applyPrefs, readPrefs, settleRoles, writePrefs, type PickableRole, type Prefs } from "../lib/prefs";
+import { applyPrefs, readPrefs, writePrefs, type Prefs } from "../lib/prefs";
 import {
 } from "../lib/languages";
 import { findMode, type ModeKey } from "../lib/modes";
@@ -150,7 +149,7 @@ export function ChatPage() {
   const voiceOn = useFeatureOn("voice");
   // Shuruaat mein akhri chuna hua rol khulta hai (yaad rehta hai).
   // Rol ke tabs hat chuke hain: home hamesha general hai (tutor sirf Settings ke mode se).
-  const [homeCategory, setHomeCategory] = useState<HomeCategoryId>("general");
+  const [homeCategory] = useState<HomeCategoryId>("general");
   // Chameleon: rol badalte hi accent rang badle.
   useEffect(() => {
     applyChameleon(homeCategory);
@@ -1231,29 +1230,17 @@ export function ChatPage() {
           }
         />
 
-        {/* Dashboard sirf khali nayi chat par: sawal bhejte hi ya purani chat khulne par poori tarah hat jaata hai. */}
-        {prefs.role === "user" && isDashboardRole(activeCategory) && !loadingMessages && messages.length === 0 && (
-          <RoleDashboard
-            active={activeCategory}
-            roles={prefs.roles}
-            onChangeCategory={(id) => {
-              setHomeCategory(id);
-              setPrefs({ ...prefs, lastRole: id as PickableRole });
-            }}
-            onPickTool={handlePickTool}
+        {/* Home par sirf apne agents aur WhatsApp reminder. Purani chat khulne par ya sawal bhejne par nahi dikhta. */}
+        {prefs.role === "user" && !loadingMessages && messages.length === 0 && (
+          <AgentHome
+            getToken={() => getAccessToken()}
             userId={user?.id}
-            onOpenRoom={(code) => navigate(`/room/${code}`)}
-            onSendPrompt={(t) => void handleSend({ text: t, base: messages })}
-            onSelectAgent={setAgentId}
-            onAskAboutNews={(text, aid) => {
+            onAskAgent={(text, aid) => {
               if (aid) setAgentId(aid);
               void handleSend({ text, base: messages, agentId: aid ?? agentId });
             }}
-            onSaveRoles={(roles) => {
-              const next = settleRoles(roles, prefs.lastRole);
-              setPrefs({ ...prefs, roles: next.roles, lastRole: next.lastRole });
-            }}
-            getToken={() => getAccessToken()}
+            onSelectAgent={setAgentId}
+            onPickTool={handlePickTool}
           />
         )}
 
@@ -1273,23 +1260,6 @@ export function ChatPage() {
               />
             ) : (
               <div className="home-calm">
-                <HomeToolPanel
-                  dashboardOn={prefs.role === "user" && isDashboardRole(activeCategory)}
-                  active={activeCategory}
-                  onChangeCategory={(id) => {
-                    setHomeCategory(id);
-                    // Akhri rol yaad rakho: agli baar wahi khulega.
-                    if (id !== "voice") setPrefs({ ...prefs, lastRole: id as PickableRole });
-                    // Rol ka tab hi chat ka mode hai (ek hi patti, dohra nahi).
-                    }}
-                  onPickTool={handlePickTool}
-                  onSendPrompt={(t) => void handleSend({ text: t, base: messages })}
-                  onSpeak={handleTranscript}
-                  getToken={() => getAccessToken()}
-                  onMicError={handleMicError}
-                  voiceDisabled={!ready || sending}
-                  showVoice={voiceOn}
-                />
                 {isGuest && (
                   <p className="small">{tx(`मेहमान के रूप में आज ${GUEST_MESSAGES_PER_DAY} संदेश मुफ़्त हैं।`, `As a guest you get ${GUEST_MESSAGES_PER_DAY} free messages today.`)}</p>
                 )}
