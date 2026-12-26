@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { acceptSharedAgentApi, previewPublicAgentShareApi } from "../api/client";
 import { useAuth } from "../auth/AuthProvider";
-import { setGuestAgentToken } from "../lib/guestAgent";
+import { setGuestAgent } from "../lib/guestAgent";
 import "./TeamPage.css";
 
 type Preview = { name: string; starters: string[]; needsPassword: boolean };
@@ -40,7 +40,8 @@ export function AgentSharePage() {
 
   // Bina login: is agent se seedha chat (guest seema mein, apps ke bina).
   function chatAsGuest() {
-    setGuestAgentToken(token);
+    if (!preview) return;
+    setGuestAgent({ token, name: preview.name });
     navigate("/chat");
   }
 
