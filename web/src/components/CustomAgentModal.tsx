@@ -577,11 +577,11 @@ export function CustomAgentModal({ lang, agent: initialAgent, getToken, onClose,
               <div className="custom-agent-stats">
                 <div>
                   <strong>{analytics.total_chats}</strong>
-                  <span>{en ? "Total chats" : "कुल चैट"}</span>
+                  <span>{en ? "Total chats" : "कुल बातचीत"}</span>
                 </div>
                 <div>
                   <strong>{analytics.unique_users}</strong>
-                  <span>{en ? "Unique users" : "अलग-अलग लोग"}</span>
+                  <span>{en ? "People who chatted" : "कितने लोगों ने बात की"}</span>
                 </div>
               </div>
               <p className="custom-agent-hint">{en ? "Last 14 days" : "पिछले 14 दिन"}</p>
@@ -607,7 +607,7 @@ export function CustomAgentModal({ lang, agent: initialAgent, getToken, onClose,
                 : "लाइव लिंक: इसे खोलने वाले इसी एजेंट से चैट करेंगे। आपकी फ़ाइलें आपके पास रहेंगी, और सिर्फ़ सवाल से मिलते हिस्से उनकी चैट तक जाएँगे।"}
             </p>
             <fieldset className="custom-agent-access">
-              <legend>{en ? "Who can open the live link" : "लाइव लिंक कौन खोल सकता है"}</legend>
+              <legend>{en ? "Who can chat with this link?" : "इस लिंक से कौन बात कर सकता है?"}</legend>
               {(["public", "password", "private"] as const).map((mode) => (
                 <label key={mode}>
                   <input
@@ -617,10 +617,10 @@ export function CustomAgentModal({ lang, agent: initialAgent, getToken, onClose,
                     onChange={() => setLiveAccess(mode)}
                   />
                   {mode === "public"
-                    ? en ? "Anyone with the link" : "लिंक वाला कोई भी"
+                    ? en ? "Anyone with the link" : "लिंक वाला हर कोई"
                     : mode === "password"
-                      ? en ? "Link + password" : "लिंक और पासवर्ड"
-                      : en ? "Closed (no new people)" : "बंद (नए लोग नहीं)"}
+                      ? en ? "Only with a password" : "सिर्फ़ पासवर्ड डालकर"
+                      : en ? "Closed to new people" : "बंद (नए लोग नहीं जुड़ेंगे)"}
                 </label>
               ))}
               {liveAccess === "password" && (
@@ -629,7 +629,7 @@ export function CustomAgentModal({ lang, agent: initialAgent, getToken, onClose,
                   value={livePassword}
                   onChange={(e) => setLivePassword(e.target.value)}
                   autoComplete="off"
-                  placeholder={en ? "Password (4 to 64 characters)" : "पासवर्ड (4 से 64 अक्षर)"}
+                  placeholder={en ? "Password (at least 4 characters)" : "पासवर्ड (कम से कम 4 अक्षर)"}
                 />
               )}
             </fieldset>
