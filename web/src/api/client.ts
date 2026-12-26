@@ -574,19 +574,40 @@ export interface CustomAgentItem {
   shared?: boolean;
 }
 
+export type LiveAccessMode = "public" | "password" | "private";
+
 export interface LiveShareInfo {
   token: string;
   url: string;
   expires_at: string;
   member_count: number;
+  access: LiveAccessMode;
+}
+
+export interface AgentAnalyticsInfo {
+  total_chats: number;
+  unique_users: number;
+  chats_last_14_days: { date: string; count: number }[];
+}
+
+export function getAgentAnalyticsApi(token: string, id: string): Promise<AgentAnalyticsInfo> {
+  return requestJson(`/api/user/custom-agents/${encodeURIComponent(id)}/analytics`, { token, method: "GET" });
 }
 
 export function getLiveShareApi(token: string, id: string): Promise<{ share: LiveShareInfo | null }> {
   return requestJson(`/api/user/custom-agents/${encodeURIComponent(id)}/live-share`, { token, method: "GET" });
 }
 
-export function createLiveShareApi(token: string, id: string): Promise<{ token: string; url: string }> {
-  return requestJson(`/api/user/custom-agents/${encodeURIComponent(id)}/live-share`, { token, method: "POST" });
+export function createLiveShareApi(
+  token: string,
+  id: string,
+  options: { access: LiveAccessMode; password?: string } = { access: "public" },
+): Promise<{ token: string; url: string }> {
+  return requestJson(`/api/user/custom-agents/${encodeURIComponent(id)}/live-share`, {
+    token,
+    method: "POST",
+    body: options,
+  });
 }
 
 export function revokeLiveShareApi(token: string, id: string): Promise<{ ok: boolean }> {
@@ -622,15 +643,26 @@ export function shareCustomAgentApi(token: string, id: string): Promise<{ token:
 export function previewSharedAgentApi(
   token: string,
   shareToken: string,
-): Promise<{ name: string; starters: string[]; language: "auto" | "hi" | "hinglish" | "en" }> {
+): Promise<{
+  name: string;
+  starters: string[];
+  language: "auto" | "hi" | "hinglish" | "en";
+  access: LiveAccessMode;
+  needs_password: boolean;
+}> {
   return requestJson(`/api/user/agent-share/${encodeURIComponent(shareToken)}`, { token, method: "GET" });
 }
 
 export function acceptSharedAgentApi(
   token: string,
   shareToken: string,
+  password?: string,
 ): Promise<{ agent: CustomAgentItem | null; live_agent_id: string | null; trial_credits: number }> {
-  return requestJson(`/api/user/agent-share/${encodeURIComponent(shareToken)}/accept`, { token, method: "POST" });
+  return requestJson(`/api/user/agent-share/${encodeURIComponent(shareToken)}/accept`, {
+    token,
+    method: "POST",
+    body: password !== undefined ? { password } : {},
+  });
 }
 
 export function setConversationProject(token: string, conversationId: string, projectId: string | null): Promise<{ ok: boolean }> {

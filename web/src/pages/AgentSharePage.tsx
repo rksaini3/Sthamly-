@@ -6,7 +6,7 @@ import { acceptSharedAgentApi, previewSharedAgentApi } from "../api/client";
 import { useAuth } from "../auth/AuthProvider";
 import "./TeamPage.css";
 
-type Preview = { name: string; starters: string[] };
+type Preview = { name: string; starters: string[]; needsPassword: boolean };
 
 export function AgentSharePage() {
   const { getAccessToken } = useAuth();
@@ -17,6 +17,8 @@ export function AgentSharePage() {
   const [busy, setBusy] = useState(false);
   const [added, setAdded] = useState(false);
   const [bonus, setBonus] = useState(0);
+  // Live link par password maange to yahan bharta hai.
+  const [password, setPassword] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -25,7 +27,7 @@ export function AgentSharePage() {
         const access = await getAccessToken();
         if (!access) throw new Error("पहले लॉग-इन करें।");
         const res = await previewSharedAgentApi(access, token);
-        if (!cancelled) setPreview({ name: res.name, starters: res.starters });
+        if (!cancelled) setPreview({ name: res.name, starters: res.starters, needsPassword: res.needs_password });
       } catch (err) {
         if (!cancelled) setError(err instanceof Error && err.message ? err.message : "यह लिंक नहीं खुल पाया।");
       }
@@ -43,7 +45,7 @@ export function AgentSharePage() {
     try {
       const access = await getAccessToken();
       if (!access) throw new Error("पहले लॉग-इन करें।");
-      const res = await acceptSharedAgentApi(access, token);
+      const res = await acceptSharedAgentApi(access, token, preview?.needsPassword ? password : undefined);
       if (res.trial_credits > 0) {
         // Bonus ki line dikhane ke liye thoda ruk kar chat par jaate hain.
         setBonus(res.trial_credits);
@@ -74,8 +76,20 @@ export function AgentSharePage() {
           </ul>
           <p>इसे जोड़ने पर आपके खाते में इसका अपना रीमिक्स बनेगा: वही नाम और भूमिका, नए साफ़ निर्देशों के साथ।</p>
           <p>यह एजेंट आपके अपने खाते और क्रेडिट का इस्तेमाल करेगा। भेजने वाले की निजी चैट या ईमेल इससे साझा नहीं होंगे।</p>
+          {preview.needsPassword && (
+            <label>
+              पासवर्ड
+              <input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete="off"
+                placeholder="मालिक से लिया पासवर्ड"
+              />
+            </label>
+          )}
           {bonus > 0 && <p role="status">पहली बार एजेंट जोड़ने पर {bonus} बोनस क्रेडिट जोड़े गए।</p>}
-          <button type="button" onClick={() => void add()} disabled={busy || added}>
+          <button type="button" onClick={() => void add()} disabled={busy || added || (preview.needsPassword && password.length === 0)}>
             {busy ? "जोड़ा जा रहा है…" : "मेरे एजेंट्स में जोड़ें"}
           </button>
         </>

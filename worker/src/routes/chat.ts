@@ -413,11 +413,14 @@ async function createConversation(
   db: SupabaseClient,
   userId: string,
   firstMessage: string,
+  agentId: string | null = null,
 ): Promise<string> {
   const title = Array.from(firstMessage).slice(0, TITLE_CHARS).join("");
+  // agent_id sirf agent wali chat mein bharta hai, taaki analytics chale. Normal chat par column ko chhuta nahi.
   const rows = await db.insert<{ id: string }>("conversations", {
     user_id: userId,
     title,
+    ...(agentId !== null ? { agent_id: agentId } : {}),
   });
   const row = rows[0];
   if (!row) throw new ApiError("internal");
@@ -773,7 +776,7 @@ async function conversationForCreate(db: SupabaseClient, userId: string, body: C
     );
     if (rows.length > 0) return body.conversationId;
   }
-  return createConversation(db, userId, body.message);
+  return createConversation(db, userId, body.message, body.agentId);
 }
 
 async function handleCreateRoute(
@@ -1040,7 +1043,7 @@ async function handleUserChat(
       resolveConversation: async () => {
         if (!userCtx.historyEnabled) return null;
         if (body.conversationId !== null) return body.conversationId;
-        return createConversation(db, user.id, body.message);
+        return createConversation(db, user.id, body.message, body.agentId);
       },
     },
   });

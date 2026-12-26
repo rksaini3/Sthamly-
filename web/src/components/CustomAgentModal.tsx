@@ -4,8 +4,11 @@ import "./CustomAgentModal.css";
 import {
   addAgentFile,
   createLiveShareApi,
+  getAgentAnalyticsApi,
   getLiveShareApi,
   revokeLiveShareApi,
+  type AgentAnalyticsInfo,
+  type LiveAccessMode,
   type LiveShareInfo,
   createCustomAgentApi,
   deleteAgentFile,
@@ -192,6 +195,11 @@ export function CustomAgentModal({ lang, agent: initialAgent, getToken, onClose,
   const [copied, setCopied] = useState(false);
   // Live link (owner ka agent, files owner ke paas). null = koi chalu live link nahi.
   const [live, setLive] = useState<LiveShareInfo | null>(null);
+  // Live link ki pahunch: sab, password se, ya band (naye log nahi).
+  const [liveAccess, setLiveAccess] = useState<LiveAccessMode>("public");
+  const [livePassword, setLivePassword] = useState("");
+  // Owner ke liye agent ki analytics (chats, alag log, trend, recent titles).
+  const [analytics, setAnalytics] = useState<AgentAnalyticsInfo | null>(null);
   // Live link ka QR (data URL). Link badle to dobara banta hai.
   const [liveQr, setLiveQr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -289,11 +297,35 @@ export function CustomAgentModal({ lang, agent: initialAgent, getToken, onClose,
   async function makeLive() {
     if (!agent) return;
     await runIsolated(liveBusy, setLiveBusy, async (token) => {
-      await createLiveShareApi(token, agent.id);
+      await createLiveShareApi(token, agent.id, {
+        access: liveAccess,
+        password: liveAccess === "password" ? livePassword : undefined,
+      });
       const res = await getLiveShareApi(token, agent.id);
       setLive(res.share);
+      if (res.share) setLiveAccess(res.share.access);
+      setLivePassword("");
     });
   }
+
+  // Apne agent ki analytics. Dost ka agent ho to nahi dikhti.
+  useEffect(() => {
+    if (!agent || agent.shared) return;
+    let alive = true;
+    void (async () => {
+      try {
+        const token = await getToken();
+        if (!token) return;
+        const res = await getAgentAnalyticsApi(token, agent.id);
+        if (alive) setAnalytics(res);
+      } catch {
+        if (alive) setAnalytics(null);
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [agent?.id, agent?.shared, getToken]);
 
   // Live link band: us agent ka sabka access turant band.
   async function stopLive() {
@@ -539,12 +571,68 @@ export function CustomAgentModal({ lang, agent: initialAgent, getToken, onClose,
         {error && <p className="custom-agent-error" role="alert">{error}</p>}
 
         {agent && !agent.shared && (
+          <>
+          {analytics && (
+            <div className="custom-agent-analytics" aria-label={en ? "Agent analytics" : "एजेंट की जानकारी"}>
+              <div className="custom-agent-stats">
+                <div>
+                  <strong>{analytics.total_chats}</strong>
+                  <span>{en ? "Total chats" : "कुल चैट"}</span>
+                </div>
+                <div>
+                  <strong>{analytics.unique_users}</strong>
+                  <span>{en ? "Unique users" : "अलग-अलग लोग"}</span>
+                </div>
+              </div>
+              <p className="custom-agent-hint">{en ? "Last 14 days" : "पिछले 14 दिन"}</p>
+              <div className="custom-agent-bars">
+                {(() => {
+                  const max = Math.max(1, ...analytics.chats_last_14_days.map((d) => d.count));
+                  return analytics.chats_last_14_days.map((d) => (
+                    <span
+                      key={d.date}
+                      className="custom-agent-bar"
+                      style={{ height: `${Math.round((d.count / max) * 100)}%` }}
+                      title={`${d.date}: ${d.count}`}
+                    />
+                  ));
+                })()}
+              </div>
+            </div>
+          )}
           <div className="custom-agent-sharebox">
             <p className="custom-agent-hint">
               {en
                 ? "Live link: people who open it chat with this agent. Your files stay with you and only matching parts reach their chat."
                 : "लाइव लिंक: इसे खोलने वाले इसी एजेंट से चैट करेंगे। आपकी फ़ाइलें आपके पास रहेंगी, और सिर्फ़ सवाल से मिलते हिस्से उनकी चैट तक जाएँगे।"}
             </p>
+            <fieldset className="custom-agent-access">
+              <legend>{en ? "Who can open the live link" : "लाइव लिंक कौन खोल सकता है"}</legend>
+              {(["public", "password", "private"] as const).map((mode) => (
+                <label key={mode}>
+                  <input
+                    type="radio"
+                    name="live-access"
+                    checked={liveAccess === mode}
+                    onChange={() => setLiveAccess(mode)}
+                  />
+                  {mode === "public"
+                    ? en ? "Anyone with the link" : "लिंक वाला कोई भी"
+                    : mode === "password"
+                      ? en ? "Link + password" : "लिंक और पासवर्ड"
+                      : en ? "Closed (no new people)" : "बंद (नए लोग नहीं)"}
+                </label>
+              ))}
+              {liveAccess === "password" && (
+                <input
+                  type="password"
+                  value={livePassword}
+                  onChange={(e) => setLivePassword(e.target.value)}
+                  autoComplete="off"
+                  placeholder={en ? "Password (4 to 64 characters)" : "पासवर्ड (4 से 64 अक्षर)"}
+                />
+              )}
+            </fieldset>
             {live ? (
               <>
                 <p className="custom-agent-hint">
@@ -587,6 +675,7 @@ export function CustomAgentModal({ lang, agent: initialAgent, getToken, onClose,
               </button>
             )}
           </div>
+          </>
         )}
 
         {agent && !agent.shared && (

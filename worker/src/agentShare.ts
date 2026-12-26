@@ -36,6 +36,15 @@ export interface AgentSnapshot {
   starters: string[];
 }
 
+export type LiveAccess = "public" | "password" | "private";
+const LIVE_ACCESS: readonly LiveAccess[] = ["public", "password", "private"];
+
+export function cleanLiveAccess(value: unknown): LiveAccess {
+  return typeof value === "string" && (LIVE_ACCESS as readonly string[]).includes(value) ? (value as LiveAccess) : "public";
+}
+
+const WRONG_PASSWORD = "पासवर्ड गलत है।";
+
 interface ShareRow {
   id: string;
   user_id: string;
@@ -45,6 +54,29 @@ interface ShareRow {
   revoked_at: string | null;
   accepted_count: number;
   live: boolean;
+  access: LiveAccess;
+  password_hash: string | null;
+}
+
+function toHex(bytes: Uint8Array): string {
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function sha256Hex(text: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return toHex(new Uint8Array(digest));
+}
+
+// Password ka hash "salt$hash" ki shakal mein. Plain password kahin save nahi hota.
+export async function hashSharePassword(password: string): Promise<string> {
+  const salt = toHex(crypto.getRandomValues(new Uint8Array(16)));
+  return `${salt}$${await sha256Hex(salt + password)}`;
+}
+
+export async function checkSharePassword(stored: string, password: string): Promise<boolean> {
+  const [salt, hash] = stored.split("$");
+  if (!salt || !hash) return false;
+  return (await sha256Hex(salt + password)) === hash;
 }
 
 const GONE = "यह लिंक बंद है, पुराना है या मौजूद नहीं।";
@@ -77,6 +109,7 @@ export async function createAgentShare(
   userId: string,
   agent: CustomAgentRow,
   liveMode = false,
+  options: { access: LiveAccess; password: string | null } = { access: "public", password: null },
 ): Promise<string> {
   // Jo link abhi chal raha hai (band nahi, expire nahi) wahi rehta hai: dost jo link le chuke hain woh na tootein.
   // Sirf snapshot naya hota hai (agent badla ho to). Copy aur live link alag-alag chalte hain.
@@ -111,6 +144,8 @@ export async function createAgentShare(
     token,
     snapshot: snapshotOf(agent),
     live: liveMode,
+    access: options.access,
+    password_hash: options.access === "password" && options.password ? await hashSharePassword(options.password) : null,
   });
   return token;
 }
@@ -120,6 +155,7 @@ export interface LiveShareInfo {
   url: string;
   expires_at: string;
   member_count: number;
+  access: LiveAccess;
 }
 
 // Live link usable hai ya nahi: band na ho aur expire na hua ho.
@@ -129,14 +165,34 @@ export function isLiveShareUsable(row: { revoked_at: string | null; expires_at: 
 
 // Owner ka chalu live link aur kitne log jude hain.
 export async function getLiveAgentShare(db: SupabaseClient, userId: string, agentId: string): Promise<LiveShareInfo | null> {
-  const rows = await db.select<{ id: string; token: string; expires_at: string; revoked_at: string | null }>(
+  const rows = await db.select<{ id: string; token: string; expires_at: string; revoked_at: string | null; access: string }>(
     "agent_shares",
-    `user_id=eq.${userId}&agent_id=eq.${agentId}&live=is.true&revoked_at=is.null&select=id,token,expires_at,revoked_at`,
+    `user_id=eq.${userId}&agent_id=eq.${agentId}&live=is.true&revoked_at=is.null&select=id,token,expires_at,revoked_at,access`,
   );
   const row = rows.find((r) => isLiveShareUsable(r));
   if (!row) return null;
   const members = await db.select<{ id: string }>("agent_share_members", `share_id=eq.${row.id}&select=id`);
-  return { token: row.token, url: `/agent/${row.token}`, expires_at: row.expires_at, member_count: members.length };
+  return {
+    token: row.token,
+    url: `/agent/${row.token}`,
+    expires_at: row.expires_at,
+    member_count: members.length,
+    access: cleanLiveAccess(row.access),
+  };
+}
+
+// Chalu live link ki pahunch badalna. Link wahi rehta hai (token nahi badalta), jude hue log bhi.
+export async function setLiveAccess(
+  db: SupabaseClient,
+  userId: string,
+  agentId: string,
+  access: LiveAccess,
+  password: string | null,
+): Promise<void> {
+  await db.update("agent_shares", `user_id=eq.${userId}&agent_id=eq.${agentId}&live=is.true&revoked_at=is.null`, {
+    access,
+    password_hash: access === "password" && password ? await hashSharePassword(password) : null,
+  });
 }
 
 // Owner live link band karta hai: us agent ke sabhi live access turant band.
@@ -183,6 +239,14 @@ export async function listLiveAgentsForUser(db: SupabaseClient, userId: string):
 }
 
 // Live link par join: members mein ek hi baar jodta hai. Owner apne hi link par ho to kuch nahi.
+async function isLiveMember(db: SupabaseClient, shareId: string, userId: string): Promise<boolean> {
+  const rows = await db.select<{ id: string }>(
+    "agent_share_members",
+    `share_id=eq.${shareId}&user_id=eq.${userId}&select=id&limit=1`,
+  );
+  return rows.length > 0;
+}
+
 async function addLiveMember(db: SupabaseClient, shareId: string, userId: string): Promise<void> {
   const existing = await db.select<{ id: string }>(
     "agent_share_members",
@@ -195,7 +259,7 @@ async function readLiveShare(db: SupabaseClient, token: string): Promise<ShareRo
   if (!isShareToken(token)) throw new ApiError("invalid_request", GONE);
   const rows = await db.select<ShareRow>(
     "agent_shares",
-    `token=eq.${token}&revoked_at=is.null&select=id,user_id,agent_id,snapshot,expires_at,revoked_at,accepted_count,live`,
+    `token=eq.${token}&revoked_at=is.null&select=id,user_id,agent_id,snapshot,expires_at,revoked_at,accepted_count,live,access,password_hash`,
   );
   const row = rows[0];
   if (!row || new Date(row.expires_at).getTime() < Date.now()) throw new ApiError("invalid_request", GONE);
@@ -215,10 +279,17 @@ export async function snapshotForRoom(db: SupabaseClient, token: string): Promis
 export async function previewAgentShare(
   db: SupabaseClient,
   token: string,
-): Promise<{ name: string; starters: string[]; language: AgentLanguage }> {
+): Promise<{ name: string; starters: string[]; language: AgentLanguage; access: LiveAccess; needs_password: boolean }> {
   const row = await readLiveShare(db, token);
   const snap = cleanSnapshot(row.snapshot);
-  return { name: snap.name, starters: snap.starters, language: snap.language };
+  const access = row.live ? cleanLiveAccess(row.access) : "public";
+  return {
+    name: snap.name,
+    starters: snap.starters,
+    language: snap.language,
+    access,
+    needs_password: access === "password",
+  };
 }
 
 // Dost ke agent ko "remix" karo: naam aur bhumika wahi, nirdesh naye sire se, saaf aur professional shabdon mein.
@@ -265,12 +336,26 @@ export async function acceptAgentShare(
   userId: string,
   plan: string,
   token: string,
+  password: string | null = null,
 ): Promise<{ agent: CustomAgentRow | null; liveAgentId: string | null; trialCredits: number }> {
   const row = await readLiveShare(db, token);
   await assertAcceptRate(env, token);
   if (row.live) {
     // Live link: copy nahi banti. Dost owner ke agent ka member banta hai.
-    if (row.user_id !== userId) await addLiveMember(db, row.id, userId);
+    if (row.user_id !== userId) {
+      const already = await isLiveMember(db, row.id, userId);
+      if (!already) {
+        // Band link: naye log nahi judte. Jo pehle se judे hain unka access chalta hai.
+        if (cleanLiveAccess(row.access) === "private") {
+          throw new ApiError("invalid_request", "यह लिंक अभी बंद है। नए लोग इससे नहीं जुड़ सकते।");
+        }
+        if (cleanLiveAccess(row.access) === "password") {
+          const ok = password !== null && row.password_hash !== null && (await checkSharePassword(row.password_hash, password));
+          if (!ok) throw new ApiError("invalid_request", WRONG_PASSWORD);
+        }
+      }
+      await addLiveMember(db, row.id, userId);
+    }
     await db.update("agent_shares", `id=eq.${row.id}`, { accepted_count: row.accepted_count + 1 });
     const trialCredits = await grantAgentShareTrial(db, userId, row.user_id);
     return { agent: null, liveAgentId: row.agent_id, trialCredits };

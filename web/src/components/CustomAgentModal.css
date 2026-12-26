@@ -344,3 +344,17 @@ label.custom-agent-field > small {
 
 /* Live link ka QR: safed background, chhota aur saaf. */
 .custom-agent-qr { display: block; width: 180px; height: 180px; max-width: 100%; margin: 8px 0; border-radius: 12px; background: #ffffff; }
+
+/* Analytics, live link ki pahunch aur password. */
+.custom-agent-stats { display: flex; gap: 12px; margin: 8px 0; }
+.custom-agent-stats > div { flex: 1; border-radius: 12px; padding: 10px; background: var(--panel, #1e1e1e); display: flex; flex-direction: column; }
+.custom-agent-stats strong { font-size: 22px; }
+.custom-agent-stats span { font-size: 12px; opacity: 0.75; }
+.custom-agent-bars { display: flex; align-items: flex-end; gap: 4px; height: 56px; }
+.custom-agent-bar { flex: 1; min-height: 2px; border-radius: 3px 3px 0 0; background: #5eead4; opacity: 0.85; }
+.custom-agent-recent { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.custom-agent-recent li { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }
+.custom-agent-recent small { opacity: 0.6; white-space: nowrap; }
+.custom-agent-access { border: 0; padding: 0; margin: 8px 0; display: flex; flex-direction: column; gap: 6px; }
+.custom-agent-access label { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.custom-agent-access input[type="password"] { width: 100%; }
