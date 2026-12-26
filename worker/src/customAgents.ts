@@ -168,6 +168,10 @@ export async function updateCustomAgent(
 }
 
 export async function deleteCustomAgent(db: SupabaseClient, userId: string, id: string): Promise<number> {
+  // Agent hatne par uske saare share aur live links bhi band ho jaate hain.
+  await db.update("agent_shares", `agent_id=eq.${id}&user_id=eq.${userId}&revoked_at=is.null`, {
+    revoked_at: new Date().toISOString(),
+  });
   const rows = await db.delete<{ id: string }>("custom_agents", `id=eq.${id}&user_id=eq.${userId}&select=id`);
   return rows.length;
 }

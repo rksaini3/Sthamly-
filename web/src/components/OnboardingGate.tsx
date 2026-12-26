@@ -8,6 +8,8 @@ import { useAuth } from "../auth/AuthProvider";
 import { mergeServerChoices, needsOnboarding, hasStoredLangChoice } from "../lib/onboarding";
 import { readPrefs, writePrefs } from "../lib/prefs";
 import { useLang } from "../lib/langContext";
+import { PhoneVerifyGate } from "./PhoneVerifyGate";
+import { readRefCode } from "../api/billing";
 
 type GateState = "checking" | "ok" | "onboard";
 
@@ -17,9 +19,10 @@ let verified: { token: string; state: "ok" } | null = null;
 const PROFILE_WAIT_MS = 4000;
 
 export function OnboardingGate({ children }: { children: ReactNode }) {
-  const { getSessionTokens } = useAuth();
+  const { getSessionTokens, user } = useAuth();
   const { setChoice } = useLang();
   const [state, setState] = useState<GateState>("checking");
+  const [refLater, setRefLater] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -78,6 +81,11 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
   }
   if (state === "onboard") {
     return <Navigate to="/onboarding" replace />;
+  }
+  // Referral ke 300 credits phone verify hone par hi claim hote hain: lambit code ho to pehle phone verify karwao.
+  const refPending = !!user && !user.phoneVerified && readRefCode() !== null && !refLater;
+  if (refPending) {
+    return <PhoneVerifyGate onLater={() => setRefLater(true)} />;
   }
   return <>{children}</>;
 }

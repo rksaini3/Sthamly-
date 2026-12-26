@@ -9,6 +9,8 @@ import type { GoTrueClient } from "@supabase/auth-js";
 import type { AuthError, Session, User } from "@supabase/supabase-js";
 import { hasAuthParamsIn, hasStoredSessionIn } from "./session-hints";
 import { chooseGoogleAccount, googleOneTapEnabled } from "../lib/googleOneTap";
+import { OUTBOX_KEY } from "../lib/outbox";
+import { PIN_KEY } from "../lib/pins";
 import {
   createContext,
   useCallback,
@@ -133,6 +135,29 @@ interface AuthContextValue {
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
+
+// Google redirect ke baad wapas kahan: agent ka dost-link ho to wahi (login ke waqt save hua), warna chat.
+function googleReturnPath(): string {
+  try {
+    const saved = window.sessionStorage.getItem("sthamly_return_path");
+    if (saved && /^\/agent\/[A-Za-z0-9_-]{20,64}$/.test(saved)) return saved;
+  } catch {
+    // storage band ho to chat par jaayega
+  }
+  return "/chat";
+}
+
+// Shared device par agle user ko pichhle user ka outbox ya pins na dikhein.
+function clearSharedDeviceKeys(): void {
+  for (const key of [OUTBOX_KEY, PIN_KEY]) {
+    try {
+      window.localStorage.removeItem(key);
+      window.sessionStorage.removeItem(key);
+    } catch {
+      // ignore
+    }
+  }
+}
 
 function toUser(user: User | null): AuthUser | null {
   if (!user) return null;
@@ -396,7 +421,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { error } = await (await loadAuth()).signInWithOAuth({
       provider: "google",
       options: {
-        redirectTo: `${window.location.origin}/chat`,
+        redirectTo: `${window.location.origin}${googleReturnPath()}`,
       },
     });
     if (error) {
@@ -482,6 +507,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { error } = await (await loadAuth()).signOut({ scope: "local" });
     setRecovering(false);
     if (error) throw new Error("लॉग-आउट नहीं हो सका। दोबारा कोशिश करें।");
+    clearSharedDeviceKeys();
   }, []);
 
   // Worker ko bhejne ke liye current token. supabase-js zaroorat padne par khud refresh karta hai.

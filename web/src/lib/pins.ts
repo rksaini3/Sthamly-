@@ -1,6 +1,6 @@
 // Sthamly web: chat pin ki ids is browser mein (localStorage). Sidebar aur chat header dono yahin se padhte hain.
 // Badlne par "sthamly:pins" event jaata hai, taaki dono ek saath update hon.
-const PIN_KEY = "sthamly_pins";
+export const PIN_KEY = "sthamly_pins";
 export const PINS_EVENT = "sthamly:pins";
 
 export function readPins(): string[] {
