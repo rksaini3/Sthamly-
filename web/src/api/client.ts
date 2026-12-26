@@ -640,6 +640,21 @@ export function shareCustomAgentApi(token: string, id: string): Promise<{ token:
   return requestJson(`/api/user/custom-agents/${encodeURIComponent(id)}/share`, { token, method: "POST" });
 }
 
+// Bina login: bheje gaye agent link ka sirf public preview (naam, starters, access).
+export async function previewPublicAgentShareApi(shareToken: string): Promise<{
+  name: string;
+  starters: string[];
+  language: "auto" | "hi" | "hinglish" | "en";
+  access: LiveAccessMode;
+  needs_password: boolean;
+}> {
+  const res = await fetch(`${API_BASE}/api/public/agent-share/${encodeURIComponent(shareToken)}`, {
+    headers: { Accept: "application/json" },
+  });
+  if (!res.ok) throw new Error("यह लिंक नहीं खुल पाया। लिंक जाँचें।");
+  return res.json();
+}
+
 export function previewSharedAgentApi(
   token: string,
   shareToken: string,

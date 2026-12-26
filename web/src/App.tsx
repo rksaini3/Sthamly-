@@ -176,7 +176,7 @@ function AppRoutes() {
       <Route path="/plans" element={<PlansPage />} />
       <Route path="/team" element={<RequireAuth><TeamPage /></RequireAuth>} />
       <Route path="/join" element={<RequireAuth><JoinPage /></RequireAuth>} />
-      <Route path="/agent/:token" element={<RequireAuth><AgentSharePage /></RequireAuth>} />
+      <Route path="/agent/:token" element={<AgentSharePage />} />
       <Route path="/contact-sales" element={<ContactSalesPage />} />
 
       {/* सार्वजनिक नीति पेज: Razorpay की जाँच और ग्राहक के लिए। बिना लॉग-इन के खुलते हैं। */}

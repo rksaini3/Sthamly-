@@ -1,8 +1,8 @@
-// Sthamly AI web: dost ka bheja agent link (/agent/<token>). Login ke baad naam aur starters dikhte hain;
-// "जोड़ें" par apne account mein copy banti hai. Dost ke apps ya data nahi aate.
+// Sthamly AI web: dost ka bheja agent link (/agent/<token>). Bina login naam aur starters dikhte hain;
+// "जोड़ें" par login maanga jata hai, phir apne account mein copy banti hai. Dost ke apps ya data nahi aate.
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { acceptSharedAgentApi, previewSharedAgentApi } from "../api/client";
+import { acceptSharedAgentApi, previewPublicAgentShareApi } from "../api/client";
 import { useAuth } from "../auth/AuthProvider";
 import "./TeamPage.css";
 
@@ -24,9 +24,7 @@ export function AgentSharePage() {
     let cancelled = false;
     void (async () => {
       try {
-        const access = await getAccessToken();
-        if (!access) throw new Error("पहले लॉग-इन करें।");
-        const res = await previewSharedAgentApi(access, token);
+        const res = await previewPublicAgentShareApi(token);
         if (!cancelled) setPreview({ name: res.name, starters: res.starters, needsPassword: res.needs_password });
       } catch (err) {
         if (!cancelled) setError(err instanceof Error && err.message ? err.message : "यह लिंक नहीं खुल पाया।");
@@ -44,7 +42,12 @@ export function AgentSharePage() {
     setError(null);
     try {
       const access = await getAccessToken();
-      if (!access) throw new Error("पहले लॉग-इन करें।");
+      // Login nahi hai to pehle login: link ka rasta App ne yaad rakha hai, login ke baad wapas isi par aayenge.
+      if (!access) {
+        setBusy(false);
+        navigate("/login");
+        return;
+      }
       const res = await acceptSharedAgentApi(access, token, preview?.needsPassword ? password : undefined);
       if (res.trial_credits > 0) {
         // Bonus ki line dikhane ke liye thoda ruk kar chat par jaate hain.
@@ -90,7 +93,7 @@ export function AgentSharePage() {
           )}
           {bonus > 0 && <p role="status">पहली बार एजेंट जोड़ने पर {bonus} बोनस क्रेडिट जोड़े गए।</p>}
           <button type="button" onClick={() => void add()} disabled={busy || added || (preview.needsPassword && password.length === 0)}>
-            {busy ? "जोड़ा जा रहा है…" : "मेरे एजेंट्स में जोड़ें"}
+            {busy ? "जोड़ा जा रहा है…" : "मेरे एजेंट्स में जोड़ें (लॉग-इन ज़रूरी)"}
           </button>
         </>
       )}
