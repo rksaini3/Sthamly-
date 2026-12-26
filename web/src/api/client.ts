@@ -248,6 +248,8 @@ export interface StreamChatInput {
   language?: "hi" | "hinglish" | "en";
   // Custom agent ki ID: uske nirdesh aur uske chune apps hi is sandesh par lagen.
   agentId?: string | null;
+  // Bina login: shared agent link ka token (guest chat ke liye).
+  agentToken?: string | null;
 }
 
 export interface LiveSource {
@@ -358,6 +360,7 @@ export async function streamChat(
   // Form ka jawab: server planner skip kare.
   if (input.skipPlan) payload.skip_plan = true;
   if (input.agentId) payload.agent_id = input.agentId;
+  if (input.agentToken) payload.agent_token = input.agentToken;
 
   // Login hai to token, nahi to guest ID. Dono ek saath nahi jaate.
   const identity: Record<string, string> =

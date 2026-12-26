@@ -4,12 +4,14 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { acceptSharedAgentApi, previewPublicAgentShareApi } from "../api/client";
 import { useAuth } from "../auth/AuthProvider";
+import { setGuestAgentToken } from "../lib/guestAgent";
 import "./TeamPage.css";
 
 type Preview = { name: string; starters: string[]; needsPassword: boolean };
 
 export function AgentSharePage() {
-  const { getAccessToken } = useAuth();
+  const { getAccessToken, status } = useAuth();
+  const isGuest = status === "signed_out";
   const { token = "" } = useParams();
   const navigate = useNavigate();
   const [preview, setPreview] = useState<Preview | null>(null);
@@ -35,6 +37,12 @@ export function AgentSharePage() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
+
+  // Bina login: is agent se seedha chat (guest seema mein, apps ke bina).
+  function chatAsGuest() {
+    setGuestAgentToken(token);
+    navigate("/chat");
+  }
 
   async function add() {
     if (busy || added) return;
@@ -92,6 +100,11 @@ export function AgentSharePage() {
             </label>
           )}
           {bonus > 0 && <p role="status">पहली बार एजेंट जोड़ने पर {bonus} बोनस क्रेडिट जोड़े गए।</p>}
+          {isGuest && (
+            <button type="button" onClick={chatAsGuest}>
+              इस एजेंट से चैट करें (बिना लॉग-इन)
+            </button>
+          )}
           <button type="button" onClick={() => void add()} disabled={busy || added || (preview.needsPassword && password.length === 0)}>
             {busy ? "जोड़ा जा रहा है…" : "मेरे एजेंट्स में जोड़ें (लॉग-इन ज़रूरी)"}
           </button>

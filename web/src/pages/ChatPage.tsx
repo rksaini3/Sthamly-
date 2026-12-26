@@ -4,6 +4,7 @@
 // Creation (image, slides, website, document) /create par hai. Yahan se link hai.
 // Raw server ya provider error nahi dikhta, sirf Hindi message.
 
+import { readGuestAgentToken } from "../lib/guestAgent";
 import { ChatHeaderMenu } from "../components/ChatHeaderMenu";
 import { track, trackFirstQuestionOnce } from "../lib/analytics";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
@@ -923,6 +924,7 @@ export function ChatPage() {
           language: replyLanguageFor(text, observe(text)),
           skipPlan: override?.formSubmit === true,
           agentId: override?.agentId ?? agentId,
+          agentToken: isGuest ? readGuestAgentToken() : null,
         },
         {
           onStatus: (stage) => {
