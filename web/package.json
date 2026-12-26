@@ -20,6 +20,7 @@
     "jsqr": "^1.4.0",
     "jszip": "^3.10.2",
     "katex": "^0.19.1",
+    "legacy-fonts-to-unicode": "1.0.0",
     "pdfjs-dist": "4.10.38",
     "pptxgenjs": "4.0.1",
     "qrcode": "^1.5.4",
