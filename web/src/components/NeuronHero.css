@@ -1,20 +1,24 @@
-/* Sthamly ka न्यूरॉन लोगो login par: halka tairna aur ek roshni ki lehar. Reduced-motion par sthir. */
+/* Sthamly login ka सिनेमैटिक न्यूरॉन: सादा रंग, गहराई, धीरे घूमना और सिग्नल। Reduced-motion par sthir. */
 .nh-wrap {
-  position: relative; width: 100%; aspect-ratio: 5 / 3; display: flex; align-items: center; justify-content: center;
-  overflow: hidden; border-radius: 28px; background: #ffffff; box-sizing: border-box;
+  width: 100%; aspect-ratio: 5 / 3; display: flex; align-items: center; justify-content: center;
+  overflow: hidden; border-radius: 28px; background: radial-gradient(ellipse at 50% 45%, #262626 0%, #141414 75%);
+  box-sizing: border-box;
 }
-.nh-logo {
-  width: min(78%, 300px); height: auto; display: block; user-select: none; -webkit-user-drag: none;
-  animation: nh-float 4.2s ease-in-out infinite;
-}
-.nh-wrap::after {
-  content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(105deg, transparent 35%, rgba(94, 234, 212, 0.45) 50%, transparent 65%);
-  transform: translateX(-120%); animation: nh-sweep 3.6s ease-in-out infinite;
-}
-@keyframes nh-float { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-6px) scale(1.02); } }
-@keyframes nh-sweep { 0% { transform: translateX(-120%); } 60%, 100% { transform: translateX(120%); } }
+.nh-svg { width: 100%; height: 100%; max-width: 440px; overflow: visible; }
+.nh-dendrite, .nh-axon { stroke: #cfcfcc; stroke-width: 9; }
+.nh-dendrite { stroke-width: 8; }
+.nh-beads rect { fill: #cfcfcc; }
+.nh-far .nh-dendrite, .nh-far .nh-axon { stroke: #8a8a88; }
+.nh-far .nh-beads rect { fill: #8a8a88; }
+.nh-front { transform-box: view-box; transform-origin: 50% 50%; animation: nh-drift 9s ease-in-out infinite; }
+.nh-neuron .nh-soma-group { transform-box: fill-box; transform-origin: center; animation: nh-breathe 3s ease-in-out infinite; }
+.nh-signal { fill: #ffffff; }
+.nh-signal-soft { opacity: 0.55; }
+
+@keyframes nh-drift { 0%, 100% { transform: translate(0, 0) rotate(0deg); } 50% { transform: translate(4px, -5px) rotate(1.2deg); } }
+@keyframes nh-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
+
 @media (prefers-reduced-motion: reduce) {
-  .nh-logo, .nh-wrap::after { animation: none; }
-  .nh-wrap::after { display: none; }
+  .nh-front, .nh-neuron .nh-soma-group { animation: none; }
+  .nh-signal { display: none; }
 }
