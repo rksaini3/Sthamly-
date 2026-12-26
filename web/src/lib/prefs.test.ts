@@ -38,15 +38,16 @@ describe("parsePrefs", () => {
     expect(parsePrefs(JSON.stringify({ theme: "system" })).theme).toBe("system");
   });
 
-  it("sirf general rol chalta hai, baaki chhupe rol hat jaate hain", () => {
-    const raw = JSON.stringify({ roles: ["general", "seller", "nahi", "general"] });
-    expect(parsePrefs(raw).roles).toEqual(["general"]);
+  it("launch rol (general aur onboarding ke chaar) chalte hain, anjaane rol hat jaate hain", () => {
+    const raw = JSON.stringify({ roles: ["general", "seller", "nahi", "general", "study"] });
+    expect(parsePrefs(raw).roles).toEqual(["general", "seller", "study"]);
   });
 
   it("akhri chuna hua rol yaad rehta hai, galat ho to null", () => {
     expect(parsePrefs(JSON.stringify({ lastRole: "general" })).lastRole).toBe("general");
     expect(parsePrefs(JSON.stringify({ lastRole: "voice" })).lastRole).toBeNull();
-    expect(parsePrefs(JSON.stringify({ lastRole: "seller" })).lastRole).toBeNull();
+    expect(parsePrefs(JSON.stringify({ lastRole: "seller" })).lastRole).toBe("seller");
+    expect(parsePrefs(JSON.stringify({ lastRole: "govt" })).lastRole).toBeNull();
   });
 
   it("shuruaat mein akhri rol khule, warna pehla; list badle to akhri theek rahe", () => {
@@ -56,9 +57,9 @@ describe("parsePrefs", () => {
     expect(settleRoles([], null)).toEqual({ roles: DEFAULT_ROLES, lastRole: "general" });
   });
 
-  it("chhupe rol (govt, shop, legal, financial, study, creator, seller) list se hat jaate hain", () => {
+  it("chhupe rol (govt, shop, legal) list se hat jaate hain, onboarding ke rol rehte hain", () => {
     const p = parsePrefs(JSON.stringify({ roles: ["govt", "shop", "seller", "financial"], lastRole: "govt" }));
-    expect(p.roles).toEqual(DEFAULT_ROLES);
+    expect(p.roles).toEqual(["seller", "financial"]);
     expect(p.lastRole).toBeNull();
   });
 
@@ -73,10 +74,10 @@ describe("parsePrefs", () => {
 
   it("chhupe rol (shop, legal, govt) nahi chalte, launch rol chalte hain", () => {
     const raw = JSON.stringify({ roles: ["general", "seller", "shop", "creator", "study", "legal", "financial", "govt"] });
-    expect(parsePrefs(raw).roles).toEqual(["general"]);
+    expect(parsePrefs(raw).roles).toEqual(["general", "seller", "creator", "study"]);
   });
 
-  it("launch rol general (सामान्य) aur tutor (कॉलेज ट्यूटर) hain", () => {
-    expect([...LAUNCH_ROLES]).toEqual(["general", "tutor"]);
+  it("launch rol general aur onboarding ke chaar rol hain", () => {
+    expect([...LAUNCH_ROLES].sort()).toEqual(["creator", "financial", "general", "seller", "study"]);
   });
 });

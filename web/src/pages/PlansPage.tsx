@@ -197,7 +197,13 @@ export function PlansPage() {
         // Razorpay ne payment poori batayi (credits webhook ke baad aate hain). Plan ka naam GA mein nahi jaata.
         track("purchase", { currency: "INR" });
         setNotice(T("paid"));
-        await loadStatus();
+        // Credits webhook ke baad aate hain: kuch baar status phir check karo (UI ko rokte nahi).
+        void (async () => {
+          for (let i = 0; i < 4; i++) {
+            await loadStatus();
+            await new Promise((r) => setTimeout(r, 3000));
+          }
+        })();
       }
     } catch (err) {
       setActionError(messageOf(err, T("genericError")));

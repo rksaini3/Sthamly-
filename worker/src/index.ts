@@ -231,6 +231,7 @@ function routeFor(pathname: string): Route | null {
     pathname === "/api/apps/connect" ||
     pathname === "/api/apps/logo" ||
     pathname === "/api/apps/connected" ||
+    pathname === "/api/apps/disconnect" ||
     pathname === "/api/apps/actions/confirm" ||
     pathname === "/api/apps/actions/cancel"
   ) return "apps";

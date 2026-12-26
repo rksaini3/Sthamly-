@@ -58,7 +58,7 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
   if (status === "signed_out") {
     // Dost ka agent/room link: login ke baad wapas isi link par aane ke liye path yaad rakhte hain (sirf /agent/).
     try {
-      if (/^\/(agent|room)\//.test(window.location.pathname)) sessionStorage.setItem(RETURN_KEY, window.location.pathname);
+      if (/^\/agent\//.test(window.location.pathname)) sessionStorage.setItem(RETURN_KEY, window.location.pathname);
     } catch {
       // storage band ho to bas chat par jaayega
     }
@@ -75,7 +75,7 @@ function afterLoginPath(): string {
     const saved = sessionStorage.getItem(RETURN_KEY);
     if (saved) {
       sessionStorage.removeItem(RETURN_KEY);
-      if (/^\/(agent|room)\/[A-Za-z0-9_-]{20,64}$/.test(saved)) return saved;
+      if (/^\/agent\/[A-Za-z0-9_-]{20,64}$/.test(saved)) return saved;
     }
   } catch {
     // ignore
