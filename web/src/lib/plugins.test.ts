@@ -127,11 +127,11 @@ describe("rol ke hisaab se tool", () => {
     for (const p of PLUGINS) expect(p.roles.length).toBeGreaterThan(0);
   });
 
-  it("seller ko GST aur margin dikhta hai, bill nahi", () => {
-    const ids = pluginsForRole("seller").map((p) => p.id);
+  it("shop ko GST aur margin dikhta hai", () => {
+    const ids = pluginsForRole("shop").map((p) => p.id);
     expect(ids).toContain("gst");
     expect(ids).toContain("margin");
-    expect(ids).not.toContain("bill");
+    expect(ids).toContain("bill");
   });
 
   it("all par sab tool", () => {

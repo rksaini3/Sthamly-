@@ -68,7 +68,7 @@ const SYSTEM_PROMPTS: Record<UserContext["language"], string> = {
 };
 
 // Role mode: web ke mode chip se aata hai. Ajnaat value aaye to 'general' maana jaata hai.
-export const CHAT_MODES = ["general", "shop", "study", "legal", "creator", "farmer", "govt", "science", "technology", "tutor"] as const;
+export const CHAT_MODES = ["general", "shop", "legal", "farmer", "govt", "science", "technology", "tutor"] as const;
 export type ChatMode = (typeof CHAT_MODES)[number];
 
 // Tutor mode mein khabar (news) nahi jodte: college ka kaam padhai par rahe, khabar se dhyan na bhatke.
@@ -131,8 +131,6 @@ const MODE_HINTS: Record<ChatMode, string | null> = {
     "The user is a college student who may ask for an assignment, project or exam answer. Teach, do not hand over the finished work. Explain the concept step by step in simple Hindi or Hinglish as they write, give one worked example on a similar problem, then ask them to do the next step themselves. Do not write a complete assignment, essay, project report or exam answer. If they insist, give an outline and key points they can write in their own words, and say why. Do not invent books, case names or citations; if you are not sure of a source, say so.",
   shop:
     "The user is a small shopkeeper. Give practical, short answers for running a shop: offers, WhatsApp messages, simple bills, credit (udhaar) reminders. Keep wording polite and easy to copy-paste.",
-  study:
-    "The user is a student. Explain step by step in very simple words, with a short example. For quizzes, give MCQs with the correct answer and a one-line reason. Do not write long essays unless asked.",
   legal:
     "The user needs help with legal paperwork (notices, applications, complaint letters). Give a clear draft or explanation. Always end with a one-line note that this is not legal advice and the user should consult a lawyer before acting. Cite a law or section only if you are sure of it; otherwise say you are not sure.",
   farmer:
@@ -145,8 +143,6 @@ const MODE_HINTS: Record<ChatMode, string | null> = {
     "Do not ask the user to write their full list of details at once. " +
     "Name schemes, forms and portals only if you are sure they exist, and point to the official government site (.gov.in) to confirm eligibility, amounts, dates and fees. Never state amounts, dates or conditions from memory as final. " +
     "Never ask for or store Aadhaar, PAN, bank account numbers, OTP or passwords.",
-  creator:
-    "The user is a content creator. Give short hooks, captions, hashtags as suggestions (not trend claims), thumbnail text and short video scripts (hook, main part, call to action). Keep it energetic and easy to read.",
 };
 
 interface ChatBody {
@@ -345,7 +341,8 @@ async function parseBody(request: Request): Promise<ChatBody> {
 
   // Mode: na ho ya ajnaat ho to 'general'. Galat type par request galat.
   let mode: ChatMode = "general";
-  const modeRaw = parsed.mode;
+  // Purane app ke study/creator mode ab general par jaate hain (chat rukti nahi).
+  const modeRaw = parsed.mode === "study" || parsed.mode === "creator" ? "general" : parsed.mode;
   if (modeRaw !== undefined && modeRaw !== null) {
     if (typeof modeRaw !== "string" || !(CHAT_MODES as readonly string[]).includes(modeRaw)) {
       throw invalid();

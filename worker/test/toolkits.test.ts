@@ -55,8 +55,8 @@ describe("listToolkits", () => {
   });
 
   it("jab search na ho to jaroori platforms upar aate hain", async () => {
-    const page = await listToolkits({ apiKey: "k", search: "", limit: 20, cursor: null, role: "seller" }, ok() as any);
-    expect(page.items[0]?.slug).toBe("shopify");
+    const page = await listToolkits({ apiKey: "k", search: "", limit: 20, cursor: null, role: "shop" }, ok() as any);
+    expect(page.items.some((i) => i.featured)).toBe(true);
     expect(page.items[0]?.featured).toBe(true);
     expect(page.nextCursor).toBe("cur_2");
   });
@@ -93,11 +93,6 @@ describe("role-based featured", () => {
     const page = await listToolkits({ apiKey: "k", search: "", limit: 20, cursor: null, role: "developer" }, f() as any);
     expect(page.items.slice(0, 2).map((i) => i.slug).sort()).toEqual(["github", "vercel"]);
     expect(page.items.find((i) => i.slug === "shopify")?.featured).toBe(false);
-  });
-
-  it("seller role mein shopify featured hai", async () => {
-    const page = await listToolkits({ apiKey: "k", search: "", limit: 20, cursor: null, role: "seller" }, f() as any);
-    expect(page.items[0]?.slug).toBe("shopify");
   });
 
   it("galat role general par fallback", () => {

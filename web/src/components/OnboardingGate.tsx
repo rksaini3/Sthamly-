@@ -6,7 +6,6 @@ import { Navigate } from "react-router-dom";
 import { getProfile } from "../api/client";
 import { useAuth } from "../auth/AuthProvider";
 import { mergeServerChoices, needsOnboarding, hasStoredLangChoice } from "../lib/onboarding";
-import { readPrefs, writePrefs } from "../lib/prefs";
 import { useLang } from "../lib/langContext";
 import { PhoneVerifyGate } from "./PhoneVerifyGate";
 import { readRefCode } from "../api/billing";
@@ -57,8 +56,7 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
           setState("onboard");
           return;
         }
-        const merged = mergeServerChoices(profile, { prefs: readPrefs(), hasLangChoice: hasStoredLangChoice() });
-        if (merged.prefs) writePrefs(merged.prefs);
+        const merged = mergeServerChoices(profile, { hasLangChoice: hasStoredLangChoice() });
         if (merged.lang) setChoice(merged.lang);
         verified = { token: tokens.access_token, state: "ok" };
         setState("ok");

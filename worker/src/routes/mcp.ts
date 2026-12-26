@@ -6,7 +6,7 @@ import { dispatch, type ToolContext } from "../mcp/protocol";
 
 const MAX_BODY_BYTES = 64 * 1024;
 // Rol sirf in mein se ho sakta hai. Kuch aur aaye to general.
-const ROLE_ALLOWLIST = ["general", "seller", "farmer"] as const;
+const ROLE_ALLOWLIST = ["general", "farmer"] as const;
 
 function roleFrom(request: Request): string {
   const raw = request.headers.get("x-sthamly-role");

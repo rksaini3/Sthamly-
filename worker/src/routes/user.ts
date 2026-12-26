@@ -106,8 +106,6 @@ interface ProfileRow {
   updated_at: string;
 }
 
-// Onboarding mein user jo rol chun sakta hai (web ki LAUNCH_ROLES se milta hai).
-const ONBOARD_ROLES = ["seller", "financial", "creator", "study"] as const;
 // Hinglish chunav hata diya gaya hai: auto, hi, en.
 const LANG_CHOICES = ["auto", "hi", "en"] as const;
 
@@ -309,10 +307,7 @@ function parseProfilePatch(body: Record<string, unknown>): Record<string, unknow
     patch.language = body.language;
   }
 
-  if ("role" in body) {
-    if (typeof body.role !== "string" || !(ONBOARD_ROLES as readonly string[]).includes(body.role)) throw invalid();
-    patch.role = body.role;
-  }
+  // "role" ab nahi liya jaata. Purane app ka bheja role chupchap chhod dete hain, taaki onboarding na atke.
 
   if ("lang_choice" in body) {
     if (typeof body.lang_choice !== "string" || !(LANG_CHOICES as readonly string[]).includes(body.lang_choice)) throw invalid();

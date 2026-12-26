@@ -1,4 +1,4 @@
-// Sthamly AI Worker: GET /api/news?topic=general|seller|farmer|financial&lang=hi|en
+// Sthamly AI Worker: GET /api/news?topic=general|farmer|legal&lang=hi|en
 // Khula (login zaroori nahi). Topic allowlist se, user ka URL kabhi nahi chalta. 30 min KV cache.
 // Kisan aur seller ki khabren BBC Hindi ki isi feed se keyword filter karke aati hain (Google News Cloudflare se nahi chalta).
 import type { Env } from "../env";
@@ -67,27 +67,10 @@ const FEEDS: Record<string, Feed[]> = {
     { url: TV9_HINDI, label: "TV9 Hindi", drop: CRIME_POLITICS_RE },
     { url: AAJ_TAK, label: "Aaj Tak", drop: CRIME_POLITICS_RE },
   ],
-  financial: [
-    { url: VR_FIN, label: "Value Research", keep: FIN_RE },
-    { url: BT_BAZAAR, label: "BT Bazaar", keep: FIN_RE },
-    { url: NBT, label: "Navbharat Times", keep: FIN_RE },
-    { url: AMAR_UJALA, label: "Amar Ujala", keep: FIN_RE },
-  ],
-  seller: [
-    { url: BT_BAZAAR, label: "BT Bazaar", keep: SELLER_RE, drop: CRIME_POLITICS_RE },
-    { url: NBT, label: "Navbharat Times", keep: SELLER_RE, drop: CRIME_POLITICS_RE },
-    { url: AMAR_UJALA, label: "Amar Ujala", keep: SELLER_RE, drop: CRIME_POLITICS_RE },
-    { url: BHASKAR_NATIONAL, label: "Dainik Bhaskar", keep: SELLER_RE, drop: CRIME_POLITICS_RE },
-  ],
   farmer: [
     { url: MERI_KHETI, label: "Meri Kheti" },
     { url: AMAR_UJALA, label: "Amar Ujala", keep: FARM_RE },
     { url: BHASKAR_NATIONAL, label: "Dainik Bhaskar", keep: FARM_RE },
-  ],
-  study: [
-    { url: CAREER_BHASKAR, label: "Career Bhaskar" },
-    { url: NEWS18_NATION, label: "News18 Hindi", keep: STUDY_RE },
-    { url: AMAR_UJALA, label: "Amar Ujala", keep: STUDY_RE },
   ],
   legal: [
     { url: AMAR_UJALA, label: "Amar Ujala", keep: LEGAL_RE },
@@ -104,26 +87,10 @@ const FEEDS_EN: Record<string, Feed[]> = {
     { url: IE_INDIA, label: "The Indian Express", drop: CRIME_POLITICS_EN },
     { url: HINDU_HOME, label: "The Hindu", drop: CRIME_POLITICS_EN },
   ],
-  financial: [
-    { url: HINDU_MARKETS, label: "The Hindu" },
-    { url: MINT_MARKETS, label: "Mint" },
-    { url: HINDU_BUSINESS, label: "The Hindu", keep: FIN_EN },
-    { url: IE_BUSINESS, label: "The Indian Express", keep: FIN_EN },
-  ],
-  seller: [
-    { url: HINDU_INDUSTRY, label: "The Hindu", drop: CRIME_POLITICS_EN },
-    { url: HINDU_BUSINESS, label: "The Hindu", keep: SELLER_EN, drop: CRIME_POLITICS_EN },
-    { url: IE_BUSINESS, label: "The Indian Express", keep: SELLER_EN, drop: CRIME_POLITICS_EN },
-  ],
   farmer: [
     { url: HINDU_AGRI, label: "The Hindu" },
     { url: HINDU_AGRICULTURE, label: "The Hindu" },
     { url: HINDU_NATIONAL, label: "The Hindu", keep: FARM_EN },
-  ],
-  study: [
-    { url: HINDU_EDUCATION, label: "The Hindu" },
-    { url: IE_EDUCATION, label: "The Indian Express" },
-    { url: HINDU_NATIONAL, label: "The Hindu", keep: STUDY_EN },
   ],
   legal: [
     { url: HINDU_NATIONAL, label: "The Hindu", keep: LEGAL_EN },
@@ -132,7 +99,7 @@ const FEEDS_EN: Record<string, Feed[]> = {
   ],
 };
 
-// Rashifal jaisi khabren kisi bhi topic mein nahi chahiye (legal ya study ke naam par bhi nahi).
+// Rashifal jaisi khabren kisi bhi topic mein nahi chahiye (legal ke naam par bhi nahi).
 const NOISE_RE = /राशिफल|भविष्यफल|राशि वालों|horoscope|zodiac|astrolog/i;
 
 const TTL_SECONDS = 30 * 60;

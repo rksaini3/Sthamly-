@@ -139,11 +139,6 @@ export function expertCategoryFor(homeCategory: string): ExpertCategory | null {
   switch (homeCategory) {
     case "legal":
       return "legal";
-    case "financial":
-      return "finance";
-    case "study":
-      return "education";
-    case "seller":
     case "shop":
       return "business";
     default:
