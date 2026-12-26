@@ -1,16 +1,23 @@
 // Sthamly AI web: dost ka bheja agent link (/agent/<token>). Bina login naam aur starters dikhte hain;
-// "जोड़ें" par login maanga jata hai, phir apne account mein copy banti hai. Dost ke apps ya data nahi aate.
+// login ke bina chat shuru ho sakti hai, "जोड़ें" par login maanga jata hai, phir apne account mein copy banti hai.
+// Dost ke apps ya data nahi aate. Bhasha app ki bhasha se chalti hai (Hindi default).
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { acceptSharedAgentApi, previewPublicAgentShareApi } from "../api/client";
 import { useAuth } from "../auth/AuthProvider";
 import { setGuestAgent } from "../lib/guestAgent";
+import { useLang } from "../lib/langContext";
 import "./TeamPage.css";
 
 type Preview = { name: string; starters: string[]; needsPassword: boolean };
 
+// Buttons apne content jitne chhote, poori chaudai nahi.
+const BUTTON_STYLE = { justifySelf: "start", padding: "10px 16px", fontSize: "0.95rem", borderRadius: 8 } as const;
+
 export function AgentSharePage() {
   const { getAccessToken, status } = useAuth();
+  const { lang } = useLang();
+  const tx = (hi: string, en: string): string => (lang === "en" ? en : hi);
   const isGuest = status === "signed_out";
   const { token = "" } = useParams();
   const navigate = useNavigate();
@@ -29,7 +36,7 @@ export function AgentSharePage() {
         const res = await previewPublicAgentShareApi(token);
         if (!cancelled) setPreview({ name: res.name, starters: res.starters, needsPassword: res.needs_password });
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error && err.message ? err.message : "यह लिंक नहीं खुल पाया।");
+        if (!cancelled) setError(err instanceof Error && err.message ? err.message : tx("यह लिंक नहीं खुल पाया।", "This link could not be opened."));
       }
     })();
     return () => {
@@ -68,47 +75,68 @@ export function AgentSharePage() {
       setAdded(true);
       navigate("/chat", { replace: true });
     } catch (err) {
-      setError(err instanceof Error && err.message ? err.message : "एजेंट जोड़ा नहीं जा सका।");
+      setError(err instanceof Error && err.message ? err.message : tx("एजेंट जोड़ा नहीं जा सका।", "The agent could not be added."));
       setBusy(false);
     }
   }
 
   return (
     <main className="team-page">
-      <h1>आपके दोस्त ने एक AI एजेंट भेजा है</h1>
+      <h1>{tx("आपके दोस्त ने एक AI एजेंट भेजा है", "A friend sent you an AI agent")}</h1>
       {error && <p className="team-error" role="alert">{error}</p>}
-      {!error && !preview && <p>खुल रहा है…</p>}
+      {!error && !preview && <p>{tx("खुल रहा है…", "Opening…")}</p>}
       {preview && (
         <>
           <h2>{preview.name}</h2>
-          <p>यह एजेंट इन विषयों पर सवालों के जवाब देता है। नीचे दिए सवाल जैसे भी पूछ सकते हैं:</p>
+          <p>{tx("यह एजेंट इन विषयों पर सवालों के जवाब देता है। नीचे दिए सवाल जैसे भी पूछ सकते हैं:", "This agent answers questions on its topic. You can ask questions like these:")}</p>
           <ul>
             {preview.starters.map((s) => (
               <li key={s}>{s}</li>
             ))}
           </ul>
-          <p><strong>बिना लॉग-इन:</strong> नीचे "बिना लॉग-इन चैट शुरू करें" दबाएँ। इस बातचीत को सेव नहीं किया जाता, और रोज़ की मुफ़्त messages की सीमा है।</p>
-          <p><strong>अपने खाते में रखना है?</strong> लॉग-इन करके इसे जोड़ें। फिर यह एजेंट आपका अपना हो जाएगा, और आप इसके निर्देश अपने हिसाब से बदल सकेंगे।</p>
+          {isGuest && (
+            <p>
+              <strong>{tx("बिना लॉग-इन:", "Without login:")}</strong>{" "}
+              {tx(
+                "नीचे \"बिना लॉग-इन चैट शुरू करें\" दबाएँ। इस बातचीत को सेव नहीं किया जाता, और रोज़ की मुफ़्त messages की सीमा है।",
+                "Tap \"Start chat without login\" below. This chat is not saved, and there is a daily free message limit.",
+              )}
+            </p>
+          )}
+          <p>
+            <strong>{tx("अपने खाते में रखना है?", "Want to keep it in your account?")}</strong>{" "}
+            {tx(
+              "लॉग-इन करके इसे जोड़ें। फिर यह एजेंट आपका अपना हो जाएगा, और आप इसके निर्देश अपने हिसाब से बदल सकेंगे।",
+              "Log in and add it. Then this agent becomes yours, and you can change its instructions as you like.",
+            )}
+          </p>
           {preview.needsPassword && (
             <label>
-              यह लिंक पासवर्ड माँगता है। मालिक से पासवर्ड लें।
+              {tx("यह लिंक पासवर्ड माँगता है। मालिक से पासवर्ड लें।", "This link needs a password. Ask the owner for it.")}
               <input
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 autoComplete="off"
-                placeholder="मालिक से लिया पासवर्ड"
+                placeholder={tx("मालिक से लिया पासवर्ड", "Password from the owner")}
               />
             </label>
           )}
-          {bonus > 0 && <p role="status">पहली बार एजेंट जोड़ने पर {bonus} बोनस क्रेडिट जोड़े गए।</p>}
+          {bonus > 0 && (
+            <p role="status">{tx(`पहली बार एजेंट जोड़ने पर ${bonus} बोनस क्रेडिट जोड़े गए।`, `You got ${bonus} bonus credits for adding your first agent.`)}</p>
+          )}
           {isGuest && (
-            <button type="button" onClick={chatAsGuest}>
-              बिना लॉग-इन चैट शुरू करें
+            <button type="button" onClick={chatAsGuest} style={BUTTON_STYLE}>
+              {tx("बिना लॉग-इन चैट शुरू करें", "Start chat without login")}
             </button>
           )}
-          <button type="button" onClick={() => void add()} disabled={busy || added || (preview.needsPassword && password.length === 0)}>
-            {busy ? "जोड़ा जा रहा है…" : "लॉग-इन करके अपने खाते में जोड़ें"}
+          <button
+            type="button"
+            onClick={() => void add()}
+            disabled={busy || added || (preview.needsPassword && password.length === 0)}
+            style={BUTTON_STYLE}
+          >
+            {busy ? tx("जोड़ा जा रहा है…", "Adding…") : tx("लॉग-इन करके अपने खाते में जोड़ें", "Log in and add to my account")}
           </button>
         </>
       )}
