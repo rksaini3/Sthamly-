@@ -1,18 +1,38 @@
-// Sthamly AI web: bina login shared agent ka token. Sirf browser ke session mein rehta hai.
+// Sthamly AI web: bina login shared agent ka chunav. Browser mein save rehta hai, taaki tab band hone ke baad bhi rahe.
+// Login karne par ChatPage ise hata deta hai.
 const KEY = "sthamly_guest_agent";
 
-export function setGuestAgentToken(token: string): void {
+export interface GuestAgent {
+  token: string;
+  name: string;
+}
+
+export function setGuestAgent(agent: GuestAgent): void {
   try {
-    window.sessionStorage.setItem(KEY, token);
+    window.localStorage.setItem(KEY, JSON.stringify(agent));
   } catch {
     // storage band ho to chat sirf normal mode mein chalegi
   }
 }
 
-export function readGuestAgentToken(): string | null {
+export function readGuestAgent(): GuestAgent | null {
   try {
-    return window.sessionStorage.getItem(KEY);
+    const raw = window.localStorage.getItem(KEY);
+    if (!raw) return null;
+    const value = JSON.parse(raw) as Partial<GuestAgent> | null;
+    if (value && typeof value.token === "string" && typeof value.name === "string") {
+      return { token: value.token, name: value.name };
+    }
   } catch {
-    return null;
+    // kharab data: nahi hai maan lo
+  }
+  return null;
+}
+
+export function clearGuestAgent(): void {
+  try {
+    window.localStorage.removeItem(KEY);
+  } catch {
+    // ignore
   }
 }

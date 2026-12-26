@@ -4,7 +4,7 @@
 // Creation (image, slides, website, document) /create par hai. Yahan se link hai.
 // Raw server ya provider error nahi dikhta, sirf Hindi message.
 
-import { readGuestAgentToken } from "../lib/guestAgent";
+import { clearGuestAgent, readGuestAgent, type GuestAgent } from "../lib/guestAgent";
 import { ChatHeaderMenu } from "../components/ChatHeaderMenu";
 import { track, trackFirstQuestionOnce } from "../lib/analytics";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
@@ -203,6 +203,15 @@ export function ChatPage() {
     writeSidebarCollapsed(next);
   }
   const [guestUsed, setGuestUsed] = useState<number>(() => readGuestCount());
+  // Bina login chuna shared agent (browser mein save). Login hote hi ye hat jaata hai.
+  const [guestAgent, setGuestAgentState] = useState<GuestAgent | null>(() => readGuestAgent());
+  const activeGuestAgent = isGuest ? guestAgent : null;
+  useEffect(() => {
+    if (!isGuest && guestAgent !== null) {
+      clearGuestAgent();
+      setGuestAgentState(null);
+    }
+  }, [isGuest, guestAgent]);
   // Profile dobara load karne ke liye: badalne par profile effect phir chalta hai.
   const [profileRetry, setProfileRetry] = useState(0);
   // Sidebar mein jo bhasha dikhti hai wahi chunav (auto ya khud chuni hui).
@@ -924,7 +933,7 @@ export function ChatPage() {
           language: replyLanguageFor(text, observe(text)),
           skipPlan: override?.formSubmit === true,
           agentId: override?.agentId ?? agentId,
-          agentToken: isGuest ? readGuestAgentToken() : null,
+          agentToken: isGuest ? guestAgent?.token ?? null : null,
         },
         {
           onStatus: (stage) => {
@@ -1387,6 +1396,27 @@ export function ChatPage() {
               }}
             />
           </Suspense>
+        )}
+
+        {activeGuestAgent && (
+          <div
+            role="status"
+            style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, margin: "0 16px 8px" }}
+          >
+            <span className="small">
+              {tx(`इस एजेंट से बात हो रही है: ${activeGuestAgent.name}`, `Chatting with agent: ${activeGuestAgent.name}`)}
+            </span>
+            <button
+              type="button"
+              className="ghost"
+              onClick={() => {
+                clearGuestAgent();
+                setGuestAgentState(null);
+              }}
+            >
+              {tx("एजेंट हटाएँ", "Remove agent")}
+            </button>
+          </div>
         )}
 
         {guestBlocked && (
