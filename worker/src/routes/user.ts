@@ -17,12 +17,15 @@ import { addMemory, deleteMemory, loadMemories, MEMORY_MAX_ITEMS, normalizeMemor
 import { createShare, getActiveShare, isUuid, revokeShare } from "../share";
 import {
   acceptAgentShare,
+  cleanLiveAccess,
   createAgentShare,
   getLiveAgentShare,
   listLiveAgentsForUser,
   previewAgentShare,
   revokeLiveAgentShare,
+  setLiveAccess,
 } from "../agentShare";
+import { agentAnalytics } from "../agentAnalytics";
 import { chunkText, MAX_FILES_PER_AGENT, parseKnowledgeUpload } from "../knowledge";
 import {
   addUserMessage,
@@ -674,7 +677,9 @@ export async function handleUser(request: Request, env: Env): Promise<Response> 
       const rest = pathname.slice("/api/user/agent-share/".length);
       if (rest.endsWith("/accept")) {
         if (method !== "POST") throw invalid();
-        const { agent, liveAgentId, trialCredits } = await acceptAgentShare(env, db, ctx.userId, ctx.plan.plan, rest.slice(0, -"/accept".length));
+        const acceptBody = await readJsonBody(request);
+        const password = typeof acceptBody.password === "string" ? acceptBody.password : null;
+        const { agent, liveAgentId, trialCredits } = await acceptAgentShare(env, db, ctx.userId, ctx.plan.plan, rest.slice(0, -"/accept".length), password);
         return json({ agent, live_agent_id: liveAgentId, trial_credits: trialCredits });
       }
       if (method !== "GET") throw invalid();
@@ -690,7 +695,20 @@ export async function handleUser(request: Request, env: Env): Promise<Response> 
       if (!agent) throw invalid("यह एजेंट नहीं मिला।");
       if (method === "GET") return json({ share: await getLiveAgentShare(db, ctx.userId, id) });
       if (method === "POST") {
-        const token = await createAgentShare(db, ctx.userId, agent, true);
+        // Body mein pahunch (public / password / private) aur password. Chalu link ho to link wahi rehta hai.
+        const linkBody = await readJsonBody(request);
+        const access = cleanLiveAccess(linkBody.access);
+        const password = typeof linkBody.password === "string" ? linkBody.password.trim() : "";
+        if (access === "password" && (password.length < 4 || password.length > 64)) {
+          throw invalid("पासवर्ड 4 से 64 अक्षर का होना चाहिए।");
+        }
+        const sharePassword = access === "password" ? password : null;
+        const existing = await getLiveAgentShare(db, ctx.userId, id);
+        if (existing) {
+          await setLiveAccess(db, ctx.userId, id, access, sharePassword);
+          return json({ token: existing.token, url: existing.url });
+        }
+        const token = await createAgentShare(db, ctx.userId, agent, true, { access, password: sharePassword });
         return json({ token, url: `/agent/${token}` });
       }
       if (method === "DELETE") {
@@ -698,6 +716,17 @@ export async function handleUser(request: Request, env: Env): Promise<Response> 
         return json({ ok: true });
       }
       throw invalid();
+    }
+
+    // Apne agent ki analytics: GET /api/user/custom-agents/<id>/analytics (chats, alag log, trend, recent titles)
+    const analyticsMatch = pathname.match(/^\/api\/user\/custom-agents\/([^/]+)\/analytics$/);
+    if (analyticsMatch) {
+      const id = analyticsMatch[1] ?? "";
+      if (!isCustomAgentId(id)) throw invalid("एजेंट की ID सही नहीं है।");
+      if (method !== "GET") throw invalid();
+      const owned = (await listCustomAgents(db, ctx.userId)).some((a) => a.id === id);
+      if (!owned) throw invalid("यह एजेंट नहीं मिला।");
+      return json(await agentAnalytics(db, id));
     }
 
     // Apne agent ka share link: POST /api/user/custom-agents/<id>/share
