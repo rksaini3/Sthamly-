@@ -75,19 +75,20 @@ export function AgentSharePage() {
 
   return (
     <main className="team-page">
-      <h1>दोस्त का एजेंट</h1>
+      <h1>आपके दोस्त ने एक AI एजेंट भेजा है</h1>
       {error && <p className="team-error" role="alert">{error}</p>}
       {!error && !preview && <p>खुल रहा है…</p>}
       {preview && (
         <>
           <h2>{preview.name}</h2>
+          <p>यह एजेंट इन विषयों पर सवालों के जवाब देता है। नीचे दिए सवाल जैसे भी पूछ सकते हैं:</p>
           <ul>
             {preview.starters.map((s) => (
               <li key={s}>{s}</li>
             ))}
           </ul>
-          <p>इसे जोड़ने पर आपके खाते में इसका अपना रीमिक्स बनेगा: वही नाम और भूमिका, नए साफ़ निर्देशों के साथ।</p>
-          <p>यह एजेंट आपके अपने खाते और क्रेडिट का इस्तेमाल करेगा। भेजने वाले की निजी चैट या ईमेल इससे साझा नहीं होंगे।</p>
+          <p><strong>बिना लॉग-इन:</strong> नीचे "बिना लॉग-इन चैट शुरू करें" दबाएँ। इस बातचीत को सेव नहीं किया जाता, और रोज़ की मुफ़्त messages की सीमा है।</p>
+          <p><strong>अपने खाते में रखना है?</strong> लॉग-इन करके इसे जोड़ें। फिर यह एजेंट आपका अपना हो जाएगा, और आप इसके निर्देश अपने हिसाब से बदल सकेंगे।</p>
           {preview.needsPassword && (
             <label>
               यह लिंक पासवर्ड माँगता है। मालिक से पासवर्ड लें।
@@ -103,11 +104,11 @@ export function AgentSharePage() {
           {bonus > 0 && <p role="status">पहली बार एजेंट जोड़ने पर {bonus} बोनस क्रेडिट जोड़े गए।</p>}
           {isGuest && (
             <button type="button" onClick={chatAsGuest}>
-              इस एजेंट से चैट करें (बिना लॉग-इन)
+              बिना लॉग-इन चैट शुरू करें
             </button>
           )}
           <button type="button" onClick={() => void add()} disabled={busy || added || (preview.needsPassword && password.length === 0)}>
-            {busy ? "जोड़ा जा रहा है…" : "मेरे एजेंट्स में जोड़ें (लॉग-इन ज़रूरी)"}
+            {busy ? "जोड़ा जा रहा है…" : "लॉग-इन करके अपने खाते में जोड़ें"}
           </button>
         </>
       )}
