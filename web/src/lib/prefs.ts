@@ -11,11 +11,10 @@ export type ThemeChoice = "dark" | "light" | "system" | "eye_care";
 
 // User jo rol (tab) chun sakta hai. "voice" yahan nahi, wo flag se chalta hai.
 // developer aur research abhi picker mein hain, default mein nahi. API baad mein jodenge.
-export const PICKABLE_ROLES = ["seller", "financial", "general", "shop", "creator", "study", "tutor", "legal", "govt", "developer", "research", "writer"] as const;
+export const PICKABLE_ROLES = ["general", "shop", "tutor", "legal", "govt", "developer", "research", "writer"] as const;
 export type PickableRole = (typeof PICKABLE_ROLES)[number];
-// Launch ke liye abhi ye rol onboarding aur "+ रोल" mein nahi dikhte. Code mein hain; wapas kholne ke liye yahan se hatao.
-// Launch scope: बिज़नेस (seller), वित्त (financial), पढ़ाई (study), क्रिएटर (creator). Baaki chhupe hain.
-export const LAUNCH_ROLE_LIST: readonly PickableRole[] = ["general", "seller", "financial", "creator", "study"];
+// Launch ke liye abhi sirf general rol dikhta hai. Baaki rol code mein hain; wapas kholne ke liye yahan se jodo.
+export const LAUNCH_ROLE_LIST: readonly PickableRole[] = ["general"];
 export const HIDDEN_ROLES: readonly PickableRole[] = PICKABLE_ROLES.filter((r) => !LAUNCH_ROLE_LIST.includes(r));
 // Jo rol abhi user ko dikhte hain.
 export const LAUNCH_ROLES = PICKABLE_ROLES.filter((r) => !HIDDEN_ROLES.includes(r));
@@ -82,13 +81,13 @@ function isPickable(value: unknown): value is PickableRole {
 // Shuruaat mein kaun sa rol khule: akhri chuna hua (agar abhi bhi chune hue rolon mein hai), warna pehla.
 export function startRole(prefs: Prefs): PickableRole {
   if (prefs.lastRole !== null && prefs.roles.includes(prefs.lastRole)) return prefs.lastRole;
-  return prefs.roles[0] ?? "seller";
+  return prefs.roles[0] ?? "general";
 }
 
 // Rol list badalne par akhri rol theek rakhna: wo list mein na ho to pehla rol.
 export function settleRoles(roles: PickableRole[], lastRole: PickableRole | null): { roles: PickableRole[]; lastRole: PickableRole | null } {
   const next = roles.length > 0 ? roles : [...DEFAULT_ROLES];
-  const keep = lastRole !== null && next.includes(lastRole) ? lastRole : (next[0] ?? "seller");
+  const keep = lastRole !== null && next.includes(lastRole) ? lastRole : (next[0] ?? "general");
   return { roles: next, lastRole: keep };
 }
 

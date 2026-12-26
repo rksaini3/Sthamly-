@@ -25,7 +25,8 @@ export type PluginId =
   | "schedule"
   | "forecast";
 
-import type { PickableRole } from "./prefs";
+// Plugin catalog ke rol (inme se koi bhi). Ye chat ke role picker se alag hai.
+export type PluginRole = "general" | "shop" | "seller" | "study" | "legal" | "creator" | "financial" | "govt" | "tutor" | "developer" | "research" | "writer";
 
 export interface PluginInfo {
   id: PluginId;
@@ -34,7 +35,7 @@ export interface PluginInfo {
   // Ek chhota asli udaharan, taaki dikhe ki kya kaam aata hai.
   example: string;
   // Kin rolon mein yeh tool dikhta hai.
-  roles: PickableRole[];
+  roles: PluginRole[];
 }
 
 export const PLUGINS: PluginInfo[] = [
@@ -384,6 +385,6 @@ export function calcOriginalPrice(finalPrice: number, pct: number): number | nul
 }
 
 // Rol chune to sirf uske tool. "all" par sab.
-export function pluginsForRole(role: PickableRole | "all"): PluginInfo[] {
+export function pluginsForRole(role: PluginRole | "all"): PluginInfo[] {
   return role === "all" ? PLUGINS : PLUGINS.filter((p) => p.roles.includes(role));
 }
