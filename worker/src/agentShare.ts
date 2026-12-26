@@ -388,3 +388,29 @@ export async function grantAgentShareTrial(db: SupabaseClient, userId: string, s
     return 0;
   }
 }
+
+// Login ke bina shared agent se guest chat: sirf public link. Password ya band link par login zaroori hai.
+// Live link par owner ke agent ke abhi ke nirdesh lagte hain (snapshot purana ho sakta hai).
+export async function guestSharedAgent(
+  db: SupabaseClient,
+  token: string,
+): Promise<{ name: string; instructions: string; language: AgentLanguage }> {
+  const row = await readLiveShare(db, token);
+  const access = row.live ? cleanLiveAccess(row.access) : "public";
+  if (access !== "public") throw new ApiError("unauthenticated", "इस एजेंट से चैट के लिए लॉग-इन करें।");
+  if (!row.live) {
+    const snap = cleanSnapshot(row.snapshot);
+    return { name: snap.name, instructions: snap.instructions, language: snap.language };
+  }
+  const owners = await db.select<{ name: string; instructions: string; language: string }>(
+    "custom_agents",
+    `id=eq.${row.agent_id}&select=name,instructions,language&limit=1`,
+  );
+  const owner = owners[0];
+  if (!owner) throw new ApiError("invalid_request", GONE);
+  return {
+    name: cleanAgentName(owner.name),
+    instructions: cleanAgentInstructions(owner.instructions),
+    language: cleanLanguage(owner.language),
+  };
+}

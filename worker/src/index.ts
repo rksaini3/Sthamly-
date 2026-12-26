@@ -45,6 +45,7 @@ import { handleExtensionAsk } from "./routes/extension-ask";
 import { handleUser } from "./routes/user";
 import { handleAppView } from "./app-view";
 import { handlePreview } from "./routes/preview";
+import { handlePublicAgentShare } from "./routes/publicAgent";
 import { handleShare } from "./share";
 import { handleVoice } from "./routes/voice";
 import { handleFeatures } from "./routes/features";
@@ -84,6 +85,7 @@ type Route =
   | "share"
   | "appView"
   | "preview"
+  | "publicAgentShare"
   | "billing"
   | "verification"
   | "mcp"
@@ -214,6 +216,7 @@ function routeFor(pathname: string): Route | null {
   if (pathname.startsWith("/api/share/")) return "share";
   if (pathname.startsWith("/api/app/")) return "appView";
   if (pathname === "/api/preview") return "preview";
+  if (pathname.startsWith("/api/public/agent-share/")) return "publicAgentShare";
   if (pathname.startsWith("/api/user/")) return "user";
   if (pathname.startsWith("/api/voice/")) return "voice";
   if (pathname === "/api/create" || pathname.startsWith("/api/create/")) return "create";
@@ -311,6 +314,9 @@ export default {
           break;
         case "preview":
           response = await handlePreview(request, env);
+          break;
+        case "publicAgentShare":
+          response = await handlePublicAgentShare(request, env);
           break;
         case "appView":
           response = await handleAppView(request, env);

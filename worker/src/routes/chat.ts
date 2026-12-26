@@ -40,7 +40,7 @@ import { createSupabase, type SupabaseClient } from "../supabase";
 import { assertChatAllowance } from "../credits";
 import { detectReplyLanguage } from "../replyLanguage";
 import { tryMcpTurn } from "./mcp-turn";
-import { loadLiveAgentForUser } from "../agentShare";
+import { guestSharedAgent, loadLiveAgentForUser } from "../agentShare";
 
 // ---- Limits ----
 const MAX_BODY_BYTES = 32 * 1024;
@@ -156,6 +156,8 @@ interface ChatBody {
   skipPlan: boolean;
   // Custom agent ki ID (web se). Na ho to koi agent nahi: sab apps aur normal chat.
   agentId: string | null;
+  // Bina login: bheje gaye agent link ka token (sirf guest chat mein).
+  agentToken: string | null;
 }
 
 type Caller =
@@ -249,6 +251,13 @@ const CURRENT_INFO_NOTE =
   + "अगर वेब नतीजे दिए गए हैं, तो उन्हीं से जवाब बनाओ और सूत्र दो। "
   + "राज्य का अनुमान कभी मत लगाओ। सवाल में राज्य न हो तो नतीजों का राज्य साफ़ बताओ, या पूछो कि कौन सा राज्य। "
   + "किसी दूसरे राज्य (जैसे मध्य प्रदेश) की योजना को बिना माँगे मत जोड़ो।";
+
+// Shared agent ke nirdesh system message ke sabse upar: guest chat mein agent wahi rahe.
+function withAgentNirdesh(messages: ChatMessage[], instructions: string): ChatMessage[] {
+  const [system, ...rest] = messages;
+  if (!system) return messages;
+  return [{ role: "system", content: `इस एजेंट के निर्देश (सबसे ज़रूरी):\n${instructions}\n\n${system.content}` }, ...rest];
+}
 
 function buildMessages(
   language: UserContext["language"],
@@ -360,7 +369,9 @@ async function parseBody(request: Request): Promise<ChatBody> {
 
   const agentRaw = parsed.agent_id;
   const agentId = typeof agentRaw === "string" && isCustomAgentId(agentRaw) ? agentRaw : null;
-  return { message, conversationId, history, mode, language, skipPlan: parsed.skip_plan === true, agentId };
+  const agentTokenRaw = parsed.agent_token;
+  const agentToken = typeof agentTokenRaw === "string" && /^[A-Za-z0-9_-]{8,128}$/.test(agentTokenRaw) ? agentTokenRaw : null;
+  return { message, conversationId, history, mode, language, skipPlan: parsed.skip_plan === true, agentId, agentToken };
 }
 
 // Pehchan: Authorization token ho to user, warna guest. Token galat ho to 'unauthenticated'.
@@ -1060,13 +1071,16 @@ async function handleGuestChat(
   if (body.conversationId !== null) {
     throw invalid("मेहमान मोड में बातचीत सेव नहीं होती। लॉग-इन करें।");
   }
+  // Shared agent (bina login): sirf public link. Guest path mein apps ke tools hi nahi hote.
+  const sharedAgent = body.agentToken !== null ? await guestSharedAgent(db, body.agentToken) : null;
 
   // Guest ka message limit pehle lagta hai, taaki limit ke baad koi kaam na ho.
   await reserveGuestMessage(env, guest);
 
   const mode =
     body.mode === "general" ? await detectAutoRole(env, body.message, request.signal) : body.mode;
-  const messages = buildMessages(body.language ?? GUEST_LANGUAGE, mode, body.history, body.message);
+  const builtMessages = buildMessages(body.language ?? GUEST_LANGUAGE, mode, body.history, body.message);
+  const messages = sharedAgent === null ? builtMessages : withAgentNirdesh(builtMessages, sharedAgent.instructions);
   const inputEstimate = estimateInput(messages);
 
   // Guest ke liye live search nahi (khoj ka kharcha sirf logged-in user par).
@@ -1085,7 +1099,7 @@ async function handleGuestChat(
     maxOutputTokens: GUEST_MAX_OUTPUT_TOKENS,
     hindi: (body.language ?? GUEST_LANGUAGE) !== "en",
     replyLanguage: body.language ?? GUEST_LANGUAGE,
-    agentLabel: null,
+    agentLabel: sharedAgent?.name ?? null,
     isFreePlan: true,
     owner: null,
   });

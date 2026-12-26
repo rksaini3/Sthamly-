@@ -248,6 +248,8 @@ export interface StreamChatInput {
   language?: "hi" | "hinglish" | "en";
   // Custom agent ki ID: uske nirdesh aur uske chune apps hi is sandesh par lagen.
   agentId?: string | null;
+  // Bina login: shared agent link ka token (guest chat ke liye).
+  agentToken?: string | null;
 }
 
 export interface LiveSource {
@@ -358,6 +360,7 @@ export async function streamChat(
   // Form ka jawab: server planner skip kare.
   if (input.skipPlan) payload.skip_plan = true;
   if (input.agentId) payload.agent_id = input.agentId;
+  if (input.agentToken) payload.agent_token = input.agentToken;
 
   // Login hai to token, nahi to guest ID. Dono ek saath nahi jaate.
   const identity: Record<string, string> =
@@ -638,6 +641,21 @@ export function deleteCustomAgentApi(token: string, id: string): Promise<{ ok: b
 // Agent ka share link: server snapshot banata hai (apps nahi jaate). Link /agent/<token> hota hai.
 export function shareCustomAgentApi(token: string, id: string): Promise<{ token: string; url: string }> {
   return requestJson(`/api/user/custom-agents/${encodeURIComponent(id)}/share`, { token, method: "POST" });
+}
+
+// Bina login: bheje gaye agent link ka sirf public preview (naam, starters, access).
+export async function previewPublicAgentShareApi(shareToken: string): Promise<{
+  name: string;
+  starters: string[];
+  language: "auto" | "hi" | "hinglish" | "en";
+  access: LiveAccessMode;
+  needs_password: boolean;
+}> {
+  const res = await fetch(`${API_BASE}/api/public/agent-share/${encodeURIComponent(shareToken)}`, {
+    headers: { Accept: "application/json" },
+  });
+  if (!res.ok) throw new Error("यह लिंक नहीं खुल पाया। लिंक जाँचें।");
+  return res.json();
 }
 
 export function previewSharedAgentApi(
