@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import QRCode from "qrcode";
 import "./CustomAgentModal.css";
 import {
   addAgentFile,
@@ -191,6 +192,8 @@ export function CustomAgentModal({ lang, agent: initialAgent, getToken, onClose,
   const [copied, setCopied] = useState(false);
   // Live link (owner ka agent, files owner ke paas). null = koi chalu live link nahi.
   const [live, setLive] = useState<LiveShareInfo | null>(null);
+  // Live link ka QR (data URL). Link badle to dobara banta hai.
+  const [liveQr, setLiveQr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   // Share aur live link ke apne alag flag: inke chalne par Save wale buttons nahi rukte.
   const [shareBusy, setShareBusy] = useState(false);
@@ -231,6 +234,26 @@ export function CustomAgentModal({ lang, agent: initialAgent, getToken, onClose,
     initialAgent?.starters[1] ?? "",
     initialAgent?.starters[2] ?? "",
   ]);
+
+  // Live link ka QR: scan karne wala isi agent se chat karega.
+  useEffect(() => {
+    if (!live) {
+      setLiveQr(null);
+      return;
+    }
+    let alive = true;
+    const link = `${window.location.origin}${live.url}`;
+    QRCode.toDataURL(link, { width: 240, margin: 2, color: { dark: "#000000", light: "#ffffff" } })
+      .then((url) => {
+        if (alive) setLiveQr(url);
+      })
+      .catch(() => {
+        if (alive) setLiveQr(null);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [live]);
 
   // Apna agent ho to chalu live link pehle se dikhao.
   useEffect(() => {
@@ -534,6 +557,15 @@ export function CustomAgentModal({ lang, agent: initialAgent, getToken, onClose,
                   onFocus={(e) => e.currentTarget.select()}
                   id="live-share-url"
                 />
+                {liveQr && (
+                  <img
+                    className="custom-agent-qr"
+                    src={liveQr}
+                    alt={en ? "QR code for the live link" : "लाइव लिंक का QR कोड"}
+                    width={240}
+                    height={240}
+                  />
+                )}
                 <button
                   type="button"
                   className="custom-agent-share"
