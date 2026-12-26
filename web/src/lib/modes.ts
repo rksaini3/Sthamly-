@@ -1,8 +1,8 @@
-// Sthamly AI web: role mode (सामान्य, दुकान, पढ़ाई, कानूनी, क्रिएटर).
+// Sthamly AI web: role mode (सामान्य, दुकान, कानूनी).
 // Abhi ye sirf UI hai: mode chip badalta hai aur suggestion cards dikhte hain.
 // Server ko mode ka alag field bhejna Phase 1 ke agle kadam mein hoga (worker/src/routes/chat.ts).
 
-export type ModeKey = "general" | "shop" | "study" | "legal" | "creator" | "govt" | "tutor";
+export type ModeKey = "general" | "shop" | "legal" | "govt" | "tutor";
 
 export interface ModeDef {
   key: ModeKey;
@@ -47,17 +47,6 @@ export const MODES: readonly ModeDef[] = [
     ],
   },
   {
-    key: "study",
-    label: "पढ़ाई",
-    note: null,
-    suggestions: [
-      "न्यूटन का पहला नियम आसान भाषा में समझाओ",
-      "मेरे विषय पर 5 MCQ बनाओ, जवाब के साथ",
-      "इस अध्याय के नोट्स का सारांश दो",
-      "परीक्षा के लिए पढ़ाई का टाइम-टेबल बनाओ",
-    ],
-  },
-  {
     key: "legal",
     label: "कानूनी",
     note: "यह कानूनी सलाह नहीं है। अंतिम फ़ैसले से पहले वकील से सलाह लें।",
@@ -77,17 +66,6 @@ export const MODES: readonly ModeDef[] = [
       "इस सरकारी फ़ॉर्म को भरने में मदद करो",
       "इस काम के लिए ज़रूरी दस्तावेज़ों की सूची दो",
       "सरकारी दफ़्तर में देरी की शिकायत कहाँ करें",
-    ],
-  },
-  {
-    key: "creator",
-    label: "क्रिएटर",
-    note: null,
-    suggestions: [
-      "Reel के लिए 3 hook लाइन लिखो",
-      "इस विषय पर Hinglish caption बनाओ",
-      "YouTube thumbnail का टेक्स्ट सुझाओ",
-      "एक 30 सेकंड की स्क्रिप्ट लिखो",
     ],
   },
 ];

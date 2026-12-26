@@ -77,12 +77,12 @@ describe("createMcpSession toolkits scope", () => {
 });
 
 describe("defaultAppsFor", () => {
-  it("student agent ko study shreni ke apps milte hain", () => {
-    expect(defaultAppsFor("Student Helper", "पढ़ाई में मदद")).toEqual([...featuredFor("study")]);
+  it("study shreni hata di gayi: student agent ko apps apne-aap nahi milte", () => {
+    expect(defaultAppsFor("Student Helper", "पढ़ाई में मदद")).toEqual([]);
   });
 
-  it("hindi naam se bhi pehchan hoti hai", () => {
-    expect(defaultAppsFor("छात्र सहायक", "")).toEqual([...featuredFor("study")]);
+  it("hindi naam se bhi study shreni nahi milti", () => {
+    expect(defaultAppsFor("छात्र सहायक", "")).toEqual([]);
   });
 
   it("pehchan na ho to khaali (user khud chune)", () => {

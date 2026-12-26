@@ -1,7 +1,7 @@
 // Sthamly AI Worker: orchestrator ka planner (Blueprint 4.0).
 // Ek hi text model call se tay hota hai ki user ko chat ka jawab chahiye (route "chat"),
 // ya kuch banana hai (route "create", 1 se 4 kaam: image, slides, website, document).
-// Chat ka role (shop, study, legal, creator) bhi isi call se aata hai, alag call ki zaroorat nahi.
+// Chat ka role (shop, legal) bhi isi call se aata hai, alag call ki zaroorat nahi.
 // Pichhle kuch sandesh bhi dikhaye jaate hain, taaki "ye jaisa", "wahi wala" jaise shabd samajh aayein.
 // Model ka jawab JSON hai, par bharosa nahi: parsePlan har cheez check karta hai.
 // Model fail ho to keyword se saaf pehchan (guessPlanFromKeywords). Usme bhi na ho to route "chat".
@@ -30,7 +30,7 @@ export const MAX_STEP_PROMPT_CHARS = 1000;
 const PLAN_MAX_OUTPUT_TOKENS = 512;
 const CONTEXT_TURNS = 4;
 const CONTEXT_CHARS_PER_TURN = 400;
-const ROLES: readonly AutoRole[] = ["general", "shop", "study", "legal", "creator"];
+const ROLES: readonly AutoRole[] = ["general", "shop", "legal"];
 
 export interface PlanStep {
   kind: CreateKind;
@@ -55,9 +55,7 @@ const PLANNER_SYSTEM = `आप Sthamly के मुख्य ऑर्केस
 - सिर्फ़ पूछना कि कुछ कैसे बनाएँ, या सलाह चाहिए, तो route "chat"।
 - role इनमें से एक चुनें:
   "shop": दुकान या छोटा बिज़नेस (ऑफ़र, बिल, उधार, ग्राहक संदेश)
-  "study": पढ़ाई (नोट्स, प्रश्नोत्तर, परीक्षा)
   "legal": कानूनी कागज़ (नोटिस, शिकायत, आवेदन, किराया, सरकारी काम)
-  "creator": सोशल मीडिया (रील, कैप्शन, हैशटैग, स्क्रिप्ट)
   "general": बाकी सब
 
 - शब्द नहीं, मतलब पकड़ें। "नोट्स" शब्द होने भर से "document" न चुनें। अगर उपयोगकर्ता पहले से लिखे जवाब या नोट्स का PDF, प्रिंट या डाउनलोड चाहता है, तो kind "website" चुनें और prompt में साफ़ लिखें: "A4 छापने लायक पेज बनाओ" और पिछली बातचीत का पूरा विषय डालें।

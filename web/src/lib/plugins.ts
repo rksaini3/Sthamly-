@@ -26,7 +26,7 @@ export type PluginId =
   | "forecast";
 
 // Plugin catalog ke rol (inme se koi bhi). Ye chat ke role picker se alag hai.
-export type PluginRole = "general" | "shop" | "seller" | "study" | "legal" | "creator" | "financial" | "govt" | "tutor" | "developer" | "research" | "writer";
+export type PluginRole = "general" | "shop" | "legal" | "govt" | "tutor" | "developer" | "research" | "writer";
 
 export interface PluginInfo {
   id: PluginId;
@@ -41,28 +41,28 @@ export interface PluginInfo {
 export const PLUGINS: PluginInfo[] = [
   {
     id: "gst",
-    roles: ["shop", "seller"],
+    roles: ["shop", "general"],
     title: "GST कैलकुलेटर",
     hint: "टैक्स जोड़ें या निकालें",
     example: "₹1000 के माल पर 18% GST जोड़ें तो कुल ₹1180; ₹1180 में से टैक्स निकालें तो ₹1000 और ₹90 + ₹90",
   },
   {
     id: "margin",
-    roles: ["shop", "seller"],
+    roles: ["shop", "general"],
     title: "मार्जिन और छूट",
     hint: "मुनाफ़ा, मार्जिन और छूट के बाद दाम",
     example: "₹80 में लिया, ₹100 में बेचा: मुनाफ़ा ₹20, मार्जिन 20%; 10% छूट पर ₹90",
   },
   {
     id: "reminder",
-    roles: ["general", "seller", "shop", "study", "legal", "creator"],
+    roles: ["general", "shop", "legal"],
     title: "रिमाइंडर",
     hint: "किसी समय पर याद दिलाएँ",
     example: "कल सुबह 9 बजे उधार वाले ग्राहक को याद दिलाने की लाइन चैट में आ जाएगी (लॉग-इन ज़रूरी)",
   },
   {
     id: "notes",
-    roles: ["general", "seller", "shop", "study", "legal", "creator"],
+    roles: ["general", "shop", "legal"],
     title: "नोट्स",
     hint: "अपने नोट्स खोलें",
     example: "दुकान का हिसाब या ज़रूरी बातें लिखकर रखें, वो नोटबुक में मिलेंगी",
@@ -90,7 +90,7 @@ export const PLUGINS: PluginInfo[] = [
   },
   {
     id: "pricechange",
-    roles: ["shop", "seller"],
+    roles: ["shop", "general"],
     title: "भाव में बदलाव",
     hint: "दाम कितना बढ़ा या घटा",
     example: "₹100 का दाम ₹120 हुआ: +₹20 (+20%)",
@@ -104,7 +104,7 @@ export const PLUGINS: PluginInfo[] = [
   },
   {
     id: "commission",
-    roles: ["seller", "shop"],
+    roles: ["general", "shop"],
     title: "कमीशन / दलाली",
     hint: "कमीशन काटकर हाथ में कितना",
     example: "₹5000 की बिक्री पर 2% कमीशन: ₹100, हाथ में ₹4900",
@@ -132,7 +132,7 @@ export const PLUGINS: PluginInfo[] = [
   },
   {
     id: "original",
-    roles: ["shop", "seller"],
+    roles: ["shop", "general"],
     title: "असली दाम",
     hint: "छूट के बाद के दाम से पुराना दाम",
     example: "₹450 में मिला, 10% छूट के बाद: असली दाम ₹500",
@@ -149,7 +149,7 @@ export const PLUGINS: PluginInfo[] = [
     title: "किराना GST",
     hint: "किराना सामान पर कितना GST (सितंबर 2025 की सूची)",
     example: "घी पर 5%, नमक पर 0%, डिटर्जेंट पर 18%",
-    roles: ["shop", "seller"],
+    roles: ["shop", "general"],
   },
   {
     id: "udhaar",
@@ -163,35 +163,35 @@ export const PLUGINS: PluginInfo[] = [
     title: "प्रॉफ़िट कैलकुलेटर",
     hint: "प्लेटफ़ॉर्म कमीशन, शिपिंग और GST के बाद असली मुनाफ़ा",
     example: "किसी ऑनलाइन प्लेटफ़ॉर्म पर ₹300 में बेचा, कमीशन और शिपिंग डालें, शुद्ध मुनाफ़ा और मार्जिन तुरंत",
-    roles: ["seller", "shop"],
+    roles: ["general", "shop"],
   },
   {
     id: "route",
     title: "डिलीवरी रूट",
     hint: "कई स्टॉप का सबसे छोटा रास्ता (सीधी रेखा की दूरी)",
     example: "4 पते डालें, सबसे छोटा क्रम और कुल दूरी; पहले वाले रास्ते से कितनी बचत हुई",
-    roles: ["seller"],
+    roles: ["general"],
   },
   {
     id: "knapsack",
     title: "बजट में बेस्ट स्टॉक",
     hint: "सीमित बजट में सबसे ज़्यादा फ़ायदे वाला माल चुनें",
     example: "₹5000 बजट, 4 आइटम (कीमत और फ़ायदा): कौन से लें कि फ़ायदा सबसे ज़्यादा हो",
-    roles: ["seller"],
+    roles: ["general"],
   },
   {
     id: "schedule",
     title: "काम और मशीन का शेड्यूल",
     hint: "कई काम, कई मशीनें: कुल समय सबसे कम करें",
     example: "2 काम, 2 मशीनें: हर काम के चरण मशीन:समय में लिखें; कुल समय और बचत",
-    roles: ["seller"],
+    roles: ["general"],
   },
   {
     id: "forecast",
     title: "अनुमान (पूर्वानुमान)",
     hint: "कोई भी आँकड़े (बिक्री, स्टॉक): आगे का अनुमान और स्टॉक कब खत्म होगा",
     example: "रोज़ की बिक्री के 8 आँकड़े डालें; अगले 3 दिन का अनुमान और कितनी गलती हो सकती है",
-    roles: ["seller", "shop", "financial", "general"],
+    roles: ["general", "shop"],
   },
 ];
 

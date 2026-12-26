@@ -8,7 +8,7 @@ describe("tutor mode", () => {
   });
   it("tutor mein khabar nahi, baaki modes mein khabar chalti hai", () => {
     expect(newsAllowedFor("tutor")).toBe(false);
-    expect(newsAllowedFor("study")).toBe(true);
+    expect(newsAllowedFor("science")).toBe(true);
     expect(newsAllowedFor("general")).toBe(true);
   });
 });

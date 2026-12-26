@@ -5,7 +5,7 @@ import type { SupportedLanguage } from "./languages";
 
 type Localized = Record<SupportedLanguage, string>;
 
-export type HomeCategoryId = "voice" | "seller" | "general" | "shop" | "creator" | "study" | "tutor" | "legal" | "govt" | "developer" | "research" | "writer" | "financial";
+export type HomeCategoryId = "voice" | "general" | "shop" | "tutor" | "legal" | "govt" | "developer" | "research" | "writer";
 
 export type HomeIconName = "chat" | "image" | "doc" | "chart";
 

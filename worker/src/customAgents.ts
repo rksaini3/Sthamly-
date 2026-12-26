@@ -44,10 +44,7 @@ export function cleanAgentApps(value: unknown): string[] {
 
 // Agent ke naam/nirdesh se shreni (role) pehchaan kar us shreni ke tay apps. Pehchan na ho to khaali (user khud chune).
 const ROLE_HINTS: Array<{ role: Role; pattern: RegExp }> = [
-  { role: "study", pattern: /student|स्टूडेंट|स्टूडेन्ट|छात्र|पढ़ाई|पढाई|study|exam|परीक्षा/i },
-  { role: "seller", pattern: /seller|विक्रेता|amazon|flipkart|meesho|ऑनलाइन बिक्री/i },
   { role: "shop", pattern: /shop|दुकान|store|स्टोर|दुकानदार/i },
-  { role: "creator", pattern: /creator|content|कंटेंट|youtube|यूट्यूब|instagram|इंस्टा/i },
   { role: "farmer", pattern: /farmer|किसान|खेती/i },
   { role: "legal", pattern: /legal|वकील|कानून|lawyer/i },
   { role: "govt", pattern: /govt|सरकारी|योजना|scheme/i },

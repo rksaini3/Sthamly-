@@ -22,23 +22,3 @@
   --on-accent: #0b1412;
 }
 
-/* creator */
-:root[data-chameleon="creator"]:not([data-theme="dark"]) {
-  --accent: #7e22ce;
-  --accent-strong: #581c87;
-  --accent-bg: rgba(126, 34, 206, 0.1);
-}
-@media (prefers-color-scheme: dark) {
-  :root[data-chameleon="creator"]:not([data-theme="light"]) {
-    --accent: #c084fc;
-    --accent-strong: #e0b8ff;
-    --accent-bg: rgba(192, 132, 252, 0.14);
-    --on-accent: #0b1412;
-  }
-}
-:root[data-chameleon="creator"][data-theme="dark"] {
-  --accent: #c084fc;
-  --accent-strong: #e0b8ff;
-  --accent-bg: rgba(192, 132, 252, 0.14);
-  --on-accent: #0b1412;
-}

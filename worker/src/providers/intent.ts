@@ -1,6 +1,6 @@
 // Sthamly AI Worker: prompt dekh kar tay karta hai
 //   (1) tasveer par kya karna hai: "ask" = sawal ka text jawab, "edit" = tasveer banao ya badlo, "remove_bg" = background hatao.
-//   (2) chat ka role kya hai: general, shop, study, legal, creator. Bina chip ke, apne-aap.
+//   (2) chat ka role kya hai: general, shop, legal. Bina chip ke, apne-aap.
 // Groq (text model) ek hi chhoti call mein jawab deta hai. Galti ya timeout par safe fallback:
 // tasveer ke liye keyword se, chat ke liye "general". Prompt ya jawab kabhi log nahi hota.
 
@@ -8,7 +8,7 @@ import type { Env } from "../env";
 import { askGroqText } from "./groq-text";
 
 export type ResolvedIntent = "ask" | "edit" | "remove_bg";
-export type AutoRole = "general" | "shop" | "study" | "legal" | "creator";
+export type AutoRole = "general" | "shop" | "legal";
 
 export interface ImageDecision {
   intent: ResolvedIntent;
@@ -43,14 +43,12 @@ Product photo rules (apply them to every edit):
 If the user said "without text" or "बिना टेक्स्ट", add: "no text, no letters, no words".`;
 
 const ROLE_SYSTEM =
-  "Classify the user's chat message into exactly one word: general, shop, study, legal or creator. " +
+  "Classify the user's chat message into exactly one word: general, shop or legal. " +
   "shop = running a shop or small business (offers, bills, udhaar, customer messages, product ideas). " +
-  "study = school, college, exams, learning a topic, notes, MCQs. " +
   "legal = notices, complaints, applications, rent, police, court, government paperwork, law questions. " +
-  "creator = social media content, reels, captions, hashtags, hooks, thumbnails, scripts. " +
   "general = anything else. Reply with one word only.";
 
-const ROLES: readonly AutoRole[] = ["shop", "study", "legal", "creator", "general"];
+const ROLES: readonly AutoRole[] = ["shop", "legal", "general"];
 
 const REMOVE_BG_WORDS =
   /बैकग्राउंड|back\s*ground|background|सफ़ेद|सफेद|safed|safaid|sfa|white|पीछे का हिस्सा|remove bg|remove background/i;
