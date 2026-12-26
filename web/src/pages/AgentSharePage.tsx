@@ -78,7 +78,7 @@ export function AgentSharePage() {
           <p>यह एजेंट आपके अपने खाते और क्रेडिट का इस्तेमाल करेगा। भेजने वाले की निजी चैट या ईमेल इससे साझा नहीं होंगे।</p>
           {preview.needsPassword && (
             <label>
-              पासवर्ड
+              यह लिंक पासवर्ड माँगता है। मालिक से पासवर्ड लें।
               <input
                 type="password"
                 value={password}
