@@ -342,9 +342,6 @@ label.custom-agent-field > small {
   text-align: left;
 }
 
-/* Live link ka QR: safed background, chhota aur saaf. */
-.custom-agent-qr { display: block; width: 180px; height: 180px; max-width: 100%; margin: 8px 0; border-radius: 12px; background: #ffffff; }
-
 /* Analytics, live link ki pahunch aur password. */
 .custom-agent-stats { display: flex; gap: 12px; margin: 8px 0; }
 .custom-agent-stats > div { flex: 1; border-radius: 12px; padding: 10px; background: var(--panel, #1e1e1e); display: flex; flex-direction: column; }
