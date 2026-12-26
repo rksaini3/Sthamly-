@@ -598,19 +598,6 @@ export function CustomAgentModal({ lang, agent: initialAgent, getToken, onClose,
                   ));
                 })()}
               </div>
-              {analytics.recent.length > 0 && (
-                <>
-                  <p className="custom-agent-hint">{en ? "Recent chats" : "हाल की चैट"}</p>
-                  <ul className="custom-agent-recent">
-                    {analytics.recent.map((r, i) => (
-                      <li key={`${r.created_at}-${i}`}>
-                        <span>{r.title}</span>
-                        <small>{r.created_at.slice(0, 10)}</small>
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              )}
             </div>
           )}
           <div className="custom-agent-sharebox">

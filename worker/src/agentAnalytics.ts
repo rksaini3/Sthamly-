@@ -1,16 +1,14 @@
-// Owner ke liye agent ka hisaab: kitni chats, kitne alag log, pichle 14 din ka trend, aur recent chats ke title.
-// User ki pehchaan (id, email) yahan se kabhi nahi jaati. Chat ka content bhi nahi.
+// Owner ke liye agent ka hisaab: kitni chats, kitne alag log, aur pichle 14 din ka trend (sirf ginti).
+// Chat ka title, user ki pehchaan (id, email) aur content yahan se kabhi nahi jaate.
 import type { SupabaseClient } from "./supabase";
 
 export interface AgentAnalytics {
   total_chats: number;
   unique_users: number;
   chats_last_14_days: { date: string; count: number }[];
-  recent: { title: string; created_at: string }[];
 }
 
 const DAYS = 14;
-const RECENT = 20;
 const MAX_ROWS = 5000;
 
 function dayKey(iso: string): string {
@@ -18,7 +16,7 @@ function dayKey(iso: string): string {
 }
 
 export function buildAgentAnalytics(
-  rows: { user_id: string; title: string; created_at: string }[],
+  rows: { user_id: string; created_at: string }[],
   now = new Date(),
 ): AgentAnalytics {
   const counts = new Map<string, number>();
@@ -36,15 +34,14 @@ export function buildAgentAnalytics(
     total_chats: rows.length,
     unique_users: users.size,
     chats_last_14_days: [...counts.entries()].map(([date, count]) => ({ date, count })),
-    recent: rows.slice(0, RECENT).map((r) => ({ title: r.title, created_at: r.created_at })),
   };
 }
 
 // Rows created_at ke hisaab se naye pehle aate hain (query mein order).
 export async function agentAnalytics(db: SupabaseClient, agentId: string): Promise<AgentAnalytics> {
-  const rows = await db.select<{ user_id: string; title: string; created_at: string }>(
+  const rows = await db.select<{ user_id: string; created_at: string }>(
     "conversations",
-    `agent_id=eq.${agentId}&select=user_id,title,created_at&order=created_at.desc&limit=${MAX_ROWS}`,
+    `agent_id=eq.${agentId}&select=user_id,created_at&order=created_at.desc&limit=${MAX_ROWS}`,
   );
   return buildAgentAnalytics(rows);
 }

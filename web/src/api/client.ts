@@ -588,7 +588,6 @@ export interface AgentAnalyticsInfo {
   total_chats: number;
   unique_users: number;
   chats_last_14_days: { date: string; count: number }[];
-  recent: { title: string; created_at: string }[];
 }
 
 export function getAgentAnalyticsApi(token: string, id: string): Promise<AgentAnalyticsInfo> {
