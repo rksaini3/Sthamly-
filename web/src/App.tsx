@@ -39,7 +39,7 @@ const PolicyPage = lazy(() => import("./pages/PolicyPage").then((m) => ({ defaul
 const FaqPage = lazy(() => import("./pages/FaqPage").then((m) => ({ default: m.FaqPage })));
 const ApiDocsPage = lazy(() => import("./pages/ApiDocsPage").then((m) => ({ default: m.ApiDocsPage })));
 const ToolPage = lazy(() => import("./pages/ToolPage").then((m) => ({ default: m.ToolPage })));
-const HomeLanding = lazy(() => import("./pages/HomeLanding").then((m) => ({ default: m.HomeLanding })));
+import { HomeLanding } from "./pages/HomeLanding";
 const NotFoundPage = lazy(() => import("./pages/NotFoundPage").then((m) => ({ default: m.NotFoundPage })));
 import { useFeatureState, type FeatureName } from "./lib/features";
 import { PageMeta } from "./components/PageMeta";
@@ -100,8 +100,9 @@ function RedirectIfSignedIn({ children }: { children: React.ReactNode }) {
 function HomeGate() {
   const { status } = useAuth();
 
+  // Loading ke dauran bhi homepage dikhao (prerendered HTML ki jagah loading text nahi).
   if (status === "loading") {
-    return <BootScreen />;
+    return <HomeLanding />;
   }
   if (status === "signed_in") {
     return <Navigate to="/chat" replace />;
@@ -114,7 +115,7 @@ function HomeGateEn() {
   const { status } = useAuth();
 
   if (status === "loading") {
-    return <BootScreen />;
+    return <HomeLanding lang="en" />;
   }
   if (status === "signed_in") {
     return <Navigate to="/chat" replace />;
