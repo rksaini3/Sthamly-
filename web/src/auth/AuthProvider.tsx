@@ -8,7 +8,6 @@ import { track } from "../lib/analytics";
 import type { GoTrueClient } from "@supabase/auth-js";
 import type { AuthError, Session, User } from "@supabase/supabase-js";
 import { hasAuthParamsIn, hasStoredSessionIn } from "./session-hints";
-import { chooseGoogleAccount, googleOneTapEnabled } from "../lib/googleOneTap";
 import { OUTBOX_KEY } from "../lib/outbox";
 import { PIN_KEY } from "../lib/pins";
 import {
@@ -400,24 +399,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Ye page ko redirect karta hai, isliye successful hone par ye function kuch return nahi karta.
   const signInWithGoogle = useCallback(async (): Promise<"redirect" | "done" | "cancelled"> => {
     track("auth_start", { method: "google" });
-    // App ke andar Google chooser (One Tap / FedCM). Client ID ho to pehle yahi; na dikhe to redirect.
-    if (googleOneTapEnabled()) {
-      try {
-        const choice = await chooseGoogleAccount();
-        if (choice === "cancelled") return "cancelled";
-        if (choice !== "unavailable") {
-          const { error } = await (await loadAuth()).signInWithIdToken({
-            provider: "google",
-            token: choice.credential,
-            nonce: choice.nonce,
-          });
-          if (error) throw error;
-          return "done";
-        }
-      } catch {
-        // Chooser ya token mein gadbad: neeche wala redirect raasta chalega.
-      }
-    }
+    // Seedha Google ka poora page (redirect). Chrome ka chhota neeche wala sheet (FedCM) nahi khulta.
     const { error } = await (await loadAuth()).signInWithOAuth({
       provider: "google",
       options: {
