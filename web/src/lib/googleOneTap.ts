@@ -1,6 +1,6 @@
-// Sthamly AI web: Google ka account chooser app ke upar khulta hai (Google Identity Services, FedCM).
-// Redirect ke bajaay yahin se ID token milta hai, jo Supabase mein session banata hai.
-// VITE_GOOGLE_CLIENT_ID khaali ho ya chooser na dikhe to "unavailable" lautta hai, taaki purana redirect raasta chale.
+// Sthamly AI web: "Continue with Google" par Chrome ka account chooser (FedCM) upar khulta hai, jaise ChatGPT mein.
+// Chuna gaya account ka ID token yahin milta hai, jo Supabase mein session banata hai.
+// VITE_GOOGLE_CLIENT_ID khaali ho ya chooser na dikhe to "unavailable" lautta hai, taaki redirect raasta chale.
 
 export const GOOGLE_CLIENT_ID: string = (import.meta.env.VITE_GOOGLE_CLIENT_ID ?? "").trim();
 
@@ -22,13 +22,8 @@ interface GsiIdApi {
     use_fedcm_for_prompt?: boolean;
     auto_select?: boolean;
     cancel_on_tap_outside?: boolean;
-    ux_mode?: "popup" | "redirect";
   }): void;
   prompt(listener?: (notification: PromptNotification) => void): void;
-  renderButton(
-    parent: HTMLElement,
-    options: { type?: string; theme?: string; size?: string; text?: string; shape?: string; width?: number; logo_alignment?: string },
-  ): void;
 }
 
 declare global {
@@ -105,33 +100,5 @@ export async function chooseGoogleAccount(): Promise<GoogleChoice> {
       if (notification.isNotDisplayed()) resolve("unavailable");
       else if (notification.isSkippedMoment() || notification.isDismissedMoment()) resolve("cancelled");
     });
-  });
-}
-
-// Google ka button us jagah banata hai. Click par Google ka popup same page par khulta hai (redirect nahi).
-// Chuna gaya account ka ID token callback mein aata hai. Ye rejected/failed ho to caller fallback dikhaye.
-export async function renderGoogleButton(
-  container: HTMLElement,
-  onCredential: (token: string, nonce: string) => void,
-  width: number,
-): Promise<void> {
-  const api = await loadGsi();
-  const nonce = randomNonce();
-  const hashed = await sha256Hex(nonce);
-  api.initialize({
-    client_id: GOOGLE_CLIENT_ID,
-    nonce: hashed,
-    ux_mode: "popup",
-    callback: (response) => {
-      if (response.credential) onCredential(response.credential, nonce);
-    },
-  });
-  api.renderButton(container, {
-    type: "standard",
-    theme: "filled_white",
-    size: "large",
-    text: "continue_with",
-    shape: "pill",
-    width,
   });
 }
