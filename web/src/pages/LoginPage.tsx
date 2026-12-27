@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "../auth/AuthProvider";
 import { EmailOtpLogin } from "../components/EmailOtpLogin";
+import { primeGoogleChooser } from "../lib/googleOneTap";
 import { saveRefCode } from "../api/billing";
 import { PolicyLinks } from "../components/PolicyLinks";
 import { NeuronSim } from "../components/NeuronSim";
@@ -44,6 +45,11 @@ export function LoginPage() {
   const [view, setView] = useState<"choose" | "email">("choose");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Page khulte hi Google chooser taiyaar karo, taaki Google button dabane par popup turant khule.
+  useEffect(() => {
+    primeGoogleChooser();
+  }, []);
 
   // Invite link (?ref=CODE) ko yaad rakhte hain. Phone pakka hone par inaam claim hota hai.
   useEffect(() => {
