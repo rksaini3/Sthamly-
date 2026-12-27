@@ -420,6 +420,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Popup band hone par dekhte hain session bana ya nahi. Popup na khule to same tab mein Google par jaate hain.
   const signInWithGoogle = useCallback(async (): Promise<"redirect" | "done" | "cancelled"> => {
     track("auth_start", { method: "google" });
+    // Popup ko click ke turant baad (bina await ke) khol lete hain, warna browser popup block kar deta hai.
+    const popup = window.open("about:blank", GOOGLE_POPUP_NAME, "popup,width=480,height=680");
     const auth = await loadAuth();
     const { data, error } = await auth.signInWithOAuth({
       provider: "google",
@@ -429,14 +431,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
     });
     if (error || !data?.url) {
+      popup?.close();
       track("auth_error", { method: "google", stage: "start" });
       throw friendlyError(error, "Google से लॉग-इन नहीं हो सका। दोबारा कोशिश करें।");
     }
-    const popup = window.open(data.url, GOOGLE_POPUP_NAME, "popup,width=480,height=680");
     if (!popup) {
       window.location.assign(data.url);
       return "redirect";
     }
+    popup.location.href = data.url;
     await new Promise<void>((resolve) => {
       const timer = window.setInterval(() => {
         if (popup.closed) {
