@@ -34,9 +34,9 @@ export function EmailOtpLogin({ onBack }: { onBack: () => void }) {
       setStep("code");
       setCode("");
       setCooldown(RESEND_SECONDS);
-      setInfo("6 अंकों का कोड आपके ईमेल पर भेज दिया गया है। इनबॉक्स और स्पैम दोनों देखें।");
+      setInfo("A 6-digit code has been sent to your email. Check your inbox and spam folder.");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "कोड नहीं भेजा जा सका।");
+      setError(err instanceof Error ? err.message : "Could not send the code. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -58,7 +58,7 @@ export function EmailOtpLogin({ onBack }: { onBack: () => void }) {
       // Safal hone par session ban jaata hai, aur route guard agle kadam par le jaata hai.
       await verifyEmailOtp(email, code);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "कोड सही नहीं है।");
+      setError(err instanceof Error ? err.message : "The code is not correct.");
       setBusy(false);
     }
   }
@@ -72,7 +72,7 @@ export function EmailOtpLogin({ onBack }: { onBack: () => void }) {
     return (
       <form className="auth-form auth-email-form" onSubmit={(e) => void handleEmail(e)} noValidate>
         <label className="auth-field">
-          <span>ईमेल</span>
+          <span>Email</span>
           <input
             type="email"
             name="email"
@@ -92,12 +92,12 @@ export function EmailOtpLogin({ onBack }: { onBack: () => void }) {
         )}
 
         <button type="submit" className="auth-submit" disabled={busy || !email.trim()}>
-          {busy ? "भेजा जा रहा है…" : "कोड भेजें"}
+          {busy ? "Sending…" : "Send code"}
         </button>
 
         <p className="auth-switch auth-note">
           <button type="button" className="auth-link" onClick={onBack} disabled={busy}>
-            वापस जाएँ
+            Go back
           </button>
         </p>
       </form>
@@ -109,7 +109,7 @@ export function EmailOtpLogin({ onBack }: { onBack: () => void }) {
       <p className="auth-note">{email}</p>
 
       <label className="auth-field">
-        <span>6 अंकों का कोड</span>
+        <span>6-digit code</span>
         <input
           type="text"
           name="otp"
@@ -134,12 +134,12 @@ export function EmailOtpLogin({ onBack }: { onBack: () => void }) {
       )}
 
       <button type="submit" className="auth-submit" disabled={busy || code.length < 4}>
-        {busy ? "जाँच हो रही है…" : "लॉग-इन करें"}
+        {busy ? "Checking…" : "Log in"}
       </button>
 
       <p className="auth-switch auth-note">
         <button type="button" className="auth-link" onClick={() => void handleResend()} disabled={busy || cooldown > 0}>
-          {cooldown > 0 ? `फिर से भेजें (${cooldown}s)` : "कोड फिर से भेजें"}
+          {cooldown > 0 ? `Resend in ${cooldown}s` : "Resend code"}
         </button>
         {" · "}
         <button
@@ -152,7 +152,7 @@ export function EmailOtpLogin({ onBack }: { onBack: () => void }) {
           }}
           disabled={busy}
         >
-          ईमेल बदलें
+          Change email
         </button>
       </p>
     </form>

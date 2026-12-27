@@ -3,7 +3,6 @@
 
 import { useEffect, useState } from "react";
 import { useAuth } from "../auth/AuthProvider";
-import { useLang } from "../lib/langContext";
 import { EmailOtpLogin } from "../components/EmailOtpLogin";
 import { saveRefCode } from "../api/billing";
 import { PolicyLinks } from "../components/PolicyLinks";
@@ -39,9 +38,8 @@ function GoogleIcon() {
 
 export function LoginPage() {
   const { signInWithGoogle } = useAuth();
-  // Default Hindi (useLang). English sirf tab jab user ne English chuni ho.
-  const { lang } = useLang();
-  const tx = (hi: string, en: string): string => (lang === "en" ? en : hi);
+  // Login screen English mein hi rehta hai.
+  const tx = (_hi: string, en: string): string => en;
 
   const [view, setView] = useState<"choose" | "email">("choose");
   const [busy, setBusy] = useState(false);
@@ -121,7 +119,7 @@ export function LoginPage() {
             <Link to="/privacy">{tx("गोपनीयता नीति", "Privacy Policy")}</Link>
             {tx(" से सहमत होते हैं।", ".")}
           </p>
-          <PolicyLinks lang={lang} />
+          <PolicyLinks lang="en" />
         </div>
       </section>
     </main>
