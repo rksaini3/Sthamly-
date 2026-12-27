@@ -4,7 +4,7 @@
 // Worker ko token getAccessToken() se milta hai. Token kabhi console ya log mein nahi jaata.
 // Raw Supabase error UI tak nahi jaata, sirf Hindi message jaata hai.
 
-import { displayMode, track } from "../lib/analytics";
+import { track } from "../lib/analytics";
 import type { GoTrueClient } from "@supabase/auth-js";
 import type { AuthError, Session, User } from "@supabase/supabase-js";
 import { hasAuthParamsIn, hasStoredSessionIn } from "./session-hints";
@@ -117,7 +117,7 @@ interface AuthContextValue {
   // Reset link se aaye user ka flag: true ho to app use naya password set karne wale page par hi rakhta hai.
   recovering: boolean;
   // "redirect": browser Google par gaya. "done": session ban gaya. "cancelled": user ne chooser band kiya.
-  signInWithGoogle: () => Promise<"redirect" | "done" | "cancelled">;
+  signInWithGoogle: (viaPage?: boolean) => Promise<"redirect" | "done" | "cancelled">;
   // Google popup button se mila ID token: Supabase mein session banata hai.
   signInWithGoogleToken: (token: string, nonce: string) => Promise<void>;
   // Email par 6 ankon ka code bhejta hai (password nahi). Code se verify karne par session ban jaata hai.
@@ -409,30 +409,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  // Continue with Google: Chrome ka account chooser app ke upar khulta hai (jaise ChatGPT mein).
-  // Account chunne par ID token se session banta hai. Chooser na khule to purana redirect raasta chalta hai.
-  const sheetClosedOnce = useRef(false);
-  const signInWithGoogle = useCallback(async (): Promise<"redirect" | "done" | "cancelled"> => {
+  // Continue with Google: usi page par Google ki account sheet (browser aur installed app dono mein).
+  // Apne-aap kabhi redirect nahi. Google ke page par tabhi jaate hain jab user khud wo link dabaye (viaPage).
+  const signInWithGoogle = useCallback(async (viaPage = false): Promise<"redirect" | "done" | "cancelled"> => {
     track("auth_start", { method: "google" });
-    // Installed app (PWA) mein sheet bharosemand nahi, isliye wahan seedha Google ka page khulta hai.
-    if (googleOneTapEnabled() && displayMode() !== "standalone") {
+    if (!viaPage && googleOneTapEnabled()) {
+      let choice: Awaited<ReturnType<typeof chooseGoogleAccount>>;
       try {
-        const choice = await chooseGoogleAccount();
-        if (choice === "cancelled" && !sheetClosedOnce.current) {
-          // Pehli baar sheet band hui to chupchap ruko. Agla tap seedha Google ke page par le jaayega.
-          sheetClosedOnce.current = true;
-          return "cancelled";
-        }
-        if (choice !== "unavailable" && choice !== "cancelled") {
-          await signInWithGoogleToken(choice.credential, choice.nonce);
-          return "done";
-        }
-      } catch (err) {
-        // Chooser ka error (jaise token ya Supabase) ho to user ko dikhaao, redirect par na bhejo.
-        if (err instanceof Error && err.message !== "gsi_missing" && err.message !== "gsi_load_failed") throw err;
+        choice = await chooseGoogleAccount();
+      } catch {
+        // Google ki script load nahi hui.
+        return "cancelled";
       }
+      if (choice === "cancelled" || choice === "unavailable") return "cancelled";
+      await signInWithGoogleToken(choice.credential, choice.nonce);
+      return "done";
     }
-    // Fallback: Google ka poora page (redirect).
     const { error } = await (await loadAuth()).signInWithOAuth({
       provider: "google",
       options: {

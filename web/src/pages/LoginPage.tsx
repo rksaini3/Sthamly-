@@ -45,6 +45,8 @@ export function LoginPage() {
   const [view, setView] = useState<"choose" | "email">("choose");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Sheet band ho ya na khule to neeche ek link dikhta hai. User khud dabaye tabhi Google ke page par jaate hain.
+  const [showPageLink, setShowPageLink] = useState(false);
 
   // Page khulte hi Google chooser taiyaar karo, taaki Google button dabane par popup turant khule.
   useEffect(() => {
@@ -57,14 +59,15 @@ export function LoginPage() {
     if (ref && /^[A-Za-z0-9]{4,12}$/.test(ref)) saveRefCode(ref);
   }, []);
 
-  async function handleGoogle(): Promise<void> {
+  async function handleGoogle(viaPage = false): Promise<void> {
     if (busy) return;
     setBusy(true);
     setError(null);
     try {
       // Chooser se account chuna to session ban jaata hai. Redirect fallback par busy rehne do.
-      const outcome = await signInWithGoogle();
+      const outcome = await signInWithGoogle(viaPage);
       // Redirect par busy rehne do. Session bana ya user ne band kiya to button wapas chalu.
+      if (outcome === "cancelled") setShowPageLink(true);
       if (outcome !== "redirect") setBusy(false);
     } catch (err) {
       setError(
@@ -99,6 +102,11 @@ export function LoginPage() {
               <GoogleIcon />
               <span>{tx("Google से जारी रखें", "Continue with Google")}</span>
             </button>
+            {showPageLink && (
+              <button type="button" className="lg-page-link" onClick={() => void handleGoogle(true)} disabled={busy}>
+                Account list not showing? Open Google sign-in page
+              </button>
+            )}
             <div className="lg-or" aria-hidden="true">
               <span>{tx("या", "OR")}</span>
             </div>
