@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "../auth/AuthProvider";
 import { EmailOtpLogin } from "../components/EmailOtpLogin";
+import { primeGoogleChooser } from "../lib/googleOneTap";
 import { saveRefCode } from "../api/billing";
 import { PolicyLinks } from "../components/PolicyLinks";
 import { NeuronSim } from "../components/NeuronSim";
@@ -45,6 +46,11 @@ export function LoginPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Page khulte hi Google chooser taiyaar karo, taaki Google button dabane par popup turant khule.
+  useEffect(() => {
+    primeGoogleChooser();
+  }, []);
+
   // Invite link (?ref=CODE) ko yaad rakhte hain. Phone pakka hone par inaam claim hota hai.
   useEffect(() => {
     const ref = new URLSearchParams(window.location.search).get("ref");
@@ -59,6 +65,9 @@ export function LoginPage() {
       // Chooser se account chuna to session ban jaata hai. Redirect fallback par busy rehne do.
       const outcome = await signInWithGoogle();
       // Redirect par busy rehne do. Session bana ya user ne band kiya to button wapas chalu.
+      if (outcome === "cancelled") {
+        setError(tx("Google popup band ho gaya. Dobara 'Google से जारी रखें' dabayein.", "The Google account window closed. Tap “Continue with Google” again."));
+      }
       if (outcome !== "redirect") setBusy(false);
     } catch (err) {
       setError(

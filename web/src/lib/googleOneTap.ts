@@ -79,11 +79,28 @@ function toHex(bytes: Uint8Array): string {
 
 export type GoogleChoice = { credential: string; nonce: string } | "unavailable" | "cancelled";
 
+// Click se pehle GSI script aur nonce taiyaar rakhte hain, taaki click par popup bina wait ke khule.
+let primed: Promise<{ api: GsiIdApi; nonce: string; hashed: string }> | null = null;
+
+export function primeGoogleChooser(): void {
+  if (!googleOneTapEnabled() || primed !== null) return;
+  primed = (async () => {
+    const api = await loadGsi();
+    const nonce = randomNonce();
+    const hashed = await sha256Hex(nonce);
+    return { api, nonce, hashed };
+  })();
+  primed.catch(() => {
+    primed = null;
+  });
+}
+
 // Chooser kholta hai. Chuna to ID token, chooser na dikhe to "unavailable", user ne band kiya to "cancelled".
+// Click handler se seedha call karein: ready hone par prompt() bina kisi await ke chalta hai.
 export async function chooseGoogleAccount(): Promise<GoogleChoice> {
-  const api = await loadGsi();
-  const nonce = randomNonce();
-  const hashed = await sha256Hex(nonce);
+  primeGoogleChooser();
+  const { api, nonce, hashed } = await (primed as Promise<{ api: GsiIdApi; nonce: string; hashed: string }>);
+  primed = null;
   return new Promise<GoogleChoice>((resolve) => {
     api.initialize({
       client_id: GOOGLE_CLIENT_ID,
