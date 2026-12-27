@@ -71,3 +71,4 @@
 }
 
 /* Google ka popup button: poori chaudai mein, center mein. */
+.lg-page-link { background: none; border: 0; padding: 4px; font: inherit; font-size: 14px; color: inherit; opacity: 0.75; text-decoration: underline; cursor: pointer; }
