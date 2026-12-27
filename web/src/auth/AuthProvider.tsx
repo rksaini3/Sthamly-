@@ -117,6 +117,8 @@ interface AuthContextValue {
   recovering: boolean;
   // "redirect": browser Google par gaya. "done": session ban gaya. "cancelled": user ne chooser band kiya.
   signInWithGoogle: () => Promise<"redirect" | "done" | "cancelled">;
+  // Google popup button se mila ID token: Supabase mein session banata hai.
+  signInWithGoogleToken: (token: string, nonce: string) => Promise<void>;
   // Email par 6 ankon ka code bhejta hai (password nahi). Code se verify karne par session ban jaata hai.
   signInWithEmailOtp: (email: string) => Promise<void>;
   verifyEmailOtp: (email: string, token: string) => Promise<void>;
@@ -397,6 +399,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Google se login. Browser Google par jaata hai, wapas aane par Supabase session bana deta hai.
   // Ye page ko redirect karta hai, isliye successful hone par ye function kuch return nahi karta.
+  const signInWithGoogleToken = useCallback(async (token: string, nonce: string): Promise<void> => {
+    track("auth_start", { method: "google" });
+    const { error } = await (await loadAuth()).signInWithIdToken({ provider: "google", token, nonce });
+    if (error) {
+      track("auth_error", { method: "google", stage: "token" });
+      throw friendlyError(error, "Could not sign in with Google. Please try again.");
+    }
+  }, []);
+
   const signInWithGoogle = useCallback(async (): Promise<"redirect" | "done" | "cancelled"> => {
     track("auth_start", { method: "google" });
     // Seedha Google ka poora page (redirect). Chrome ka chhota neeche wala sheet (FedCM) nahi khulta.
@@ -519,6 +530,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       resetPasswordWithCode,
       recovering,
       signInWithGoogle,
+      signInWithGoogleToken,
       signInWithEmailOtp,
       verifyEmailOtp,
       linkPhone,
@@ -540,6 +552,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       resetPasswordWithCode,
       recovering,
       signInWithGoogle,
+      signInWithGoogleToken,
       signInWithEmailOtp,
       verifyEmailOtp,
       linkPhone,

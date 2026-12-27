@@ -1,8 +1,9 @@
 // Sthamly AI web: login. Sirf do raaste: Google, aur email par code. Password ka raasta nahi hai.
 // Naye user ka khata login ke waqt apne-aap banta hai. Phone ka kadam login ke baad alag screen par hai.
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAuth } from "../auth/AuthProvider";
+import { GOOGLE_CLIENT_ID, renderGoogleButton } from "../lib/googleOneTap";
 import { EmailOtpLogin } from "../components/EmailOtpLogin";
 import { saveRefCode } from "../api/billing";
 import { PolicyLinks } from "../components/PolicyLinks";
@@ -37,7 +38,10 @@ function GoogleIcon() {
 }
 
 export function LoginPage() {
-  const { signInWithGoogle } = useAuth();
+  const { signInWithGoogle, signInWithGoogleToken } = useAuth();
+  const googleSlot = useRef<HTMLDivElement>(null);
+  // Google ka popup button ready hai ya nahi. Na ho to purana "Continue with Google" button dikhta hai.
+  const [popupReady, setPopupReady] = useState(false);
   // Login screen English mein hi rehta hai.
   const tx = (_hi: string, en: string): string => en;
 
@@ -50,6 +54,35 @@ export function LoginPage() {
     const ref = new URLSearchParams(window.location.search).get("ref");
     if (ref && /^[A-Za-z0-9]{4,12}$/.test(ref)) saveRefCode(ref);
   }, []);
+
+  // Google ka popup button same page par banata hai. Login ke baad token se Supabase session banta hai.
+  useEffect(() => {
+    const el = googleSlot.current;
+    if (!el || GOOGLE_CLIENT_ID === "") return;
+    let alive = true;
+    const width = Math.min(400, el.clientWidth || 340);
+    void renderGoogleButton(
+      el,
+      (token, nonce) => {
+        setBusy(true);
+        setError(null);
+        signInWithGoogleToken(token, nonce).catch((err: unknown) => {
+          setError(err instanceof Error ? err.message : "Could not sign in with Google. Please try again.");
+          setBusy(false);
+        });
+      },
+      width,
+    )
+      .then(() => {
+        if (alive) setPopupReady(true);
+      })
+      .catch(() => {
+        if (alive) setPopupReady(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [signInWithGoogleToken]);
 
   async function handleGoogle(): Promise<void> {
     if (busy) return;
@@ -83,16 +116,19 @@ export function LoginPage() {
 
         {view === "choose" ? (
           <div className="lg-actions">
-            <button
-              type="button"
-              onClick={() => void handleGoogle()}
-              disabled={busy}
-              className="lg-btn lg-btn-google"
-              aria-label={tx("Google से जारी रखें", "Continue with Google")}
-            >
-              <GoogleIcon />
-              <span>{tx("Google से जारी रखें", "Continue with Google")}</span>
-            </button>
+            <div ref={googleSlot} className="lg-google-slot" hidden={!popupReady && GOOGLE_CLIENT_ID !== ""} />
+            {!popupReady && (
+              <button
+                type="button"
+                onClick={() => void handleGoogle()}
+                disabled={busy}
+                className="lg-btn lg-btn-google"
+                aria-label={tx("Google से जारी रखें", "Continue with Google")}
+              >
+                <GoogleIcon />
+                <span>{tx("Google से जारी रखें", "Continue with Google")}</span>
+              </button>
+            )}
             <div className="lg-or" aria-hidden="true">
               <span>{tx("या", "OR")}</span>
             </div>
