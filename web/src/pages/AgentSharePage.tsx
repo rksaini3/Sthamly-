@@ -9,7 +9,7 @@ import { setGuestAgent } from "../lib/guestAgent";
 import { useLang } from "../lib/langContext";
 import "./TeamPage.css";
 
-type Preview = { name: string; starters: string[]; needsPassword: boolean; access: string };
+type Preview = { name: string; starters: string[]; needsPassword: boolean; access: string; live: boolean };
 
 // Buttons apne content jitne chhote, poori chaudai nahi.
 const BUTTON_STYLE = { justifySelf: "start", padding: "10px 16px", fontSize: "0.95rem", borderRadius: 8 } as const;
@@ -35,16 +35,16 @@ export function AgentSharePage() {
       try {
         const res = await previewPublicAgentShareApi(token);
         if (!cancelled) {
-          setPreview({ name: res.name, starters: res.starters, needsPassword: res.needs_password, access: res.access });
+          setPreview({ name: res.name, starters: res.starters, needsPassword: res.needs_password, access: res.access, live: res.live === true });
         }
       } catch (err) {
-        if (!cancelled) {
-          setError(
-            err instanceof Error && err.message === "link_closed"
-              ? tx("यह लिंक बंद हो चुका है। भेजने वाले से नया लिंक माँगें।", "This link has been closed. Ask the sender for a new one.")
-              : tx("लिंक अभी नहीं खुल पाया। थोड़ी देर बाद फिर कोशिश करें।", "The link could not be opened right now. Try again in a while."),
-          );
+        if (cancelled) return;
+        // Band link: page par rokne ke bajaay seedha chat, wahan ek line batati hai.
+        if (err instanceof Error && err.message === "link_closed") {
+          navigate("/chat", { replace: true, state: { linkClosed: true } });
+          return;
         }
+        setError(tx("लिंक अभी नहीं खुल पाया। थोड़ी देर बाद फिर कोशिश करें।", "The link could not be opened right now. Try again in a while."));
       }
     })();
     return () => {
@@ -60,6 +60,13 @@ export function AgentSharePage() {
     navigate("/chat", { replace: true });
   }, [preview, status, token, navigate]);
 
+  // Login hai aur khula live link: khud judkar seedha usi agent ki chat.
+  const autoOpen = preview !== null && status === "signed_in" && preview.live && preview.access === "public";
+  useEffect(() => {
+    if (autoOpen) void add();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoOpen, token]);
+
   async function add() {
     if (busy || added) return;
     setBusy(true);
@@ -73,15 +80,16 @@ export function AgentSharePage() {
         return;
       }
       const res = await acceptSharedAgentApi(access, token, preview?.needsPassword ? password : undefined);
+      const chatState = { agentId: res.live_agent_id ?? res.agent?.id ?? null };
       if (res.trial_credits > 0) {
         // Bonus ki line dikhane ke liye thoda ruk kar chat par jaate hain.
         setBonus(res.trial_credits);
         setAdded(true);
-        window.setTimeout(() => navigate("/chat", { replace: true }), 1800);
+        window.setTimeout(() => navigate("/chat", { replace: true, state: chatState }), 1800);
         return;
       }
       setAdded(true);
-      navigate("/chat", { replace: true });
+      navigate("/chat", { replace: true, state: chatState });
     } catch (err) {
       setError(err instanceof Error && err.message ? err.message : tx("एजेंट जोड़ा नहीं जा सका।", "The agent could not be added."));
       setBusy(false);

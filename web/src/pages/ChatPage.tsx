@@ -8,7 +8,7 @@ import { clearGuestAgent, readGuestAgent, type GuestAgent } from "../lib/guestAg
 import { ChatHeaderMenu } from "../components/ChatHeaderMenu";
 import { track, trackFirstQuestionOnce } from "../lib/analytics";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useLocation } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
 import { GmailConfirmCard } from "../components/GmailConfirmCard";
 import {
@@ -183,7 +183,10 @@ export function ChatPage() {
   // Saaf error panel (friendlyError) aur purana chhota error. setError dono ko saaf karta hai.
   const [errorInfo, setErrorInfo] = useState<FriendlyError | null>(null);
   // Custom agent (agar chuna ho): is baatcheet ke sandeshon par uske nirdesh aur apps lagte hain.
-  const [agentId, setAgentId] = useState<string | null>(null);
+  // Agent link se aaye hon to wahi agent pehle se chuna hota hai; link band tha to ek line dikhti hai.
+  const linkState = useLocation().state as { agentId?: string | null; linkClosed?: boolean } | null;
+  const [agentId, setAgentId] = useState<string | null>(() => linkState?.agentId ?? null);
+  const [linkClosed, setLinkClosed] = useState(() => linkState?.linkClosed === true);
   const [error, setErrorRaw] = useState<string | null>(null);
   function setError(value: string | null): void {
     setErrorInfo(null);
@@ -1398,6 +1401,14 @@ export function ChatPage() {
           </Suspense>
         )}
 
+        {linkClosed && (
+          <p role="status" style={{ textAlign: "center", margin: "6px 12px", fontSize: "0.9rem", opacity: 0.85 }}>
+            {tx("वह एजेंट लिंक बंद हो चुका है।", "That agent link has been closed.")}{" "}
+            <button type="button" onClick={() => setLinkClosed(false)} style={{ background: "none", border: 0, color: "inherit", textDecoration: "underline" }}>
+              {tx("ठीक है", "OK")}
+            </button>
+          </p>
+        )}
         {activeGuestAgent && (
           <div
             role="status"
