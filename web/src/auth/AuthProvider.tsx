@@ -9,7 +9,6 @@ import type { GoTrueClient } from "@supabase/auth-js";
 import type { AuthError, Session, User } from "@supabase/supabase-js";
 import { hasAuthParamsIn, hasStoredSessionIn } from "./session-hints";
 import { OUTBOX_KEY } from "../lib/outbox";
-import { chooseGoogleAccount, googleOneTapEnabled } from "../lib/googleOneTap";
 import { PIN_KEY } from "../lib/pins";
 import {
   createContext,
@@ -46,6 +45,8 @@ let authPromise: Promise<GoTrueClient> | null = null;
 // Client ke events isi handler ko jaate hain (provider mount ho to set hota hai).
 let authEventHandler: AuthEventHandler | null = null;
 
+const GOOGLE_POPUP_NAME = "sthamly-google";
+
 function loadAuth(): Promise<GoTrueClient> {
   if (authPromise === null) {
     authPromise = import("@supabase/auth-js").then(({ GoTrueClient: Client }) => {
@@ -63,6 +64,12 @@ function loadAuth(): Promise<GoTrueClient> {
         lock: async <R,>(_name: string, _acquireTimeout: number, fn: () => Promise<R>): Promise<R> => fn(),
       });
       auth.onAuthStateChange((event, session) => authEventHandler?.(event, session));
+      // Google ka alag popup window hai: login hote hi ye window khud band ho jaati hai.
+      if (window.opener && window.name === GOOGLE_POPUP_NAME) {
+        auth.onAuthStateChange((event) => {
+          if (event === "SIGNED_IN") window.close();
+        });
+      }
       return auth;
     });
     // Load fail ho to agli koshish naye sire se ho.
@@ -409,36 +416,42 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  // Continue with Google: Chrome ka account chooser app ke upar khulta hai (jaise ChatGPT mein).
-  // Account chunne par ID token se session banta hai. Chooser na khule to purana redirect raasta chalta hai.
+  // Continue with Google: Google ka login ek chhota popup window mein khulta hai, page par upar.
+  // Popup band hone par dekhte hain session bana ya nahi. Popup na khule to same tab mein Google par jaate hain.
   const signInWithGoogle = useCallback(async (): Promise<"redirect" | "done" | "cancelled"> => {
     track("auth_start", { method: "google" });
-    if (googleOneTapEnabled()) {
-      try {
-        const choice = await chooseGoogleAccount();
-        if (choice === "cancelled") return "cancelled";
-        if (choice !== "unavailable") {
-          await signInWithGoogleToken(choice.credential, choice.nonce);
-          return "done";
-        }
-      } catch (err) {
-        // Chooser ka error (jaise token ya Supabase) ho to user ko dikhaao, redirect par na bhejo.
-        if (err instanceof Error && err.message !== "gsi_missing" && err.message !== "gsi_load_failed") throw err;
-      }
-    }
-    // Fallback: Google ka poora page (redirect).
-    const { error } = await (await loadAuth()).signInWithOAuth({
+    const auth = await loadAuth();
+    const { data, error } = await auth.signInWithOAuth({
       provider: "google",
       options: {
         redirectTo: `${window.location.origin}${googleReturnPath()}`,
+        skipBrowserRedirect: true,
       },
     });
-    if (error) {
+    if (error || !data?.url) {
       track("auth_error", { method: "google", stage: "start" });
       throw friendlyError(error, "Google से लॉग-इन नहीं हो सका। दोबारा कोशिश करें।");
     }
-    return "redirect";
-  }, [signInWithGoogleToken]);
+    const popup = window.open(data.url, GOOGLE_POPUP_NAME, "popup,width=480,height=680");
+    if (!popup) {
+      window.location.assign(data.url);
+      return "redirect";
+    }
+    await new Promise<void>((resolve) => {
+      const timer = window.setInterval(() => {
+        if (popup.closed) {
+          window.clearInterval(timer);
+          resolve();
+        }
+      }, 400);
+    });
+    const { data: current } = await auth.getSession();
+    if (current.session) {
+      window.location.assign(googleReturnPath());
+      return "done";
+    }
+    return "cancelled";
+  }, []);
 
   const signInWithEmailOtp = useCallback(async (email: string): Promise<void> => {
     const clean = email.trim();
