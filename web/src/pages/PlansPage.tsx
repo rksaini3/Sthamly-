@@ -559,7 +559,7 @@ export function PlansPage() {
               <strong>{T("imageMake")}</strong>
               <span>{T("perImage")}</span>
             </div>
-            <span className="pp-row-price">{T("thirtyCredits")}</span>
+            <span className="pp-row-price">{T("twentyFiveCredits")}</span>
           </li>
         </ul>
         <p className="pp-note">{T("rulesNote")}</p>
