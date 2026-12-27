@@ -19,9 +19,9 @@ describe("LoginPage", () => {
       </LangProvider>,
     );
     const buttons = Array.from(container.querySelectorAll("button")).map((b) => b.textContent?.trim());
-    // Default bhasha Hindi hai, isliye buttons Hindi mein hain.
-    expect(buttons).toEqual(["Google से जारी रखें", "ईमेल से जारी रखें"]);
-    expect(container.querySelector("h1")?.textContent).toBe("Sthamly में लॉग-इन करें");
+    // Login screen English mein hai.
+    expect(buttons).toEqual(["Continue with Google", "Continue with Email"]);
+    expect(container.querySelector("h1")?.textContent).toBe("Sign in to Sthamly");
     expect(container.textContent).not.toMatch(/password|WhatsApp/i);
     expect(container.querySelector(".ns-wrap")).not.toBeNull();
   });
