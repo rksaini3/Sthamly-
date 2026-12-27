@@ -69,3 +69,24 @@
   font-size: 13px;
   opacity: 0.8;
 }
+
+/* Login page upar se shuru ho: Google ka chooser neeche wali sheet mein button na dhake.
+   Neuron chhota, card ka upar wala gap kam. Ye sab login page par hi lagu hai. */
+.lg-page {
+  justify-content: flex-start;
+  padding-block: max(16px, env(safe-area-inset-top, 0px)) 24px;
+}
+
+.lg-card {
+  margin-top: 8px;
+  padding: 12px 22px 18px;
+  gap: 16px;
+}
+
+.lg-card .ns-svg {
+  width: min(100%, 170px);
+}
+
+.lg-card .lg-head {
+  gap: 6px;
+}
