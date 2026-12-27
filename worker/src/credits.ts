@@ -11,18 +11,18 @@ import type { SupabaseClient } from "./supabase";
 export const CREDITS_CHAT = 1;
 // Live search (🔍) ka alag charge: jab khoj sach mein chali aur jawab mila, tab. Kul ⚡2.
 export const CREDITS_LIVE_EXTRA = 1;
-// Tasveer: ₹3.5 ki lagat (Gemini, ~$0.039). 30 credit par har plan par kamai lagat se upar rehti hai:
+// Tasveer: ₹3.5 ki lagat (Gemini, ~$0.039). 25 credit: roz ke free credit (50) mein 2 tasveer.
 // Basic ₹8.97, Pro ₹4.98, Super ₹3.75 (credit ki kimat plan ke hisaab se). Booster ₹9.90. 10 par ghata tha.
-export const CREDITS_IMAGE = 30;
+export const CREDITS_IMAGE = 25;
 // Card (HTML -> PNG, Browser Rendering): image ka 1/10. Sasta hai, isliye zyada cards bane aur share ho.
 export const CREDITS_CARD = 3;
 // Welcome credits: naye free user ko ek hi baar (wallet banne par). Ref fixed hai (welcome:<user>), isliye dobara nahi milte.
 export const WELCOME_CREDITS = 25;
 
-// Roz ke free credits: free user ka plan-balance har din (IST) kam se kam itna ho jaata hai. Jama nahi hote:
-// 10 se zyada balance ho to kuch nahi milta. Paid plan par lagu nahi.
-// Har IST din sabko itne credit tak bharte hain (bachche hue credit kam hon to hi). Pehle 10 tha.
-export const DAILY_FREE_CREDITS = 30;
+// Roz ke free credits (50 = 2 tasveer): free user ka plan-balance har din (IST) kam se kam itna ho jaata hai. Jama nahi hote:
+// 50 se zyada balance ho to kuch nahi milta. Paid plan par lagu nahi.
+// Har IST din sabko itne credit tak bharte hain (bachche hue credit kam hon to hi). Pehle 30 tha, us se pehle 10.
+export const DAILY_FREE_CREDITS = 50;
 
 export interface Balance {
   plan: number;

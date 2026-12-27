@@ -79,7 +79,7 @@ const S = {
   liveSearchPrice: { hi: "+1 क्रेडिट", en: "+1 credit" },
   imageMake: { hi: "तस्वीर बनाना", en: "Image generation" },
   perImage: { hi: "हर तस्वीर पर", en: "Per image" },
-  thirtyCredits: { hi: "30 क्रेडिट", en: "30 credits" },
+  twentyFiveCredits: { hi: "25 क्रेडिट", en: "25 credits" },
   rulesNote: {
     hi: "सामान्य चैट मुफ़्त है। क्रेडिट सिर्फ़ लाइव सर्च और तस्वीर पर कटते हैं, और तभी जब परिणाम मिले। पहले प्लान के क्रेडिट लगते हैं, फिर बूस्टर के।",
     en: "Everyday chat is free. Credits are used only for live search and images, and only when a result is delivered. Plan credits are used first, then booster credits.",
