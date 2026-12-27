@@ -38,7 +38,13 @@ export function AgentSharePage() {
           setPreview({ name: res.name, starters: res.starters, needsPassword: res.needs_password, access: res.access });
         }
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error && err.message ? err.message : tx("यह लिंक नहीं खुल पाया।", "This link could not be opened."));
+        if (!cancelled) {
+          setError(
+            err instanceof Error && err.message === "link_closed"
+              ? tx("यह लिंक बंद हो चुका है। भेजने वाले से नया लिंक माँगें।", "This link has been closed. Ask the sender for a new one.")
+              : tx("लिंक अभी नहीं खुल पाया। थोड़ी देर बाद फिर कोशिश करें।", "The link could not be opened right now. Try again in a while."),
+          );
+        }
       }
     })();
     return () => {
@@ -86,6 +92,11 @@ export function AgentSharePage() {
     <main className="team-page">
       <h1>{tx("आपके दोस्त ने एक AI एजेंट भेजा है", "A friend sent you an AI agent")}</h1>
       {error && <p className="team-error" role="alert">{error}</p>}
+      {error && !preview && (
+        <button type="button" onClick={() => navigate("/chat")} style={BUTTON_STYLE}>
+          {tx("Sthamly खोलें", "Open Sthamly")}
+        </button>
+      )}
       {!error && !preview && <p>{tx("खुल रहा है…", "Opening…")}</p>}
       {preview && (
         <>
