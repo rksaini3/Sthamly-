@@ -279,7 +279,7 @@ export async function snapshotForRoom(db: SupabaseClient, token: string): Promis
 export async function previewAgentShare(
   db: SupabaseClient,
   token: string,
-): Promise<{ name: string; starters: string[]; language: AgentLanguage; access: LiveAccess; needs_password: boolean }> {
+): Promise<{ name: string; starters: string[]; language: AgentLanguage; access: LiveAccess; needs_password: boolean; live: boolean }> {
   const row = await readLiveShare(db, token);
   const snap = cleanSnapshot(row.snapshot);
   const access = row.live ? cleanLiveAccess(row.access) : "public";
@@ -289,6 +289,7 @@ export async function previewAgentShare(
     language: snap.language,
     access,
     needs_password: access === "password",
+    live: row.live,
   };
 }
 

@@ -650,6 +650,7 @@ export async function previewPublicAgentShareApi(shareToken: string): Promise<{
   language: "auto" | "hi" | "hinglish" | "en";
   access: LiveAccessMode;
   needs_password: boolean;
+  live?: boolean;
 }> {
   const res = await fetch(`${API_BASE}/api/public/agent-share/${encodeURIComponent(shareToken)}`, {
     headers: { Accept: "application/json" },
