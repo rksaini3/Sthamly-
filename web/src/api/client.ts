@@ -654,7 +654,8 @@ export async function previewPublicAgentShareApi(shareToken: string): Promise<{
   const res = await fetch(`${API_BASE}/api/public/agent-share/${encodeURIComponent(shareToken)}`, {
     headers: { Accept: "application/json" },
   });
-  if (!res.ok) throw new Error("यह लिंक नहीं खुल पाया। लिंक जाँचें।");
+  // 400/404: link band, purana ya galat. Baaki (429, 500): thodi der ki dikkat.
+  if (!res.ok) throw new Error(res.status === 400 || res.status === 404 ? "link_closed" : "link_failed");
   return res.json();
 }
 
