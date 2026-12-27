@@ -4,7 +4,7 @@
 // Worker ko token getAccessToken() se milta hai. Token kabhi console ya log mein nahi jaata.
 // Raw Supabase error UI tak nahi jaata, sirf Hindi message jaata hai.
 
-import { track } from "../lib/analytics";
+import { displayMode, track } from "../lib/analytics";
 import type { GoTrueClient } from "@supabase/auth-js";
 import type { AuthError, Session, User } from "@supabase/supabase-js";
 import { hasAuthParamsIn, hasStoredSessionIn } from "./session-hints";
@@ -414,7 +414,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const sheetClosedOnce = useRef(false);
   const signInWithGoogle = useCallback(async (): Promise<"redirect" | "done" | "cancelled"> => {
     track("auth_start", { method: "google" });
-    if (googleOneTapEnabled()) {
+    // Installed app (PWA) mein sheet bharosemand nahi, isliye wahan seedha Google ka page khulta hai.
+    if (googleOneTapEnabled() && displayMode() !== "standalone") {
       try {
         const choice = await chooseGoogleAccount();
         if (choice === "cancelled" && !sheetClosedOnce.current) {
