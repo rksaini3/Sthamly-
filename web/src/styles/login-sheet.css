@@ -71,5 +71,3 @@
 }
 
 /* Google ka popup button: poori chaudai mein, center mein. */
-.lg-google-slot { display: flex; justify-content: center; min-height: 44px; }
-.lg-google-slot[hidden] { display: none; }

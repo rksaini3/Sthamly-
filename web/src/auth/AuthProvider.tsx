@@ -9,6 +9,7 @@ import type { GoTrueClient } from "@supabase/auth-js";
 import type { AuthError, Session, User } from "@supabase/supabase-js";
 import { hasAuthParamsIn, hasStoredSessionIn } from "./session-hints";
 import { OUTBOX_KEY } from "../lib/outbox";
+import { chooseGoogleAccount, googleOneTapEnabled } from "../lib/googleOneTap";
 import { PIN_KEY } from "../lib/pins";
 import {
   createContext,
@@ -408,9 +409,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  // Continue with Google: Chrome ka account chooser app ke upar khulta hai (jaise ChatGPT mein).
+  // Account chunne par ID token se session banta hai. Chooser na khule to purana redirect raasta chalta hai.
   const signInWithGoogle = useCallback(async (): Promise<"redirect" | "done" | "cancelled"> => {
     track("auth_start", { method: "google" });
-    // Seedha Google ka poora page (redirect). Chrome ka chhota neeche wala sheet (FedCM) nahi khulta.
+    if (googleOneTapEnabled()) {
+      try {
+        const choice = await chooseGoogleAccount();
+        if (choice === "cancelled") return "cancelled";
+        if (choice !== "unavailable") {
+          await signInWithGoogleToken(choice.credential, choice.nonce);
+          return "done";
+        }
+      } catch (err) {
+        // Chooser ka error (jaise token ya Supabase) ho to user ko dikhaao, redirect par na bhejo.
+        if (err instanceof Error && err.message !== "gsi_missing" && err.message !== "gsi_load_failed") throw err;
+      }
+    }
+    // Fallback: Google ka poora page (redirect).
     const { error } = await (await loadAuth()).signInWithOAuth({
       provider: "google",
       options: {
@@ -422,7 +438,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       throw friendlyError(error, "Google से लॉग-इन नहीं हो सका। दोबारा कोशिश करें।");
     }
     return "redirect";
-  }, []);
+  }, [signInWithGoogleToken]);
 
   const signInWithEmailOtp = useCallback(async (email: string): Promise<void> => {
     const clean = email.trim();
