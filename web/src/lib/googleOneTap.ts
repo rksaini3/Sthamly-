@@ -107,7 +107,7 @@ export async function chooseGoogleAccount(): Promise<GoogleChoice> {
       nonce: hashed,
       use_fedcm_for_prompt: true,
       auto_select: false,
-      cancel_on_tap_outside: true,
+      cancel_on_tap_outside: false,
       callback: (response) => {
         if (response.credential) resolve({ credential: response.credential, nonce });
         else resolve("cancelled");

@@ -65,9 +65,6 @@ export function LoginPage() {
       // Chooser se account chuna to session ban jaata hai. Redirect fallback par busy rehne do.
       const outcome = await signInWithGoogle();
       // Redirect par busy rehne do. Session bana ya user ne band kiya to button wapas chalu.
-      if (outcome === "cancelled") {
-        setError(tx("Google popup band ho gaya. Dobara 'Google से जारी रखें' dabayein.", "The Google account window closed. Tap “Continue with Google” again."));
-      }
       if (outcome !== "redirect") setBusy(false);
     } catch (err) {
       setError(
