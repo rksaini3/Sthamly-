@@ -1,6 +1,6 @@
-// Sthamly AI web: "Continue with Google" par Chrome ka account chooser (FedCM) upar khulta hai, jaise ChatGPT mein.
-// Chuna gaya account ka ID token yahin milta hai, jo Supabase mein session banata hai.
-// VITE_GOOGLE_CLIENT_ID khaali ho ya chooser na dikhe to "unavailable" lautta hai, taaki redirect raasta chale.
+// Sthamly AI web: Google ka account chooser app ke upar khulta hai (Google Identity Services, FedCM).
+// Redirect ke bajaay yahin se ID token milta hai, jo Supabase mein session banata hai.
+// VITE_GOOGLE_CLIENT_ID khaali ho ya chooser na dikhe to "unavailable" lautta hai, taaki purana redirect raasta chale.
 
 export const GOOGLE_CLIENT_ID: string = (import.meta.env.VITE_GOOGLE_CLIENT_ID ?? "").trim();
 
@@ -79,35 +79,18 @@ function toHex(bytes: Uint8Array): string {
 
 export type GoogleChoice = { credential: string; nonce: string } | "unavailable" | "cancelled";
 
-// Click se pehle GSI script aur nonce taiyaar rakhte hain, taaki click par popup bina wait ke khule.
-let primed: Promise<{ api: GsiIdApi; nonce: string; hashed: string }> | null = null;
-
-export function primeGoogleChooser(): void {
-  if (!googleOneTapEnabled() || primed !== null) return;
-  primed = (async () => {
-    const api = await loadGsi();
-    const nonce = randomNonce();
-    const hashed = await sha256Hex(nonce);
-    return { api, nonce, hashed };
-  })();
-  primed.catch(() => {
-    primed = null;
-  });
-}
-
 // Chooser kholta hai. Chuna to ID token, chooser na dikhe to "unavailable", user ne band kiya to "cancelled".
-// Click handler se seedha call karein: ready hone par prompt() bina kisi await ke chalta hai.
 export async function chooseGoogleAccount(): Promise<GoogleChoice> {
-  primeGoogleChooser();
-  const { api, nonce, hashed } = await (primed as Promise<{ api: GsiIdApi; nonce: string; hashed: string }>);
-  primed = null;
+  const api = await loadGsi();
+  const nonce = randomNonce();
+  const hashed = await sha256Hex(nonce);
   return new Promise<GoogleChoice>((resolve) => {
     api.initialize({
       client_id: GOOGLE_CLIENT_ID,
       nonce: hashed,
       use_fedcm_for_prompt: true,
       auto_select: false,
-      cancel_on_tap_outside: false,
+      cancel_on_tap_outside: true,
       callback: (response) => {
         if (response.credential) resolve({ credential: response.credential, nonce });
         else resolve("cancelled");
