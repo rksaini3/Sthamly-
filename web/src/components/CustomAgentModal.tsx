@@ -13,7 +13,6 @@ import {
   deleteAgentFile,
   deleteCustomAgentApi,
   listAgentFiles,
-  shareCustomAgentApi,
   updateCustomAgentApi,
   type AgentFile,
   type AgentTools,
@@ -186,12 +185,31 @@ function AgentFiles({ agentId, getToken, en }: { agentId: string; getToken: () =
   );
 }
 
+function CopyIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="9" y="9" width="13" height="13" rx="2" />
+      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+    </svg>
+  );
+}
+
+function ShareIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="18" cy="5" r="3" />
+      <circle cx="6" cy="12" r="3" />
+      <circle cx="18" cy="19" r="3" />
+      <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+      <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+    </svg>
+  );
+}
+
 export function CustomAgentModal({ lang, agent: initialAgent, getToken, onClose, onSaved, onDeleted }: Props) {
   const en = lang === "en";
   const [name, setName] = useState(initialAgent?.name ?? "");
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [shareUrl, setShareUrl] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
   // Live link (owner ka agent, files owner ke paas). null = koi chalu live link nahi.
   const [live, setLive] = useState<LiveShareInfo | null>(null);
   // Live link ki pahunch: sab, password se, ya band (naye log nahi).
@@ -201,7 +219,6 @@ export function CustomAgentModal({ lang, agent: initialAgent, getToken, onClose,
   const [analytics, setAnalytics] = useState<AgentAnalyticsInfo | null>(null);
   const [busy, setBusy] = useState(false);
   // Share aur live link ke apne alag flag: inke chalne par Save wale buttons nahi rukte.
-  const [shareBusy, setShareBusy] = useState(false);
   const [liveBusy, setLiveBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Edit wala hissa default mein band rehta hai. Sirf khola jaane par dikhta hai.
@@ -313,37 +330,24 @@ export function CustomAgentModal({ lang, agent: initialAgent, getToken, onClose,
     });
   }
 
-  // Saved agent ka link banata hai (snapshot: naam, nirdesh, bhasha, tools, starters; apps nahi).
-  async function share() {
-    if (!agent) return;
-    await runIsolated(shareBusy, setShareBusy, async (token) => {
-      const res = await shareCustomAgentApi(token, agent.id);
-      const url = `${window.location.origin}${res.url}`;
-      // Phone ka share menu (WhatsApp, Instagram, Gmail, Telegram... jo bhi app ho) seedha khulta hai.
-      if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
-        try {
-          await navigator.share({
-            title: agent.name,
-            text: en ? `${agent.name} agent on Sthamly` : `${agent.name} एजेंट, Sthamly पर`,
-            url,
-          });
-          setShareUrl(null);
-          return;
-        } catch (err) {
-          // User ne share band kiya to kuch nahi karna. Baaki galti par neeche wala fallback chalega.
-          if (err instanceof DOMException && err.name === "AbortError") return;
-        }
-      }
-      // Share menu na ho (desktop browser) to link copy karke dikhate hain.
-      setShareUrl(url);
-      setCopied(false);
+  // Live link ko share menu se bhejta hai (phone par WhatsApp, Gmail, Telegram...). Share menu na ho to link copy hota hai.
+  async function shareLive() {
+    if (!live || !agent) return;
+    const url = `${window.location.origin}${live.url}`;
+    if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
       try {
-        await navigator.clipboard.writeText(url);
-        setCopied(true);
-      } catch {
-        // copy na ho to link neeche dikhta hi hai
+        await navigator.share({
+          title: agent.name,
+          text: en ? `${agent.name} agent on Sthamly` : `${agent.name} एजेंट, Sthamly पर`,
+          url,
+        });
+        return;
+      } catch (err) {
+        // User ne share band kiya to kuch nahi karna.
+        if (err instanceof DOMException && err.name === "AbortError") return;
       }
-    });
+    }
+    await copyLink(url, null);
   }
 
   // Alag flag wala runner (share / live link ke liye). Flag ko caller set karta hai.
@@ -615,24 +619,38 @@ export function CustomAgentModal({ lang, agent: initialAgent, getToken, onClose,
                 <p className="custom-agent-hint">
                   {en ? `Joined: ${live.member_count}` : `अब तक जुड़े: ${live.member_count}`}
                 </p>
-                <input
-                  className="custom-agent-shareurl"
-                  readOnly
-                  value={`${window.location.origin}${live.url}`}
-                  onFocus={(e) => e.currentTarget.select()}
-                  id="live-share-url"
-                />
-                <button
-                  type="button"
-                  className="custom-agent-share"
-                  onClick={() =>
-                    void copyLink(`${window.location.origin}${live.url}`, document.getElementById("live-share-url") as HTMLInputElement | null)
-                  }
-                >
-                  {copiedUrl === `${window.location.origin}${live.url}`
-                    ? en ? "Copied" : "कॉपी हो गया"
-                    : en ? "Copy link" : "लिंक कॉपी करें"}
-                </button>
+                <div className="custom-agent-linkrow">
+                  <input
+                    className="custom-agent-shareurl"
+                    readOnly
+                    value={`${window.location.origin}${live.url}`}
+                    onFocus={(e) => e.currentTarget.select()}
+                    id="live-share-url"
+                  />
+                  <button
+                    type="button"
+                    className="custom-agent-iconbtn"
+                    aria-label={en ? "Copy link" : "लिंक कॉपी करें"}
+                    title={en ? "Copy link" : "लिंक कॉपी करें"}
+                    onClick={() =>
+                      void copyLink(`${window.location.origin}${live.url}`, document.getElementById("live-share-url") as HTMLInputElement | null)
+                    }
+                  >
+                    <CopyIcon />
+                  </button>
+                  <button
+                    type="button"
+                    className="custom-agent-iconbtn"
+                    aria-label={en ? "Share" : "शेयर करें"}
+                    title={en ? "Share" : "शेयर करें"}
+                    onClick={() => void shareLive()}
+                  >
+                    <ShareIcon />
+                  </button>
+                </div>
+                {copiedUrl === `${window.location.origin}${live.url}` && (
+                  <p className="custom-agent-hint">{en ? "Copied" : "कॉपी हो गया"}</p>
+                )}
                 <button type="button" className="custom-agent-share" onClick={() => void stopLive()} disabled={liveBusy}>
                   {en ? "Stop live link" : "लाइव लिंक बंद करें"}
                 </button>
@@ -644,42 +662,6 @@ export function CustomAgentModal({ lang, agent: initialAgent, getToken, onClose,
             )}
           </div>
           </>
-        )}
-
-        {agent && !agent.shared && (
-          <div className="custom-agent-sharebox">
-            <button type="button" className="custom-agent-share" onClick={() => void share()} disabled={shareBusy}>
-              {en ? "Share agent link" : "एजेंट लिंक शेयर करें"}
-            </button>
-            {shareUrl && (
-              <>
-                <p className="custom-agent-hint">
-                  {copied
-                    ? en ? "Link copied. " : "लिंक कॉपी हो गया। "
-                    : ""}
-                  {en
-                    ? "Your friend gets a copy of this saved agent (name, instructions, suggested questions). Your apps and data are not shared."
-                    : "दोस्त को इस एजेंट का रीमिक्स मिलेगा (नाम, भूमिका और सुझाए गए सवाल वही, निर्देश नए सिरे से)। आपके ऐप्स और डेटा नहीं जाते।"}
-                </p>
-                <input className="custom-agent-shareurl" readOnly value={shareUrl} onFocus={(e) => e.currentTarget.select()} id="agent-share-url" />
-                <button
-                  type="button"
-                  className="custom-agent-share"
-                  onClick={() => void copyLink(shareUrl, document.getElementById("agent-share-url") as HTMLInputElement | null)}
-                >
-                  {copiedUrl === shareUrl ? (en ? "Copied" : "कॉपी हो गया") : en ? "Copy link" : "लिंक कॉपी करें"}
-                </button>
-                <a
-                  className="custom-agent-whatsapp"
-                  href={`https://wa.me/?text=${encodeURIComponent(`${agent.name} ${en ? "agent on Sthamly" : "एजेंट, Sthamly पर"}: ${shareUrl}`)}`}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  {en ? "Send on WhatsApp" : "WhatsApp पर भेजें"}
-                </a>
-              </>
-            )}
-          </div>
         )}
 
         {agent && editOpen && <AgentFiles agentId={agent.id} getToken={getToken} en={en} />}
