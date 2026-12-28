@@ -1,5 +1,4 @@
-/* Chat ka layout: desktop sidebar ka icon-patti (chhota) mode, ek hi centre column wala header,
-   aur khali chat mein composer ka beech mein hona. Sabse aakhir mein load hota hai (main.tsx). */
+/* Chat ka layout: desktop sidebar ka icon-patti (chhota) mode, aur khali chat mein composer ka beech mein hona. Sabse aakhir mein load hota hai (main.tsx). */
 
 /* Collapse toggle sirf desktop par dikhta hai. Mobile ka close button iska ulta hai. */
 .cs-desktop-only {
@@ -46,14 +45,6 @@
     justify-content: center;
     padding-left: 0;
     padding-right: 0;
-  }
-
-  /* Header: menu, title aur credits pill ek hi 768px column mein, messages aur composer ke saath. */
-  .chat-main .htb-row {
-    max-width: 768px;
-    width: 100%;
-    margin: 0 auto;
-    box-sizing: border-box;
   }
 
   /* Khali chat: greeting aur composer desktop par beech mein. Mobile par composer neeche hi rehta hai. */
