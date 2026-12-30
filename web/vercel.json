@@ -72,6 +72,10 @@
       "destination": "/plans",
       "permanent": true
     },
+    { "source": "/today", "destination": "/", "permanent": true },
+    { "source": "/quiz", "destination": "/", "permanent": true },
+    { "source": "/voice", "destination": "/", "permanent": true },
+    { "source": "/seo-tools", "destination": "/", "permanent": true },
     {
       "source": "/home",
       "destination": "/",
