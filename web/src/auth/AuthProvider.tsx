@@ -231,6 +231,27 @@ function toIndiaE164(input: string): string | null {
   return INDIA_MOBILE_RE.test(local) ? `+91${local}` : null;
 }
 
+const LOGIN_TRACKED_KEY = "sthamly_login_tracked";
+
+export function isNewLogin(userId: string | undefined): boolean {
+  if (!userId) return false;
+  try {
+    if (window.localStorage.getItem(LOGIN_TRACKED_KEY) === userId) return false;
+    window.localStorage.setItem(LOGIN_TRACKED_KEY, userId);
+  } catch {
+    // storage band ho to gin lete hain
+  }
+  return true;
+}
+
+function forgetTrackedLogin(): void {
+  try {
+    window.localStorage.removeItem(LOGIN_TRACKED_KEY);
+  } catch {
+    // ignore
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>("loading");
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -253,7 +274,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Pehle listener, taaki koi change miss na ho (token refresh, Google redirect, doosre tab se logout).
     authEventHandler = (event, session) => {
       if (!active) return;
-      if (event === "SIGNED_IN") {
+      if (event === "SIGNED_OUT") forgetTrackedLogin();
+      // Supabase har tab wapas aane par bhi SIGNED_IN bhejta hai, isliye ek login ek hi baar ginte hain.
+      if (event === "SIGNED_IN" && isNewLogin(session?.user?.id)) {
         const method = session?.user?.app_metadata?.provider ?? "email";
         track("login", { method });
         track("auth_success", { method });
