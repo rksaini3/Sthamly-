@@ -3,6 +3,8 @@
 // Memory default off hai (blueprint 8). Delete sirf conversations hatata hai, account nahi.
 // Bhasha aur history/memory ka change Worker par jaata hai. Theme sirf is device par yaad rehta hai.
 
+import { dataExportToText, type DataExportPayload } from "../lib/dataExportText";
+import { downloadText } from "../lib/exportChat";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { applyPrefs, readPrefs, writePrefs, type Prefs, type ThemeChoice } from "../lib/prefs";
@@ -44,17 +46,6 @@ function errorText(err: unknown, uiLang: "hi" | "en" = "hi"): string {
 }
 
 // Export file browser mein download karta hai. Blob URL turant free hota hai.
-function downloadBlob(blob: Blob, filename: string): void {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 0);
-}
-
 export function SettingsPage() {
   const { getAccessToken, user } = useAuth();
   const { choice: langChoice, setChoice, lang: uiLang } = useLang();
@@ -191,9 +182,9 @@ export function SettingsPage() {
         }
         throw new ApiClientError(code, message, false, null);
       }
-      const blob = await res.blob();
+      const payload = (await res.json()) as DataExportPayload;
       const date = new Date().toISOString().slice(0, 10);
-      downloadBlob(blob, `sthamly-export-${date}.json`);
+      downloadText(`sthamly-data-${date}`, dataExportToText(payload));
       setNotice(tx("आपका डेटा डाउनलोड हो गया।", "Your data has been downloaded."));
     } catch (err) {
       setError(errorText(err, uiLang));
