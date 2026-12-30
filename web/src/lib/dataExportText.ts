@@ -102,7 +102,7 @@ export function dataExportToText(data: DataExportPayload): string {
   for (const m of messages) {
     const who = m.role === "user" ? "आप" : "Sthamly";
     lines.push("");
-    lines.push(`[${dateText(m.created_at)}] ${who}:`);
+    lines.push(`${who} · ${dateText(m.created_at)}:`);
     lines.push(text(m.content));
   }
 
