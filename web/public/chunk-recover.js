@@ -1,23 +1,28 @@
-// Sthamly web: naya deploy hone par purane /assets/ chunk ke liye ek baar taaza load. Inline nahi, taaki CSP 'self' chale.
+// Sthamly web: naya deploy hone par purane /assets/ chunk ke liye taaza load. Inline nahi, taaki CSP 'self' chale.
+// Retry: 2 minute mein 3 baar tak. Login ko kabhi nahi chhedta.
 (function () {
-  var KEY = "sthamly-chunk-reload";
-  function recover() {
+  var KEY = "sthamly-chunk-retries";
+  var WINDOW_MS = 2 * 60 * 1000;
+  var MAX = 3;
+  function canRetry() {
+    var now = Date.now();
     try {
-      if (sessionStorage.getItem(KEY) === "1") return;
-      sessionStorage.setItem(KEY, "1");
+      var past = JSON.parse(sessionStorage.getItem(KEY) || "[]");
+      var recent = past.filter(function (t) { return now - t < WINDOW_MS; });
+      if (recent.length >= MAX) {
+        sessionStorage.setItem(KEY, JSON.stringify(recent));
+        return false;
+      }
+      recent.push(now);
+      sessionStorage.setItem(KEY, JSON.stringify(recent));
     } catch (e) {
-      return;
+      // storage nahi: ek reload ki koshish
     }
-    // Purana cache (service worker, shell) hata do, taaki taaza HTML aaye.
+    return true;
+  }
+  function clearCache() {
     var clear = Promise.resolve();
     try {
-      if ("serviceWorker" in navigator) {
-        clear = clear.then(function () {
-          return navigator.serviceWorker.getRegistrations().then(function (regs) {
-            return Promise.all(regs.map(function (r) { return r.unregister(); }));
-          });
-        });
-      }
       if ("caches" in window) {
         clear = clear.then(function () {
           return caches.keys().then(function (keys) {
@@ -25,10 +30,21 @@
           });
         });
       }
+      if ("serviceWorker" in navigator) {
+        clear = clear.then(function () {
+          return navigator.serviceWorker.getRegistrations().then(function (regs) {
+            return Promise.all(regs.map(function (r) { return r.unregister(); }));
+          });
+        });
+      }
     } catch (e) {
       // Kuch na mile to bhi reload hoga.
     }
-    clear.then(function () { location.reload(); }, function () { location.reload(); });
+    return clear;
+  }
+  function recover() {
+    if (!canRetry()) return;
+    clearCache().then(function () { location.reload(); }, function () { location.reload(); });
   }
   window.addEventListener("vite:preloadError", recover);
   window.addEventListener(
@@ -42,7 +58,8 @@
     true
   );
 
-  // Watchdog: 8 second baad bhi app na chadhe (module ya storage ki galti), to saaf karne ka button dikhao.
+  // Watchdog: 20 second baad bhi app na chadhe, to button dikhao. Slow network par 8 second kam padte the.
+  // Button sirf cache aur service worker hatata hai, login nahi.
   setTimeout(function () {
     var root = document.getElementById("root");
     if (!root || root.childElementCount > 0) return;
@@ -53,36 +70,16 @@
     h.textContent = "Sthamly अभी नहीं खुल पाया";
     var p = document.createElement("p");
     p.setAttribute("style", "margin:0;max-width:360px");
-    p.textContent = "पुराना सेव डेटा इसमें रुकावट डाल रहा होगा। नीचे दबाकर इस साइट का सेव डेटा साफ़ करें।";
+    p.textContent = "नीचे दबाकर फिर से खोलें। आपका login नहीं जाएगा।";
     var btn = document.createElement("button");
     btn.setAttribute("style", "padding:12px 22px;border-radius:999px;border:none;background:#0f6b57;color:#fff;font-size:16px;cursor:pointer");
-    btn.textContent = "साफ़ करके खोलें";
+    btn.textContent = "फिर से खोलें";
     btn.addEventListener("click", function () {
-      var clear = Promise.resolve();
-      try {
-        var keys = [];
-        for (var i = 0; i < localStorage.length; i++) {
-          var k = localStorage.key(i);
-          if (k && (k.indexOf("sthamly") === 0 || k.indexOf("sb-") === 0)) keys.push(k);
-        }
-        keys.forEach(function (k) { localStorage.removeItem(k); });
-        sessionStorage.clear();
-      } catch (e) {}
-      if ("caches" in window) {
-        clear = clear.then(function () {
-          return caches.keys().then(function (ks) { return Promise.all(ks.map(function (n) { return caches.delete(n); })); });
-        });
-      }
-      if ("serviceWorker" in navigator) {
-        clear = clear.then(function () {
-          return navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); });
-        });
-      }
-      clear.then(function () { location.reload(); }, function () { location.reload(); });
+      clearCache().then(function () { location.reload(); }, function () { location.reload(); });
     });
     box.appendChild(h);
     box.appendChild(p);
     box.appendChild(btn);
     root.appendChild(box);
-  }, 8000);
+  }, 20000);
 })();

@@ -21,17 +21,47 @@ export function isChunkLoadError(error: unknown): boolean {
   return CHUNK_ERROR_RE.test(message);
 }
 
-// Chunk ki galti par ek baar apne-aap reload. Do baar nahi, taaki loop na ban jaaye.
-const AUTO_RELOAD_KEY = "sthamly-chunk-reloaded";
+// Chunk ki galti par apne-aap reload. 2 minute mein 3 baar tak, phir ruk kar button dikhata hai.
+// Pehle "ek baar per tab, hamesha" tha, isliye agle deploy par error seedha dikhta tha.
+const RETRY_KEY = "sthamly-chunk-retries";
+const RETRY_WINDOW_MS = 2 * 60 * 1000;
+const RETRY_MAX = 3;
 function autoReloadOnce(): boolean {
+  const now = Date.now();
   try {
-    if (sessionStorage.getItem(AUTO_RELOAD_KEY) === "1") return false;
-    sessionStorage.setItem(AUTO_RELOAD_KEY, "1");
+    const past: number[] = JSON.parse(sessionStorage.getItem(RETRY_KEY) ?? "[]");
+    const recent = past.filter((t) => now - t < RETRY_WINDOW_MS);
+    if (recent.length >= RETRY_MAX) {
+      sessionStorage.setItem(RETRY_KEY, JSON.stringify(recent));
+      return false;
+    }
+    recent.push(now);
+    sessionStorage.setItem(RETRY_KEY, JSON.stringify(recent));
   } catch {
     // Storage na mile to ek reload ki koshish phir bhi karo.
   }
   location.reload();
   return true;
+}
+
+// Chunk ki galti par sirf purana cache aur service worker hatata hai. Login aur pasand nahi chhedta.
+async function clearCacheOnly(): Promise<void> {
+  try {
+    if ("caches" in window) {
+      const names = await caches.keys();
+      await Promise.all(names.map((n) => caches.delete(n)));
+    }
+  } catch {
+    // Ignore.
+  }
+  try {
+    if ("serviceWorker" in navigator) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map((r) => r.unregister()));
+    }
+  } catch {
+    // Ignore.
+  }
 }
 
 // Is site ka saara saved data: sthamly ki pasand, supabase login (sb-...), cache aur service worker.
@@ -96,7 +126,7 @@ export class AppErrorBoundary extends Component<Props, State> {
         <p style={{ margin: 0, fontSize: 12, opacity: 0.6 }}>गड़बड़ी: {this.state.errorName}</p>
         <button
           type="button"
-          onClick={() => void clearSiteState().then(() => location.reload())}
+          onClick={() => void (chunk ? clearCacheOnly() : clearSiteState()).then(() => location.reload())}
           style={{ padding: "12px 22px", borderRadius: 999, border: "none", background: "#0f6b57", color: "#fff", fontSize: 16, cursor: "pointer" }}
         >
           साफ़ करके खोलें
