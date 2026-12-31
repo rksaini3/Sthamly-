@@ -44,6 +44,7 @@ import { handleDocumentChat } from "./routes/document-chat";
 import { handleExtensionAsk } from "./routes/extension-ask";
 import { handleUser } from "./routes/user";
 import { handleAppView } from "./app-view";
+import { handleSlideView } from "./slide-view";
 import { handlePreview } from "./routes/preview";
 import { handlePublicAgentShare } from "./routes/publicAgent";
 import { handleShare } from "./share";
@@ -84,6 +85,7 @@ const PREFLIGHT_MAX_AGE_SECONDS = "600";
 type Route =
   | "share"
   | "appView"
+  | "slideView"
   | "preview"
   | "publicAgentShare"
   | "billing"
@@ -215,6 +217,7 @@ function routeFor(pathname: string): Route | null {
   if (pathname === "/api/chat/history") return "history";
   if (pathname.startsWith("/api/share/")) return "share";
   if (pathname.startsWith("/api/app/")) return "appView";
+  if (pathname.startsWith("/api/slide/")) return "slideView";
   if (pathname === "/api/preview") return "preview";
   if (pathname.startsWith("/api/public/agent-share/")) return "publicAgentShare";
   if (pathname.startsWith("/api/user/")) return "user";
@@ -320,6 +323,9 @@ export default {
           break;
         case "appView":
           response = await handleAppView(request, env);
+          break;
+        case "slideView":
+          response = await handleSlideView(request, env);
           break;
         case "user":
           response = await handleUser(request, env);
