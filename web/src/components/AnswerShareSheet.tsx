@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from "react";
 import { BottomSheet } from "./BottomSheet";
-import { renderAnswerCardPng } from "../lib/answerCard";
+import { nextVariant, pickVariant, renderAnswerCardPng, type CardVariant } from "../lib/answerCard";
 import "./AnswerShareSheet.css";
 
 interface Props {
@@ -16,11 +16,13 @@ export function AnswerShareSheet({ text, onClose }: Props) {
   const [url, setUrl] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  // Rang aur layout: har khulne par alag chunta hai, "नया लुक" se badal sakte hain।
+  const [variant, setVariant] = useState<CardVariant>(() => pickVariant());
 
   useEffect(() => {
     let cancelled = false;
     let objectUrl: string | null = null;
-    renderAnswerCardPng(text)
+    renderAnswerCardPng(text, variant)
       .then((b) => {
         if (cancelled) return;
         objectUrl = URL.createObjectURL(b);
@@ -34,7 +36,7 @@ export function AnswerShareSheet({ text, onClose }: Props) {
       cancelled = true;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [text]);
+  }, [text, variant]);
 
   const canShareFiles =
     typeof navigator !== "undefined" &&
@@ -75,6 +77,9 @@ export function AnswerShareSheet({ text, onClose }: Props) {
 
         {url && (
           <div className="ash-actions">
+            <button type="button" className="ash-btn ash-btn--ghost" onClick={() => setVariant((v) => nextVariant(v))}>
+              नया लुक
+            </button>
             <button type="button" className="ash-btn ash-btn--ghost" onClick={download}>
               PNG डाउनलोड
             </button>
