@@ -4,7 +4,8 @@
 import { useState, type ReactNode } from "react";
 import "katex/dist/katex.min.css";
 import { renderMath } from "../lib/mathRender";
-import { appViewId, parseMarkdown, type Block, type Inline } from "../lib/markdown";
+import { appViewId, parseMarkdown, slideViewId, type Block, type Inline } from "../lib/markdown";
+import { API_BASE } from "../lib/apiBase";
 import { AppPreview } from "./AppPreview";
 import { HtmlPreview } from "./HtmlPreview";
 import { InlineForm, parseFormSpec } from "./InlineForm";
@@ -72,8 +73,10 @@ function renderInline(nodes: Inline[]): ReactNode[] {
         if (appId !== null) {
           return <AppPreview key={i} id={appId} title={plainText(n.c)} />;
         }
+        const slideId = slideViewId(n.href);
+        const href = slideId !== null ? `${API_BASE}/api/slide/${slideId}` : n.href;
         return (
-          <a key={i} href={n.href} target="_blank" rel="noopener noreferrer">
+          <a key={i} href={href} target="_blank" rel="noopener noreferrer">
             {renderInline(n.c)}
           </a>
         );

@@ -1,6 +1,6 @@
 // Sthamly AI web: markdown parser ke tests.
 import { describe, expect, it } from "vitest";
-import { parseInline, parseMarkdown, safeHref } from "./markdown";
+import { parseInline, parseMarkdown, safeHref, slideViewId } from "./markdown";
 
 describe("parseInline", () => {
   it("**bold** ko bold banata hai, tare text mein nahi bachte", () => {
@@ -145,5 +145,18 @@ describe("#### jaisi heading", () => {
     const first = blocks[0];
     expect(first?.t).toBe("h");
     expect(first && first.t === "h" ? first.level : 0).toBe(3);
+  });
+});
+
+describe("slide link", () => {
+  const id = "218eb31b-199e-4224-8b3c-3d56869189d7";
+  it("/api/slide/<id> clickable link banta hai", () => {
+    expect(parseInline(`[Deck](/api/slide/${id})`)).toEqual([
+      { t: "a", href: `/api/slide/${id}`, c: [{ t: "text", v: "Deck" }] },
+    ]);
+    expect(slideViewId(`/api/slide/${id}`)).toBe(id);
+  });
+  it("galat id par raw text hi rehta hai", () => {
+    expect(slideViewId("/api/slide/abc")).toBeNull();
   });
 });
