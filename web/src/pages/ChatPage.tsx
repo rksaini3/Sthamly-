@@ -55,6 +55,7 @@ import { findMode, type ModeKey } from "../lib/modes";
 import { applyChameleon } from "../lib/roleTheme";
 import "../styles/roleTheme.css";
 import { MessageActions } from "../components/MessageActions";
+import { InsightsButton } from "../components/InsightsButton";
 import { UserMessageMenu } from "../components/UserMessageMenu";
 import { Markdown } from "../components/Markdown";
 import { LongAnswerCard, isLongAnswer } from "../components/LongAnswerCard";
@@ -1374,6 +1375,9 @@ export function ChatPage() {
               )}
             </article>
           ))}
+          {activeId !== null && !sending && messages.filter((m) => !m.pending).length >= 4 && (
+            <InsightsButton conversationId={activeId} getAccessToken={getAccessToken} />
+          )}
           <div ref={endRef} />
         </section>
 
