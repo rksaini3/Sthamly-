@@ -17,6 +17,11 @@ describe("parseCompletion", () => {
     ]);
   });
 
+  it("live jawab: header se pehle ki line ho to bhi card milta hai", () => {
+    const text = "योजना बन गई। काम शुरू कर रहा हूँ…\n\nआपका काम तैयार है:\n✅ स्लाइड्स: Business plan";
+    expect(parseCompletion(text)).toEqual([{ kind: "slides", title: "Business plan" }]);
+  });
+
   it("nakami wala jawab (काम पूरा नहीं) par null", () => {
     const text = "काम पूरा नहीं हो सका। जितना बना, वो नीचे है:\n❌ तस्वीर: नहीं बन सका।";
     expect(parseCompletion(text)).toBeNull();
