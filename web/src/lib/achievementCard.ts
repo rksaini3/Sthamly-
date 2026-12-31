@@ -58,6 +58,13 @@ export function parseCompletion(text: string): CompletedItem[] | null {
   return items.length > 0 ? items : null;
 }
 
+// Presentation par card ka koi matlab nahi; ye kinds card se bahar hain।
+const NOT_CARDABLE: CardKind[] = ["slides"];
+
+export function cardableItems(items: CompletedItem[]): CompletedItem[] {
+  return items.filter((i) => !NOT_CARDABLE.includes(i.kind));
+}
+
 export interface WrapResult {
   lines: string[];
   overflow: boolean;
