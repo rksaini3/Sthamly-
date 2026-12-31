@@ -54,6 +54,24 @@ function sectionTitle(title: string): string[] {
   return ["", "==============================", title, "=============================="];
 }
 
+// AI ke jawab mein markdown ke nishan (###, **, `, ```, lists) saaf karta hai, taaki file mein code jaisa na dikhe.
+export function plainText(v: unknown): string {
+  const raw = text(v);
+  if (raw === "—") return raw;
+  return raw
+    .replace(/```[a-zA-Z]*\n?/g, "")
+    .replace(/`([^`]*)`/g, "$1")
+    .replace(/^\s{0,3}#{1,6}\s+/gm, "")
+    .replace(/\*\*([^*]+)\*\*/g, "$1")
+    .replace(/__([^_]+)__/g, "$1")
+    .replace(/(^|\s)\*([^*\n]+)\*/g, "$1$2")
+    .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, "$1 ($2)")
+    .replace(/^\s*[*-]\s+/gm, "• ")
+    .replace(/^\s*>\s?/gm, "")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
 export function dataExportToText(data: DataExportPayload): string {
   const lines: string[] = ["Sthamly – आपका डेटा", ""];
   lines.push(`डेटा निकाला गया: ${dateText(data.exported_at)}`);
@@ -85,7 +103,7 @@ export function dataExportToText(data: DataExportPayload): string {
   const memories = data.memories ?? [];
   if (memories.length === 0) lines.push("कोई याद नहीं सहेजी गई।");
   memories.forEach((m, i) => {
-    lines.push(`${i + 1}. ${text(m.content)}  (${dateText(m.created_at)})`);
+    lines.push(`${i + 1}. ${plainText(m.content)}  (${dateText(m.created_at)})`);
   });
 
   lines.push(...sectionTitle("बातचीत की सूची"));
@@ -103,7 +121,7 @@ export function dataExportToText(data: DataExportPayload): string {
     const who = m.role === "user" ? "आप" : "Sthamly";
     lines.push("");
     lines.push(`${who} · ${dateText(m.created_at)}:`);
-    lines.push(text(m.content));
+    lines.push(plainText(m.content));
   }
 
   const usage = data.usage ?? [];

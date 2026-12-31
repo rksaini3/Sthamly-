@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dataExportToText } from "./dataExportText";
+import { dataExportToText, plainText } from "./dataExportText";
 
 describe("dataExportToText", () => {
   const out = dataExportToText({
@@ -35,5 +35,15 @@ describe("dataExportToText", () => {
 
   it("truncated hone par note dikhata hai", () => {
     expect(out).toContain("कुछ बातचीत इस फ़ाइल में पूरी नहीं");
+  });
+});
+
+describe("plainText", () => {
+  it("markdown nishan hata deta hai", () => {
+    const out = plainText("### 1. शुरुआत\n* **जन्म:** 1957\n`code` और *तिरछा* [लिंक](https://a.com)");
+    expect(out).toBe("1. शुरुआत\n• जन्म: 1957\ncode और तिरछा लिंक (https://a.com)");
+  });
+  it("khali ya null value par dash", () => {
+    expect(plainText(null)).toBe("—");
   });
 });
