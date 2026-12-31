@@ -13,7 +13,7 @@ describe("isLongAnswer", () => {
 });
 
 describe("LongAnswerCard", () => {
-  it("label, copy aur share buttons aur jawab dikhata hai", () => {
+  it("label, copy button aur jawab dikhata hai, share button nahi", () => {
     const out = renderToStaticMarkup(
       <LongAnswerCard text="पूरा जवाब">
         <p>पूरा जवाब</p>
@@ -21,7 +21,7 @@ describe("LongAnswerCard", () => {
     );
     expect(out).toContain("जवाब</span>");
     expect(out).toContain('aria-label="पूरा जवाब कॉपी करें"');
-    expect(out).toContain('aria-label="पूरा जवाब शेयर करें"');
+    expect(out).not.toContain('aria-label="पूरा जवाब शेयर करें"');
     expect(out).toContain("<p>पूरा जवाब</p>");
   });
 });

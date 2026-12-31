@@ -1,6 +1,6 @@
-// Sthamly AI web: lamba jawab ek box mein, upar label aur copy/share icons (ChatGPT jaisa).
+// Sthamly AI web: lamba jawab ek box mein, upar label aur copy icon (ChatGPT jaisa).
 // Chhota jawab par ye box nahi banta; wahan jawab seedha dikhta hai.
-// Copy aur share browser ki apni suvidha se chalte hain. Share na ho to copy hota hai.
+// Copy browser ki suvidha se chalta hai. Share neeche ke action row mein hai (MessageActions).
 
 import { useState, type ReactNode } from "react";
 import "./LongAnswerCard.css";
@@ -40,8 +40,6 @@ interface LongAnswerCardProps {
 
 export function LongAnswerCard({ text, children, title }: LongAnswerCardProps) {
   const [copied, setCopied] = useState(false);
-  const [shared, setShared] = useState(false);
-  const canShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
 
   async function copy(): Promise<void> {
     try {
@@ -50,20 +48,6 @@ export function LongAnswerCard({ text, children, title }: LongAnswerCardProps) {
       window.setTimeout(() => setCopied(false), 1500);
     } catch {
       // Clipboard band ho to chup rehte hain; user khud select karke copy kar sakta hai.
-    }
-  }
-
-  async function share(): Promise<void> {
-    if (!canShare) {
-      await copy();
-      return;
-    }
-    try {
-      await navigator.share({ text });
-      setShared(true);
-      window.setTimeout(() => setShared(false), 1500);
-    } catch {
-      // User ne share band kiya ya browser ne mana: kuch nahi karte.
     }
   }
 
@@ -89,20 +73,6 @@ export function LongAnswerCard({ text, children, title }: LongAnswerCardProps) {
             <Icon>
               <rect x="9" y="9" width="11" height="11" rx="2" />
               <path d="M5 15V5a2 2 0 0 1 2-2h10" />
-            </Icon>
-          </button>
-          <button
-            type="button"
-            className="long-answer-btn"
-            onClick={() => void share()}
-            aria-label={shared ? "शेयर हो गया" : "पूरा जवाब शेयर करें"}
-            title={shared ? "शेयर हो गया" : "शेयर करें"}
-          >
-            <Icon>
-              <circle cx="18" cy="5" r="3" />
-              <circle cx="6" cy="12" r="3" />
-              <circle cx="18" cy="19" r="3" />
-              <path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4" />
             </Icon>
           </button>
         </div>
