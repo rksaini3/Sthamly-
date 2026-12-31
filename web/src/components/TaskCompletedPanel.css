@@ -1,0 +1,39 @@
+/* Sthamly AI web: kaam poora hone ka panel. App ke --accent aur --accent-bg use hote hain. */
+.tc-panel {
+  border: 1px solid var(--accent, #0b6b62);
+  background: var(--accent-bg, #e3f3f0);
+  color: var(--accent-strong, #0b4f49);
+  border-radius: 14px;
+  padding: 14px 16px;
+  margin: 8px 0 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tc-head { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.tc-head h3 { margin: 0; font-size: 16px; }
+.tc-sub { margin: 2px 0 0; font-size: 13px; opacity: 0.85; }
+.tc-check {
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #1f8f4e;
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+}
+.tc-text { margin: 0; font-size: 14px; }
+.tc-btn {
+  align-self: flex-start;
+  background: var(--accent, #0b6b62);
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  padding: 10px 16px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
