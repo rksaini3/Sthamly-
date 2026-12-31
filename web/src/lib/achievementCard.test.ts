@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { HEADLINE, fitTitle, parseCompletion, wrapWords } from "./achievementCard";
+import { HEADLINE, cardableItems, fitTitle, parseCompletion, wrapWords } from "./achievementCard";
 
 // Har akshar ki chaudai 10px maan kar test karte hain।
 const measure = (s: string) => s.length * 10;
@@ -74,5 +74,19 @@ describe("HEADLINE", () => {
       expect(HEADLINE[k].hi.length).toBeGreaterThan(0);
       expect(HEADLINE[k].en.length).toBeGreaterThan(0);
     }
+  });
+});
+
+describe("cardableItems", () => {
+  it("presentation (slides) card se bahar rehta hai", () => {
+    expect(
+      cardableItems([
+        { kind: "slides", title: "Deck" },
+        { kind: "image", title: "Pic" },
+      ]),
+    ).toEqual([{ kind: "image", title: "Pic" }]);
+  });
+  it("sirf presentation ho to khali list", () => {
+    expect(cardableItems([{ kind: "slides", title: "Deck" }])).toEqual([]);
   });
 });

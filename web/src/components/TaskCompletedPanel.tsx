@@ -2,14 +2,15 @@
 // Card sirf user ke "कार्ड बनाएँ" tap par banta hai।
 
 import { useState } from "react";
-import { parseCompletion } from "../lib/achievementCard";
+import { cardableItems, parseCompletion } from "../lib/achievementCard";
 import { AchievementCardSheet } from "./AchievementCardSheet";
 import "./TaskCompletedPanel.css";
 
 export function TaskCompletedPanel({ text }: { text: string }) {
   const [open, setOpen] = useState(false);
-  const items = parseCompletion(text);
-  if (!items) return null;
+  const parsed = parseCompletion(text);
+  const items = parsed ? cardableItems(parsed) : [];
+  if (items.length === 0) return null;
 
   return (
     <section className="tc-panel" aria-label="काम पूरा हुआ">
