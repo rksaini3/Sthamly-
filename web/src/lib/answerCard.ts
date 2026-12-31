@@ -25,7 +25,7 @@ export function stripMarkdown(src: string): string {
 }
 
 const TEXT_W = 900;
-const TEXT_H = 1150;
+const TEXT_H = 1100;
 const SIZES = [54, 48, 42, 38, 34];
 const FONT = `"Noto Sans Devanagari", "Segoe UI", system-ui, sans-serif`;
 
@@ -53,7 +53,18 @@ export function answerLayout(text: string, measure: (size: number, s: string) =>
 }
 
 // Browser mein PNG banata hai।
-export function renderAnswerCardPng(answer: string): Promise<Blob> {
+// Sthamly ka logo (public/brand-logo.png). Load na ho to card logo ke bina banta hai.
+function loadLogo(): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = "/brand-logo.png";
+  });
+}
+
+export async function renderAnswerCardPng(answer: string): Promise<Blob> {
+  const logo = await loadLogo();
   const canvas = document.createElement("canvas");
   canvas.width = CARD_W;
   canvas.height = CARD_H;
@@ -72,21 +83,29 @@ export function renderAnswerCardPng(answer: string): Promise<Blob> {
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, CARD_W, CARD_H);
 
+  // Logo: upar safed badge par (teal background par saaf dikhe)
+  if (logo) {
+    ctx.fillStyle = "#ffffff";
+    roundRect(ctx, CARD_W / 2 - 100, 40, 200, 200, 40);
+    ctx.fill();
+    ctx.drawImage(logo, CARD_W / 2 - 84, 56, 168, 168);
+  }
+
   ctx.textAlign = "center";
   ctx.fillStyle = "#ffffff";
   ctx.font = `700 64px ${FONT}`;
-  ctx.fillText("Sthamly", CARD_W / 2, 180);
+  ctx.fillText("Sthamly", CARD_W / 2, 320);
 
   // Safed panel par jawab
   ctx.fillStyle = "#ffffff";
-  roundRect(ctx, 60, 280, CARD_W - 120, 1320, 32);
+  roundRect(ctx, 60, 360, CARD_W - 120, 1260, 32);
   ctx.fill();
 
   ctx.textAlign = "left";
   ctx.fillStyle = "#14161a";
   ctx.font = `500 ${layout.size}px ${FONT}`;
   const lineH = Math.round(layout.size * 1.5);
-  let y = 360 + layout.size;
+  let y = 440 + layout.size;
   for (const line of layout.lines) {
     ctx.fillText(line, 110, y);
     y += lineH;
