@@ -5,7 +5,13 @@ import { CARD_H, CARD_W, wrapWords } from "./achievementCard";
 
 // Markdown ke nishan hatata hai, taaki card par # ** ``` na dikhein।
 export function stripMarkdown(src: string): string {
-  return src
+  // Table: separator line (|---|---|) hata do, baaki row mein | ko " · " bana do।
+  const noTables = src
+    .split("\n")
+    .filter((line) => !/^\s*\|?\s*:?-{2,}[\s|:-]*$/.test(line))
+    .map((line) => (line.includes("|") ? line.replace(/^\s*\|/, "").replace(/\|\s*$/, "").split("|").map((c) => c.trim()).filter(Boolean).join(" · ") : line))
+    .join("\n");
+  return noTables
     .replace(/```[\s\S]*?```/g, (m) => m.replace(/```[^\n]*\n?/g, "").replace(/```/g, ""))
     .replace(/`([^`]*)`/g, "$1")
     .replace(/!?\[([^\]]*)\]\(([^)]*)\)/g, "$1 ($2)")
@@ -69,7 +75,7 @@ export function renderAnswerCardPng(answer: string): Promise<Blob> {
   ctx.textAlign = "center";
   ctx.fillStyle = "#ffffff";
   ctx.font = `700 64px ${FONT}`;
-  ctx.fillText("STHAMLY", CARD_W / 2, 180);
+  ctx.fillText("Sthamly", CARD_W / 2, 180);
 
   // Safed panel par jawab
   ctx.fillStyle = "#ffffff";
