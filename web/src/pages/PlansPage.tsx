@@ -79,6 +79,9 @@ export function PlansPage() {
   const [promoCode, setPromoCode] = useState("");
   const [promoResult, setPromoResult] = useState<{ ok: boolean; text: string } | null>(null);
   const [promoBusy, setPromoBusy] = useState(false);
+  const [giftCode, setGiftCode] = useState("");
+  const [giftResult, setGiftResult] = useState<{ ok: boolean; text: string } | null>(null);
+  const [giftBusy, setGiftBusy] = useState(false);
   // Invite & Earn: user ka code aur link. Sirf login ke baad.
   const [referral, setReferral] = useState<ReferralInfo | null>(null);
   const [linkCopied, setLinkCopied] = useState(false);
@@ -154,16 +157,6 @@ export function PlansPage() {
     try {
       const token = await getAccessToken();
       if (!token) throw new Error(T("needLogin"));
-      // Ek hi box: pehle gift code (top-up free) dekhte hain. Gift na ho to purana promo/coupon.
-      const gift = await redeemGift(token, promoCode);
-      if (gift.status !== "invalid") {
-        setPromoResult({ ok: gift.status === "ok", text: gift.message });
-        if (gift.status === "ok") {
-          setPromoCode("");
-          void refresh();
-        }
-        return;
-      }
       const res = await redeemPromo(token, promoCode);
       setPromoResult({ ok: res.status === "ok", text: res.message });
       if (res.status === "ok") {
@@ -174,6 +167,27 @@ export function PlansPage() {
       setPromoResult({ ok: false, text: err instanceof Error ? err.message : T("couponFail") });
     } finally {
       setPromoBusy(false);
+    }
+  }
+
+  async function handleGift(event: FormEvent<HTMLFormElement>): Promise<void> {
+    event.preventDefault();
+    if (giftBusy || giftCode.trim().length < 3) return;
+    setGiftBusy(true);
+    setGiftResult(null);
+    try {
+      const token = await getAccessToken();
+      if (!token) throw new Error(T("needLogin"));
+      const res = await redeemGift(token, giftCode);
+      setGiftResult({ ok: res.status === "ok", text: res.message });
+      if (res.status === "ok") {
+        setGiftCode("");
+        void refresh();
+      }
+    } catch (err) {
+      setGiftResult({ ok: false, text: err instanceof Error ? err.message : T("giftFail") });
+    } finally {
+      setGiftBusy(false);
     }
   }
 
@@ -348,24 +362,24 @@ export function PlansPage() {
         <p>{T("intro")}</p>
       </header>
 
-      <section className="pp-promo" aria-labelledby="pp-promo-title">
-        <h2 id="pp-promo-title" className="pp-h2">{T("promoTitle")}</h2>
-        <p className="pp-note">{T("promoNote")}</p>
+      <section className="pp-promo" aria-labelledby="pp-gift-title">
+        <h2 id="pp-gift-title" className="pp-h2">{T("giftTitle")}</h2>
+        <p className="pp-note">{T("giftNote")}</p>
         {signedIn ? (
-          <form className="pp-promo-form" onSubmit={(e) => void handleRedeem(e)} noValidate>
+          <form className="pp-promo-form" onSubmit={(e) => void handleGift(e)} noValidate>
             <input
               type="text"
               className="pp-coupon"
-              value={promoCode}
-              onChange={(e) => setPromoCode(e.target.value)}
-              placeholder={T("promoPlaceholder")}
-              aria-label={T("promoAria")}
+              value={giftCode}
+              onChange={(e) => setGiftCode(e.target.value)}
+              placeholder={T("giftPlaceholder")}
+              aria-label={T("giftAria")}
               autoCapitalize="characters"
               maxLength={32}
-              disabled={promoBusy}
+              disabled={giftBusy}
             />
-            <button type="submit" className="pp-btn pp-btn-primary" disabled={promoBusy || promoCode.trim().length < 3}>
-              {promoBusy ? T("promoChecking") : T("promoApply")}
+            <button type="submit" className="pp-btn pp-btn-primary" disabled={giftBusy || giftCode.trim().length < 3}>
+              {giftBusy ? T("giftChecking") : T("giftApply")}
             </button>
           </form>
         ) : (
@@ -373,9 +387,9 @@ export function PlansPage() {
             {T("promoLoginCta")}
           </Link>
         )}
-        {promoResult && (
-          <p className={promoResult.ok ? "pp-notice" : "pp-error"} role={promoResult.ok ? "status" : "alert"}>
-            {promoResult.text}
+        {giftResult && (
+          <p className={giftResult.ok ? "pp-notice" : "pp-error"} role={giftResult.ok ? "status" : "alert"}>
+            {giftResult.text}
           </p>
         )}
       </section>
@@ -438,6 +452,37 @@ export function PlansPage() {
           <h2 id="pp-plans-title">{T(cycle === "yearly" ? "yearlyTitle" : "monthlyTitle")}</h2>
           <p>{T(cycle === "yearly" ? "yearlyIntro" : "monthlyIntro")}</p>
         </div>
+        <section className="pp-promo" aria-labelledby="pp-promo-title">
+          <h2 id="pp-promo-title" className="pp-h2">{T("promoTitle")}</h2>
+          <p className="pp-note">{T("promoNote")}</p>
+          {signedIn ? (
+            <form className="pp-promo-form" onSubmit={(e) => void handleRedeem(e)} noValidate>
+              <input
+                type="text"
+                className="pp-coupon"
+                value={promoCode}
+                onChange={(e) => setPromoCode(e.target.value)}
+                placeholder={T("promoPlaceholder")}
+                aria-label={T("promoAria")}
+                autoCapitalize="characters"
+                maxLength={32}
+                disabled={promoBusy}
+              />
+              <button type="submit" className="pp-btn pp-btn-primary" disabled={promoBusy || promoCode.trim().length < 3}>
+                {promoBusy ? T("promoChecking") : T("promoApply")}
+              </button>
+            </form>
+          ) : (
+            <Link to="/login" className="pp-btn pp-btn-primary">
+              {T("promoLoginCta")}
+            </Link>
+          )}
+          {promoResult && (
+            <p className={promoResult.ok ? "pp-notice" : "pp-error"} role={promoResult.ok ? "status" : "alert"}>
+              {promoResult.text}
+            </p>
+          )}
+        </section>
           <div className="pp-cycle" role="group" aria-label={T("billingAria")}>
             <button
               type="button"
