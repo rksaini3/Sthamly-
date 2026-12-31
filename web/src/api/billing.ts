@@ -183,6 +183,23 @@ export function redeemPromo(token: string, code: string): Promise<PromoResponse>
   });
 }
 
+// Naye saal ka gift code: credits balance mein jud jaate hain. Server hi cap, expiry aur ek-baar check karta hai.
+export type GiftStatus = "ok" | "invalid" | "expired" | "exhausted" | "already";
+
+export interface GiftResponse {
+  status: GiftStatus;
+  credits: number;
+  message: string;
+}
+
+export function redeemGift(token: string, code: string): Promise<GiftResponse> {
+  return requestJson<GiftResponse>("/api/billing/gift/redeem", {
+    token,
+    method: "POST",
+    body: { code: code.trim() },
+  });
+}
+
 // Invite & Earn: user ka code aur share link.
 export interface ReferralInfo {
   code: string;
