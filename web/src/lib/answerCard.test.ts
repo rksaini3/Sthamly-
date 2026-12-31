@@ -23,6 +23,17 @@ describe("answerLayout", () => {
   });
 });
 
+describe("stripMarkdown table", () => {
+  it("table ki separator line hat jaati hai aur row mein | nahi dikhta", () => {
+    const src = "| संभाव्य प्रभाव | लोग |\n|---|---|\n| व्यवसाय | दुकानदार |";
+    const out = stripMarkdown(src);
+    expect(out).not.toContain("|");
+    expect(out).not.toContain("---");
+    expect(out).toContain("संभाव्य प्रभाव · लोग");
+    expect(out).toContain("व्यवसाय · दुकानदार");
+  });
+});
+
 describe("stripMarkdown", () => {
   it("markdown nishan hata deta hai", () => {
     expect(stripMarkdown("## शीर्षक\n**बोल्ड** और `कोड`\n- पहला\n[लिंक](https://x.y)")).toBe(
