@@ -45,6 +45,7 @@ import { handleExtensionAsk } from "./routes/extension-ask";
 import { handleUser } from "./routes/user";
 import { handleAppView } from "./app-view";
 import { handleSlideView } from "./slide-view";
+import { handleInsights } from "./insights";
 import { handlePreview } from "./routes/preview";
 import { handlePublicAgentShare } from "./routes/publicAgent";
 import { handleShare } from "./share";
@@ -86,6 +87,7 @@ type Route =
   | "share"
   | "appView"
   | "slideView"
+  | "insights"
   | "preview"
   | "publicAgentShare"
   | "billing"
@@ -218,6 +220,7 @@ function routeFor(pathname: string): Route | null {
   if (pathname.startsWith("/api/share/")) return "share";
   if (pathname.startsWith("/api/app/")) return "appView";
   if (pathname.startsWith("/api/slide/")) return "slideView";
+  if (pathname === "/api/insights") return "insights";
   if (pathname === "/api/preview") return "preview";
   if (pathname.startsWith("/api/public/agent-share/")) return "publicAgentShare";
   if (pathname.startsWith("/api/user/")) return "user";
@@ -326,6 +329,9 @@ export default {
           break;
         case "slideView":
           response = await handleSlideView(request, env);
+          break;
+        case "insights":
+          response = await handleInsights(request, env);
           break;
         case "user":
           response = await handleUser(request, env);
