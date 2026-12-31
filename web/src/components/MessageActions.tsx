@@ -4,8 +4,6 @@
 // "दोबारा बनाएँ" tabhi dikhta hai jab parent onRegenerate de (sirf aakhri jawab par).
 
 import { useEffect, useState, type ReactNode } from "react";
-import { parseCompletion } from "../lib/achievementCard";
-import { AchievementCardSheet } from "./AchievementCardSheet";
 import "./ChatExtras.css";
 import "./MessageActions.css";
 
@@ -45,9 +43,6 @@ export function MessageActions({ text, onRegenerate, onExpert, onVerify }: Messa
   const [shared, setShared] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const [vote, setVote] = useState<Vote>(null);
-  const [cardOpen, setCardOpen] = useState(false);
-  // "आपका काम तैयार है" wale jawab par hi card ka button; baaki par nahi।
-  const completed = parseCompletion(text);
 
   const canSpeak = typeof window !== "undefined" && "speechSynthesis" in window;
   const canShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
@@ -135,16 +130,6 @@ export function MessageActions({ text, onRegenerate, onExpert, onVerify }: Messa
         <span>{shared ? "शेयर हो गया" : "शेयर"}</span>
       </button>
 
-      {completed && (
-        <button type="button" className="msg-action" onClick={() => setCardOpen(true)}>
-          <Icon>
-            <rect x="3" y="4" width="18" height="16" rx="2" />
-            <path d="M8 16l3-4 2 2 3-4" />
-          </Icon>
-          <span>कार्ड बनाएँ</span>
-        </button>
-      )}
-
       {onRegenerate && (
         <button type="button" className="msg-action" onClick={onRegenerate}>
           <Icon>
@@ -217,7 +202,6 @@ export function MessageActions({ text, onRegenerate, onExpert, onVerify }: Messa
           )}
         </div>
       )}
-      {cardOpen && completed && <AchievementCardSheet items={completed} onClose={() => setCardOpen(false)} />}
     </div>
   );
 }
