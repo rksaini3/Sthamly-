@@ -21,6 +21,12 @@ export type Block =
   | { t: "img"; src: string; alt: string };
 
 // Banai website ka id, agar link /api/app/<uuid> ho. Warna null.
+// Banaya hua presentation ka link (/api/slide/<id>): naye tab mein khulta hai.
+export function slideViewId(href: string): string | null {
+  const m = /^\/api\/slide\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.exec(href);
+  return m ? (m[1] ?? null) : null;
+}
+
 export function appViewId(href: string): string | null {
   const m = /^\/api\/app\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.exec(href);
   return m ? (m[1] ?? null) : null;
@@ -44,11 +50,12 @@ interface Pattern {
 const PATTERNS: Pattern[] = [
   { re: /`([^`\n]+)`/, build: (m) => ({ t: "code", v: m[1] ?? "" }) },
   {
-    re: /\[([^\]\n]+)\]\((https?:\/\/[^\s)]+|\/api\/app\/[0-9a-f-]{36})\)/i,
+    re: /\[([^\]\n]+)\]\((https?:\/\/[^\s)]+|\/api\/app\/[0-9a-f-]{36}|\/api\/slide\/[0-9a-f-]{36})\)/i,
     build: (m) => {
       const raw = m[2] ?? "";
       // Banai hui website ka apna link (/api/app/<id>): live preview ke liye, bina host ke.
       if (appViewId(raw) !== null) return { t: "a", href: raw, c: parseInline(m[1] ?? "") };
+      if (slideViewId(raw) !== null) return { t: "a", href: raw, c: parseInline(m[1] ?? "") };
       const href = safeHref(raw);
       return href === null ? null : { t: "a", href, c: parseInline(m[1] ?? "") };
     },
