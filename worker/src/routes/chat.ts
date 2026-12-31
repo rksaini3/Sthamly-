@@ -718,6 +718,8 @@ function fileMarkdown(kind: CreateKind, title: string, url: string, id: string):
   if (kind === "image" || kind === "card") return `![${safeTitle}](${url})`;
   // Website: chat mein live preview aur share ke liye stable link (signed link 1 ghante mein expire hota hai).
   if (kind === "website") return `[${safeTitle}](/api/app/${id})`;
+  // Presentation: HTML hai, isliye sahi content-type wala stable link (signed link browser mein text dikhata tha).
+  if (kind === "slides") return `[${safeTitle}](/api/slide/${id})`;
   return `[${KIND_LABEL[kind]} डाउनलोड करें: ${safeTitle}](${url})`;
 }
 
