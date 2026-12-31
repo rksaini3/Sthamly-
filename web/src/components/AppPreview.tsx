@@ -9,16 +9,18 @@ import "./HtmlPreview.css";
 interface AppPreviewProps {
   id: string;
   title: string;
+  // Worker ka rasta: website ke liye /api/app, presentation ke liye /api/slide.
+  basePath?: "/api/app" | "/api/slide";
 }
 
-export function AppPreview({ id, title }: AppPreviewProps) {
+export function AppPreview({ id, title, basePath = "/api/app" }: AppPreviewProps) {
   const [open, setOpen] = useState(false);
   const [code, setCode] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [showCode, setShowCode] = useState(false);
   const [note, setNote] = useState("");
-  const viewUrl = `${API_BASE}/api/app/${id}`;
-  const label = title.length > 0 ? title : "वेबसाइट";
+  const viewUrl = `${API_BASE}${basePath}/${id}`;
+  const label = title.length > 0 ? title : basePath === "/api/slide" ? "प्रेज़ेंटेशन" : "वेबसाइट";
 
   function flash(message: string) {
     setNote(message);
@@ -39,7 +41,7 @@ export function AppPreview({ id, title }: AppPreviewProps) {
       setCode(await res.text());
       setOpen(true);
     } catch {
-      flash("वेबसाइट अभी नहीं खुल पाई। दोबारा कोशिश करें।");
+      flash("यह अभी नहीं खुल पाया। दोबारा कोशिश करें।");
     } finally {
       setLoading(false);
     }
@@ -63,7 +65,7 @@ export function AppPreview({ id, title }: AppPreviewProps) {
       <figure className="html-preview">
         <button type="button" className="html-preview-card" onClick={() => void openPanel()}>
           <span className="html-preview-title">{label}</span>
-          <span className="html-preview-sub">{loading ? "खुल रहा है…" : "पेज · खोलें"}</span>
+          <span className="html-preview-sub">{loading ? "खुल रहा है…" : basePath === "/api/slide" ? "प्रेज़ेंटेशन · खोलें" : "पेज · खोलें"}</span>
         </button>
         {note ? <span className="html-preview-note" role="status">{note}</span> : null}
       </figure>
