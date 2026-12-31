@@ -1,6 +1,6 @@
-// Sthamly AI Worker: gift code (naye saal ka). Code daalne par credits balance mein jud jaate hain.
-// Har user ek hi baar le sakta hai (ref fixed hai: gift:<code>:<user>, isliye dobara nahi jorte).
-// Expiry code mein check hoti hai. Kul kitne log le sakte hain, ye abhi enforce NAHI hota (DB side cap alag kaam hai).
+// Sthamly AI Worker: naye saal ka gift code. Code daalne par credits balance mein jud jaate hain।
+// Cap, expiry aur "ek user ek baar" database function (sthamly_v3.redeem_gift) mein lock ke saath check hote hain।
+// Credits yahan jodte hain, ref gift:<code>:<user> ke saath (dobara nahi jurte)।
 
 import type { AuthUser } from "./auth";
 import type { Env } from "./env";
@@ -8,37 +8,35 @@ import { ApiError } from "./errors";
 import { grantTopupCredits } from "./credits";
 import { createSupabase } from "./supabase";
 
-export interface GiftCode {
-  code: string;
+export type GiftStatus = "ok" | "invalid" | "expired" | "exhausted" | "already";
+
+export interface GiftRedeemResult {
+  status: GiftStatus;
   credits: number;
-  // ISO time (IST). Iske baad code nahi chalega.
-  expiresAt: string;
 }
 
-// Naye saal ka gift: 100 credits (lagbhag 4 tasveer, booster ke bhav par ~₹33 ka).
-export const GIFT_CODES: readonly GiftCode[] = [
-  { code: "HAPPYNEW2027", credits: 100, expiresAt: "2027-01-15T23:59:59+05:30" },
-];
-
-export type GiftResult = "ok" | "invalid" | "expired";
-
-export function findGift(raw: string, now: Date = new Date(), list: readonly GiftCode[] = GIFT_CODES): { gift: GiftCode | null; result: GiftResult } {
-  const wanted = raw.trim().toUpperCase();
-  const gift = list.find((g) => g.code === wanted) ?? null;
-  if (!gift) return { gift: null, result: "invalid" };
-  if (now.getTime() > Date.parse(gift.expiresAt)) return { gift, result: "expired" };
-  return { gift, result: "ok" };
-}
-
-export function giftMessage(result: GiftResult, credits = 0): string {
-  switch (result) {
+// Hindi message. Kisi company ka naam nahi.
+export function giftMessage(status: GiftStatus, credits = 0): string {
+  switch (status) {
     case "ok":
       return `बधाई! आपके खाते में ${credits} credits जुड़ गए हैं।`;
     case "invalid":
       return "यह कूपन सही नहीं है।";
     case "expired":
       return "इस कूपन की तारीख निकल चुकी है।";
+    case "exhausted":
+      return "इस कूपन की सीमा पूरी हो चुकी है।";
+    case "already":
+      return "यह कूपन आप पहले ही इस्तेमाल कर चुके हैं।";
   }
+}
+
+// Chhote-bade letters ka farq nahi, aas-paas ki jagah hatao.
+export function normalizeGiftCode(raw: unknown): string {
+  if (typeof raw !== "string") throw new ApiError("invalid_request");
+  const code = raw.trim().toUpperCase();
+  if (code.length < 3 || code.length > 32) throw new ApiError("invalid_request");
+  return code;
 }
 
 export async function handleGiftRedeem(request: Request, env: Env, user: AuthUser): Promise<Response> {
@@ -48,17 +46,15 @@ export async function handleGiftRedeem(request: Request, env: Env, user: AuthUse
   } catch {
     throw new ApiError("invalid_request");
   }
-  const raw = (body as { code?: unknown } | null)?.code;
-  if (typeof raw !== "string" || raw.trim().length < 3 || raw.trim().length > 32) {
-    throw new ApiError("invalid_request");
-  }
-  const { gift, result } = findGift(raw);
-  if (!gift || result !== "ok") {
-    return json({ status: result, credits: 0, message: giftMessage(result) });
-  }
+  const code = normalizeGiftCode((body as { code?: unknown } | null)?.code);
   const db = createSupabase(env);
-  await grantTopupCredits(db, user.id, gift.credits, `gift:${gift.code}:${user.id}`);
-  return json({ status: "ok", credits: gift.credits, message: giftMessage("ok", gift.credits) });
+
+  const result = await db.rpc<GiftRedeemResult>("redeem_gift", { p_code: code, p_user: user.id });
+  if (result.status !== "ok") {
+    return json({ status: result.status, credits: 0, message: giftMessage(result.status) });
+  }
+  await grantTopupCredits(db, user.id, result.credits, `gift:${code}:${user.id}`);
+  return json({ status: "ok", credits: result.credits, message: giftMessage("ok", result.credits) });
 }
 
 function json(body: unknown, status = 200): Response {
