@@ -8,7 +8,7 @@ export function googleOneTapEnabled(): boolean {
   return GOOGLE_CLIENT_ID !== "";
 }
 
-// Chooser ka intezaar: ye time mein na khule to Google redirect raasta chalta hai.
+// Script load ka intezaar. Ye samay nikle to Google redirect raasta chalta hai.
 export const CHOOSER_TIMEOUT_MS = 4000;
 
 interface PromptNotification {
@@ -91,15 +91,8 @@ export async function chooseGoogleAccount(): Promise<GoogleChoice> {
   const nonce = randomNonce();
   const hashed = await sha256Hex(nonce);
   return new Promise<GoogleChoice>((resolve) => {
-    // Chooser dikhe to user ka chunaav wait karte hain. Na dikhe to time par "unavailable".
-    let displayed = false;
-    const fallback = window.setTimeout(() => {
-      if (!displayed) resolve("unavailable");
-    }, CHOOSER_TIMEOUT_MS);
-    const done = (value: GoogleChoice): void => {
-      window.clearTimeout(fallback);
-      resolve(value);
-    };
+    // Chooser khulne par user ka chunaav wait karte hain (app ke andar; redirect nahi hota).
+    const done = (value: GoogleChoice): void => resolve(value);
     api.initialize({
       client_id: GOOGLE_CLIENT_ID,
       nonce: hashed,
@@ -112,10 +105,7 @@ export async function chooseGoogleAccount(): Promise<GoogleChoice> {
       },
     });
     api.prompt((notification) => {
-      if (notification.isDisplayed()) {
-        displayed = true;
-        return;
-      }
+      if (notification.isDisplayed()) return;
       if (notification.isNotDisplayed()) done("unavailable");
       else if (notification.isSkippedMoment() || notification.isDismissedMoment()) done("cancelled");
     });
