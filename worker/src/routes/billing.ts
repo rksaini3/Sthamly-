@@ -21,6 +21,7 @@ import { creditApiWallet } from "../api-wallet";
 import { checkCouponUsable, discountedPaise, findCoupon, normalizeCode, type Coupon } from "../coupons";
 import { yearlyMonthRef } from "../yearly-credits";
 import { handlePromo, handleReferralClaim, handleReferralCode, trialIsLive } from "../promo-referrals";
+import { handleGiftRedeem } from "../gift";
 import { markTicketPaid } from "../verification";
 
 // Ye events billing cycle ki shuruaat par credits dete hain (pehli baar aur har renewal par).
@@ -610,6 +611,11 @@ export async function handleBilling(request: Request, env: Env): Promise<Respons
       return await handleReferralCode(env, user);
     }
 
+    if (url.pathname === "/api/billing/gift/redeem") {
+      if (request.method !== "POST") throw new ApiError("invalid_request");
+      const user = await authenticate(request, env);
+      return await handleGiftRedeem(request, env, user);
+    }
     if (url.pathname === "/api/billing/referral/claim") {
       if (request.method !== "POST") throw new ApiError("invalid_request");
       const user = await authenticate(request, env);
