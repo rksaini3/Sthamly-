@@ -8,7 +8,11 @@ export function googleOneTapEnabled(): boolean {
   return GOOGLE_CLIENT_ID !== "";
 }
 
+// Chooser ka intezaar: ye time mein na khule to Google redirect raasta chalta hai.
+export const CHOOSER_TIMEOUT_MS = 4000;
+
 interface PromptNotification {
+  isDisplayed(): boolean;
   isNotDisplayed(): boolean;
   isSkippedMoment(): boolean;
   isDismissedMoment(): boolean;
@@ -81,10 +85,21 @@ export type GoogleChoice = { credential: string; nonce: string } | "unavailable"
 
 // Chooser kholta hai. Chuna to ID token, chooser na dikhe to "unavailable", user ne band kiya to "cancelled".
 export async function chooseGoogleAccount(): Promise<GoogleChoice> {
-  const api = await loadGsi();
+  // Script load na ho (ya dheema ho) to turant redirect raasta.
+  const api = await withTimeout(loadGsi(), CHOOSER_TIMEOUT_MS).catch(() => null);
+  if (api === null) return "unavailable";
   const nonce = randomNonce();
   const hashed = await sha256Hex(nonce);
   return new Promise<GoogleChoice>((resolve) => {
+    // Chooser dikhe to user ka chunaav wait karte hain. Na dikhe to time par "unavailable".
+    let displayed = false;
+    const fallback = window.setTimeout(() => {
+      if (!displayed) resolve("unavailable");
+    }, CHOOSER_TIMEOUT_MS);
+    const done = (value: GoogleChoice): void => {
+      window.clearTimeout(fallback);
+      resolve(value);
+    };
     api.initialize({
       client_id: GOOGLE_CLIENT_ID,
       nonce: hashed,
@@ -92,13 +107,34 @@ export async function chooseGoogleAccount(): Promise<GoogleChoice> {
       auto_select: false,
       cancel_on_tap_outside: true,
       callback: (response) => {
-        if (response.credential) resolve({ credential: response.credential, nonce });
-        else resolve("cancelled");
+        if (response.credential) done({ credential: response.credential, nonce });
+        else done("cancelled");
       },
     });
     api.prompt((notification) => {
-      if (notification.isNotDisplayed()) resolve("unavailable");
-      else if (notification.isSkippedMoment() || notification.isDismissedMoment()) resolve("cancelled");
+      if (notification.isDisplayed()) {
+        displayed = true;
+        return;
+      }
+      if (notification.isNotDisplayed()) done("unavailable");
+      else if (notification.isSkippedMoment() || notification.isDismissedMoment()) done("cancelled");
     });
+  });
+}
+
+// Promise ko samay seema ke saath chalata hai. Samay nikle to reject.
+export function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error("timeout")), ms);
+    p.then(
+      (v) => {
+        clearTimeout(t);
+        resolve(v);
+      },
+      (e: unknown) => {
+        clearTimeout(t);
+        reject(e);
+      },
+    );
   });
 }
