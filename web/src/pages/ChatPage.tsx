@@ -55,7 +55,6 @@ import { findMode, type ModeKey } from "../lib/modes";
 import { applyChameleon } from "../lib/roleTheme";
 import "../styles/roleTheme.css";
 import { MessageActions } from "../components/MessageActions";
-import { TaskCompletedPanel } from "../components/TaskCompletedPanel";
 import { UserMessageMenu } from "../components/UserMessageMenu";
 import { Markdown } from "../components/Markdown";
 import { LongAnswerCard, isLongAnswer } from "../components/LongAnswerCard";
@@ -1352,9 +1351,6 @@ export function ChatPage() {
                 </div>
               )}
               {m.stopped && <p className="muted small">जवाब बीच में रोका गया।</p>}
-              {m.role === "assistant" && !m.pending && m.content.length > 0 && (
-                <TaskCompletedPanel text={splitAgentName(m.content).body} />
-              )}
               {m.role === "assistant" && !m.pending && m.content.length > 0 && (
                 <MessageActions
                   text={splitAgentName(m.content).body}
