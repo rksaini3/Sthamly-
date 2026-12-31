@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { answerLayout, stripMarkdown } from "./answerCard";
+import { LAYOUTS, PALETTES, answerLayout, nextVariant, pickVariant, stripMarkdown } from "./answerCard";
 
 // Har akshar 0.5 × size chaudha maan kar test karte hain।
 const measure = (size: number, s: string) => s.length * size * 0.5;
@@ -20,6 +20,29 @@ describe("answerLayout", () => {
 
   it("khali jawab par khali lines", () => {
     expect(answerLayout("   ", measure).lines).toEqual([]);
+  });
+});
+
+describe("card variant", () => {
+  it("rand ke hisab se sahi rang aur layout chunta hai", () => {
+    expect(pickVariant(() => 0)).toEqual({ palette: 0, layout: 0 });
+    const last = pickVariant(() => 0.999);
+    expect(last.palette).toBe(PALETTES.length - 1);
+    expect(last.layout).toBe(LAYOUTS.length - 1);
+  });
+
+  it("nextVariant hamesha pichhle se alag hota hai", () => {
+    const cur = { palette: 2, layout: 1 };
+    expect(nextVariant(cur, () => 0.5)).not.toEqual(cur);
+    // rand hamesha ek hi value de, tab bhi naya look milta hai
+    expect(nextVariant({ palette: 0, layout: 0 }, () => 0)).not.toEqual({ palette: 0, layout: 0 });
+  });
+
+  it("chaudai kam ho to font chhota hota hai", () => {
+    const long = Array.from({ length: 200 }, (_, i) => `शब्द${i}`).join(" ");
+    const wide = answerLayout(long, measure, 900, 1180);
+    const narrow = answerLayout(long, measure, 300, 1180);
+    expect(narrow.size).toBeLessThanOrEqual(wide.size);
   });
 });
 
