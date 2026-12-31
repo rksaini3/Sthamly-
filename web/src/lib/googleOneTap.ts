@@ -125,14 +125,14 @@ export async function chooseGoogleAccount(): Promise<GoogleChoice> {
 // Promise ko samay seema ke saath chalata hai. Samay nikle to reject.
 export function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
   return new Promise<T>((resolve, reject) => {
-    const t = window.setTimeout(() => reject(new Error("timeout")), ms);
+    const t = setTimeout(() => reject(new Error("timeout")), ms);
     p.then(
       (v) => {
-        window.clearTimeout(t);
+        clearTimeout(t);
         resolve(v);
       },
       (e: unknown) => {
-        window.clearTimeout(t);
+        clearTimeout(t);
         reject(e);
       },
     );
