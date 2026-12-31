@@ -69,7 +69,7 @@ export function renderAnswerCardPng(answer: string): Promise<Blob> {
   ctx.textAlign = "center";
   ctx.fillStyle = "#ffffff";
   ctx.font = `700 64px ${FONT}`;
-  ctx.fillText("STHAMLY", CARD_W / 2, 180);
+  ctx.fillText("Sthamly", CARD_W / 2, 180);
 
   // Safed panel par jawab
   ctx.fillStyle = "#ffffff";
