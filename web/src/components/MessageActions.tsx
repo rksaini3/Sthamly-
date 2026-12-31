@@ -4,6 +4,7 @@
 // "दोबारा बनाएँ" tabhi dikhta hai jab parent onRegenerate de (sirf aakhri jawab par).
 
 import { useEffect, useState, type ReactNode } from "react";
+import { AnswerShareSheet } from "./AnswerShareSheet";
 import "./ChatExtras.css";
 import "./MessageActions.css";
 
@@ -40,12 +41,11 @@ function Icon({ children }: { children: ReactNode }) {
 export function MessageActions({ text, onRegenerate, onExpert, onVerify }: MessageActionsProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [shared, setShared] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const [vote, setVote] = useState<Vote>(null);
 
   const canSpeak = typeof window !== "undefined" && "speechSynthesis" in window;
-  const canShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
 
   // Bahar jaane par bolna band.
   useEffect(() => {
@@ -64,19 +64,9 @@ export function MessageActions({ text, onRegenerate, onExpert, onVerify }: Messa
     }
   }
 
-  // Share: phone ka share sheet. Support na ho to copy karte hain.
-  async function share(): Promise<void> {
-    if (!canShare) {
-      await copy();
-      return;
-    }
-    try {
-      await navigator.share({ text });
-      setShared(true);
-      window.setTimeout(() => setShared(false), 1500);
-    } catch {
-      // User ne share band kiya ya browser ne mana: kuch nahi karte.
-    }
+  // Share: shareable social card (PNG) ka sheet kholte hain; wahan download aur phone share dono hain।
+  function share(): void {
+    setShareOpen(true);
   }
 
   function speak(): void {
@@ -120,15 +110,17 @@ export function MessageActions({ text, onRegenerate, onExpert, onVerify }: Messa
         </button>
       )}
 
-      <button type="button" className="msg-action" onClick={() => void share()}>
+      <button type="button" className="msg-action" onClick={share}>
         <Icon>
           <circle cx="18" cy="5" r="3" />
           <circle cx="6" cy="12" r="3" />
           <circle cx="18" cy="19" r="3" />
           <path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4" />
         </Icon>
-        <span>{shared ? "शेयर हो गया" : "शेयर"}</span>
+        <span>शेयर</span>
       </button>
+
+      {shareOpen && <AnswerShareSheet text={text} onClose={() => setShareOpen(false)} />}
 
       {onRegenerate && (
         <button type="button" className="msg-action" onClick={onRegenerate}>
