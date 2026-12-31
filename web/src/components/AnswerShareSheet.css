@@ -1,0 +1,9 @@
+.ash-body { display: grid; gap: 12px; justify-items: center; }
+.ash-preview { width: 100%; max-width: 280px; height: auto; border-radius: 14px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12); }
+.ash-note { margin: 0; font-size: 14px; color: var(--muted, #5b6470); text-align: center; }
+.ash-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.ash-btn {
+  min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid #0b6b62;
+  background: #0b6b62; color: #fff; font: inherit; font-weight: 600; cursor: pointer;
+}
+.ash-btn--ghost { background: transparent; color: #0b6b62; }
