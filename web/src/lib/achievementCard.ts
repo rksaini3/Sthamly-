@@ -34,17 +34,21 @@ export const HEADLINE: Record<CardKind, { hi: string; en: string }> = {
   card: { hi: "कार्ड तैयार!", en: "Card Ready!" },
 };
 
-// Sirf wahi jawab jo "आपका काम तैयार है" se shuru ho aur jisme ✅ wali lines hon।
+// Sirf wahi jawab jisme "आपका काम तैयार है" ho aur jisme ✅ wali lines hon।
 // Kuch bhi na mile to null, taaki button sirf sahi jawab par dikhe।
+const HEADER = "आपका काम तैयार है";
+
 export function parseCompletion(text: string): CompletedItem[] | null {
   const lines = text
     .split("\n")
     .map((l) => l.trim())
     .filter((l) => l.length > 0);
-  if (lines.length < 2 || !lines[0]!.startsWith("आपका काम तैयार है")) return null;
+  // Live chat mein header se pehle "योजना बन गई…" wali line bhi aati hai, isliye header kahin bhi mil sakta hai।
+  const start = lines.findIndex((l) => l.startsWith(HEADER));
+  if (start < 0) return null;
 
   const items: CompletedItem[] = [];
-  for (const line of lines.slice(1)) {
+  for (const line of lines.slice(start + 1)) {
     const m = /^✅\s*([^:]+):\s*(.+)$/.exec(line);
     if (!m) continue;
     const kind = LABEL_TO_KIND[m[1]!.trim()];
