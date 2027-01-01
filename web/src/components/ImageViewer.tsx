@@ -178,7 +178,7 @@ export function ImageViewer({ src, alt, onClose, watermark = false }: ImageViewe
 
       {mode === "view" ? (
         <div className="iv-stage">
-          <img className="iv-img" src={src} alt={alt} />
+          <img className="iv-img" src={src} alt={alt} draggable={false} onContextMenu={(e) => e.preventDefault()} style={{ WebkitTouchCallout: "none", userSelect: "none" }} />
         </div>
       ) : (
         <div className="iv-stage iv-stage-edit">
