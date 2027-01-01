@@ -38,6 +38,7 @@ import { handleAppReview } from "./app-review";
 import { handleHistory } from "./routes/history";
 import { handleImages } from "./routes/images";
 import { handleCards } from "./routes/cards";
+import { handleShareStyle } from "./routes/share-style";
 import { handleImageTools } from "./routes/image-tools";
 import { handleImageChat } from "./routes/image-chat";
 import { handleDocumentChat } from "./routes/document-chat";
@@ -104,6 +105,7 @@ type Route =
   | "create"
   | "images"
   | "cards"
+  | "shareStyle"
   | "imageTools"
   | "imageChat"
   | "documentChat"
@@ -230,6 +232,7 @@ function routeFor(pathname: string): Route | null {
   if (pathname === "/api/app-review" || pathname.startsWith("/api/app-review/")) return "appReview";
   if (pathname === "/api/images" || pathname.startsWith("/api/images/")) return "images";
   if (pathname === "/api/cards") return "cards";
+  if (pathname === "/api/share-style") return "shareStyle";
   if (pathname.startsWith("/api/image-tools/")) return "imageTools";
   if (pathname.startsWith("/api/image-chat/")) return "imageChat";
   if (pathname.startsWith("/api/document-chat/")) return "documentChat";
@@ -347,6 +350,9 @@ export default {
           break;
         case "cards":
           response = await handleCards(request, env, ctx);
+          break;
+        case "shareStyle":
+          response = await handleShareStyle(request, env, ctx);
           break;
         case "imageTools":
           response = await handleImageTools(request, env, ctx);

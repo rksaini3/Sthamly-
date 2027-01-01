@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LAYOUTS, PALETTES, VISUALS, answerLayout, buildCaption, nextVariant, pickVariant, splitCard, stripMarkdown, topicOf } from "./answerCard";
+import { LAYOUTS, PALETTES, VISUALS, answerLayout, buildCaption, checklistPoints, firstNumber, nextVariant, pickVariant, splitCard, stripMarkdown, topicOf, variantFromStyle } from "./answerCard";
 
 // Har akshar 0.5 × size chaudha maan kar test karte hain।
 const measure = (size: number, s: string) => s.length * size * 0.5;
@@ -92,5 +92,30 @@ describe("topic aur caption", () => {
     expect(cap).toContain("शीर्षक");
     expect(cap).toContain("यह निष्कर्ष है।");
     expect(cap).toContain("sthamly.com/?ref=ABC");
+  });
+});
+
+describe("templates aur AI suzav", () => {
+  it("8 templates hain, aur AI ka naam sahi index mein jaata hai", () => {
+    expect(LAYOUTS.length).toBe(8);
+    const v = variantFromStyle({ template: "stat", palette: "noir" }, { palette: 0, layout: 0, visual: 2 });
+    expect(LAYOUTS[v.layout]).toBe("stat");
+    expect(PALETTES[v.palette]!.name).toBe("noir");
+    expect(v.visual).toBe(2);
+  });
+
+  it("galat naam par purana variant rahta hai", () => {
+    const base = { palette: 1, layout: 2, visual: 0 };
+    expect(variantFromStyle({ template: "xyz", palette: "abc" }, base)).toEqual(base);
+  });
+
+  it("pehla number nikalta hai, nahi mile to null", () => {
+    expect(firstNumber("कमाई ₹160.77 करोड़ रही")).toContain("160.77");
+    expect(firstNumber("कोई संख्या नहीं")).toBeNull();
+  });
+
+  it("checklist ke bindu banta hai", () => {
+    const pts = checklistPoints("पहला मुख्य बिंदु यहाँ है। दूसरा बिंदु भी यहाँ है।");
+    expect(pts.length).toBeGreaterThanOrEqual(2);
   });
 });
