@@ -23,6 +23,22 @@ interface Props {
 }
 
 const DEFAULT_LINK = "sthamly.com";
+
+// Chhote line icons (SVG path). Text ki jagah icon, taaki sheet mein jagah kam le।
+const ICON = {
+  share: "M18 8a3 3 0 1 0-3-3 3 3 0 0 0 3 3zM6 15a3 3 0 1 0-3-3 3 3 0 0 0 3 3zm12 7a3 3 0 1 0-3-3 3 3 0 0 0 3 3zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4",
+  refresh: "M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5",
+  copy: "M9 9h11v11H9zM5 15V5h10",
+  download: "M12 4v11m0 0l-4-4m4 4l4-4M5 20h14",
+};
+
+function IconSvg({ d }: { d: string }) {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={d} />
+    </svg>
+  );
+}
 // Itni baar "नया लुक" dabane ke baad AI se suzav lete hain।
 const AI_AFTER_RESTYLES = 3;
 
@@ -147,20 +163,36 @@ export function AnswerShareSheet({ text, onClose }: Props) {
 
         {url && (
           <div className="ash-actions">
-            <button type="button" className="ash-btn ash-btn--ghost" disabled={busy} onClick={() => void restyle()}>
-              {busy ? "सुझाव बन रहा है…" : "नया लुक"}
-            </button>
-            <button type="button" className="ash-btn ash-btn--ghost" onClick={() => void copyCaption()}>
-              कैप्शन कॉपी
-            </button>
-            <button type="button" className="ash-btn ash-btn--ghost" onClick={download}>
-              PNG डाउनलोड
-            </button>
             {canShareFiles && (
               <button type="button" className="ash-btn" onClick={() => void share()}>
-                शेयर करें
+                <IconSvg d={ICON.share} />
+                <span>शेयर करें</span>
               </button>
             )}
+            <div className="ash-icons">
+              <button
+                type="button"
+                className="ash-icon-btn"
+                disabled={busy}
+                onClick={() => void restyle()}
+                aria-label="नया लुक"
+                title="नया लुक"
+              >
+                <IconSvg d={ICON.refresh} />
+              </button>
+              <button
+                type="button"
+                className="ash-icon-btn"
+                onClick={() => void copyCaption()}
+                aria-label="कैप्शन कॉपी"
+                title="कैप्शन कॉपी"
+              >
+                <IconSvg d={ICON.copy} />
+              </button>
+              <button type="button" className="ash-icon-btn" onClick={download} aria-label="PNG डाउनलोड" title="PNG डाउनलोड">
+                <IconSvg d={ICON.download} />
+              </button>
+            </div>
           </div>
         )}
         {note && <p className="ash-note">{note}</p>}
