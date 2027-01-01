@@ -1,11 +1,19 @@
 // Sthamly AI web: jawab ka social-media share card. Neeche ke "शेयर" se khulta hai।
-// 9:16 PNG banta hai; user use download kar sakta hai, phone ke share sheet se bhej sakta hai, aur caption copy kar sakta hai।
-// Footer par user ka referral link aata hai (login ho to), warna sthamly.com।
+// 9:16 PNG banta hai; user download kar sakta hai, phone ke share sheet se bhej sakta hai, aur caption copy kar sakta hai।
+// "नया लुक": pehle kuch baar random, phir AI se design suzav (login ho to)। Footer par referral link।
 
 import { useEffect, useState } from "react";
 import { BottomSheet } from "./BottomSheet";
-import { buildCaption, nextVariant, pickVariant, renderAnswerCardPng, type CardVariant } from "../lib/answerCard";
+import {
+  buildCaption,
+  nextVariant,
+  pickVariant,
+  renderAnswerCardPng,
+  variantFromStyle,
+  type CardVariant,
+} from "../lib/answerCard";
 import { getReferral } from "../api/billing";
+import { chooseShareStyle } from "../api/shareStyle";
 import { useAuth } from "../auth/AuthProvider";
 import "./AnswerShareSheet.css";
 
@@ -15,6 +23,8 @@ interface Props {
 }
 
 const DEFAULT_LINK = "sthamly.com";
+// Itni baar "नया लुक" dabane ke baad AI se suzav lete hain।
+const AI_AFTER_RESTYLES = 3;
 
 export function AnswerShareSheet({ text, onClose }: Props) {
   const { getAccessToken } = useAuth();
@@ -22,9 +32,10 @@ export function AnswerShareSheet({ text, onClose }: Props) {
   const [url, setUrl] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [note, setNote] = useState<string | null>(null);
-  // Rang, visual aur layout: har khulne par alag chunta hai, "नया लुक" se badal sakte hain।
   const [variant, setVariant] = useState<CardVariant>(() => pickVariant());
-  // Referral link: login user ka. Na mile to sirf sthamly.com।
+  const [hook, setHook] = useState("");
+  const [restyles, setRestyles] = useState(0);
+  const [busy, setBusy] = useState(false);
   const [link, setLink] = useState<string>(DEFAULT_LINK);
 
   useEffect(() => {
@@ -47,7 +58,7 @@ export function AnswerShareSheet({ text, onClose }: Props) {
   useEffect(() => {
     let cancelled = false;
     let objectUrl: string | null = null;
-    renderAnswerCardPng(text, variant, link)
+    renderAnswerCardPng(text, variant, { footer: link, hook })
       .then((b) => {
         if (cancelled) return;
         objectUrl = URL.createObjectURL(b);
@@ -61,7 +72,33 @@ export function AnswerShareSheet({ text, onClose }: Props) {
       cancelled = true;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [text, variant, link]);
+  }, [text, variant, link, hook]);
+
+  async function restyle(): Promise<void> {
+    if (busy) return;
+    const count = restyles + 1;
+    setRestyles(count);
+    if (count >= AI_AFTER_RESTYLES) {
+      setBusy(true);
+      try {
+        const token = await getAccessToken();
+        if (token) {
+          const res = await chooseShareStyle(token, text);
+          if (res.style) {
+            setVariant((v) => variantFromStyle(res.style!, v));
+            setHook(res.style.hook);
+            setBusy(false);
+            return;
+          }
+        }
+      } catch {
+        // AI na chale to random look hi dikhayenge
+      }
+      setBusy(false);
+    }
+    setHook("");
+    setVariant((v) => nextVariant(v));
+  }
 
   const canShareFiles =
     typeof navigator !== "undefined" &&
@@ -87,7 +124,6 @@ export function AnswerShareSheet({ text, onClose }: Props) {
       await navigator.share({ files: [file], title: "Sthamly", text: buildCaption(text, link) });
       setNote(null);
     } catch (err) {
-      // User ne share band kiya: chup rehte hain. Asli error par PNG download de dete hain.
       if (err instanceof DOMException && err.name === "AbortError") return;
       setNote("शेयर नहीं हो सका, PNG डाउनलोड कर लें।");
     }
@@ -111,8 +147,8 @@ export function AnswerShareSheet({ text, onClose }: Props) {
 
         {url && (
           <div className="ash-actions">
-            <button type="button" className="ash-btn ash-btn--ghost" onClick={() => setVariant((v) => nextVariant(v))}>
-              नया लुक
+            <button type="button" className="ash-btn ash-btn--ghost" disabled={busy} onClick={() => void restyle()}>
+              {busy ? "सुझाव बन रहा है…" : "नया लुक"}
             </button>
             <button type="button" className="ash-btn ash-btn--ghost" onClick={() => void copyCaption()}>
               कैप्शन कॉपी

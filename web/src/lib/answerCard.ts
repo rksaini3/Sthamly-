@@ -1,6 +1,5 @@
 // Sthamly AI web: jawab ka share card (1080 × 1920 PNG). Neeche ke "शेयर" se banta hai, user ke tap par।
-// Card ka dhaanche: upar canvas se bana visual, beech mein chhota title, neeche chhota nishkarsh।
-// Har baar rang, visual aur layout random badalte hain, taki card ek jaisa na lage।
+// Alag-alag templates (dhaanche), rang, visual aur vishay ka icon। Template ka chunav random ya AI (server) se।
 import { CARD_H, CARD_W, wrapWords } from "./achievementCard";
 
 
@@ -29,6 +28,7 @@ const TEXT_W = 900;
 const TEXT_H = 1100;
 const SIZES = [54, 48, 42, 38, 34];
 const TITLE_SIZES = [80, 72, 64, 56];
+const BIG_TITLE_SIZES = [120, 104, 96, 88, 80];
 const BODY_SIZES = [52, 48, 44, 40, 36];
 const TITLE_MAX_CHARS = 90;
 const BODY_MAX_CHARS = 320;
@@ -40,7 +40,6 @@ export interface AnswerLayout {
 }
 
 // Font size aur lines tay karta hai। measure(size, text) = us size par text ki chaudai।
-// boxW / boxH: text ka dabba। sizes: kis size se shuru karke chhota karna hai।
 export function answerLayout(
   text: string,
   measure: (size: number, s: string) => number,
@@ -82,17 +81,23 @@ function clipChars(s: string, max: number): string {
   return `${chars.slice(0, max).join("").trimEnd()}…`;
 }
 
-// ---- Rang (palette), visual aur layout ----
+// Jawab mein pehla bada number (stat template ke liye)।
+export function firstNumber(answer: string): string | null {
+  const m = answer.match(/\d[\d,.]*\s?(%|करोड़|लाख|हज़ार|हजार)?/);
+  return m ? m[0].trim() : null;
+}
+
+// ---- Rang (palette) ----
 
 export interface CardPalette {
   name: string;
   top: string; // background gradient, upar
   bottom: string; // background gradient, neeche
-  accent: string; // visual ka rang
-  onAccent: string; // visual ke andar ki shape ka rang
+  accent: string; // visual, badge, band ka rang
+  onAccent: string; // accent par likha text
   panel: string; // safed (ya rang ka) panel
   ink: string; // panel ke andar ka text
-  light: string; // background par likha text (brand, title, footer)
+  light: string; // background par likha text
 }
 
 export const PALETTES: readonly CardPalette[] = [
@@ -104,13 +109,36 @@ export const PALETTES: readonly CardPalette[] = [
   { name: "noir", top: "#0f0f10", bottom: "#2b2b30", accent: "#00e5ff", onAccent: "#0f0f10", panel: "#1c1c21", ink: "#f5f5f5", light: "#f5f5f5" },
 ];
 
-// panel: safed panel par title aur nishkarsh। band: poori chaudai ka visual, neeche khula text। quote: visual ke neeche bada quote mark।
-export type CardLayout = "panel" | "band" | "quote";
-export const LAYOUTS: readonly CardLayout[] = ["panel", "band", "quote"];
+// ---- Templates (dhaanche): har ek ka apna layout ----
+// hero: upar visual, neeche title aur nishkarsh (bina box)
+// panel: upar visual, neeche safed box mein title aur nishkarsh
+// poster: bina visual, bada title, beech mein icon badge
+// stat: jawab ka pehla number bahut bada, neeche title
+// checklist: safed card, mukhya baaton par ✓ ke saath
+// split: baayein rang ka column (title + icon), daayein nishkarsh
+// quote: bada quote mark, title aur nishkarsh
+// breaking: upar rang ki patti (label), neeche bada title
+export const TEMPLATE_IDS = ["hero", "panel", "poster", "stat", "checklist", "split", "quote", "breaking"] as const;
+export type CardLayout = (typeof TEMPLATE_IDS)[number];
+export const LAYOUTS: readonly CardLayout[] = TEMPLATE_IDS;
 
-// Visual ka andaaz: rings (gol), bars (bar chart), waves (lehren), tiles (chaukor)।
+// Visual ka andaaz (hero/panel mein upar ka pattern): rings, bars, waves, tiles।
 export type CardVisual = "rings" | "bars" | "waves" | "tiles";
 export const VISUALS: readonly CardVisual[] = ["rings", "bars", "waves", "tiles"];
+
+// AI ke suzav (template aur palette ke naam) ko variant mein badalta hai। Naam galat ho to purana rahta hai।
+export function variantFromStyle(style: { template: string; palette: string }, base: CardVariant): CardVariant {
+  const palette = PALETTES.findIndex((p) => p.name === style.palette);
+  const layout = (LAYOUTS as readonly string[]).indexOf(style.template);
+  return {
+    palette: palette >= 0 ? palette : base.palette,
+    layout: layout >= 0 ? layout : base.layout,
+    visual: base.visual,
+  };
+}
+
+// Vishay: icon ke liye
+export type CardTopic = "film" | "sport" | "money" | "health" | "weather" | "tech" | "general";
 
 export interface CardVariant {
   palette: number;
@@ -118,7 +146,7 @@ export interface CardVariant {
   visual: number;
 }
 
-// Random rang, layout aur visual chunta hai। rand test mein badla ja sakta hai।
+// Random rang, template aur visual chunta hai। rand test mein badla ja sakta hai।
 export function pickVariant(rand: () => number = Math.random): CardVariant {
   return {
     palette: Math.floor(rand() * PALETTES.length),
@@ -136,42 +164,7 @@ export function nextVariant(current: CardVariant, rand: () => number = Math.rand
   return { ...current, palette: (current.palette + 1) % PALETTES.length };
 }
 
-// Har layout mein title, nishkarsh aur visual ki jagah।
-interface Geometry {
-  visual: { x: number; y: number; w: number; h: number; r: number };
-  brandY: number;
-  title: { x: number; y: number; w: number; h: number };
-  body: { x: number; y: number; w: number; h: number };
-  panel?: { x: number; y: number; w: number; h: number };
-  quoteMarkX?: number;
-}
-
-const GEOMETRY: Record<CardLayout, Geometry> = {
-  panel: {
-    visual: { x: 60, y: 60, w: CARD_W - 120, h: 700, r: 40 },
-    brandY: 790,
-    panel: { x: 60, y: 920, w: CARD_W - 120, h: 820 },
-    title: { x: 110, y: 940, w: 860, h: 330 },
-    body: { x: 110, y: 1300, w: 860, h: 400 },
-  },
-  band: {
-    visual: { x: 0, y: 0, w: CARD_W, h: 760, r: 0 },
-    brandY: 790,
-    title: { x: 90, y: 940, w: 900, h: 340 },
-    body: { x: 90, y: 1300, w: 900, h: 420 },
-  },
-  quote: {
-    visual: { x: 60, y: 60, w: CARD_W - 120, h: 700, r: 40 },
-    brandY: 790,
-    title: { x: 90, y: 940, w: 760, h: 330 },
-    body: { x: 90, y: 1300, w: 900, h: 400 },
-    quoteMarkX: CARD_W - 120,
-  },
-};
-
-// ---- Vishay ke hisab se SVG icon (bina AI, bina kharche ke) ----
-
-export type CardTopic = "film" | "sport" | "money" | "health" | "weather" | "tech" | "general";
+// ---- Vishay ka icon (SVG, bina AI, bina kharche ke) ----
 
 const TOPIC_RULES: { topic: CardTopic; re: RegExp }[] = [
   { topic: "film", re: /फिल्म|फ़िल्म|बॉक्स ऑफिस|सिनेमा|ओटीटी|movie|film|box office/i },
@@ -221,7 +214,8 @@ export function buildCaption(answer: string, link: string): string {
   return [title, short, `— Sthamly AI से · ${link}`].filter((s) => s.length > 0).join("\n\n");
 }
 
-// Browser mein PNG banata hai।
+// ---- Render ----
+
 // Sthamly ka logo (public/brand-logo.png). Load na ho to card logo ke bina banta hai.
 function loadLogo(): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
@@ -232,11 +226,17 @@ function loadLogo(): Promise<HTMLImageElement | null> {
   });
 }
 
+export interface RenderOptions {
+  footer?: string; // neeche ka link
+  hook?: string; // AI ki chhoti line (breaking aur quote templates mein)
+}
+
 export async function renderAnswerCardPng(
   answer: string,
   variant: CardVariant = pickVariant(),
-  footer: string = "sthamly.com",
+  opts: RenderOptions = {},
 ): Promise<Blob> {
+  const footer = opts.footer ?? "sthamly.com";
   const logo = await loadLogo();
   const canvas = document.createElement("canvas");
   canvas.width = CARD_W;
@@ -245,54 +245,106 @@ export async function renderAnswerCardPng(
   if (!ctx) return Promise.reject(new Error("canvas_unavailable"));
 
   const palette = PALETTES[variant.palette] ?? PALETTES[0]!;
-  const layoutName = LAYOUTS[variant.layout] ?? LAYOUTS[0]!;
-  const visualName = VISUALS[variant.visual] ?? VISUALS[0]!;
-  const g = GEOMETRY[layoutName];
+  const template = LAYOUTS[variant.layout] ?? LAYOUTS[0]!;
+  const visual = VISUALS[variant.visual] ?? VISUALS[0]!;
+  const topic = topicOf(answer);
   const { title, body } = splitCard(answer);
+  const icon = await loadTopicIcon(topic, palette);
 
-  const titleLay = answerLayout(
-    title,
-    (size, s) => {
-      ctx.font = `700 ${size}px ${FONT}`;
-      return ctx.measureText(s).width;
-    },
-    g.title.w,
-    g.title.h,
-    TITLE_SIZES,
-  );
-  const bodyLay = answerLayout(
-    body,
-    (size, s) => {
-      ctx.font = `500 ${size}px ${FONT}`;
-      return ctx.measureText(s).width;
-    },
-    g.body.w,
-    g.body.h,
-    BODY_SIZES,
-  );
-
-  const icon = await loadTopicIcon(topicOf(answer), palette);
+  const measureWith = (weight: number) => (size: number, s: string) => {
+    ctx.font = `${weight} ${size}px ${FONT}`;
+    return ctx.measureText(s).width;
+  };
+  const fitTitle = (w: number, h: number, sizes: readonly number[] = TITLE_SIZES) =>
+    answerLayout(title, measureWith(700), w, h, sizes);
+  const fitBody = (w: number, h: number) => answerLayout(body, measureWith(500), w, h, BODY_SIZES);
 
   drawBackground(ctx, palette);
-  drawVisual(ctx, palette, visualName, g.visual, icon);
-  drawLogoSmall(ctx, logo, 90, g.brandY);
 
-  if (g.panel) {
-    ctx.fillStyle = palette.panel;
-    roundRect(ctx, g.panel.x, g.panel.y, g.panel.w, g.panel.h, 32);
-    ctx.fill();
+  switch (template) {
+    case "hero":
+      drawVisualBox(ctx, palette, visual, { x: 60, y: 60, w: CARD_W - 120, h: 700, r: 40 }, icon);
+      drawBrandRow(ctx, logo, 90, 790, palette.light);
+      drawLines(ctx, fitTitle(900, 340), { x: 90, y: 940 }, palette.light);
+      drawLines(ctx, fitBody(900, 420), { x: 90, y: 1300 }, palette.light);
+      break;
+    case "panel":
+      drawVisualBox(ctx, palette, visual, { x: 60, y: 60, w: CARD_W - 120, h: 700, r: 40 }, icon);
+      drawBrandRow(ctx, logo, 90, 790, palette.light);
+      fillRound(ctx, palette.panel, 60, 920, CARD_W - 120, 820, 32);
+      drawLines(ctx, fitTitle(860, 330), { x: 110, y: 960 }, palette.ink);
+      drawLines(ctx, fitBody(860, 460), { x: 110, y: 1320 }, palette.ink);
+      break;
+    case "poster": {
+      drawBrandRow(ctx, logo, 90, 60, palette.light);
+      drawBadge(ctx, palette, icon, CARD_W / 2, 430, 130);
+      drawLines(ctx, fitTitle(900, 620, BIG_TITLE_SIZES), { x: 90, y: 640 }, palette.light);
+      drawLines(ctx, fitBody(900, 400), { x: 90, y: 1320 }, palette.light);
+      break;
+    }
+    case "stat": {
+      drawBrandRow(ctx, logo, 90, 60, palette.light);
+      const num = firstNumber(answer);
+      ctx.textAlign = "center";
+      ctx.fillStyle = palette.accent;
+      if (num) {
+        ctx.font = `700 ${num.length > 6 ? 200 : 280}px ${FONT}`;
+        ctx.fillText(num, CARD_W / 2, 680);
+      } else {
+        drawBadge(ctx, palette, icon, CARD_W / 2, 560, 170);
+      }
+      drawLines(ctx, fitTitle(900, 300, TITLE_SIZES), { x: 90, y: 860 }, palette.light);
+      drawLines(ctx, fitBody(900, 420), { x: 90, y: 1240 }, palette.light);
+      break;
+    }
+    case "checklist": {
+      fillRound(ctx, palette.panel, 60, 160, CARD_W - 120, 1540, 40);
+      drawBrandRow(ctx, logo, 90, 40, palette.light);
+      drawLines(ctx, fitTitle(860, 300), { x: 110, y: 200 }, palette.ink);
+      const points = checklistPoints(body);
+      let y = 560;
+      for (const pt of points) {
+        ctx.fillStyle = palette.accent;
+        ctx.beginPath();
+        ctx.arc(150, y + 10, 26, 0, Math.PI * 2);
+        ctx.fill();
+        drawLines(ctx, answerLayout(pt, measureWith(500), 760, 180, [42, 38, 34]), { x: 200, y }, palette.ink);
+        y += 220;
+      }
+      break;
+    }
+    case "split": {
+      ctx.fillStyle = palette.accent;
+      ctx.fillRect(0, 0, 420, CARD_H);
+      drawBadge(ctx, palette, icon, 210, 330, 110);
+      drawLines(ctx, answerLayout(title, measureWith(700), 340, 760, [56, 48, 44, 40]), { x: 40, y: 600 }, palette.onAccent);
+      drawLines(ctx, fitBody(520, 1500), { x: 480, y: 240 }, palette.light);
+      break;
+    }
+    case "quote": {
+      drawBrandRow(ctx, logo, 90, 60, palette.light);
+      ctx.textAlign = "left";
+      ctx.fillStyle = palette.accent;
+      ctx.font = `700 320px ${FONT}`;
+      ctx.fillText("\u201C", 80, 470);
+      drawLines(ctx, fitTitle(900, 460), { x: 90, y: 560 }, palette.light);
+      drawLines(ctx, fitBody(900, 560), { x: 90, y: 1120 }, palette.light);
+      break;
+    }
+    case "breaking": {
+      ctx.fillStyle = palette.accent;
+      ctx.fillRect(0, 0, CARD_W, 300);
+      ctx.textAlign = "left";
+      ctx.fillStyle = palette.onAccent;
+      ctx.font = `700 72px ${FONT}`;
+      const label = opts.hook && opts.hook.trim().length > 0 ? clipChars(opts.hook.trim(), 40) : "सारांश";
+      ctx.fillText(label, 90, 190);
+      drawBrandRow(ctx, logo, 90, 380, palette.light);
+      drawLines(ctx, fitTitle(900, 520, BIG_TITLE_SIZES), { x: 90, y: 520 }, palette.light);
+      drawLines(ctx, fitBody(900, 620), { x: 90, y: 1140 }, palette.light);
+      break;
+    }
   }
-  const textColor = g.panel ? palette.ink : palette.light;
-
-  if (g.quoteMarkX !== undefined) {
-    ctx.textAlign = "right";
-    ctx.fillStyle = palette.accent;
-    ctx.font = `700 220px ${FONT}`;
-    ctx.fillText("\u201D", g.quoteMarkX, g.title.y + 200);
-  }
-
-  drawLines(ctx, titleLay, g.title, textColor);
-  drawLines(ctx, bodyLay, g.body, textColor);
 
   ctx.textAlign = "center";
   ctx.fillStyle = palette.light;
@@ -304,6 +356,16 @@ export async function renderAnswerCardPng(
   });
 }
 
+// Checklist ke liye: body ko mukhya baaton mein todna (•, । ya nayi line se)।
+export function checklistPoints(body: string): string[] {
+  const parts = body
+    .split(/•|\n|(?<=।)/)
+    .map((s) => s.replace(/^[\s•-]+/, "").trim())
+    .filter((s) => s.length > 3);
+  const picked = parts.slice(0, 5).map((s) => clipChars(s, 90));
+  return picked.length > 0 ? picked : [clipChars(body, 90)].filter((s) => s.length > 0);
+}
+
 function drawBackground(ctx: CanvasRenderingContext2D, p: CardPalette): void {
   const bg = ctx.createLinearGradient(0, 0, 0, CARD_H);
   bg.addColorStop(0, p.top);
@@ -312,8 +374,26 @@ function drawBackground(ctx: CanvasRenderingContext2D, p: CardPalette): void {
   ctx.fillRect(0, 0, CARD_W, CARD_H);
 }
 
-// Upar ka visual canvas se banta hai: koi photo ya font nahi chahiye।
-function drawVisual(
+function fillRound(ctx: CanvasRenderingContext2D, color: string, x: number, y: number, w: number, h: number, r: number): void {
+  ctx.fillStyle = color;
+  roundRect(ctx, x, y, w, h, r);
+  ctx.fill();
+}
+
+// Gol badge par icon (visual ke bina templates ke liye)।
+function drawBadge(ctx: CanvasRenderingContext2D, p: CardPalette, icon: HTMLImageElement | null, cx: number, cy: number, r: number): void {
+  ctx.fillStyle = p.onAccent;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fill();
+  if (icon) {
+    const s = r * 1.3;
+    ctx.drawImage(icon, cx - s / 2, cy - s / 2, s, s);
+  }
+}
+
+// Upar ka visual: rang ka box, andar pattern, beech mein icon badge।
+function drawVisualBox(
   ctx: CanvasRenderingContext2D,
   p: CardPalette,
   kind: CardVisual,
@@ -339,10 +419,6 @@ function drawVisual(
       ctx.arc(cx, cy, 70 + i * 52, 0, Math.PI * 2);
       ctx.stroke();
     }
-    ctx.globalAlpha = 1;
-    ctx.beginPath();
-    ctx.arc(cx, cy, 70, 0, Math.PI * 2);
-    ctx.fill();
   } else if (kind === "bars") {
     const n = 7;
     const gap = 36;
@@ -384,35 +460,28 @@ function drawVisual(
       }
     }
   }
-
-  // Beech mein vishay ka icon, ek gol badge par
   ctx.globalAlpha = 1;
-  ctx.fillStyle = p.onAccent;
-  ctx.beginPath();
-  ctx.arc(cx, cy, 150, 0, Math.PI * 2);
-  ctx.fill();
-  if (icon) ctx.drawImage(icon, cx - 100, cy - 100, 200, 200);
-
+  drawBadge(ctx, p, icon, cx, cy, 150);
   ctx.restore();
 }
 
-// Chhota logo aur brand ka naam, bayein taraf।
-function drawLogoSmall(ctx: CanvasRenderingContext2D, logo: HTMLImageElement | null, x: number, y: number): void {
+// Chhota logo aur brand ka naam। y = logo ka upar wala kinara।
+function drawBrandRow(ctx: CanvasRenderingContext2D, logo: HTMLImageElement | null, x: number, y: number, color: string): void {
   if (logo) ctx.drawImage(logo, x, y, 90, 90);
   ctx.textAlign = "left";
   ctx.font = `700 52px ${FONT}`;
-  ctx.fillStyle = "#ffffff";
+  ctx.fillStyle = color;
   ctx.fillText("Sthamly", x + 110, y + 66);
 }
 
-function drawLines(ctx: CanvasRenderingContext2D, lay: AnswerLayout, box: { x: number; y: number }, color: string): void {
+function drawLines(ctx: CanvasRenderingContext2D, lay: AnswerLayout, at: { x: number; y: number }, color: string): void {
   ctx.textAlign = "left";
   ctx.fillStyle = color;
   ctx.font = `500 ${lay.size}px ${FONT}`;
   const lineH = Math.round(lay.size * 1.5);
-  let y = box.y + lay.size;
+  let y = at.y + lay.size;
   for (const line of lay.lines) {
-    ctx.fillText(line, box.x, y);
+    ctx.fillText(line, at.x, y);
     y += lineH;
   }
 }
