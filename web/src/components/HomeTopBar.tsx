@@ -126,7 +126,7 @@ export function HomeTopBar({ onOpenMenu, onNewChat, onOpenScanner, exportSlot }:
         {onOpenScanner && (
           <button
             type="button"
-            className="htb-icon-btn"
+            className="htb-icon-btn htb-icon-right"
             onClick={onOpenScanner}
             title="QR स्कैन करें"
             aria-label="QR स्कैन करें"
@@ -142,7 +142,7 @@ export function HomeTopBar({ onOpenMenu, onNewChat, onOpenScanner, exportSlot }:
 
         <button
           type="button"
-          className="htb-icon-btn"
+          className={onOpenScanner ? "htb-icon-btn" : "htb-icon-btn htb-icon-right"}
           onClick={onNewChat}
           aria-label={t(lang, "newChat")}
           title={t(lang, "newChat")}

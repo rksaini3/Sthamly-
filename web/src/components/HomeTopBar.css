@@ -92,6 +92,12 @@
 
 .htb-pill-wrap {
   position: relative;
+  margin-right: 10px;
+}
+
+/* Pill ke baad wale pehle icon ko right kinare par bhejte hain, beech mein saans lene ki jagah rahe */
+.htb-icon-right {
+  margin-left: auto;
 }
 
 .htb-pop {
@@ -136,6 +142,7 @@
 /* Chhote phone (360px) par sab ek line mein aa jaaye, isliye thoda chhota */
 @media (max-width: 400px) {
   .htb-row { gap: 6px; padding: 0 8px 0 6px; }
+  .htb-pill-wrap { margin-right: 6px; }
   .htb-icon-btn { width: 36px; height: 36px; }
   .htb-pill { height: 32px; font-size: 12px; padding: 0 3px 0 10px; gap: 4px; }
   .htb-pill-upgrade { height: 24px; }
