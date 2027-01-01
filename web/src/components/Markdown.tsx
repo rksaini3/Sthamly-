@@ -77,6 +77,9 @@ function renderInline(nodes: Inline[]): ReactNode[] {
           // Presentation: website jaisa card aur full-screen viewer (download, share, code).
           return <AppPreview key={i} id={slideId} title={plainText(n.c)} basePath="/api/slide" />;
         }
+        if (/डाउनलोड करें/.test(plainText(n.c))) {
+          return <FileDownloadLink key={i} href={n.href} label={plainText(n.c)} />;
+        }
         return (
           <a key={i} href={n.href} target="_blank" rel="noopener noreferrer">
             {renderInline(n.c)}
@@ -94,6 +97,49 @@ function renderInline(nodes: Inline[]): ReactNode[] {
         );
     }
   });
+}
+
+// Document ka download: naye tab ki jagah file seedha phone mein download hoti hai (signed link par bhi)।
+const MIME_EXT: Record<string, string> = {
+  "application/pdf": "pdf",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "docx",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "xlsx",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation": "pptx",
+  "text/html": "html",
+  "text/markdown": "md",
+  "text/plain": "txt",
+};
+
+function FileDownloadLink({ href, label }: { href: string; label: string }) {
+  const [busy, setBusy] = useState(false);
+  async function download(): Promise<void> {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const res = await fetch(href);
+      if (!res.ok) throw new Error("download_failed");
+      const blob = await res.blob();
+      const ext = MIME_EXT[blob.type.split(";")[0] ?? ""] ?? "bin";
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `sthamly-file.${ext}`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 10000);
+    } catch {
+      // Download na ho to link naye tab mein khol dete hain
+      window.open(href, "_blank", "noopener,noreferrer");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <button type="button" className="md-file-download" onClick={() => void download()} disabled={busy}>
+      {busy ? "डाउनलोड हो रहा है…" : label}
+    </button>
+  );
 }
 
 // Tasveer par phone ka apna menu (copy, edit, save) na khule

@@ -145,3 +145,16 @@
   text-decoration: underline;
   cursor: pointer;
 }
+
+/* Document download: link jaisa, par button (naye tab ki jagah file download hoti hai) */
+.md .md-file-download {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-decoration: underline;
+  text-align: left;
+  cursor: pointer;
+}
+.md .md-file-download:disabled { opacity: 0.6; cursor: default; }
