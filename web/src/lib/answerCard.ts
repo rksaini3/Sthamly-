@@ -169,6 +169,58 @@ const GEOMETRY: Record<CardLayout, Geometry> = {
   },
 };
 
+// ---- Vishay ke hisab se SVG icon (bina AI, bina kharche ke) ----
+
+export type CardTopic = "film" | "sport" | "money" | "health" | "weather" | "tech" | "general";
+
+const TOPIC_RULES: { topic: CardTopic; re: RegExp }[] = [
+  { topic: "film", re: /फिल्म|फ़िल्म|बॉक्स ऑफिस|सिनेमा|ओटीटी|movie|film|box office/i },
+  { topic: "sport", re: /खेल|मैच|खिलाड़ी|क्रिकेट|बॉक्सिंग|ओलंपिक|फुटबॉल|cricket|match|sport|football|boxing/i },
+  { topic: "money", re: /रुपये|रुपए|₹|पैसा|बजट|बाज़ार|बाजार|शेयर|बैंक|महंगाई|कीमत|market|price|bank|budget/i },
+  { topic: "health", re: /सेहत|स्वास्थ्य|बीमारी|डॉक्टर|दवा|अस्पताल|health|doctor|medicine|hospital/i },
+  { topic: "weather", re: /मौसम|बारिश|ठंड|गर्मी|तापमान|तूफ़ान|तूफान|weather|rain|temperature/i },
+  { topic: "tech", re: /तकनीक|फोन|मोबाइल|इंटरनेट|ऐप|एआई|सॉफ्टवेयर|tech|\bapp\b|software|computer|\bAI\b/i },
+];
+
+// Jawab ke shabdon se vishay chunta hai। Kuch bhi na mile to general।
+export function topicOf(answer: string): CardTopic {
+  for (const rule of TOPIC_RULES) {
+    if (rule.re.test(answer)) return rule.topic;
+  }
+  return "general";
+}
+
+// fg = icon ka rang, bg = andar ke kat ka rang। viewBox 200×200।
+function topicSvg(topic: CardTopic, fg: string, bg: string): string {
+  const head = `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200">`;
+  const body: Record<CardTopic, string> = {
+    film: `<rect x="40" y="60" width="120" height="90" rx="10" fill="${fg}"/><circle cx="70" cy="45" r="14" fill="${fg}"/><circle cx="130" cy="45" r="14" fill="${fg}"/><circle cx="100" cy="105" r="22" fill="${bg}"/>`,
+    sport: `<circle cx="100" cy="100" r="62" fill="${fg}"/><path d="M52 70 Q100 100 52 130 M148 70 Q100 100 148 130" stroke="${bg}" stroke-width="8" fill="none"/>`,
+    money: `<ellipse cx="100" cy="60" rx="60" ry="20" fill="${fg}"/><rect x="40" y="60" width="120" height="30" fill="${fg}"/><ellipse cx="100" cy="90" rx="60" ry="20" fill="${fg}"/><rect x="40" y="90" width="120" height="30" fill="${fg}"/><ellipse cx="100" cy="120" rx="60" ry="20" fill="${fg}"/><path d="M40 75 Q100 95 160 75" stroke="${bg}" stroke-width="5" fill="none"/>`,
+    health: `<path d="M100 160 C40 115 30 80 55 62 C75 48 95 60 100 75 C105 60 125 48 145 62 C170 80 160 115 100 160 Z" fill="${fg}"/><path d="M45 105 H80 L92 85 L108 125 L120 105 H155" stroke="${bg}" stroke-width="8" fill="none"/>`,
+    weather: `<circle cx="75" cy="75" r="30" fill="${fg}"/><path d="M60 150 H150 A28 28 0 0 0 150 95 A40 40 0 0 0 80 100 A28 28 0 0 0 60 150 Z" fill="${fg}"/>`,
+    tech: `<rect x="55" y="55" width="90" height="90" rx="12" fill="${fg}"/><rect x="75" y="75" width="50" height="50" rx="6" fill="${bg}"/><path d="M75 40 V55 M100 40 V55 M125 40 V55 M75 145 V160 M100 145 V160 M125 145 V160 M40 75 H55 M40 100 H55 M40 125 H55 M145 75 H160 M145 100 H160 M145 125 H160" stroke="${fg}" stroke-width="8"/>`,
+    general: `<circle cx="100" cy="85" r="45" fill="${fg}"/><rect x="80" y="125" width="40" height="25" rx="6" fill="${fg}"/><rect x="85" y="150" width="30" height="10" fill="${fg}"/>`,
+  };
+  return `${head}${body[topic]}</svg>`;
+}
+
+function loadTopicIcon(topic: CardTopic, p: CardPalette): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(topicSvg(topic, p.accent, p.onAccent))}`;
+  });
+}
+
+// Share ke liye caption: title, chhota nishkarsh aur link।
+export function buildCaption(answer: string, link: string): string {
+  const { title, body } = splitCard(answer);
+  const short = clipChars(body, 200);
+  return [title, short, `— Sthamly AI से · ${link}`].filter((s) => s.length > 0).join("\n\n");
+}
+
 // Browser mein PNG banata hai।
 // Sthamly ka logo (public/brand-logo.png). Load na ho to card logo ke bina banta hai.
 function loadLogo(): Promise<HTMLImageElement | null> {
@@ -180,7 +232,11 @@ function loadLogo(): Promise<HTMLImageElement | null> {
   });
 }
 
-export async function renderAnswerCardPng(answer: string, variant: CardVariant = pickVariant()): Promise<Blob> {
+export async function renderAnswerCardPng(
+  answer: string,
+  variant: CardVariant = pickVariant(),
+  footer: string = "sthamly.com",
+): Promise<Blob> {
   const logo = await loadLogo();
   const canvas = document.createElement("canvas");
   canvas.width = CARD_W;
@@ -215,8 +271,10 @@ export async function renderAnswerCardPng(answer: string, variant: CardVariant =
     BODY_SIZES,
   );
 
+  const icon = await loadTopicIcon(topicOf(answer), palette);
+
   drawBackground(ctx, palette);
-  drawVisual(ctx, palette, visualName, g.visual);
+  drawVisual(ctx, palette, visualName, g.visual, icon);
   drawLogoSmall(ctx, logo, 90, g.brandY);
 
   if (g.panel) {
@@ -239,7 +297,7 @@ export async function renderAnswerCardPng(answer: string, variant: CardVariant =
   ctx.textAlign = "center";
   ctx.fillStyle = palette.light;
   ctx.font = `500 36px ${FONT}`;
-  ctx.fillText("sthamly.com", CARD_W / 2, 1820);
+  ctx.fillText(footer, CARD_W / 2, 1820);
 
   return new Promise((resolve, reject) => {
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("png_failed"))), "image/png");
@@ -260,6 +318,7 @@ function drawVisual(
   p: CardPalette,
   kind: CardVisual,
   box: { x: number; y: number; w: number; h: number; r: number },
+  icon: HTMLImageElement | null,
 ): void {
   ctx.save();
   roundRect(ctx, box.x, box.y, box.w, box.h, box.r);
@@ -325,6 +384,14 @@ function drawVisual(
       }
     }
   }
+
+  // Beech mein vishay ka icon, ek gol badge par
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = p.onAccent;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 150, 0, Math.PI * 2);
+  ctx.fill();
+  if (icon) ctx.drawImage(icon, cx - 100, cy - 100, 200, 200);
 
   ctx.restore();
 }

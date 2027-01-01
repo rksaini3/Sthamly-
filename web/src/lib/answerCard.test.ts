@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LAYOUTS, PALETTES, VISUALS, answerLayout, nextVariant, pickVariant, splitCard, stripMarkdown } from "./answerCard";
+import { LAYOUTS, PALETTES, VISUALS, answerLayout, buildCaption, nextVariant, pickVariant, splitCard, stripMarkdown, topicOf } from "./answerCard";
 
 // Har akshar 0.5 × size chaudha maan kar test karte hain।
 const measure = (size: number, s: string) => s.length * size * 0.5;
@@ -77,5 +77,20 @@ describe("stripMarkdown", () => {
     expect(stripMarkdown("## शीर्षक\n**बोल्ड** और `कोड`\n- पहला\n[लिंक](https://x.y)")).toBe(
       "शीर्षक\nबोल्ड और कोड\n• पहला\nलिंक (https://x.y)",
     );
+  });
+});
+
+describe("topic aur caption", () => {
+  it("shabdon se vishay chunta hai", () => {
+    expect(topicOf("बॉक्स ऑफिस पर फिल्म की कमाई")).toBe("film");
+    expect(topicOf("क्रिकेट मैच में टीम जीती")).toBe("sport");
+    expect(topicOf("कोई बात नहीं")).toBe("general");
+  });
+
+  it("caption mein title, nishkarsh aur link hota hai", () => {
+    const cap = buildCaption("शीर्षक\nयह निष्कर्ष है।", "sthamly.com/?ref=ABC");
+    expect(cap).toContain("शीर्षक");
+    expect(cap).toContain("यह निष्कर्ष है।");
+    expect(cap).toContain("sthamly.com/?ref=ABC");
   });
 });
