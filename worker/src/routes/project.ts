@@ -7,6 +7,7 @@
 
 import { authenticate } from "../auth";
 import { assertBudget } from "../budget";
+import { assertCredits, CREDITS_CARD, CREDITS_IMAGE, spendCredits } from "../credits";
 import { assertSecretsPresent, loadConfig, type Config, type Env } from "../env";
 import { ApiError, toErrorResponse } from "../errors";
 import { loadUserContext, type UserContext } from "../plan";
@@ -256,6 +257,13 @@ async function claimStep(db: SupabaseClient, step: StepRow, nowMs: number): Prom
   }
 }
 
+// Chat/project ke kaam ka credit: tasveer aur card (paid plan par).
+function stepCreditCost(kind: CreateKind): number {
+  if (kind === "image") return CREDITS_IMAGE;
+  if (kind === "card") return CREDITS_CARD;
+  return 0;
+}
+
 // Ek kaam chalata hai: limit aur budget dekhta hai, file banati hai, store karti hai.
 // Limit ya budget ka error throw hota hai (kaam claim nahi hota). Provider ka error "failed" nateeja banta hai.
 async function executeStep(
@@ -273,6 +281,9 @@ async function executeStep(
     feature: budgetFeatureFor(step.kind),
     isFreePlan: ctx.plan.plan === "free",
   });
+  // Credits: paid plan par tasveer/card ka kharcha (/api/images aur /api/create jaisa). Sirf safal hone par katega.
+  const creditCost = stepCreditCost(step.kind);
+  if (creditCost > 0 && ctx.plan.plan !== "free") await assertCredits(db, ctx.userId, creditCost);
 
   await claimStep(db, step, Date.now());
   await db.update("projects", `id=eq.${project.id}`, { status: "running" });
@@ -291,6 +302,10 @@ async function executeStep(
     });
     await markReady(db, row.id, stored.path, stored.mimeType, stored.sizeBytes);
     await db.update("project_steps", `id=eq.${step.id}`, { status: "ready", file_id: row.id });
+    if (creditCost > 0 && ctx.plan.plan !== "free") {
+      const charged = await spendCredits(db, ctx.userId, creditCost, `proj:${requestId}`).catch(() => false);
+      if (!charged) console.error(JSON.stringify({ event: "project_credit_charge_failed", kind: step.kind }));
+    }
 
     execCtx.waitUntil(
       recordUsage(db, {
