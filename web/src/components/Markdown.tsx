@@ -1,7 +1,9 @@
 // Sthamly AI web: jawab ka markdown text React elements mein dikhata hai.
 // dangerouslySetInnerHTML kabhi nahi. Links sirf http/https, aur naye tab mein.
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { useAuth } from "../auth/AuthProvider";
+import { getDownloadUrl } from "../api/create";
 import "katex/dist/katex.min.css";
 import { renderMath } from "../lib/mathRender";
 import { appViewId, parseMarkdown, slideViewId, type Block, type Inline } from "../lib/markdown";
@@ -145,27 +147,64 @@ function FileDownloadLink({ href, label }: { href: string; label: string }) {
 // Tasveer par phone ka apna menu (copy, edit, save) na khule
 const IMG_NO_MENU: React.CSSProperties = { WebkitTouchCallout: "none", userSelect: "none" };
 
+// Save hui chat mein tasveer ka stable path (/api/create/<id>/image). Signed link 1 ghante mein expire hota hai,
+// isliye dikhane se pehle naya link laate hain.
+const STABLE_IMG_RE = /^\/api\/create\/([0-9a-f-]{36})\/image$/i;
+
+function ImageFigure({ src, alt, onImageOpen, url }: { src: string; alt: string; onImageOpen?: ImageOpen; url: string | null }) {
+  return (
+    <figure className="md-image">
+      <button
+        type="button"
+        className="md-image-open"
+        onClick={() => url && onImageOpen?.(url, alt)}
+        aria-label={alt ? `${alt} बड़ा करके देखें` : "तस्वीर बड़ी करके देखें"}
+      >
+        <img src={url ?? src} alt={alt} loading="lazy" draggable={false} onContextMenu={(e) => e.preventDefault()} style={IMG_NO_MENU} />
+      </button>
+      <figcaption>
+        {/* Share bhi in-app viewer se hota hai (free plan ka watermark wahin lagta hai) */}
+        <button type="button" className="md-image-download" onClick={() => url && onImageOpen?.(url, alt)}>
+          शेयर करें
+        </button>
+      </figcaption>
+    </figure>
+  );
+}
+
+// Save hui tasveer: naya signed link Worker se laakar dikhata hai.
+function StableImage({ id, alt, onImageOpen }: { id: string; alt: string; onImageOpen?: ImageOpen }) {
+  const { getAccessToken } = useAuth();
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const token = await getAccessToken();
+        if (!token) return;
+        const signed = await getDownloadUrl(token, id);
+        if (!cancelled) setUrl(signed);
+      } catch {
+        // Link na mile to tasveer ki jagah khaali frame
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [id, getAccessToken]);
+  if (url === null) return <figure className="md-image md-image-loading" aria-label={alt} />;
+  return <ImageFigure src="" alt={alt} onImageOpen={onImageOpen} url={url} />;
+}
+
 function renderBlock(b: Block, i: number, onImageOpen?: ImageOpen): ReactNode {
   switch (b.t) {
-    case "img":
-      return (
-        <figure key={i} className="md-image">
-          <button
-            type="button"
-            className="md-image-open"
-            onClick={() => onImageOpen?.(b.src, b.alt)}
-            aria-label={b.alt ? `${b.alt} बड़ा करके देखें` : "तस्वीर बड़ी करके देखें"}
-          >
-            <img src={b.src} alt={b.alt} loading="lazy" draggable={false} onContextMenu={(e) => e.preventDefault()} style={IMG_NO_MENU} />
-          </button>
-          <figcaption>
-            {/* Direct link nahi: download bhi in-app viewer se hota hai (free plan ka watermark wahin lagta hai) */}
-            <button type="button" className="md-image-download" onClick={() => onImageOpen?.(b.src, b.alt)}>
-              डाउनलोड करें
-            </button>
-          </figcaption>
-        </figure>
-      );
+    case "img": {
+      const stable = STABLE_IMG_RE.exec(b.src);
+      if (stable && stable[1]) {
+        return <StableImage key={i} id={stable[1]} alt={b.alt} onImageOpen={onImageOpen} />;
+      }
+      return <ImageFigure key={i} src={b.src} alt={b.alt} onImageOpen={onImageOpen} url={b.src} />;
+    }
     case "p":
       return <p key={i}>{renderInline(b.c)}</p>;
     case "h":

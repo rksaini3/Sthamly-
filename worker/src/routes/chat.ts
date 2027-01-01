@@ -825,7 +825,13 @@ async function handleCreateRoute(
       .filter((f) => f.kind === "website")
       .map((f) => fileMarkdown(f.kind, f.title, f.download_url, f.id))
       .join("\n\n");
-    const savedReply = savedAppLinks.length > 0 ? `${summary}\n\n${savedAppLinks}` : summary;
+    // Tasveer ka stable path saved jawab mein: signed link expire hone ke baad bhi reload par tasveer dikhe.
+    const savedImages = files
+      .filter((f) => f.kind === "image" || f.kind === "card")
+      .map((f) => fileMarkdown(f.kind, f.title, `/api/create/${f.id}/image`, f.id))
+      .join("\n\n");
+    const savedParts = [summary, savedAppLinks, savedImages].filter((p) => p.length > 0);
+    const savedReply = savedParts.join("\n\n");
 
     if (conversationId !== null) {
       execCtx.waitUntil(

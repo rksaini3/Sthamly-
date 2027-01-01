@@ -121,7 +121,7 @@ const FENCE_RE = /^\s*```/;
 // Fence ke saath bhasha ka naam: ```ts, ```python. Khaali ho to lang nahi jodte.
 const FENCE_LANG_RE = /^\s*```\s*([\w+#.-]*)/;
 // Poori line ek tasveer ho: ![alt](https://...). Sirf http/https; baaki safeHref se bahar.
-const IMAGE_LINE_RE = /^\s*!\[([^\]\n]*)\]\((https?:\/\/[^\s)]+)\)\s*$/;
+const IMAGE_LINE_RE = /^\s*!\[([^\]\n]*)\]\((https?:\/\/[^\s)]+|\/api\/create\/[0-9a-f-]{36}\/image)\)\s*$/i;
 // Table: 'a | b' line ke baad '--- | ---' separator line.
 const TABLE_SEP_RE = /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/;
 
@@ -180,7 +180,8 @@ export function parseMarkdown(source: string): Block[] {
 
     const image = IMAGE_LINE_RE.exec(line);
     if (image) {
-      const src = safeHref(image[2] ?? "");
+      const raw = image[2] ?? "";
+      const src = raw.startsWith("/") ? raw : safeHref(raw);
       if (src !== null) blocks.push({ t: "img", src, alt: image[1] ?? "" });
       i += 1;
       continue;
