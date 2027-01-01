@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LAYOUTS, PALETTES, answerLayout, nextVariant, pickVariant, stripMarkdown } from "./answerCard";
+import { LAYOUTS, PALETTES, VISUALS, answerLayout, nextVariant, pickVariant, splitCard, stripMarkdown } from "./answerCard";
 
 // Har akshar 0.5 × size chaudha maan kar test karte hain।
 const measure = (size: number, s: string) => s.length * size * 0.5;
@@ -24,18 +24,33 @@ describe("answerLayout", () => {
 });
 
 describe("card variant", () => {
-  it("rand ke hisab se sahi rang aur layout chunta hai", () => {
-    expect(pickVariant(() => 0)).toEqual({ palette: 0, layout: 0 });
+  it("rand ke hisab se sahi rang, layout aur visual chunta hai", () => {
+    expect(pickVariant(() => 0)).toEqual({ palette: 0, layout: 0, visual: 0 });
     const last = pickVariant(() => 0.999);
     expect(last.palette).toBe(PALETTES.length - 1);
     expect(last.layout).toBe(LAYOUTS.length - 1);
+    expect(last.visual).toBe(VISUALS.length - 1);
   });
 
   it("nextVariant hamesha pichhle se alag hota hai", () => {
-    const cur = { palette: 2, layout: 1 };
+    const cur = { palette: 2, layout: 1, visual: 0 };
     expect(nextVariant(cur, () => 0.5)).not.toEqual(cur);
     // rand hamesha ek hi value de, tab bhi naya look milta hai
-    expect(nextVariant({ palette: 0, layout: 0 }, () => 0)).not.toEqual({ palette: 0, layout: 0 });
+    const zero = { palette: 0, layout: 0, visual: 0 };
+    expect(nextVariant(zero, () => 0)).not.toEqual(zero);
+  });
+
+  it("jawab ki pehli line title hai, baaki chhota nishkarsh", () => {
+    const { title, body } = splitCard("## मुख्य बात\nयह एक छोटा निष्कर्ष है।\nऔर दूसरी बात।");
+    expect(title).toBe("मुख्य बात");
+    expect(body).toBe("यह एक छोटा निष्कर्ष है। और दूसरी बात।");
+  });
+
+  it("bahut lamba nishkarsh kaat diya jaata hai", () => {
+    const long = "शब्द ".repeat(400);
+    const { body } = splitCard(`शीर्षक\n${long}`);
+    expect(Array.from(body).length).toBeLessThanOrEqual(321);
+    expect(body.endsWith("…")).toBe(true);
   });
 
   it("chaudai kam ho to font chhota hota hai", () => {
