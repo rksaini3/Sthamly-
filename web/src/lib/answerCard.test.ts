@@ -119,3 +119,13 @@ describe("templates aur AI suzav", () => {
     expect(pts.length).toBeGreaterThanOrEqual(2);
   });
 });
+
+describe("clip shabd par", () => {
+  it("title beech shabd mein nahi kat'ta", () => {
+    const long = "शब्द ".repeat(30) + "आखिरी";
+    const { title } = splitCard(long);
+    expect(title.endsWith("…")).toBe(true);
+    expect(title.slice(0, -1).endsWith(" ")).toBe(false);
+    expect(title).not.toMatch(/ श$/);
+  });
+});

@@ -75,10 +75,15 @@ export function splitCard(answer: string): { title: string; body: string } {
   return { title, body };
 }
 
+// Lambi line ko poore shabd par kaatta hai, beech shabd mein nahi, aur aakhir mein "…" lagata hai।
 function clipChars(s: string, max: number): string {
   const chars = Array.from(s);
   if (chars.length <= max) return s;
-  return `${chars.slice(0, max).join("").trimEnd()}…`;
+  let cut = chars.slice(0, max).join("");
+  const lastSpace = cut.lastIndexOf(" ");
+  if (lastSpace > 0) cut = cut.slice(0, lastSpace);
+  cut = cut.replace(/[\s,;:\-–—।.]+$/u, "");
+  return `${cut}…`;
 }
 
 // Jawab mein pehla bada number (stat template ke liye)।
