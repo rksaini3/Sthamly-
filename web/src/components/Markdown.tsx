@@ -96,6 +96,9 @@ function renderInline(nodes: Inline[]): ReactNode[] {
   });
 }
 
+// Tasveer par phone ka apna menu (copy, edit, save) na khule
+const IMG_NO_MENU: React.CSSProperties = { WebkitTouchCallout: "none", userSelect: "none" };
+
 function renderBlock(b: Block, i: number, onImageOpen?: ImageOpen): ReactNode {
   switch (b.t) {
     case "img":
@@ -107,12 +110,13 @@ function renderBlock(b: Block, i: number, onImageOpen?: ImageOpen): ReactNode {
             onClick={() => onImageOpen?.(b.src, b.alt)}
             aria-label={b.alt ? `${b.alt} बड़ा करके देखें` : "तस्वीर बड़ी करके देखें"}
           >
-            <img src={b.src} alt={b.alt} loading="lazy" />
+            <img src={b.src} alt={b.alt} loading="lazy" draggable={false} onContextMenu={(e) => e.preventDefault()} style={IMG_NO_MENU} />
           </button>
           <figcaption>
-            <a href={b.src} target="_blank" rel="noopener noreferrer" download>
+            {/* Direct link nahi: download bhi in-app viewer se hota hai (free plan ka watermark wahin lagta hai) */}
+            <button type="button" className="md-image-download" onClick={() => onImageOpen?.(b.src, b.alt)}>
               डाउनलोड करें
-            </a>
+            </button>
           </figcaption>
         </figure>
       );
