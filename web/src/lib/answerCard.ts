@@ -149,21 +149,21 @@ interface Geometry {
 const GEOMETRY: Record<CardLayout, Geometry> = {
   panel: {
     visual: { x: 60, y: 60, w: CARD_W - 120, h: 700, r: 40 },
-    brandY: 840,
-    panel: { x: 60, y: 900, w: CARD_W - 120, h: 840 },
+    brandY: 790,
+    panel: { x: 60, y: 920, w: CARD_W - 120, h: 820 },
     title: { x: 110, y: 940, w: 860, h: 330 },
     body: { x: 110, y: 1300, w: 860, h: 400 },
   },
   band: {
     visual: { x: 0, y: 0, w: CARD_W, h: 760, r: 0 },
-    brandY: 840,
-    title: { x: 90, y: 900, w: 900, h: 340 },
-    body: { x: 90, y: 1260, w: 900, h: 460 },
+    brandY: 790,
+    title: { x: 90, y: 940, w: 900, h: 340 },
+    body: { x: 90, y: 1300, w: 900, h: 420 },
   },
   quote: {
     visual: { x: 60, y: 60, w: CARD_W - 120, h: 700, r: 40 },
-    brandY: 840,
-    title: { x: 90, y: 920, w: 760, h: 330 },
+    brandY: 790,
+    title: { x: 90, y: 940, w: 760, h: 330 },
     body: { x: 90, y: 1300, w: 900, h: 400 },
     quoteMarkX: CARD_W - 120,
   },
