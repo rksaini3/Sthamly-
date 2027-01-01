@@ -16,17 +16,17 @@
   padding: 0 12px 0 8px;
 }
 
+/* Naam kabhi nahi katega: "Sthamly" poora dikhna chahiye। */
 .htb-title {
-  flex: 1 1 auto;
-  min-width: 0;
+  flex: 0 0 auto;
   margin: 0;
   font-size: 18px;
   font-weight: 700;
   color: var(--text);
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow: visible;
   white-space: nowrap;
 }
+
 
 .htb-icon-btn {
   flex: 0 0 auto;
@@ -131,4 +131,12 @@
   margin-top: 10px;
   font-weight: 600;
   color: inherit;
+}
+
+/* Chhote phone (360px) par sab ek line mein aa jaaye, isliye thoda chhota */
+@media (max-width: 400px) {
+  .htb-row { gap: 6px; padding: 0 8px 0 6px; }
+  .htb-icon-btn { width: 36px; height: 36px; }
+  .htb-pill { height: 32px; font-size: 12px; padding: 0 3px 0 10px; gap: 4px; }
+  .htb-pill-upgrade { height: 24px; }
 }
