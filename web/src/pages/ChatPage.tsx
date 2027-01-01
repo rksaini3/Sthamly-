@@ -7,6 +7,7 @@
 import { clearGuestAgent, readGuestAgent, type GuestAgent } from "../lib/guestAgent";
 import { ChatHeaderMenu } from "../components/ChatHeaderMenu";
 import { track, trackFirstQuestionOnce } from "../lib/analytics";
+import { shareImage } from "../lib/shareImage";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { Link, useNavigate, useParams, useLocation } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
@@ -804,6 +805,13 @@ export function ChatPage() {
     setViewing({ src, alt: "बनाई गई तस्वीर" });
   }
 
+  // Shayer: seedha share sheet. Browser mein share na ho to viewer khulta hai (wahan bhi share hai).
+  function shareChatImage(src: string, alt: string): void {
+    void shareImage(src, alt || "बनाई गई तस्वीर", plan === null || plan.name === "free").then((ok) => {
+      if (!ok) setViewing({ src, alt: alt || "बनाई गई तस्वीर" });
+    });
+  }
+
   // override: dobara banane ke liye (text + wahan tak ke messages). Na ho to input se bhejte hain.
   async function handleSend(override?: { text: string; base: DisplayMessage[]; formSubmit?: boolean; agentId?: string | null }): Promise<void> {
     // Chuni hui tasveer ya PDF ho to wahi AI ko jaati hai (text ke saath, ya bina text ke).
@@ -1271,7 +1279,7 @@ export function ChatPage() {
                       const md = (
                         <FormSubmitContext.Provider value={(t: string) => void handleSend({ text: t, base: messages, formSubmit: true })}>
                           <ActionSendContext.Provider value={(t: string) => void handleSend({ text: t, base: messages })}>
-                            <Markdown text={body} onImageOpen={openImage} />
+                            <Markdown text={body} onImageOpen={openImage} onImageShare={shareChatImage} />
                           </ActionSendContext.Provider>
                         </FormSubmitContext.Provider>
                       );

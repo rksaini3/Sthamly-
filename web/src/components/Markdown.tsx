@@ -151,7 +151,7 @@ const IMG_NO_MENU: React.CSSProperties = { WebkitTouchCallout: "none", userSelec
 // isliye dikhane se pehle naya link laate hain.
 const STABLE_IMG_RE = /^\/api\/create\/([0-9a-f-]{36})\/image$/i;
 
-function ImageFigure({ src, alt, onImageOpen, url }: { src: string; alt: string; onImageOpen?: ImageOpen; url: string | null }) {
+function ImageFigure({ src, alt, onImageOpen, onImageShare, url }: { src: string; alt: string; onImageOpen?: ImageOpen; onImageShare?: ImageOpen; url: string | null }) {
   return (
     <figure className="md-image">
       <button
@@ -164,7 +164,7 @@ function ImageFigure({ src, alt, onImageOpen, url }: { src: string; alt: string;
       </button>
       <figcaption>
         {/* Share bhi in-app viewer se hota hai (free plan ka watermark wahin lagta hai) */}
-        <button type="button" className="md-image-download" onClick={() => url && onImageOpen?.(url, alt)}>
+        <button type="button" className="md-image-download" onClick={() => url && (onImageShare ?? onImageOpen)?.(url, alt)}>
           शेयर करें
         </button>
       </figcaption>
@@ -173,7 +173,7 @@ function ImageFigure({ src, alt, onImageOpen, url }: { src: string; alt: string;
 }
 
 // Save hui tasveer: naya signed link Worker se laakar dikhata hai.
-function StableImage({ id, alt, onImageOpen }: { id: string; alt: string; onImageOpen?: ImageOpen }) {
+function StableImage({ id, alt, onImageOpen, onImageShare }: { id: string; alt: string; onImageOpen?: ImageOpen; onImageShare?: ImageOpen }) {
   const { getAccessToken } = useAuth();
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
@@ -193,17 +193,17 @@ function StableImage({ id, alt, onImageOpen }: { id: string; alt: string; onImag
     };
   }, [id, getAccessToken]);
   if (url === null) return <figure className="md-image md-image-loading" aria-label={alt} />;
-  return <ImageFigure src="" alt={alt} onImageOpen={onImageOpen} url={url} />;
+  return <ImageFigure src="" alt={alt} onImageOpen={onImageOpen} onImageShare={onImageShare} url={url} />;
 }
 
-function renderBlock(b: Block, i: number, onImageOpen?: ImageOpen): ReactNode {
+function renderBlock(b: Block, i: number, onImageOpen?: ImageOpen, onImageShare?: ImageOpen): ReactNode {
   switch (b.t) {
     case "img": {
       const stable = STABLE_IMG_RE.exec(b.src);
       if (stable && stable[1]) {
-        return <StableImage key={i} id={stable[1]} alt={b.alt} onImageOpen={onImageOpen} />;
+        return <StableImage key={i} id={stable[1]} alt={b.alt} onImageOpen={onImageOpen} onImageShare={onImageShare} />;
       }
-      return <ImageFigure key={i} src={b.src} alt={b.alt} onImageOpen={onImageOpen} url={b.src} />;
+      return <ImageFigure key={i} src={b.src} alt={b.alt} onImageOpen={onImageOpen} onImageShare={onImageShare} url={b.src} />;
     }
     case "p":
       return <p key={i}>{renderInline(b.c)}</p>;
@@ -268,6 +268,6 @@ function renderBlock(b: Block, i: number, onImageOpen?: ImageOpen): ReactNode {
 
 type ImageOpen = (src: string, alt: string) => void;
 
-export function Markdown({ text, onImageOpen }: { text: string; onImageOpen?: ImageOpen }) {
-  return <div className="md">{parseMarkdown(text).map((b, i) => renderBlock(b, i, onImageOpen))}</div>;
+export function Markdown({ text, onImageOpen, onImageShare }: { text: string; onImageOpen?: ImageOpen; onImageShare?: ImageOpen }) {
+  return <div className="md">{parseMarkdown(text).map((b, i) => renderBlock(b, i, onImageOpen, onImageShare))}</div>;
 }
