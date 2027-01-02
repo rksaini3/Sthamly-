@@ -10,7 +10,7 @@ vi.mock("../auth/AuthProvider", () => ({
 }));
 
 describe("LoginPage", () => {
-  it("सिर्फ़ दो रास्ते दिखाता है: Google और ईमेल", () => {
+  it("तीन रास्ते दिखाता है: Google, ईमेल और मोबाइल नंबर", () => {
     const { container } = render(
       <LangProvider>
         <MemoryRouter>
@@ -20,7 +20,7 @@ describe("LoginPage", () => {
     );
     const buttons = Array.from(container.querySelectorAll("button")).map((b) => b.textContent?.trim());
     // Login screen English mein hai.
-    expect(buttons).toEqual(["Continue with Google", "Continue with Email"]);
+    expect(buttons).toEqual(["Continue with Google", "Continue with Email", "Continue with Mobile number"]);
     expect(container.querySelector("h1")?.textContent).toBe("Sign in to Sthamly");
     expect(container.textContent).not.toMatch(/password|WhatsApp/i);
     expect(container.querySelector(".ns-wrap")).not.toBeNull();

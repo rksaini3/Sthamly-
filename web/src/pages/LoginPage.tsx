@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "../auth/AuthProvider";
 import { EmailOtpLogin } from "../components/EmailOtpLogin";
+import { PhoneOtpLogin } from "../components/PhoneOtpLogin";
 import { saveRefCode } from "../api/billing";
 import { PolicyLinks } from "../components/PolicyLinks";
 import { NeuronSim } from "../components/NeuronSim";
@@ -41,7 +42,7 @@ export function LoginPage() {
   // Login screen English mein hi rehta hai.
   const tx = (_hi: string, en: string): string => en;
 
-  const [view, setView] = useState<"choose" | "email">("choose");
+  const [view, setView] = useState<"choose" | "email" | "phone">("choose");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -99,11 +100,18 @@ export function LoginPage() {
             <button type="button" className="lg-btn lg-btn-email" onClick={() => setView("email")} disabled={busy}>
               <span>{tx("ईमेल से जारी रखें", "Continue with Email")}</span>
             </button>
+            <button type="button" className="lg-btn lg-btn-email" onClick={() => setView("phone")} disabled={busy}>
+              <span>{tx("मोबाइल नंबर से जारी रखें", "Continue with Mobile number")}</span>
+            </button>
             {error && (
               <p className="lg-error" role="alert">
                 {error}
               </p>
             )}
+          </div>
+        ) : view === "phone" ? (
+          <div className="lg-actions">
+            <PhoneOtpLogin onBack={() => setView("choose")} />
           </div>
         ) : (
           <div className="lg-actions">
