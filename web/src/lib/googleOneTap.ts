@@ -11,6 +11,9 @@ export function googleOneTapEnabled(): boolean {
 // Script load ka intezaar. Ye samay nikle to Google redirect raasta chalta hai.
 export const CHOOSER_TIMEOUT_MS = 4000;
 
+// Chooser khulne ke baad user ke chunaav ka intezaar. Iske baad button wapas chalu ho jaata hai.
+export const CHOOSER_WAIT_MS = 90_000;
+
 interface PromptNotification {
   isDisplayed(): boolean;
   isNotDisplayed(): boolean;
@@ -92,7 +95,13 @@ export async function chooseGoogleAccount(): Promise<GoogleChoice> {
   const hashed = await sha256Hex(nonce);
   return new Promise<GoogleChoice>((resolve) => {
     // Chooser khulne par user ka chunaav wait karte hain (app ke andar; redirect nahi hota).
-    const done = (value: GoogleChoice): void => resolve(value);
+    // Samay seema: band hone ka event na aaye to button hamesha "loading" par nahi atakna chahiye.
+    let waitTimer: ReturnType<typeof setTimeout> | undefined = undefined;
+    const done = (value: GoogleChoice): void => {
+      if (waitTimer !== undefined) clearTimeout(waitTimer);
+      resolve(value);
+    };
+    waitTimer = setTimeout(() => done("cancelled"), CHOOSER_WAIT_MS);
     api.initialize({
       client_id: GOOGLE_CLIENT_ID,
       nonce: hashed,
